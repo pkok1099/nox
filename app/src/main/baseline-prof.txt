@@ -1,0 +1,10 @@
+# Baseline Profile for Nox hot startup, morphing navbar, and list paths
+Lcom/onlasdan/nox/MainActivity;
+Lcom/onlasdan/nox/ui/screens/BrowserScreenKt**;
+Lcom/onlasdan/nox/ui/screens/HomeScreenKt**;
+Lcom/onlasdan/nox/ui/screens/MenuAndToolsScreensKt**;
+Lcom/onlasdan/nox/ui/components/MorphingNavbarPillKt**;
+Lcom/onlasdan/nox/ui/components/FrostedGlassKt**;
+Lcom/onlasdan/nox/ui/components/NoxComponentsKt**;
+Lcom/onlasdan/nox/ui/components/RightSidebarDrawerKt**;
+Lcom/onlasdan/nox/ui/theme/ThemeKt**;
