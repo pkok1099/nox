@@ -156,7 +156,7 @@ fun CustomizationScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = if (inSheet) 16.dp else 16.dp),
+                        .padding(horizontal = 16.dp),
                     shape = RoundedCornerShape(4.dp),
                     color = if (previewIsDark) previewColors.background else previewColors.softSurface,
                     border = BorderStroke(1.dp, previewColors.hairline)
@@ -276,7 +276,7 @@ fun CustomizationScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = if (inSheet) 16.dp else 16.dp, vertical = 12.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
                 when (selectedTab) {
                     0 -> {
@@ -550,7 +550,7 @@ fun CustomizeMenuScreen(
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxWidth()
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .testTag("customize_menu_search_input")
         )
 
@@ -563,7 +563,7 @@ fun CustomizeMenuScreen(
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxWidth()
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             item(key = "hdr_active", contentType = "section_header") {
                 Text(
@@ -693,7 +693,7 @@ fun CustomizeContextMenuScreen(
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxWidth()
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             itemsIndexed(settings.contextMenuItems, key = { _, it -> it.id }, contentType = { _, _ -> "context_menu_item" }) { _, item ->
                 NoxRowItem(
@@ -751,7 +751,7 @@ fun ProxySettingsScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
@@ -862,7 +862,7 @@ fun AboutScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp),
+                .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(if (inSheet) 12.dp else 24.dp))
