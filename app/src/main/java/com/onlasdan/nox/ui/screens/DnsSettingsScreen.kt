@@ -105,7 +105,7 @@ fun DnsSettingsScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Active DNS Status Card

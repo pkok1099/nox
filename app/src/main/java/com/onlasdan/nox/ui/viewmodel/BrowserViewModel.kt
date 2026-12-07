@@ -2243,7 +2243,7 @@ class BrowserViewModel(
                 val nextFollow = !it.followSystemDarkMode
                 it.copy(
                     followSystemDarkMode = nextFollow,
-                    nightMode = if (nextFollow) _systemDarkMode.value else _systemDarkMode.value
+                    nightMode = _systemDarkMode.value
                 )
             }
         }

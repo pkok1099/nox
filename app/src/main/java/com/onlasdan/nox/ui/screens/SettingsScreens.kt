@@ -938,7 +938,7 @@ fun SiteConfigScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Text(
                 text = "All sites — berlaku untuk semua situs kecuali yang diatur per situs. Ketuk baris untuk mengganti nilai.",
@@ -1082,7 +1082,7 @@ fun ReaderModeScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             NoxRowItem(
                 title = "Require confirmation to show reader",
@@ -1276,7 +1276,7 @@ fun ToolbarsScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             NoxRowItem(
                 title = "Toolbar UI mode",
@@ -1363,7 +1363,7 @@ fun PrivacyScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             NoxRowItem(
                 title = "Do not track",
@@ -1422,7 +1422,7 @@ fun AdvancedScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             val rows = listOf(
                 Triple("saveData", "Save data", adv.saveData),
@@ -1513,7 +1513,7 @@ fun FontSettingsScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Text(
                 text = "Font family",
@@ -1662,7 +1662,7 @@ fun ThemeSettingsScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             NoxRowItem(
                 title = "Dark mode",

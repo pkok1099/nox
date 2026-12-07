@@ -254,7 +254,7 @@ fun BookmarksScreen(
                     .align(Alignment.CenterHorizontally)
                     .fillMaxWidth()
                     .testTag("bookmarks_tag_filter_bar"),
-                contentPadding = PaddingValues(horizontal = if (inSheet) 16.dp else 16.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {
@@ -314,7 +314,7 @@ fun BookmarksScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                    .padding(horizontal = 16.dp)
             ) {
                 if (filteredBookmarks.isEmpty()) {
                     item {
@@ -635,7 +635,7 @@ fun HistoryScreen(
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxWidth()
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .testTag("history_search_input")
         )
 
@@ -652,7 +652,7 @@ fun HistoryScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                    .padding(horizontal = 16.dp)
             ) {
                 if (displayedHistory.isEmpty()) {
                     item {
@@ -810,7 +810,7 @@ fun DownloadsScreen(
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Text(
                 text = "Pengelola unduhan: ${settings.downloadManager} · Lokasi: ${settings.downloadLocation}",
@@ -902,7 +902,7 @@ fun ClearDataScreen(
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (inSheet) 16.dp else 16.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Text(
                 text = "Pilih data yang akan dihapus dari perangkat ini.",
