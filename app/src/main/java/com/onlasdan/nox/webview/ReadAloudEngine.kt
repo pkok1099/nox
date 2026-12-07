@@ -1,0 +1,185 @@
+package com.onlasdan.nox.webview
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import com.onlasdan.nox.ui.state.ReadAloudState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
+
+class ReadAloudEngine(private val context: Context) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var tts: TextToSpeech? = null
+    private var isReady = false
+    private var chunks: List<String> = emptyList()
+    private var currentIndex = 0
+    private var speechRate = 1.0f
+    private var pendingStart: Pair<String, List<String>>? = null
+
+    private val _state = MutableStateFlow(ReadAloudState())
+    val state: StateFlow<ReadAloudState> = _state.asStateFlow()
+
+    private fun ensureInitialized() {
+        if (tts != null) return
+        tts = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                isReady = true
+                val engine = tts
+                val preferred = Locale.getDefault()
+                val res = engine?.setLanguage(preferred)
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    engine?.setLanguage(Locale.US)
+                }
+                engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        mainHandler.post {
+                            _state.value = _state.value.copy(
+                                isActive = true,
+                                isSpeaking = true,
+                                isPaused = false,
+                                currentChunk = (currentIndex + 1).coerceAtMost(chunks.size)
+                            )
+                        }
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        mainHandler.post {
+                            if (!_state.value.isActive || _state.value.isPaused) return@post
+                            if (currentIndex + 1 < chunks.size) {
+                                currentIndex++
+                                speakCurrentChunk()
+                            } else {
+                                stop()
+                            }
+                        }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        mainHandler.post { stop() }
+                    }
+                })
+                pendingStart?.let { (title, list) ->
+                    pendingStart = null
+                    start(title, list)
+                }
+            }
+        }
+    }
+
+    fun start(title: String, paragraphs: List<String>) {
+        val cleaned = paragraphs.flatMap { splitIntoChunks(it) }.filter { it.isNotBlank() }
+        if (cleaned.isEmpty()) return
+        ensureInitialized()
+        if (!isReady) {
+            pendingStart = title to cleaned
+            _state.value = ReadAloudState(
+                isActive = true,
+                isSpeaking = false,
+                isPaused = false,
+                title = title,
+                currentChunk = 0,
+                totalChunks = cleaned.size,
+                speechRate = speechRate
+            )
+            return
+        }
+        chunks = cleaned
+        currentIndex = 0
+        _state.value = ReadAloudState(
+            isActive = true,
+            isSpeaking = true,
+            isPaused = false,
+            title = title,
+            currentChunk = 1,
+            totalChunks = cleaned.size,
+            speechRate = speechRate
+        )
+        speakCurrentChunk()
+    }
+
+    private fun speakCurrentChunk() {
+        val engine = tts ?: return
+        val text = chunks.getOrNull(currentIndex) ?: return
+        engine.setSpeechRate(speechRate)
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nox_tts_$currentIndex")
+    }
+
+    fun togglePauseResume() {
+        val s = _state.value
+        if (!s.isActive) return
+        if (s.isPaused) {
+            _state.value = s.copy(isPaused = false, isSpeaking = true)
+            speakCurrentChunk()
+        } else {
+            tts?.stop()
+            _state.value = s.copy(isPaused = true, isSpeaking = false)
+        }
+    }
+
+    fun stepChunk(delta: Int) {
+        if (!_state.value.isActive || chunks.isEmpty()) return
+        val next = (currentIndex + delta).coerceIn(0, chunks.lastIndex)
+        currentIndex = next
+        _state.value = _state.value.copy(
+            currentChunk = next + 1,
+            isPaused = false,
+            isSpeaking = true
+        )
+        speakCurrentChunk()
+    }
+
+    fun setSpeechRate(rate: Float) {
+        val clamped = rate.coerceIn(0.5f, 2.5f)
+        speechRate = clamped
+        _state.value = _state.value.copy(speechRate = clamped)
+        if (_state.value.isActive && !_state.value.isPaused) {
+            speakCurrentChunk()
+        }
+    }
+
+    fun cycleSpeechRate(): Float {
+        val rates = listOf(0.75f, 1.0f, 1.25f, 1.5f, 1.75f)
+        val idx = rates.indexOfFirst { it == speechRate }.takeIf { it >= 0 } ?: 1
+        speechRate = rates[(idx + 1) % rates.size]
+        _state.value = _state.value.copy(speechRate = speechRate)
+        if (_state.value.isActive && !_state.value.isPaused) {
+            speakCurrentChunk()
+        }
+        return speechRate
+    }
+
+    fun stop() {
+        pendingStart = null
+        tts?.stop()
+        chunks = emptyList()
+        currentIndex = 0
+        _state.value = ReadAloudState(speechRate = speechRate)
+    }
+
+    fun shutdown() {
+        stop()
+        tts?.shutdown()
+        tts = null
+        isReady = false
+    }
+
+    private fun splitIntoChunks(text: String): List<String> {
+        val trimmed = text.trim()
+        if (trimmed.length <= 360) return listOf(trimmed)
+        val out = mutableListOf<String>()
+        var remaining = trimmed
+        while (remaining.length > 360) {
+            val cut = remaining.lastIndexOfAny(charArrayOf('.', '!', '?', ';', ','), 360)
+                .takeIf { it > 120 } ?: 360
+            out.add(remaining.substring(0, cut + 1).trim())
+            remaining = remaining.substring(cut + 1).trim()
+        }
+        if (remaining.isNotEmpty()) out.add(remaining)
+        return out
+    }
+}

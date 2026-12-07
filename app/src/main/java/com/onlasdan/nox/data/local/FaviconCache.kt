@@ -1,0 +1,66 @@
+package com.onlasdan.nox.data.local
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import java.io.File
+import java.io.FileOutputStream
+
+object FaviconCache {
+    private val memoryCache = LruCache<String, Bitmap>(96)
+
+    private fun normalizeDomain(domain: String): String =
+        domain.trim().lowercase().removePrefix("www.")
+
+    private fun cacheFile(context: Context, domain: String): File {
+        val dir = File(context.cacheDir, "favicons").apply { if (!exists()) mkdirs() }
+        val safeName = normalizeDomain(domain).replace(Regex("[^a-z0-9._-]"), "_")
+        return File(dir, "$safeName.png")
+    }
+
+    fun getMemory(domain: String): Bitmap? {
+        val key = normalizeDomain(domain)
+        if (key.isEmpty()) return null
+        return memoryCache.get(key)
+    }
+
+    fun loadOrNull(context: Context, domain: String): Bitmap? {
+        val key = normalizeDomain(domain)
+        if (key.isEmpty()) return null
+        memoryCache.get(key)?.let { return it }
+        val file = cacheFile(context, key)
+        if (!file.exists()) return null
+        val bmp = runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull() ?: return null
+        memoryCache.put(key, bmp)
+        return bmp
+    }
+
+    fun put(context: Context, domain: String, bitmap: Bitmap, persistToDisk: Boolean) {
+        val key = normalizeDomain(domain)
+        if (key.isEmpty() || bitmap.isRecycled) return
+        val scaled = scaleForFavicon(bitmap)
+        memoryCache.put(key, scaled)
+        if (!persistToDisk) return
+        runCatching {
+            val file = cacheFile(context, key)
+            FileOutputStream(file).use { out ->
+                scaled.compress(Bitmap.CompressFormat.PNG, 90, out)
+            }
+        }
+    }
+
+    fun scaleForFavicon(bitmap: Bitmap): Bitmap {
+        val maxSide = 64
+        val w = bitmap.width.coerceAtLeast(1)
+        val h = bitmap.height.coerceAtLeast(1)
+        return if (w > maxSide || h > maxSide) {
+            val ratio = minOf(maxSide.toFloat() / w, maxSide.toFloat() / h)
+            val nw = (w * ratio).toInt().coerceAtLeast(1)
+            val nh = (h * ratio).toInt().coerceAtLeast(1)
+            Bitmap.createScaledBitmap(bitmap, nw, nh, true)
+        } else {
+            bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: bitmap
+        }
+    }
+}

@@ -1,0 +1,140 @@
+package com.onlasdan.nox.network
+
+import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.data.model.SearchEngine
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.Proxy
+import java.net.URL
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
+import java.util.Collections
+import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
+
+object SearchSuggestionService {
+    private const val MAX_CACHE_ENTRIES = 64
+    private const val CACHE_TTL_MS = 5 * 60 * 1000L
+
+    private data class CacheEntry(
+        val items: List<String>,
+        val savedAtMs: Long
+    )
+
+    private val cache: MutableMap<String, CacheEntry> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry>?): Boolean =
+                size > MAX_CACHE_ENTRIES
+        }
+    )
+
+    fun clearCache() {
+        cache.clear()
+    }
+
+    fun fetchSuggestions(
+        query: String,
+        engine: SearchEngine,
+        settings: NoxSettings,
+        limit: Int = 6
+    ): List<String> {
+        val cleanQuery = query.trim()
+        if (cleanQuery.isEmpty()) return emptyList()
+
+        val cacheKey = "${engine.name.lowercase(Locale.ROOT)}|${cleanQuery.lowercase(Locale.ROOT)}"
+        val now = System.currentTimeMillis()
+        cache[cacheKey]?.let { hit ->
+            if (now - hit.savedAtMs <= CACHE_TTL_MS) {
+                return hit.items.take(limit)
+            }
+        }
+
+        val endpoint = buildSuggestUrl(engine, cleanQuery)
+        val proxy = resolveProxy(settings)
+
+        val fetched = runCatching {
+            val conn = (URL(endpoint).openConnection(proxy) as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 2500
+                readTimeout = 2500
+                useCaches = false
+                setRequestProperty("Accept", "application/json, text/plain, */*")
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) NoxBrowser/1.0")
+            }
+            try {
+                if (conn.responseCode !in 200..299) {
+                    return@runCatching emptyList()
+                }
+                val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                parseOpenSearchResponse(body, limit = limit)
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(emptyList())
+
+        if (fetched.isNotEmpty()) {
+            cache[cacheKey] = CacheEntry(items = fetched, savedAtMs = now)
+        }
+        return fetched
+    }
+
+    internal fun buildSuggestUrl(engine: SearchEngine, query: String): String {
+        val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+        return when (engine.name.lowercase(Locale.ROOT)) {
+            "google" -> "https://suggestqueries.google.com/complete/search?client=firefox&q=$encoded"
+            "duckduckgo" -> "https://ac.duckduckgo.com/ac/?q=$encoded&type=list"
+            "bing" -> "https://api.bing.com/osjson.aspx?query=$encoded"
+            "yahoo" -> "https://search.yahoo.com/sugg/ff?output=fxjson&command=$encoded"
+            "yandex" -> "https://suggest.yandex.com/suggest-ff.cgi?part=$encoded"
+            "baidu" -> "https://suggestion.baidu.com/su?wd=$encoded&action=opensearch"
+            else -> "https://ac.duckduckgo.com/ac/?q=$encoded&type=list"
+        }
+    }
+
+    internal fun parseOpenSearchResponse(rawBody: String, limit: Int = 6): List<String> {
+        val trimmed = rawBody.trim()
+        if (trimmed.isEmpty()) return emptyList()
+
+        val collected = LinkedHashSet<String>()
+        if (trimmed.startsWith("[")) {
+            val root = JSONArray(trimmed)
+            if (root.length() >= 2 && root.optJSONArray(1) != null) {
+                // Standard OpenSearch array: ["query", ["suggestion1", "suggestion2", ...]]
+                val suggestionsArray = root.getJSONArray(1)
+                for (i in 0 until suggestionsArray.length()) {
+                    val value = suggestionsArray.optString(i).trim()
+                    if (value.isNotEmpty()) {
+                        collected.add(value)
+                    }
+                    if (collected.size >= limit) break
+                }
+            } else {
+                // Object list fallback (e.g. [{"phrase": "..."}])
+                for (i in 0 until root.length()) {
+                    val item = root.opt(i)
+                    val value = when (item) {
+                        is JSONObject -> item.optString("phrase").ifBlank { item.optString("q") }
+                        is String -> item
+                        else -> ""
+                    }.trim()
+                    if (value.isNotEmpty()) {
+                        collected.add(value)
+                    }
+                    if (collected.size >= limit) break
+                }
+            }
+        }
+        return collected.toList()
+    }
+
+    private fun resolveProxy(settings: NoxSettings): Proxy {
+        if (settings.proxyEnabled && settings.proxyHost.isNotBlank() && settings.proxyPort in 1..65535) {
+            return Proxy(
+                Proxy.Type.HTTP,
+                InetSocketAddress.createUnresolved(settings.proxyHost.trim(), settings.proxyPort)
+            )
+        }
+        return Proxy.NO_PROXY
+    }
+}
