@@ -21,13 +21,11 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform 37
+      - name: Install Android SDK packages
         run: |
-          yes | sdkmanager "platforms;android-37" "platform-tools"
-          yes | sdkmanager --licenses
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" "platforms;android-37" "platform-tools" "build-tools;35.0.0"
+          yes | "$SDKMANAGER" --licenses
 
       - name: Restore debug keystore
         env:
