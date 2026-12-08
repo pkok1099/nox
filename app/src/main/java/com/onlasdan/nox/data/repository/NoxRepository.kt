@@ -299,7 +299,8 @@ public class NoxRepository(
      * Sets the dynamic color enabled.
      * @param enabled the enabled.
      */
-    public suspend fun setDynamicColorEnabled(enabled: Boolean): Unit = settingsRepository.setDynamicColorEnabled(enabled)
+    public suspend fun setDynamicColorEnabled(enabled: Boolean): Unit =
+        settingsRepository.setDynamicColorEnabled(enabled)
 
     /**
      * Toggles the dynamic color.
@@ -335,13 +336,15 @@ public class NoxRepository(
      * Sets the last filter update at.
      * @param timestampMs the timestamp ms.
      */
-    public suspend fun setLastFilterUpdateAt(timestampMs: Long): Unit = settingsRepository.setLastFilterUpdateAt(timestampMs)
+    public suspend fun setLastFilterUpdateAt(timestampMs: Long): Unit =
+        settingsRepository.setLastFilterUpdateAt(timestampMs)
 
     /**
      * Sets the last script update at.
      * @param timestampMs the timestamp ms.
      */
-    public suspend fun setLastScriptUpdateAt(timestampMs: Long): Unit = settingsRepository.setLastScriptUpdateAt(timestampMs)
+    public suspend fun setLastScriptUpdateAt(timestampMs: Long): Unit =
+        settingsRepository.setLastScriptUpdateAt(timestampMs)
 
     /**
      * Returns a snapshot of the saved tabs snapshot.
@@ -1133,7 +1136,8 @@ public class NoxRepository(
      * @param id the id.
      * @param enabled the enabled.
      */
-    public suspend fun setAdSubscriptionEnabled(id: Long, enabled: Boolean): Unit = adFilterSubscriptionDao.setEnabled(id, enabled)
+    public suspend fun setAdSubscriptionEnabled(id: Long, enabled: Boolean): Unit =
+        adFilterSubscriptionDao.setEnabled(id, enabled)
 
     /**
      * Deletes the ad subscription.

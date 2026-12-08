@@ -1623,7 +1623,11 @@ public fun BrowserScreen(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
-                        .padding(end = 16.dp, bottom = if (ext.state.readAloudState.isActive) { 152.dp } else { 88.dp }),
+                        .padding(end = 16.dp, bottom = if (ext.state.readAloudState.isActive) {
+                            152.dp
+                        } else {
+                            88.dp
+                        }),
             )
         }
 
@@ -2284,7 +2288,11 @@ private fun AddressEditOverlay(
                                                                 .size(34.dp)
                                                                 .clip(RoundedCornerShape(4.dp))
                                                                 .background(
-                                                                    if (item.isRemoteSuggestion) { glassColors.accentSoft } else { glassColors.softSurface },
+                                                                    if (item.isRemoteSuggestion) {
+                                                                        glassColors.accentSoft
+                                                                    } else {
+                                                                        glassColors.softSurface
+                                                                    },
                                                                 ).border(
                                                                     width = 1.dp,
                                                                     color =
@@ -2305,7 +2313,11 @@ private fun AddressEditOverlay(
                                                                     Icons.Default.Search
                                                                 },
                                                             contentDescription = null,
-                                                            tint = if (item.isRemoteSuggestion) { glassColors.accentLabel } else { glassColors.muted },
+                                                            tint = if (item.isRemoteSuggestion) {
+                                                                glassColors.accentLabel
+                                                            } else {
+                                                                glassColors.muted
+                                                            },
                                                             modifier = Modifier.size(18.dp),
                                                         )
                                                     }

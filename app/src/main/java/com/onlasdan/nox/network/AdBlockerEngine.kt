@@ -666,7 +666,8 @@ public class AdBlockerEngine {
                 "EasyList (Adblock Plus)" to "https://easylist.to/easylist/easylist.txt",
                 "EasyPrivacy (Trackers)" to "https://easylist.to/easylist/easyprivacy.txt",
                 "Peter Lowe's Ad & Tracker List" to
-                    "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
+                    "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus" +
+                        "&showintro=0&mimetype=plaintext",
                 "ABPindo (Indonesia)" to
                     "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
             )

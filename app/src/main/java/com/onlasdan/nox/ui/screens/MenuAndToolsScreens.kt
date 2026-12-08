@@ -409,7 +409,8 @@ public fun MenuPanelContent(
             clearTestTag = "menu_search_clear_button",
             clearContentDescription = "Hapus pencarian",
             containerColor = Color.White.copy(alpha = 0.08f),
-            borderColor = if (isFiltering) { colors.accent.copy(alpha = 0.55f) } else { Color.White.copy(alpha = 0.14f) },
+            borderColor =
+                if (isFiltering) { colors.accent.copy(alpha = 0.55f) } else { Color.White.copy(alpha = 0.14f) },
             textColor = Color.White,
             mutedColor = NoxPalette.GlassMutedText,
             iconTint = if (isFiltering) { colors.accentTextOnDark } else { NoxPalette.GlassMutedText },
@@ -717,7 +718,11 @@ public fun MenuPanelContent(
                                         Icon(
                                             imageVector = iconForMenuItem(label),
                                             contentDescription = label,
-                                            tint = if (isStatusActive || isSearchMatch) { colors.accent } else { Color.White },
+                                            tint = if (isStatusActive || isSearchMatch) {
+                                                colors.accent
+                                            } else {
+                                                Color.White
+                                            },
                                             modifier = Modifier.size(24.dp),
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
@@ -944,7 +949,11 @@ public fun ToolsScreen(
             )
             NoxRowItem(
                 title = "Read aloud",
-                subtitle = if (ext.state.readAloudState.isActive) { "Sedang membacakan…" } else { "Bacakan artikel dengan TTS perangkat" },
+                subtitle = if (ext.state.readAloudState.isActive) {
+                    "Sedang membacakan…"
+                } else {
+                    "Bacakan artikel dengan TTS perangkat"
+                },
                 leadingIcon = Icons.AutoMirrored.Outlined.VolumeUp,
                 onClick = ext.actions.onStartReadAloud,
                 modifier = Modifier.testTag("tool_read_aloud"),
@@ -1006,7 +1015,12 @@ public fun ToolsScreen(
             )
             NoxRowItem(
                 title = "Ad blocking",
-                subtitle = if (settings.adBlockingEnabled) { "${ext.state.blockedSessionCount} diblokir sesi ini" } else { "Nonaktif" },
+                subtitle =
+                    if (settings.adBlockingEnabled) {
+                        "${ext.state.blockedSessionCount} diblokir sesi ini"
+                    } else {
+                        "Nonaktif"
+                    },
                 value = if (settings.adBlockingEnabled) { "ON" } else { "OFF" },
                 leadingIcon = Icons.Outlined.Shield,
                 onClick = ext.actions.onOpenAdBlocking,

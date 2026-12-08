@@ -236,7 +236,11 @@ public fun NoxBookmarksDrawerSheet(
                                     horizontalArrangement = Arrangement.Center,
                                 ) {
                                     Icon(
-                                        imageVector = if (isActiveFavorited) { Icons.Filled.Star } else { Icons.Outlined.StarOutline },
+                                        imageVector = if (isActiveFavorited) {
+                                            Icons.Filled.Star
+                                        } else {
+                                            Icons.Outlined.StarOutline
+                                        },
                                         contentDescription = null,
                                         tint = if (isActiveFavorited) { colors.accentLabel } else { colors.ink },
                                         modifier = Modifier.size(16.dp),
@@ -280,7 +284,11 @@ public fun NoxBookmarksDrawerSheet(
                                     horizontalArrangement = Arrangement.Center,
                                 ) {
                                     Icon(
-                                        imageVector = if (isActiveBookmarked) { Icons.Filled.Bookmark } else { Icons.Outlined.BookmarkBorder },
+                                        imageVector = if (isActiveBookmarked) {
+                                            Icons.Filled.Bookmark
+                                        } else {
+                                            Icons.Outlined.BookmarkBorder
+                                        },
                                         contentDescription = null,
                                         tint = if (isActiveBookmarked) { colors.accentLabel } else { colors.ink },
                                         modifier = Modifier.size(16.dp),

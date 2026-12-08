@@ -523,7 +523,8 @@ public fun MorphingNavbarPillOverlay(
                                                         extActions.onOpenRightSidebar(true)
                                                     }
                                                 },
-                                                onTabsLongClick = if (bottomIsHistory) { ({}) } else { onNewTabLongPress },
+                                                onTabsLongClick =
+                                                    if (bottomIsHistory) { ({}) } else { onNewTabLongPress },
                                                 onMenuClick = { onSelectMorphRoot(MorphSheet.Menu) },
                                                 modifier =
                                                     Modifier
@@ -958,7 +959,8 @@ public fun MorphingNavbarPillOverlay(
                                                         it.copy(
                                                             privacy =
                                                                 it.privacy.copy(
-                                                                    doNotSellOrShareData = !it.privacy.doNotSellOrShareData,
+                                                                    doNotSellOrShareData =
+                                                                        !it.privacy.doNotSellOrShareData,
                                                                 ),
                                                         )
                                                     }

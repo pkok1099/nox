@@ -174,8 +174,10 @@ public fun DnsSettingsScreen(
                         Text(
                             text =
                                 when {
-                                    isProxyBlockingDoh -> "Matikan In-app proxy agar tunnel DNS-over-HTTPS WebView dapat mengambil alih trafik."
-                                    settings.dnsProvider == DnsProviderMode.SYSTEM -> "Resolusi nama domain mengikuti DNS jaringan atau Private DNS OS."
+                                    isProxyBlockingDoh -> "Matikan In-app proxy agar " +
+                                        "tunnel DNS-over-HTTPS WebView dapat mengambil alih trafik."
+                                    settings.dnsProvider == DnsProviderMode.SYSTEM -> "Resolusi nama " +
+                                        "domain mengikuti DNS jaringan atau Private DNS OS."
                                     else -> activeEndpoint.ifBlank { "Menunggu URL DoH kustom…" }
                                 },
                             style = MaterialTheme.typography.bodyMedium,
@@ -398,7 +400,8 @@ public fun DnsSettingsScreen(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = "${dnsTestState.domain} · ${dnsTestState.endpointLabel} (${dnsTestState.latencyMs} ms)",
+                                    text = "${dnsTestState.domain} · " +
+                                        "${dnsTestState.endpointLabel} (${dnsTestState.latencyMs} ms)",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontSize = 13.sp,
                                     color = colors.ink,

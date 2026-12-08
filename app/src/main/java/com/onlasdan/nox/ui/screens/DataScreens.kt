@@ -284,7 +284,8 @@ public fun BookmarksScreen(
                         FilterChip(
                             selected = selectedFilter == "__favorites__",
                             onClick = {
-                                selectedFilter = if (selectedFilter == "__favorites__") { null } else { "__favorites__" }
+                                selectedFilter =
+                                    if (selectedFilter == "__favorites__") { null } else { "__favorites__" }
                             },
                             label = { Text("Favorit ($favoriteCount)") },
                             modifier = Modifier.testTag("bookmark_filter_favorites"),
@@ -343,7 +344,11 @@ public fun BookmarksScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = if (bookmarks.isEmpty()) { "Belum ada bookmark" } else { "Tidak ada bookmark di filter ini" },
+                                text = if (bookmarks.isEmpty()) {
+                                    "Belum ada bookmark"
+                                } else {
+                                    "Tidak ada bookmark di filter ini"
+                                },
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.ink,
                             )
@@ -391,8 +396,16 @@ public fun BookmarksScreen(
                                                     .testTag("bookmark_favorite_toggle_${bookmark.id}"),
                                         ) {
                                             Icon(
-                                                imageVector = if (bookmark.isFavorite) { Icons.Filled.Star } else { Icons.Outlined.StarOutline },
-                                                contentDescription = if (bookmark.isFavorite) { "Hapus dari favorit" } else { "Jadikan favorit" },
+                                                imageVector = if (bookmark.isFavorite) {
+                                                    Icons.Filled.Star
+                                                } else {
+                                                    Icons.Outlined.StarOutline
+                                                },
+                                                contentDescription = if (bookmark.isFavorite) {
+                                                    "Hapus dari favorit"
+                                                } else {
+                                                    "Jadikan favorit"
+                                                },
                                                 tint = if (bookmark.isFavorite) { colors.accent } else { colors.muted },
                                                 modifier = Modifier.size(20.dp),
                                             )
@@ -407,7 +420,11 @@ public fun BookmarksScreen(
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Outlined.Label,
                                                 contentDescription = "Edit tag bookmark",
-                                                tint = if (itemTags.isNotEmpty()) { colors.accentLabel } else { colors.muted },
+                                                tint = if (itemTags.isNotEmpty()) {
+                                                    colors.accentLabel
+                                                } else {
+                                                    colors.muted
+                                                },
                                                 modifier = Modifier.size(20.dp),
                                             )
                                         }

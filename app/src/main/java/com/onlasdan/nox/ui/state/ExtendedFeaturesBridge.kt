@@ -612,4 +612,5 @@ public data class ExtendedFeaturesBundle(
 /**
  * The local extended features.
  */
-public val LocalExtendedFeatures: ProvidableCompositionLocal<ExtendedFeaturesBundle> = compositionLocalOf { ExtendedFeaturesBundle() }
+public val LocalExtendedFeatures: ProvidableCompositionLocal<ExtendedFeaturesBundle> =
+    compositionLocalOf { ExtendedFeaturesBundle() }

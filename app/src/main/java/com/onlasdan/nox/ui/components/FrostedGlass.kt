@@ -150,7 +150,8 @@ public fun rememberFrostedBackdropState(): FrostedBackdropState {
 /**
  * The local frosted backdrop state.
  */
-public val LocalFrostedBackdropState: ProvidableCompositionLocal<FrostedBackdropState?> = staticCompositionLocalOf<FrostedBackdropState?> { null }
+public val LocalFrostedBackdropState: ProvidableCompositionLocal<FrostedBackdropState?> =
+    staticCompositionLocalOf<FrostedBackdropState?> { null }
 
 /**
  * Captures a lightweight downscaled (1/8) software snapshot of the visible [webView] viewport
@@ -519,10 +520,13 @@ public fun FrostedGlassBackdrop(
                             backdrop.webViewStripBitmap != null &&
                             backdrop.webViewStripWidthPx > 0f
                     val snapBmp = if (useStrip) { backdrop.webViewStripBitmap } else { backdrop.webViewViewportBitmap }
-                    val snapLeft = if (useStrip) { backdrop.webViewStripLeftInRoot } else { backdrop.webViewViewportLeftInRoot }
-                    val snapTop = if (useStrip) { backdrop.webViewStripTopInRoot } else { backdrop.webViewViewportTopInRoot }
+                    val snapLeft =
+                        if (useStrip) { backdrop.webViewStripLeftInRoot } else { backdrop.webViewViewportLeftInRoot }
+                    val snapTop =
+                        if (useStrip) { backdrop.webViewStripTopInRoot } else { backdrop.webViewViewportTopInRoot }
                     val snapW = if (useStrip) { backdrop.webViewStripWidthPx } else { backdrop.webViewViewportWidthPx }
-                    val snapH = if (useStrip) { backdrop.webViewStripHeightPx } else { backdrop.webViewViewportHeightPx }
+                    val snapH =
+                        if (useStrip) { backdrop.webViewStripHeightPx } else { backdrop.webViewViewportHeightPx }
 
                     if (snapBmp != null && snapW > 0f && snapH > 0f) {
                         drawImage(

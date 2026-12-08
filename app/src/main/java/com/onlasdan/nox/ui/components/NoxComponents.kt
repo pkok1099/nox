@@ -427,7 +427,11 @@ public fun NoxRowItem(
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .then(
-                        if (onClick != null) { Modifier.clickable(enabled = enabled, onClick = onClick) } else { Modifier },
+                        if (onClick != null) {
+                            Modifier.clickable(enabled = enabled, onClick = onClick)
+                        } else {
+                            Modifier
+                        },
                     ).padding(horizontal = 4.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1368,7 +1372,8 @@ public fun ColumnScope.NoxSheetContentBody(
                 )
             }
             NoxRowItem(
-                title = if (sheet.isHttps) { "Koneksi terenkripsi (HTTPS)" } else { "Koneksi tidak terenkripsi (HTTP)" },
+                title =
+                    if (sheet.isHttps) { "Koneksi terenkripsi (HTTPS)" } else { "Koneksi tidak terenkripsi (HTTP)" },
                 subtitle = sheet.domain,
                 showChevron = false,
             )

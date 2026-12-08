@@ -255,7 +255,12 @@ public fun SettingsPanelContent(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = if (showBackButton) { 8.dp } else { 16.dp }, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                    .padding(
+                        start = if (showBackButton) { 8.dp } else { 16.dp },
+                        end = 16.dp,
+                        top = 4.dp,
+                        bottom = 8.dp,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBackButton) {
@@ -537,7 +542,12 @@ private fun SettingsPanelBody(
                 section = "Storage & privacy",
                 icon = Icons.Outlined.Build,
                 title = "Scripts",
-                value = if (settings.scriptsEnabled) { "${ext.state.userScripts.count { it.enabled }} aktif" } else { "Off" },
+                value =
+                if (settings.scriptsEnabled) {
+                    "${ext.state.userScripts.count { it.enabled }} aktif"
+                } else {
+                    "Off"
+                },
                 keywords = "userscript javascript custom js",
                 testTag = "setting_scripts",
                 onClick = ext.actions.onOpenScripts,
@@ -983,7 +993,8 @@ public fun SiteConfigScreen(
                     .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "All sites — berlaku untuk semua situs kecuali yang diatur per situs. Ketuk baris untuk mengganti nilai.",
+                text = "All sites — berlaku untuk semua situs kecuali " +
+                    "yang diatur per situs. Ketuk baris untuk mengganti nilai.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted,
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -1252,7 +1263,8 @@ public fun ReaderModeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Pratinjau teks artikel dengan tema ${previewTheme.displayName} pada ${settings.readerTextSizeSp}px. Geser slider di atas untuk mengubah ukuran.",
+                        text = "Pratinjau teks artikel dengan tema ${previewTheme.displayName} pada " +
+                            "${settings.readerTextSizeSp}px. Geser slider di atas untuk mengubah ukuran.",
                         fontSize = settings.readerTextSizeSp.sp,
                         lineHeight = (settings.readerTextSizeSp * 1.6f).sp,
                         color = Color(previewTheme.fgHex),

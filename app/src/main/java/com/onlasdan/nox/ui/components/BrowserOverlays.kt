@@ -364,7 +364,8 @@ public fun WebContextMenuDialog(
                         when (item.id) {
                             "open_bg", "open_new", "open_incognito", "copy_link" -> hasLink
                             "copy_link_text" -> hasLink && !target.extraText.isNullOrBlank()
-                            "view_img", "dl_img", "copy_img", "share_img", "search_img", "save_img", "pic_mode" -> hasImage
+                            "view_img", "dl_img", "copy_img", "share_img", "search_img", "save_img",
+                            "pic_mode" -> hasImage
                             "copy_page_url" -> isPlainPage && !target.pageUrl.isNullOrBlank()
                             "reload_page", "bookmark_page", "reader_mode" -> isPlainPage
                             else -> true

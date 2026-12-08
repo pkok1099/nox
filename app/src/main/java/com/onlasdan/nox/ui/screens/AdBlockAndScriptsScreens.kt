@@ -242,7 +242,8 @@ public fun AdBlockingScreen(
 
             NoxRowItem(
                 title = "Enable built-in filters",
-                subtitle = "Blokir iklan & pelacak umum (${AdBlockerEngine.BUILTIN_AD_HOSTS.size + AdBlockerEngine.BUILTIN_URL_PATTERNS.size} aturan)",
+                subtitle = "Blokir iklan & pelacak umum " +
+                    "(${AdBlockerEngine.BUILTIN_AD_HOSTS.size + AdBlockerEngine.BUILTIN_URL_PATTERNS.size} aturan)",
                 leadingIcon = Icons.Outlined.Block,
                 showChevron = false,
                 trailing = {
@@ -945,11 +946,13 @@ public fun WebDavSyncScreen(
                 onValueChange = { plainPassword = it },
                 label = { Text("Password / App token") },
                 singleLine = true,
-                visualTransformation = if (showPassword) { VisualTransformation.None } else { PasswordVisualTransformation() },
+                visualTransformation =
+                    if (showPassword) { VisualTransformation.None } else { PasswordVisualTransformation() },
                 trailingIcon = {
                     IconButton(onClick = { showPassword = !showPassword }) {
                         Icon(
-                            imageVector = if (showPassword) { Icons.Outlined.VisibilityOff } else { Icons.Outlined.Visibility },
+                            imageVector =
+                                if (showPassword) { Icons.Outlined.VisibilityOff } else { Icons.Outlined.Visibility },
                             contentDescription = "Tampilkan password",
                         )
                     }
