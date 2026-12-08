@@ -130,6 +130,84 @@ private const val HTTP_HEADER_USER_AGENT = "User-Agent"
 private const val HTTP_SCHEME_PREFIX = "http://"
 private const val HTTPS_SCHEME_PREFIX = "https://"
 
+/** Context menu action ids shared by the menu handlers. */
+private const val MENU_ACTION_OPEN_NEW = "open_new"
+private const val MENU_ACTION_OPEN_INCOGNITO = "open_incognito"
+private const val MENU_ACTION_OPEN_BACKGROUND = "open_bg"
+private const val MENU_ACTION_OPEN_EXTERNAL = "open_external"
+private const val MENU_ACTION_COPY_LINK = "copy_link"
+private const val MENU_ACTION_COPY_LINK_TEXT = "copy_link_text"
+private const val MENU_ACTION_VIEW_IMAGE = "view_img"
+private const val MENU_ACTION_PICTURE_MODE = "pic_mode"
+private const val MENU_ACTION_SAVE_IMAGE = "save_img"
+private const val MENU_ACTION_DOWNLOAD_IMAGE = "dl_img"
+private const val MENU_ACTION_SEARCH_IMAGE = "search_img"
+private const val MENU_ACTION_COPY_IMAGE = "copy_img"
+private const val MENU_ACTION_SHARE_IMAGE = "share_img"
+private const val MENU_ACTION_MARK_AD = "mark_ad"
+
+/** Context menu action ids grouped by the handler that serves them. */
+private val LINK_MENU_ACTIONS =
+    setOf(
+        MENU_ACTION_OPEN_NEW,
+        MENU_ACTION_OPEN_INCOGNITO,
+        MENU_ACTION_OPEN_BACKGROUND,
+        MENU_ACTION_OPEN_EXTERNAL,
+        MENU_ACTION_COPY_LINK,
+        MENU_ACTION_COPY_LINK_TEXT,
+    )
+private val IMAGE_MENU_ACTIONS =
+    setOf(
+        MENU_ACTION_VIEW_IMAGE,
+        MENU_ACTION_PICTURE_MODE,
+        MENU_ACTION_DOWNLOAD_IMAGE,
+        MENU_ACTION_SAVE_IMAGE,
+        MENU_ACTION_SEARCH_IMAGE,
+        MENU_ACTION_COPY_IMAGE,
+        MENU_ACTION_SHARE_IMAGE,
+        MENU_ACTION_MARK_AD,
+    )
+private val PAGE_MENU_ACTIONS =
+    setOf(
+        "reload_page",
+        "bookmark_page",
+        "reader_mode",
+        "page_info",
+        "select_text",
+    )
+private val PAGE_COPY_SHARE_MENU_ACTIONS =
+    setOf(
+        "copy_page_url",
+        "copy_text",
+        "share",
+    )
+private val LINK_OPEN_MENU_ACTIONS =
+    setOf(
+        MENU_ACTION_OPEN_NEW,
+        MENU_ACTION_OPEN_INCOGNITO,
+        MENU_ACTION_OPEN_BACKGROUND,
+        MENU_ACTION_OPEN_EXTERNAL,
+    )
+private val LINK_COPY_MENU_ACTIONS =
+    setOf(
+        MENU_ACTION_COPY_LINK,
+        MENU_ACTION_COPY_LINK_TEXT,
+    )
+private val IMAGE_OPEN_MENU_ACTIONS =
+    setOf(
+        MENU_ACTION_VIEW_IMAGE,
+        MENU_ACTION_PICTURE_MODE,
+        MENU_ACTION_DOWNLOAD_IMAGE,
+        MENU_ACTION_SAVE_IMAGE,
+        MENU_ACTION_SEARCH_IMAGE,
+    )
+private val IMAGE_SHARE_MENU_ACTIONS =
+    setOf(
+        MENU_ACTION_COPY_IMAGE,
+        MENU_ACTION_SHARE_IMAGE,
+        MENU_ACTION_MARK_AD,
+    )
+
 private const val STATE_IN_TIMEOUT_MS = 5000L
 private const val UPDATING_SCRIPTS_INDEX = 3
 private const val REFRESHING_LOCAL_INDEX = 4
@@ -1363,7 +1441,7 @@ public class BrowserViewModel(
         id: Long,
         name: String,
         colorHex: Long,
-        initialTabId: Long?,
+        initialTabId: Long? = null,
     ): TabGroup =
         TabGroup(
             id = id,
@@ -1380,7 +1458,7 @@ public class BrowserViewModel(
 
     private fun insertTabGroup(
         cfg: NoxSettings,
-        initialTabId: Long?,
+        initialTabId: Long? = null,
         name: String,
         colorHex: Long,
     ): NoxSettings {
@@ -1701,8 +1779,8 @@ public class BrowserViewModel(
     private fun moveTabInGroups(
         groups: List<TabGroup>,
         draggedTabId: Long,
-        targetTabId: Long?,
-        targetGroupId: Long?,
+        targetTabId: Long? = null,
+        targetGroupId: Long? = null,
     ): List<TabGroup> =
         groups.mapNotNull { g ->
             val without = g.memberTabIds.filterNot { it == draggedTabId }.toMutableList()
@@ -2255,7 +2333,7 @@ public class BrowserViewModel(
     private fun switchToExistingTab(
         cleanUrl: String,
         dom: String,
-        title: String?,
+        title: String? = null,
         incognitoMode: Boolean,
     ): Boolean {
         val match = findSwitchableTab(cleanUrl, dom, incognitoMode) ?: return false
@@ -2291,11 +2369,11 @@ public class BrowserViewModel(
 
     private fun openNewTabForUrl(
         cleanUrl: String,
-        title: String?,
+        title: String? = null,
         dom: String,
         incognitoMode: Boolean,
     ) {
-        val newTab = newLoadingTab(cleanUrl, title ?: dom, dom, incognitoMode)
+        val newTab = newLoadingTab(NewLoadingTabSpec(cleanUrl, title ?: dom, dom, incognitoMode))
         _tabs.value = _tabs.value + newTab
         _activeTabId.value = newTab.id
         _isEditingAddress.value = false
@@ -2394,22 +2472,28 @@ public class BrowserViewModel(
     }
 
     /**
-     * Copies a tab with a new url being loaded.
+     * Parameters for building a tab copy with a new url being loaded.
      * @param tab the tab to update.
      * @param url the url being loaded.
      * @param dom the url domain.
      * @param fallbackTitle the title while loading.
      */
-    private fun tabWithLoadedUrl(
-        tab: BrowserTab,
-        url: String,
-        dom: String,
-        fallbackTitle: String,
-    ): BrowserTab =
-        tab.copy(
-            url = url,
-            domain = dom,
-            title = fallbackTitle,
+    private data class TabLoadSpec(
+        val tab: BrowserTab,
+        val url: String,
+        val dom: String,
+        val fallbackTitle: String,
+    )
+
+    /**
+     * Copies a tab with a new url being loaded.
+     * @param spec the tab load parameters.
+     */
+    private fun tabWithLoadedUrl(spec: TabLoadSpec): BrowserTab =
+        spec.tab.copy(
+            url = spec.url,
+            domain = spec.dom,
+            title = spec.fallbackTitle,
             isHomepage = false,
             isLoading = true,
             progress = 15,
@@ -2426,7 +2510,7 @@ public class BrowserViewModel(
         _tabs.value =
             _tabs.value.map { tab ->
                 if (tab.id == tabId) {
-                    tabWithLoadedUrl(tab, url, dom, fallbackTitle).also { targetTab = it }
+                    tabWithLoadedUrl(TabLoadSpec(tab, url, dom, fallbackTitle)).also { targetTab = it }
                 } else {
                     tab
                 }
@@ -4683,28 +4767,35 @@ public class BrowserViewModel(
     }
 
     /**
-     * Records a finished page load in history when it is a new entry.
+     * Parameters for recording a finished page load in history.
      * @param tabIsIncognito whether the tab is incognito.
      * @param url the finished url.
      * @param title the page title.
      * @param dom the url domain.
      */
-    private fun recordPageFinishedHistory(
-        tabIsIncognito: Boolean,
-        url: String,
-        title: String,
-        dom: String,
-    ) {
+    private data class PageFinishedHistorySpec(
+        val tabIsIncognito: Boolean,
+        val url: String,
+        val title: String,
+        val dom: String,
+    )
+
+    /**
+     * Records a finished page load in history when it is a new entry.
+     * @param spec the finished page parameters.
+     */
+    private fun recordPageFinishedHistory(spec: PageFinishedHistorySpec) {
+        val titleDiffers = spec.title.isNotBlank() && spec.title != spec.dom && spec.title != spec.url
         val isNewHistoryEntry =
-            !tabIsIncognito &&
-                url.isNotBlank() &&
-                (url != lastRecordedHistoryUrl || (title.isNotBlank() && title != dom && title != url))
+            !spec.tabIsIncognito &&
+                spec.url.isNotBlank() &&
+                (spec.url != lastRecordedHistoryUrl || titleDiffers)
         if (!isNewHistoryEntry) {
             return
         }
-        lastRecordedHistoryUrl = url
+        lastRecordedHistoryUrl = spec.url
         viewModelScope.launch {
-            repository.recordHistory(title = title, url = url, domain = dom)
+            repository.recordHistory(title = spec.title, url = spec.url, domain = spec.dom)
         }
     }
 
@@ -4730,7 +4821,7 @@ public class BrowserViewModel(
             )
         }
         persistTabs()
-        recordPageFinishedHistory(tabIsIncognito, url, title, dom)
+        recordPageFinishedHistory(PageFinishedHistorySpec(tabIsIncognito, url, title, dom))
         refreshCacheSize()
     }
 
@@ -4834,18 +4925,14 @@ public class BrowserViewModel(
         return total
     }
 
-    private fun copyDownloadToDocument(
-        conn: java.net.HttpURLConnection,
-        app: Application,
-        destUri: Uri,
-    ): Long {
+    private fun copyDownloadToDocument(conn: java.net.HttpURLConnection, destUri: Uri): Long {
         val code = conn.responseCode
         if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
             error("HTTP $code")
         }
         var total = 0L
         conn.inputStream.use { input ->
-            app.contentResolver.openOutputStream(destUri)?.use { output ->
+            getApplication<Application>().contentResolver.openOutputStream(destUri)?.use { output ->
                 total = copyDownloadStream(input, output)
                 output.flush()
             } ?: error("Could not open output stream")
@@ -4855,13 +4942,11 @@ public class BrowserViewModel(
 
     /**
      * Creates a document for a download inside the chosen SAF folder.
-     * @param app the application for the content resolver.
      * @param treeUriStr the chosen folder tree uri.
      * @param mimeType the mime type of the download.
      * @param fileName the destination file name.
      */
     private fun createTreeDocument(
-        app: Application,
         treeUriStr: String,
         mimeType: String,
         fileName: String,
@@ -4870,25 +4955,21 @@ public class BrowserViewModel(
         val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
         val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
         return DocumentsContract.createDocument(
-            app.contentResolver,
+            getApplication<Application>().contentResolver,
             parentDocUri,
             mimeType,
             fileName,
         ) ?: error("Could not create document in chosen folder")
     }
 
-    private suspend fun downloadToTreeDocument(
-        app: Application,
-        request: DownloadRequest,
-        treeUriStr: String,
-    ): Long? =
+    private suspend fun downloadToTreeDocument(request: DownloadRequest, treeUriStr: String): Long? =
         withContext(Dispatchers.IO) {
             runCatching {
                 val resolvedMime = request.mimeType.ifBlank { "application/octet-stream" }
-                val destUri = createTreeDocument(app, treeUriStr, resolvedMime, request.fileName)
+                val destUri = createTreeDocument(treeUriStr, resolvedMime, request.fileName)
                 val conn = openDownloadConnection(request.url, request.userAgent)
                 try {
-                    copyDownloadToDocument(conn, app, destUri)
+                    copyDownloadToDocument(conn, destUri)
                 } finally {
                     conn.disconnect()
                 }
@@ -4904,7 +4985,7 @@ public class BrowserViewModel(
         viewModelScope.launch {
             val rowId = repository.recordDownload(request.fileName, request.url, request.mimeType, -1L)
             showToast("Mengunduh ${request.fileName}")
-            val bytesWritten = downloadToTreeDocument(getApplication<Application>(), request, treeUriStr)
+            val bytesWritten = downloadToTreeDocument(request, treeUriStr)
             if (bytesWritten != null) {
                 repository.updateDownloadStatus(rowId, "Selesai", bytesWritten)
                 showToast("Selesai: ${request.fileName}")
@@ -5481,25 +5562,31 @@ public class BrowserViewModel(
     }
 
     /**
-     * Creates a new loading tab for a url.
+     * Parameters for creating a new loading tab for a url.
      * @param cleanUrl the normalized url.
      * @param title the tab title.
      * @param dom the url domain.
      * @param incognitoMode whether the tab is incognito.
      */
-    private fun newLoadingTab(
-        cleanUrl: String,
-        title: String,
-        dom: String,
-        incognitoMode: Boolean,
-    ): BrowserTab =
+    private data class NewLoadingTabSpec(
+        val cleanUrl: String,
+        val title: String,
+        val dom: String,
+        val incognitoMode: Boolean,
+    )
+
+    /**
+     * Creates a new loading tab for a url.
+     * @param spec the new loading tab parameters.
+     */
+    private fun newLoadingTab(spec: NewLoadingTabSpec): BrowserTab =
         BrowserTab(
             id = nextTabId(),
-            title = title,
-            url = cleanUrl,
-            domain = dom,
+            title = spec.title,
+            url = spec.cleanUrl,
+            domain = spec.dom,
             isHomepage = false,
-            isIncognito = incognitoMode,
+            isIncognito = spec.incognitoMode,
             isDesktopSite = settings.value.desktopSiteGlobal,
             isLoading = true,
             progress = 10,
@@ -5520,7 +5607,7 @@ public class BrowserViewModel(
                 "https://$url"
             }
         val dom = UrlHelper.extractDomain(cleanUrl)
-        val newTab = newLoadingTab(cleanUrl, dom.ifBlank { "Tab baru" }, dom, isIncognito)
+        val newTab = newLoadingTab(NewLoadingTabSpec(cleanUrl, dom.ifBlank { "Tab baru" }, dom, isIncognito))
         _tabs.value = _tabs.value + newTab
         _activeTabId.value = newTab.id
         _isEditingAddress.value = false
@@ -5767,7 +5854,8 @@ public class BrowserViewModel(
         val now = System.currentTimeMillis()
         val subs = repository.getAdSubscriptionsSnapshot().filter { it.enabled && it.url.isNotBlank() }
         val due = now - prefs.lastFilterUpdateAt >= intervalMs || subs.any { it.rulesText.isBlank() }
-        if (subs.isNotEmpty() && due && refreshAdSubscriptions(subs)) {
+        val hasDueSubscription = subs.isNotEmpty() && due
+        if (hasDueSubscription && refreshAdSubscriptions(subs)) {
             repository.setLastFilterUpdateAt(System.currentTimeMillis())
         }
     }
@@ -6149,7 +6237,7 @@ public class BrowserViewModel(
         context: Context,
         item: SniffedResource,
         mime: String,
-        pkg: String?,
+        pkg: String? = null,
     ): Boolean =
         runCatching {
             val intent =
@@ -6292,10 +6380,10 @@ public class BrowserViewModel(
      * Updates the password entry.
      */
     public fun savePasswordEntry(
-        id: Long,
+        id: Long = 0L,
         title: String,
         url: String,
-        username: String,
+        username: String = "",
         password: String,
     ) {
         viewModelScope.launch {
@@ -6494,7 +6582,7 @@ public class BrowserViewModel(
         draft: WebDavSyncSettings,
         encrypted: String,
         status: String,
-        now: Long,
+        now: Long = System.currentTimeMillis(),
     ) {
         repository.updateSettings { cfg ->
             cfg.copy(
@@ -6949,10 +7037,10 @@ public class BrowserViewModel(
             return
         }
         when (actionId) {
-            "open_new" -> openOrSwitchToUrl(link, forceNewTab = true)
-            "open_incognito" -> openLinkInIncognitoTab(link)
-            "open_bg" -> openLinkInBackgroundTab(link)
-            "open_external" -> openLinkExternally(context, link)
+            MENU_ACTION_OPEN_NEW -> openOrSwitchToUrl(link, forceNewTab = true)
+            MENU_ACTION_OPEN_INCOGNITO -> openLinkInIncognitoTab(link)
+            MENU_ACTION_OPEN_BACKGROUND -> openLinkInBackgroundTab(link)
+            MENU_ACTION_OPEN_EXTERNAL -> openLinkExternally(context, link)
         }
     }
 
@@ -6966,17 +7054,17 @@ public class BrowserViewModel(
     private fun handleLinkCopyMenuAction(
         context: Context,
         actionId: String,
-        link: String?,
-        extraText: String?,
+        link: String? = null,
+        extraText: String? = null,
     ) {
         when (actionId) {
-            "copy_link" -> {
+            MENU_ACTION_COPY_LINK -> {
                 if (!link.isNullOrBlank()) {
                     copyTextToClipboard(context, "Tautan", link)
                 }
             }
 
-            "copy_link_text" -> {
+            MENU_ACTION_COPY_LINK_TEXT -> {
                 copyTextToClipboard(context, "Teks tautan", extraText ?: link.orEmpty())
             }
         }
@@ -7005,9 +7093,17 @@ public class BrowserViewModel(
             return
         }
         when (actionId) {
-            "view_img", "pic_mode" -> openOrSwitchToUrl(img, title = "Gambar", forceNewTab = true)
-            "dl_img", "save_img" -> onDownloadRequested(img, "", "", "image/*")
-            "search_img" -> searchImageByUrl(img)
+            MENU_ACTION_VIEW_IMAGE, MENU_ACTION_PICTURE_MODE -> {
+                openOrSwitchToUrl(img, title = "Gambar", forceNewTab = true)
+            }
+
+            MENU_ACTION_DOWNLOAD_IMAGE, MENU_ACTION_SAVE_IMAGE -> {
+                onDownloadRequested(img, "", "", "image/*")
+            }
+
+            MENU_ACTION_SEARCH_IMAGE -> {
+                searchImageByUrl(img)
+            }
         }
     }
 
@@ -7035,23 +7131,23 @@ public class BrowserViewModel(
     private fun handleImageShareMenuAction(
         context: Context,
         actionId: String,
-        img: String?,
-        link: String?,
+        img: String? = null,
+        link: String? = null,
     ) {
         when (actionId) {
-            "copy_img" -> {
+            MENU_ACTION_COPY_IMAGE -> {
                 if (!img.isNullOrBlank()) {
                     copyTextToClipboard(context, "URL gambar", img)
                 }
             }
 
-            "share_img" -> {
+            MENU_ACTION_SHARE_IMAGE -> {
                 if (!img.isNullOrBlank()) {
                     shareRawText(context, img, "Bagikan gambar")
                 }
             }
 
-            "mark_ad" -> {
+            MENU_ACTION_MARK_AD -> {
                 markAdFromContextMenu(img, link)
             }
         }
@@ -7105,7 +7201,7 @@ public class BrowserViewModel(
         context: Context,
         actionId: String,
         target: WebContextMenuTarget,
-        pageUrl: String?,
+        pageUrl: String? = null,
     ) {
         when (actionId) {
             "copy_page_url" -> {
@@ -7142,19 +7238,19 @@ public class BrowserViewModel(
     ) {
         val pageUrl = contextMenuPageUrl(target)
         when (actionId) {
-            "open_new", "open_incognito", "open_bg", "open_external", "copy_link", "copy_link_text" -> {
+            in LINK_MENU_ACTIONS -> {
                 handleLinkContextMenuAction(context, actionId, target)
             }
 
-            "view_img", "pic_mode", "dl_img", "save_img", "search_img", "copy_img", "share_img", "mark_ad" -> {
+            in IMAGE_MENU_ACTIONS -> {
                 handleImageContextMenuAction(context, actionId, target)
             }
 
-            "reload_page", "bookmark_page", "reader_mode", "page_info", "select_text" -> {
+            in PAGE_MENU_ACTIONS -> {
                 handlePageMenuAction(actionId)
             }
 
-            "copy_page_url", "copy_text", "share" -> {
+            in PAGE_COPY_SHARE_MENU_ACTIONS -> {
                 handlePageCopyShareMenuAction(context, actionId, target, pageUrl)
             }
         }
@@ -7168,11 +7264,11 @@ public class BrowserViewModel(
     ) {
         val link = target.linkUrl
         when (actionId) {
-            "open_new", "open_incognito", "open_bg", "open_external" -> {
+            in LINK_OPEN_MENU_ACTIONS -> {
                 handleLinkOpenMenuAction(context, actionId, link)
             }
 
-            "copy_link", "copy_link_text" -> {
+            in LINK_COPY_MENU_ACTIONS -> {
                 handleLinkCopyMenuAction(context, actionId, link, target.extraText)
             }
         }
@@ -7186,11 +7282,11 @@ public class BrowserViewModel(
     ) {
         val img = target.imageUrl
         when (actionId) {
-            "view_img", "pic_mode", "dl_img", "save_img", "search_img" -> {
+            in IMAGE_OPEN_MENU_ACTIONS -> {
                 handleImageOpenMenuAction(actionId, img)
             }
 
-            "copy_img", "share_img", "mark_ad" -> {
+            in IMAGE_SHARE_MENU_ACTIONS -> {
                 handleImageShareMenuAction(context, actionId, img, target.linkUrl)
             }
         }
