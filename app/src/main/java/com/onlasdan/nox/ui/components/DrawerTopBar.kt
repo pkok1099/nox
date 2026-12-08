@@ -145,11 +145,12 @@ private fun DrawerNewGroupButton(onNewGroup: () -> Unit, colors: NoxColors) {
 @Composable
 private fun DrawerDisplayFormToggleIcon(isGrid: Boolean, colors: NoxColors) {
     Icon(
-        imageVector = if (isGrid) {
-            Icons.Outlined.ViewAgenda
-        } else {
-            Icons.Outlined.GridView
-        },
+        imageVector =
+            if (isGrid) {
+                Icons.Outlined.ViewAgenda
+            } else {
+                Icons.Outlined.GridView
+            },
         contentDescription =
             if (isGrid) {
                 stringResource(R.string.sidebar_list_view)
