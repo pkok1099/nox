@@ -154,11 +154,10 @@ private data class BrowserAddressBarPillBoxArgs(
  */
 @Composable
 private fun BrowserAddressBarPillBox(args: BrowserAddressBarPillBoxArgs) {
-    val (scope, activeTab, animatedProgress, isPageLoading) = args
     Box(modifier = Modifier.fillMaxWidth()) {
         GlassMenuBackdrop()
-        BrowserAddressBarPillContent(scope, activeTab)
-        BrowserAddressBarProgress(animatedProgress, isPageLoading)
+        BrowserAddressBarPillContent(args.scope, args.activeTab)
+        BrowserAddressBarProgress(args.animatedProgress, args.isPageLoading)
     }
 }
 
