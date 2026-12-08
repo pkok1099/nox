@@ -61,7 +61,7 @@ internal fun PendingExternalAppDialog(
             text = { ExternalAppDialogText(appReq.url) },
             confirmButton = {
                 TextButton(
-                    onClick = { openExternalApp(appReq, context) },
+                    onClick = { openExternalApp(appReq, context, viewModel) },
                 ) {
                     Text("Buka")
                 }
