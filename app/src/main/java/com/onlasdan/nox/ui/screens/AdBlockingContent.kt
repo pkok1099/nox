@@ -96,7 +96,7 @@ internal fun AdBlockingContent(
 
 /** Renders the scrollable column of the ad blocking screen. */
 @Composable
-private fun AdBlockingContentColumn(args: AdBlockingContentColumnArgs) {
+private fun ColumnScope.AdBlockingContentColumn(args: AdBlockingContentColumnArgs) {
     Column(
         modifier =
             Modifier
