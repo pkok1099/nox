@@ -167,6 +167,25 @@ import com.onlasdan.nox.webview.WebViewPool
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.ContentCopy as OutlinedContentCopy
+private const val POST_EDIT_COOLDOWN_MS = 150L
+private const val SOURCE_INPUT_DELAY_MS = 150L
+private const val DEFAULT_ROOT_WIDTH_PX = 1080f
+private const val DEFAULT_SHIELD_PIVOT_X = 0.20f
+private const val BACKDROP_CAPTURE_DELAY_MS = 120L
+private const val SCROLL_REFRESH_DELAY_MS = 220L
+private const val PULL_REFRESH_DELAY_MS = 180L
+private const val SCROLL_OFFSET_EPSILON = 0.5f
+private const val PROGRESS_COMPLETE = 100
+private const val PERCENT_MAX_FLOAT = 100f
+private const val MIN_SHIELD_PIVOT_X = 0.08f
+private const val MAX_SHIELD_PIVOT_X = 0.92f
+private const val MAX_BLOCKED_COUNT_DISPLAY = 99
+private const val AMPLITUDE_RANGE_START = 0.04f
+private const val AMPLITUDE_RANGE_END = 0.96f
+private const val AMPLITUDE_VALUE = 0.55f
+private const val TRANSFORM_ORIGIN_CENTER_X = 0.5f
+private const val MAX_RECENT_SEARCHES = 8
+
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -310,7 +329,7 @@ public fun BrowserScreen(
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
             postEditCooldown = true
-            kotlinx.coroutines.delay(150L)
+            kotlinx.coroutines.delay(POST_EDIT_COOLDOWN_MS)
             postEditCooldown = false
         } else if (isEditingAddress) {
             postEditCooldown = false
@@ -397,8 +416,8 @@ public fun BrowserScreen(
     val backdropState = LocalFrostedBackdropState.current ?: rememberFrostedBackdropState()
     backdropState.useGraphicsLayer = isOnHomepage
     val rootWindowTopY = remember { floatArrayOf(0f) }
-    val rootWidthPx = remember { floatArrayOf(1080f) }
-    var shieldPivotX by remember { androidx.compose.runtime.mutableFloatStateOf(0.20f) }
+    val rootWidthPx = remember { floatArrayOf(DEFAULT_ROOT_WIDTH_PX) }
+    var shieldPivotX by remember { androidx.compose.runtime.mutableFloatStateOf(DEFAULT_SHIELD_PIVOT_X) }
     // K-06: pusat shield dalam koordinat window disimpan di holder biasa (bukan
     // snapshot State) via onPlaced — tulis-di-Layout tanpa recomposition, dan
     // pivot baru hanya dihitung sekali di onClick pembuka PageInfo (event),
@@ -507,7 +526,7 @@ public fun BrowserScreen(
                 backdropState.isBlurEnabled,
             ) {
                 if (!backdropState.isBlurEnabled || activeTab.isLoading) { return@LaunchedEffect }
-                kotlinx.coroutines.delay(120L)
+                kotlinx.coroutines.delay(BACKDROP_CAPTURE_DELAY_MS)
                 if (currentWebViewExposed) {
                     captureWebViewPixelCopy(webView, backdropState, rootWindowTopY[0])
                 } else if (backdropState.webViewViewportBitmap == null) {
@@ -543,7 +562,7 @@ public fun BrowserScreen(
                     pendingJob?.cancel()
                     pendingJob =
                         scrollRefreshScope.launch {
-                            kotlinx.coroutines.delay(220L)
+                            kotlinx.coroutines.delay(SCROLL_REFRESH_DELAY_MS)
                             if (currentWebViewExposed) {
                                 captureWebViewPixelCopy(webView, backdropState, rootWindowTopY[0])
                             }
@@ -571,7 +590,7 @@ public fun BrowserScreen(
 
                 LaunchedEffect(activeTab.isLoading, isPullRefreshing) {
                     if (isPullRefreshing && !activeTab.isLoading) {
-                        delay(180L)
+                        delay(PULL_REFRESH_DELAY_MS)
                         isPullRefreshing = false
                     }
                 }
@@ -604,7 +623,7 @@ public fun BrowserScreen(
                             setOnChildScrollUpCallback { _, _ ->
                                 webView.scrollY > 0 ||
                                     webView.canScrollVertically(-1) ||
-                                    currentTopOffsetPx > minTopOffsetPx + 0.5f
+                                    currentTopOffsetPx > minTopOffsetPx + SCROLL_OFFSET_EPSILON
                             }
                             setOnRefreshListener {
                                 isPullRefreshing = true
@@ -653,7 +672,7 @@ public fun BrowserScreen(
                         swipeRefresh.setOnChildScrollUpCallback { _, _ ->
                             webView.scrollY > 0 ||
                                 webView.canScrollVertically(-1) ||
-                                swipeRefresh.currentTopOffsetPx > swipeRefresh.minTopOffsetPx + 0.5f
+                                swipeRefresh.currentTopOffsetPx > swipeRefresh.minTopOffsetPx + SCROLL_OFFSET_EPSILON
                         }
                         swipeRefresh.isEnabled = pullRefreshEnabled
                         if (swipeRefresh.isRefreshing != isPullRefreshing) {
@@ -815,9 +834,9 @@ public fun BrowserScreen(
                                     border = BorderStroke(1.dp, NoxPalette.GlassBorder),
                                     shadowElevation = 8.dp,
                                 ) {
-                                    val isPageLoading = activeTab.isLoading && activeTab.progress < 100
+                                    val isPageLoading = activeTab.isLoading && activeTab.progress < PROGRESS_COMPLETE
                                     val animatedProgress by animateFloatAsState(
-                                        targetValue = (activeTab.progress.coerceIn(0, 100) / 100f),
+                                        targetValue = (activeTab.progress.coerceIn(0, PROGRESS_COMPLETE) / PERCENT_MAX_FLOAT),
                                         animationSpec = motionScheme.fastEffectsSpec(),
                                         label = "address_bar_loading_progress",
                                     )
@@ -855,7 +874,7 @@ public fun BrowserScreen(
                                                             if (shieldCenterX > 0f && rootWidthPx[0] > 0f) {
                                                                 shieldPivotX =
                                                                     (shieldCenterX / rootWidthPx[0])
-                                                                        .coerceIn(0.08f, 0.92f)
+                                                                        .coerceIn(MIN_SHIELD_PIVOT_X, MAX_SHIELD_PIVOT_X)
                                                             }
                                                             addressExt.actions.onOpenPageInfo()
                                                         },
@@ -900,7 +919,7 @@ public fun BrowserScreen(
                                                         Text(
                                                             text =
                                                                 if (tabBlockedCount >
-                                                                    99
+                                                                    MAX_BLOCKED_COUNT_DISPLAY
                                                                 ) {
                                                                     "99+"
                                                                 } else {
@@ -955,7 +974,7 @@ public fun BrowserScreen(
                                                 trackColor = Color.White.copy(alpha = 0.14f),
                                                 gapSize = 0.dp,
                                                 stopSize = 0.dp,
-                                                amplitude = { p -> if (p in 0.04f..0.96f) { 0.55f } else { 0f } },
+                                                amplitude = { p -> if (p in AMPLITUDE_RANGE_START..AMPLITUDE_RANGE_END) { AMPLITUDE_VALUE } else { 0f } },
                                                 modifier =
                                                     Modifier
                                                         .fillMaxWidth()
@@ -1213,7 +1232,7 @@ public fun BrowserScreen(
                     ) +
                     scaleIn(
                         initialScale = 0.96f,
-                        transformOrigin = TransformOrigin(0.5f, 0f),
+                        transformOrigin = TransformOrigin(TRANSFORM_ORIGIN_CENTER_X, 0f),
                         animationSpec = motionScheme.fastSpatialSpec(),
                     ),
             exit =
@@ -1224,7 +1243,7 @@ public fun BrowserScreen(
                     ) +
                     scaleOut(
                         targetScale = 0.96f,
-                        transformOrigin = TransformOrigin(0.5f, 0f),
+                        transformOrigin = TransformOrigin(TRANSFORM_ORIGIN_CENTER_X, 0f),
                         animationSpec = motionScheme.fastSpatialSpec(),
                     ),
         ) {
@@ -1275,7 +1294,7 @@ public fun BrowserScreen(
             var sourceAcceptsInput by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 sourceAcceptsInput = false
-                kotlinx.coroutines.delay(150L)
+                kotlinx.coroutines.delay(SOURCE_INPUT_DELAY_MS)
                 sourceAcceptsInput = true
             }
             Box(
@@ -1802,7 +1821,7 @@ private fun AddressEditOverlay(
     val trimmedQuery = addressInput.trim()
     val recentSearches =
         remember(ext.state.searchHistory, trimmedQuery) {
-            if (trimmedQuery.isEmpty()) { ext.state.searchHistory.take(8) } else { emptyList() }
+            if (trimmedQuery.isEmpty()) { ext.state.searchHistory.take(MAX_RECENT_SEARCHES) } else { emptyList() }
         }
     val showActivePage = activeTab != null && !activeTab.isHomepage && activeTab.url.isNotBlank()
     val showSuggestionsCard = suggestions.isNotEmpty() || (trimmedQuery.isNotEmpty() && ext.state.isLoadingSuggestions)

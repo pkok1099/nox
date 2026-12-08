@@ -90,6 +90,10 @@ import com.onlasdan.nox.ui.components.NoxAddBookmarkDialog
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+private const val EXPANDED_CHEVRON_ROTATION = 180f
+private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
+private const val DAYS_PER_WEEK = 7L
+
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -189,7 +193,7 @@ public fun BookmarksScreen(
                                 }.testTag("bookmarks_split_menu_button"),
                     ) {
                         val rotation by animateFloatAsState(
-                            targetValue = if (splitMenuExpanded) { 180f } else { 0f },
+                            targetValue = if (splitMenuExpanded) { EXPANDED_CHEVRON_ROTATION } else { 0f },
                             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                             label = "bookmark_split_chevron",
                         )
@@ -585,7 +589,7 @@ public fun HistoryScreen(
     val groupedHistory =
         remember(displayedHistory) {
             val now = System.currentTimeMillis()
-            val oneDayMs = 24L * 60L * 60L * 1000L
+            val oneDayMs = ONE_DAY_MS
             val cal =
                 java.util.Calendar.getInstance().apply {
                     timeInMillis = now
@@ -596,7 +600,7 @@ public fun HistoryScreen(
                 }
             val todayStart = cal.timeInMillis
             val yesterdayStart = todayStart - oneDayMs
-            val lastWeekStart = todayStart - (7L * oneDayMs)
+            val lastWeekStart = todayStart - (DAYS_PER_WEEK * oneDayMs)
 
             val buckets = linkedMapOf<String, MutableList<HistoryEntity>>()
             for (item in displayedHistory) {

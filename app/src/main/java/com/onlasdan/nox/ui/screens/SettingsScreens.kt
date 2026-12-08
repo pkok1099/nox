@@ -105,6 +105,21 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 import java.util.Locale
 import kotlin.math.roundToInt
+private const val TEXT_SIZE_100_PERCENT = 100
+private const val TEXT_SIZE_90_PERCENT = 90
+private const val TEXT_SIZE_110_PERCENT = 110
+private const val TEXT_SIZE_125_PERCENT = 125
+private const val MIN_READER_TEXT_SIZE_SP = 12
+private const val MAX_READER_TEXT_SIZE_SP = 24
+private const val PREVIEW_TITLE_FONT_SIZE_DELTA_SP = 3
+private const val PREVIEW_LINE_HEIGHT_FACTOR = 1.6f
+private const val PREVIEW_BYLINE_FONT_SIZE_DELTA_SP = 3
+private const val CSS_PREVIEW_MAX_CHARS = 48
+private const val MIN_UI_FONT_SCALE_PERCENT = 85
+private const val MAX_UI_FONT_SCALE_PERCENT = 130
+private const val MIN_WEB_TEXT_SIZE_PERCENT = 90
+private const val MAX_WEB_TEXT_SIZE_PERCENT = 125
+
 
 @Composable
 /**
@@ -957,7 +972,7 @@ public fun SiteConfigScreen(
     val colors = LocalNoxColors.current
     if (!inSheet) { BackHandler { onBack() } }
 
-    val textSizes = listOf(100, 90, 110, 125)
+    val textSizes = listOf(TEXT_SIZE_100_PERCENT, TEXT_SIZE_90_PERCENT, TEXT_SIZE_110_PERCENT, TEXT_SIZE_125_PERCENT)
     val cookieModes = listOf("Allowed, except third party", "Blocked", "Allowed")
     val askModes = listOf("Ask first", "Allowed", "Blocked")
 
@@ -1232,7 +1247,7 @@ public fun ReaderModeScreen(
             Slider(
                 value = settings.readerTextSizeSp.toFloat(),
                 onValueChange = { onTextSizeChange(it.roundToInt()) },
-                valueRange = 12f..24f,
+                valueRange = MIN_READER_TEXT_SIZE_SP.toFloat()..MAX_READER_TEXT_SIZE_SP.toFloat(),
                 steps = 11,
                 colors =
                     SliderDefaults.colors(
@@ -1257,7 +1272,7 @@ public fun ReaderModeScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "Less is more.",
-                        fontSize = (settings.readerTextSizeSp + 3).sp,
+                        fontSize = (settings.readerTextSizeSp + PREVIEW_TITLE_FONT_SIZE_DELTA_SP).sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(previewTheme.fgHex),
                     )
@@ -1266,13 +1281,13 @@ public fun ReaderModeScreen(
                         text = "Pratinjau teks artikel dengan tema ${previewTheme.displayName} pada " +
                             "${settings.readerTextSizeSp}px. Geser slider di atas untuk mengubah ukuran.",
                         fontSize = settings.readerTextSizeSp.sp,
-                        lineHeight = (settings.readerTextSizeSp * 1.6f).sp,
+                        lineHeight = (settings.readerTextSizeSp * PREVIEW_LINE_HEIGHT_FACTOR).sp,
                         color = Color(previewTheme.fgHex),
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Android Developers — diperbarui 2026",
-                        fontSize = (settings.readerTextSizeSp - 3).coerceAtLeast(12).sp,
+                        fontSize = (settings.readerTextSizeSp - PREVIEW_BYLINE_FONT_SIZE_DELTA_SP).coerceAtLeast(MIN_READER_TEXT_SIZE_SP).sp,
                         color = Color(previewTheme.mutedHex),
                     )
                 }
@@ -1289,7 +1304,7 @@ public fun ReaderModeScreen(
                     } else {
                         settings.readerCustomCss
                             .take(
-                                48,
+                                CSS_PREVIEW_MAX_CHARS,
                             )
                     },
                 value = if (settings.readerCustomCss.isBlank()) { "Default" } else { "Aktif" },
@@ -1623,8 +1638,8 @@ public fun FontSettingsScreen(
     if (!inSheet) { BackHandler { onBack() } }
 
     val fontOptions = remember { listOf("Plus Jakarta Sans", "JetBrains Mono", "System Default") }
-    val uiScale = settings.uiFontScalePercent.coerceIn(85, 130)
-    val webScale = settings.siteConfig.textSizePercent.coerceIn(90, 125)
+    val uiScale = settings.uiFontScalePercent.coerceIn(MIN_UI_FONT_SCALE_PERCENT, MAX_UI_FONT_SCALE_PERCENT)
+    val webScale = settings.siteConfig.textSizePercent.coerceIn(MIN_WEB_TEXT_SIZE_PERCENT, MAX_WEB_TEXT_SIZE_PERCENT)
 
     Column(
         modifier =
@@ -1723,8 +1738,8 @@ public fun FontSettingsScreen(
             }
             Slider(
                 value = uiScale.toFloat(),
-                onValueChange = { onUiFontScaleChange(it.roundToInt().coerceIn(85, 130)) },
-                valueRange = 85f..130f,
+                onValueChange = { onUiFontScaleChange(it.roundToInt().coerceIn(MIN_UI_FONT_SCALE_PERCENT, MAX_UI_FONT_SCALE_PERCENT)) },
+                valueRange = MIN_UI_FONT_SCALE_PERCENT.toFloat()..MAX_UI_FONT_SCALE_PERCENT.toFloat(),
                 colors =
                     SliderDefaults.colors(
                         thumbColor = colors.accentLabel,
@@ -1754,8 +1769,8 @@ public fun FontSettingsScreen(
             }
             Slider(
                 value = webScale.toFloat(),
-                onValueChange = { onWebpageTextSizeChange(it.roundToInt().coerceIn(90, 125)) },
-                valueRange = 90f..125f,
+                onValueChange = { onWebpageTextSizeChange(it.roundToInt().coerceIn(MIN_WEB_TEXT_SIZE_PERCENT, MAX_WEB_TEXT_SIZE_PERCENT)) },
+                valueRange = MIN_WEB_TEXT_SIZE_PERCENT.toFloat()..MAX_WEB_TEXT_SIZE_PERCENT.toFloat(),
                 colors =
                     SliderDefaults.colors(
                         thumbColor = colors.accentLabel,

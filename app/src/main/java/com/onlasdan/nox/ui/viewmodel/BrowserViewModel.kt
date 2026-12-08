@@ -113,6 +113,61 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
+private const val STATE_IN_TIMEOUT_MS = 5000L
+private const val UPDATING_SCRIPTS_INDEX = 3
+private const val REFRESHING_LOCAL_INDEX = 4
+private const val DNS_TEST_INDEX = 5
+private const val OPEN_TABS_INDEX = 3
+private const val HISTORY_INDEX = 4
+private const val SEARCH_HISTORY_INDEX = 5
+private const val SETTINGS_INDEX = 6
+private const val REMOTE_COMPLETIONS_INDEX = 7
+private const val NETWORK_LOG_BUFFER_CAPACITY = 250
+private const val SNIFFED_BUFFER_CAPACITY = 150
+private const val NETWORK_FLUSH_DELAY_MS = 250L
+private const val MAX_REMOTE_COMPLETIONS = 5
+private const val MAX_SUGGESTIONS = 9
+private const val SUGGESTION_DEBOUNCE_MS = 180L
+private const val ACCENT_COLOR_HEX = 0xFFE4572EL
+private const val MAX_THUMBNAILS = 24
+private const val BYTES_PER_KIB = 1024.0
+private const val CACHE_CLEAR_SETTLE_DELAY_MS = 150L
+private const val MIN_CACHE_FREED_MB = 0.01
+private const val TOAST_DEBOUNCE_MS = 1000L
+private const val MAX_RECENT_TOASTS = 24
+private const val TOAST_DURATION_UNDO_MS = 4000L
+private const val TOAST_DURATION_MS = 1800L
+private const val FONT_SCALE_STEP_85 = 85
+private const val FONT_SCALE_STEP_95 = 95
+private const val FONT_SCALE_STEP_100 = 100
+private const val FONT_SCALE_STEP_110 = 110
+private const val FONT_SCALE_STEP_120 = 120
+private const val FONT_SCALE_STEP_130 = 130
+private const val MAX_USER_AGENT_LABEL_LENGTH = 24
+private const val SHORTCUT_KEY_LENGTH = 4
+private const val MIN_TEXT_SIZE_PERCENT = 50
+private const val MAX_TEXT_SIZE_PERCENT = 200
+private const val MIN_READER_TEXT_SIZE_SP = 12
+private const val MAX_READER_TEXT_SIZE_SP = 24
+private const val PROGRESS_COMPLETE = 100
+private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 20_000
+private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
+private const val HTTP_SUCCESS_MIN = 200
+private const val HTTP_SUCCESS_MAX = 299
+private const val DOWNLOAD_BUFFER_SIZE = 16 * 1024
+private const val MAX_DOWNLOAD_STATUS_ATTEMPTS = 150
+private const val DOWNLOAD_STATUS_POLL_DELAY_MS = 800L
+private const val ONE_DAY_MILLIS = 24L * 60 * 60 * 1000
+private const val THREE_DAYS_MILLIS = 3L * 24L * 60 * 60 * 1000
+private const val ONE_WEEK_MILLIS = 7L * 24L * 60 * 60 * 1000
+private const val ONE_HOUR_MILLIS = 60L * 60 * 1000
+private const val FILTER_AUTO_UPDATE_INITIAL_DELAY_MS = 10_000L
+private const val FILTER_LIST_CONNECT_TIMEOUT_MS = 10_000
+private const val FILTER_LIST_READ_TIMEOUT_MS = 12_000
+private const val MAX_SAVED_PAGE_NAME_LENGTH = 32
+private const val MAX_SHORTCUT_LABEL_LENGTH = 24
+private const val MIN_REFRESH_DURATION_MS = 300L
+
 
 /**
  * The view model for the browser.
@@ -142,21 +197,21 @@ public class BrowserViewModel(
      */
     public val bookmarks: StateFlow<List<BookmarkEntity>> =
         repository.bookmarks
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     /**
      * The current favorites as a flow.
      */
     public val favorites: StateFlow<List<BookmarkEntity>> =
         repository.favorites
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     /**
      * The current history as a flow.
      */
     public val history: StateFlow<List<HistoryEntity>> =
         repository.history
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     private val _historySearchQuery = MutableStateFlow("")
     /**
@@ -173,7 +228,7 @@ public class BrowserViewModel(
             .flatMapLatest { query ->
                 val trimmed = query.trim()
                 if (trimmed.isEmpty()) { repository.history } else { repository.searchHistory(trimmed) }
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     /**
      * Updates the history search query.
@@ -188,14 +243,14 @@ public class BrowserViewModel(
      */
     public val downloads: StateFlow<List<DownloadEntity>> =
         repository.downloads
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     /**
      * The current saved passwords as a flow.
      */
     public val savedPasswords: StateFlow<List<SavedPasswordEntity>> =
         repository.savedPasswords
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     /**
      * The current user scripts as a flow.
@@ -209,7 +264,7 @@ public class BrowserViewModel(
      */
     public val savedPages: StateFlow<List<SavedPageEntity>> =
         repository.savedPages
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     /**
      * The current ad filter subscriptions as a flow.
@@ -223,7 +278,7 @@ public class BrowserViewModel(
      */
     public val searchHistory: StateFlow<List<SearchHistoryEntity>> =
         repository.searchHistory
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     private val _tabs = MutableStateFlow<List<BrowserTab>>(emptyList())
     /**
@@ -471,7 +526,7 @@ public class BrowserViewModel(
     public val activeTabBlockedCount: StateFlow<Int> =
         combine(_activeTabId, _tabBlockedCounts) { activeId, map ->
             if (activeId != null) { map[activeId] ?: 0 } else { 0 }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), 0)
 
     /**
      * The current total ads blocked as a flow.
@@ -479,7 +534,7 @@ public class BrowserViewModel(
     public val totalAdsBlocked: StateFlow<Long> =
         repository.appPreferences
             .map { it.totalAdsBlocked }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), 0L)
 
     private val _activeAdRuleCount = MutableStateFlow(0)
     /**
@@ -528,9 +583,9 @@ public class BrowserViewModel(
             val manual = values[0] as String?
             val syncingWebDav = values[1] as Boolean
             val updatingFilters = values[2] as Boolean
-            val updatingScripts = values[3] as Boolean
-            val refreshingLocal = values[4] as Boolean
-            val dnsTest = values[5] as DnsTestState
+            val updatingScripts = values[UPDATING_SCRIPTS_INDEX] as Boolean
+            val refreshingLocal = values[REFRESHING_LOCAL_INDEX] as Boolean
+            val dnsTest = values[DNS_TEST_INDEX] as DnsTestState
             when {
                 !manual.isNullOrBlank() -> {
                     com.onlasdan.nox.ui.state.GlobalLoadingState(
@@ -587,7 +642,7 @@ public class BrowserViewModel(
             }
         }.stateIn(
             viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
+            SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS),
             com.onlasdan.nox.ui.state
                 .GlobalLoadingState(),
         )
@@ -631,8 +686,8 @@ public class BrowserViewModel(
     private val tabIdSeq = AtomicLong(System.currentTimeMillis())
     private val tabsPersistMutex = Mutex()
     private val networkLock = Any()
-    private val networkLogBuffer = ArrayDeque<NetworkLogEntry>(250)
-    private val sniffedBuffer = ArrayDeque<SniffedResource>(150)
+    private val networkLogBuffer = ArrayDeque<NetworkLogEntry>(NETWORK_LOG_BUFFER_CAPACITY)
+    private val sniffedBuffer = ArrayDeque<SniffedResource>(SNIFFED_BUFFER_CAPACITY)
     private var pendingBlockedDelta: Long = 0L
     private val pendingTabBlockedDelta = mutableMapOf<Long, Int>()
     private var networkDirty: Boolean = false
@@ -643,7 +698,7 @@ public class BrowserViewModel(
         if (networkFlushJob?.isActive == true) { return }
         networkFlushJob =
             viewModelScope.launch {
-                kotlinx.coroutines.delay(250L)
+                kotlinx.coroutines.delay(NETWORK_FLUSH_DELAY_MS)
                 flushNetworkBuffers()
             }
     }
@@ -762,17 +817,17 @@ public class BrowserViewModel(
             val bkms = values[2] as List<BookmarkEntity>
 
             @Suppress("UNCHECKED_CAST")
-            val openTabs = values[3] as List<BrowserTab>
+            val openTabs = values[OPEN_TABS_INDEX] as List<BrowserTab>
 
             @Suppress("UNCHECKED_CAST")
-            val hist = values[4] as List<HistoryEntity>
+            val hist = values[HISTORY_INDEX] as List<HistoryEntity>
 
             @Suppress("UNCHECKED_CAST")
-            val sHist = values[5] as List<SearchHistoryEntity>
-            val cfg = values[6] as NoxSettings
+            val sHist = values[SEARCH_HISTORY_INDEX] as List<SearchHistoryEntity>
+            val cfg = values[SETTINGS_INDEX] as NoxSettings
 
             @Suppress("UNCHECKED_CAST")
-            val remoteCompletions = values[7] as List<String>
+            val remoteCompletions = values[REMOTE_COMPLETIONS_INDEX] as List<String>
 
             if (!cfg.searchSuggestionsEnabled) { return@combine emptyList() }
 
@@ -879,7 +934,7 @@ public class BrowserViewModel(
                         }
                     }
 
-                remoteCompletions.take(5).forEachIndexed { idx, completion ->
+                remoteCompletions.take(MAX_REMOTE_COMPLETIONS).forEachIndexed { idx, completion ->
                     val normalized = completion.trim()
                     if (normalized.isNotEmpty() && seenQueries.add(normalized.lowercase(Locale.ROOT))) {
                         val searchUrl = UrlHelper.buildSearchUrl(activeEngine, normalized)
@@ -916,8 +971,8 @@ public class BrowserViewModel(
                 }
             }
 
-            result.take(9)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            result.take(MAX_SUGGESTIONS)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     init {
         restoreTabsOnStartup()
@@ -961,7 +1016,7 @@ public class BrowserViewModel(
                             emit(emptyList())
                         } else {
                             _isLoadingSuggestions.value = true
-                            delay(180L)
+                            delay(SUGGESTION_DEBOUNCE_MS)
                             val fetched =
                                 withContext(Dispatchers.IO) {
                                     SearchSuggestionService.fetchSuggestions(
@@ -1336,7 +1391,7 @@ public class BrowserViewModel(
                             TabGroup(
                                 id = System.currentTimeMillis(),
                                 name = "Group ${cfg.tabGroups.size + 1}",
-                                colorHex = 0xFFE4572EL,
+                                colorHex = ACCENT_COLOR_HEX,
                                 memberTabIds = listOf(targetTabId, draggedTabId),
                                 isCollapsed = false,
                             )
@@ -1430,7 +1485,7 @@ public class BrowserViewModel(
         if (tab.isHomepage) { return }
         val bmp = webViewPool?.captureTabThumbnail(tabId) ?: return
         val current = _tabThumbnails.value.toMutableMap()
-        if (current.size >= 24) {
+        if (current.size >= MAX_THUMBNAILS) {
             val oldestKey = current.keys.firstOrNull { it != _activeTabId.value }
             if (oldestKey != null) { current.remove(oldestKey) }
         }
@@ -2803,7 +2858,7 @@ public class BrowserViewModel(
         val app = getApplication<Application>()
         val dirs = listOfNotNull(app.cacheDir, app.codeCacheDir, app.externalCacheDir).distinct()
         val totalBytes = dirs.sumOf { directorySizeBytes(it) }
-        return totalBytes / (1024.0 * 1024.0)
+        return totalBytes / (BYTES_PER_KIB * BYTES_PER_KIB)
     }
 
     private fun directorySizeBytes(dir: File?): Long {
@@ -2843,11 +2898,11 @@ public class BrowserViewModel(
             deleteDirChildrenSafely(app.cacheDir, skipWebViewFolder = hasActiveWebViews)
             deleteDirChildrenSafely(app.codeCacheDir, skipWebViewFolder = hasActiveWebViews)
             deleteDirChildrenSafely(app.externalCacheDir, skipWebViewFolder = false)
-            delay(150L)
+            delay(CACHE_CLEAR_SETTLE_DELAY_MS)
             _cacheSizeMb.value = calculateCacheSizeMb()
         }
         val msg =
-            if (previousMb >= 0.01) {
+            if (previousMb >= MIN_CACHE_FREED_MB) {
                 String.format(Locale.US, "Cache cleared (%.2f MB freed).", previousMb)
             } else {
                 "Cache cleared."
@@ -2909,17 +2964,17 @@ public class BrowserViewModel(
             return
         }
         val lastShownAt = recentToastTimestamps[cleanMessage]
-        if (lastShownAt != null && (now - lastShownAt) < 1000L) {
+        if (lastShownAt != null && (now - lastShownAt) < TOAST_DEBOUNCE_MS) {
             return
         }
-        if (recentToastTimestamps.size > 24) {
-            recentToastTimestamps.entries.removeAll { (_, ts) -> (now - ts) >= 1000L }
+        if (recentToastTimestamps.size > MAX_RECENT_TOASTS) {
+            recentToastTimestamps.entries.removeAll { (_, ts) -> (now - ts) >= TOAST_DEBOUNCE_MS }
         }
         recentToastTimestamps[cleanMessage] = now
 
         toastJob?.cancel()
         toastSequence += 1L
-        val durationMs = if (canUndo) { 4000L } else { 1800L }
+        val durationMs = if (canUndo) { TOAST_DURATION_UNDO_MS } else { TOAST_DURATION_MS }
         _toastState.value =
             NoxToastState(
                 id = toastSequence,
@@ -3018,7 +3073,7 @@ public class BrowserViewModel(
      * Performs the cycle ui font scale percent operation.
      */
     public fun cycleUiFontScalePercent() {
-        val steps = listOf(85, 95, 100, 110, 120, 130)
+        val steps = listOf(FONT_SCALE_STEP_85, FONT_SCALE_STEP_95, FONT_SCALE_STEP_100, FONT_SCALE_STEP_110, FONT_SCALE_STEP_120, FONT_SCALE_STEP_130)
         val current = settings.value.uiFontScalePercent
         val idx = steps.indexOf(current)
         val next = steps[(idx + 1) % steps.size]
@@ -3119,7 +3174,7 @@ public class BrowserViewModel(
             showToast("Isi dulu user-agent kustom.")
             return
         }
-        val label = if (trimmed.length > 24) { trimmed.take(24) + "…" } else { trimmed }
+        val label = if (trimmed.length > MAX_USER_AGENT_LABEL_LENGTH) { trimmed.take(MAX_USER_AGENT_LABEL_LENGTH) + "…" } else { trimmed }
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val list =
@@ -3158,7 +3213,7 @@ public class BrowserViewModel(
             return
         }
         val template = cleanUrl.ifEmpty { "https://www.ecosia.org/search?q=%s" }
-        val key = shortcut.trim().lowercase().take(4)
+        val key = shortcut.trim().lowercase().take(SHORTCUT_KEY_LENGTH)
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val list =
@@ -3264,7 +3319,7 @@ public class BrowserViewModel(
      * @param percent the percent.
      */
     public fun selectTextSizePercent(percent: Int) {
-        val clamped = percent.coerceIn(50, 200)
+        val clamped = percent.coerceIn(MIN_TEXT_SIZE_PERCENT, MAX_TEXT_SIZE_PERCENT)
         viewModelScope.launch {
             repository.updateSettings {
                 it.copy(siteConfig = it.siteConfig.copy(textSizePercent = clamped))
@@ -3591,7 +3646,7 @@ public class BrowserViewModel(
      */
     public fun setReaderTextSize(sizeSp: Int) {
         viewModelScope.launch {
-            repository.updateSettings { it.copy(readerTextSizeSp = sizeSp.coerceIn(12, 24)) }
+            repository.updateSettings { it.copy(readerTextSizeSp = sizeSp.coerceIn(MIN_READER_TEXT_SIZE_SP, MAX_READER_TEXT_SIZE_SP)) }
         }
     }
 
@@ -3678,7 +3733,7 @@ public class BrowserViewModel(
         _tabs.value =
             _tabs.value.map { tab ->
                 if (tab.id == tabId) {
-                    tab.copy(progress = progress, isLoading = progress < 100)
+                    tab.copy(progress = progress, isLoading = progress < PROGRESS_COMPLETE)
                 } else {
                     tab
                 }
@@ -3752,19 +3807,19 @@ public class BrowserViewModel(
                             val conn =
                                 (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
                                     instanceFollowRedirects = true
-                                    connectTimeout = 20_000
-                                    readTimeout = 30_000
+                                    connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
+                                    readTimeout = DOWNLOAD_READ_TIMEOUT_MS
                                     if (userAgent.isNotBlank()) { setRequestProperty("User-Agent", userAgent) }
                                     val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
                                     if (!cookie.isNullOrBlank()) { setRequestProperty("Cookie", cookie) }
                                 }
                             try {
                                 val code = conn.responseCode
-                                if (code !in 200..299) { error("HTTP $code") }
+                                if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) { error("HTTP $code") }
                                 var total = 0L
                                 conn.inputStream.use { input ->
                                     app.contentResolver.openOutputStream(destUri)?.use { output ->
-                                        val buf = ByteArray(16 * 1024)
+                                        val buf = ByteArray(DOWNLOAD_BUFFER_SIZE)
                                         while (true) {
                                             val read = input.read(buf)
                                             if (read <= 0) { break }
@@ -3813,9 +3868,9 @@ public class BrowserViewModel(
                 withContext(Dispatchers.IO) {
                     val query = DownloadManager.Query().setFilterById(sysId)
                     var attempts = 0
-                    while (attempts < 150) {
+                    while (attempts < MAX_DOWNLOAD_STATUS_ATTEMPTS) {
                         attempts++
-                        delay(800L)
+                        delay(DOWNLOAD_STATUS_POLL_DELAY_MS)
                         var done = false
                         dm.query(query)?.use { cursor ->
                             if (cursor.moveToFirst()) {
@@ -3910,7 +3965,7 @@ public class BrowserViewModel(
             )
         synchronized(networkLock) {
             networkLogBuffer.addFirst(entry)
-            if (networkLogBuffer.size > 250) {
+            if (networkLogBuffer.size > NETWORK_LOG_BUFFER_CAPACITY) {
                 networkLogBuffer.removeLast()
             }
             networkDirty = true
@@ -3941,7 +3996,7 @@ public class BrowserViewModel(
                     mimeHint = mimeHint,
                 )
             sniffedBuffer.addFirst(item)
-            if (sniffedBuffer.size > 150) {
+            if (sniffedBuffer.size > SNIFFED_BUFFER_CAPACITY) {
                 sniffedBuffer.removeLast()
             }
             sniffedDirty = true
@@ -4389,9 +4444,9 @@ public class BrowserViewModel(
 
     private fun updateIntervalMillis(label: String): Long? =
         when (label.lowercase()) {
-            "every day" -> 24L * 60 * 60 * 1000
-            "every 3 days" -> 3L * 24 * 60 * 60 * 1000
-            "every week" -> 7L * 24 * 60 * 60 * 1000
+            "every day" -> ONE_DAY_MILLIS
+            "every 3 days" -> THREE_DAYS_MILLIS
+            "every week" -> ONE_WEEK_MILLIS
             else -> null
         }
 
@@ -4410,7 +4465,7 @@ public class BrowserViewModel(
 
     private fun startPeriodicFilterAutoUpdate() {
         viewModelScope.launch(Dispatchers.IO) {
-            delay(10_000L)
+            delay(FILTER_AUTO_UPDATE_INITIAL_DELAY_MS)
             while (isActive) {
                 runCatching {
                     val cfg = repository.getSettingsSnapshot()
@@ -4445,7 +4500,7 @@ public class BrowserViewModel(
                         }
                     }
                 }
-                delay(60L * 60 * 1000)
+                delay(ONE_HOUR_MILLIS)
             }
         }
     }
@@ -4592,12 +4647,12 @@ public class BrowserViewModel(
         runCatching {
             val conn =
                 (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 10_000
-                    readTimeout = 12_000
+                    connectTimeout = FILTER_LIST_CONNECT_TIMEOUT_MS
+                    readTimeout = FILTER_LIST_READ_TIMEOUT_MS
                     setRequestProperty("User-Agent", "NoxBrowser/1.0")
                 }
             try {
-                if (conn.responseCode in 200..299) {
+                if (conn.responseCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
                     conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 } else {
                     null
@@ -4785,7 +4840,7 @@ public class BrowserViewModel(
             return
         }
         val dir = File(getApplication<Application>().filesDir, "saved_pages").apply { mkdirs() }
-        val safeName = tab.domain.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(32)
+        val safeName = tab.domain.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(MAX_SAVED_PAGE_NAME_LENGTH)
         val outFile = File(dir, "${safeName}_${System.currentTimeMillis()}.mht")
         webViewPool?.saveWebArchive(tab.id, outFile.absolutePath) { savedPath ->
             if (savedPath != null) {
@@ -5197,7 +5252,7 @@ public class BrowserViewModel(
         val shortcut =
             ShortcutInfoCompat
                 .Builder(context, "nox_${tab.url.hashCode()}")
-                .setShortLabel(tab.title.take(24).ifBlank { tab.domain })
+                .setShortLabel(tab.title.take(MAX_SHORTCUT_LABEL_LENGTH).ifBlank { tab.domain })
                 .setLongLabel(tab.title.ifBlank { tab.domain })
                 .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
                 .setIntent(launchIntent)
@@ -5246,7 +5301,7 @@ public class BrowserViewModel(
             rebuildAdBlocker(settings.value, adFilterSubscriptions.value)
             webViewPool?.updateUserScripts(userScripts.value)
             val elapsed = System.currentTimeMillis() - startedAt
-            if (elapsed < 300L) { delay(300L - elapsed) }
+            if (elapsed < MIN_REFRESH_DURATION_MS) { delay(MIN_REFRESH_DURATION_MS - elapsed) }
             _isRefreshingLocalData.value = false
             result
                 .onSuccess { summary ->

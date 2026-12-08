@@ -92,6 +92,12 @@ import com.onlasdan.nox.ui.theme.NoxTheme
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
 import com.onlasdan.nox.webview.WebViewPool
+private const val DOUBLE_BACK_PRESS_WINDOW_MS = 2000L
+private const val MIN_UI_FONT_SCALE_PERCENT = 85
+private const val MAX_UI_FONT_SCALE_PERCENT = 130
+private const val MIN_WEB_TEXT_SIZE_PERCENT = 90
+private const val MAX_WEB_TEXT_SIZE_PERCENT = 125
+
 
 /**
  * The main activity.
@@ -905,7 +911,7 @@ public class MainActivity : ComponentActivity() {
                     viewModel.pushSheet(NoxSheet.ClearOnExit())
                 } else {
                     val now = android.os.SystemClock.uptimeMillis()
-                    if (now - lastRootBackPressMs.longValue <= 2000L) {
+                    if (now - lastRootBackPressMs.longValue <= DOUBLE_BACK_PRESS_WINDOW_MS) {
                         finish()
                     } else {
                         lastRootBackPressMs.longValue = now
@@ -1699,7 +1705,7 @@ public class MainActivity : ComponentActivity() {
                                         onUiFontScaleChange = { pct ->
                                             viewModel.updateSettings {
                                                 it.copy(
-                                                    uiFontScalePercent = pct.coerceIn(85, 130),
+                                                    uiFontScalePercent = pct.coerceIn(MIN_UI_FONT_SCALE_PERCENT, MAX_UI_FONT_SCALE_PERCENT),
                                                 )
                                             }
                                         },
@@ -1708,7 +1714,7 @@ public class MainActivity : ComponentActivity() {
                                                 it.copy(
                                                     siteConfig =
                                                         it.siteConfig.copy(
-                                                            textSizePercent = pct.coerceIn(90, 125),
+                                                            textSizePercent = pct.coerceIn(MIN_WEB_TEXT_SIZE_PERCENT, MAX_WEB_TEXT_SIZE_PERCENT),
                                                         ),
                                                 )
                                             }

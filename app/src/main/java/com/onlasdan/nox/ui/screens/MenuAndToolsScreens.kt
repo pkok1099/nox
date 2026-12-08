@@ -133,6 +133,15 @@ import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+private const val FRAME_DELAY_MS = 16L
+private const val MENU_GRID_COLUMNS = 5
+private const val LONG_PRESS_BLOCK_MS = 5000L
+private const val LONG_PRESS_FEEDBACK_MS = 180L
+private const val FADE_ALPHA_EPSILON = 0.01f
+private const val DIMMED_ALPHA = 0.38f
+private const val DRAG_SCALE = 1.10f
+private const val DRAGGING_Z_INDEX = 10f
+
 
 @Composable
 /**
@@ -323,7 +332,7 @@ public fun MenuPanelContent(
                     trySwapAtPosition(fingerPosition, activeKey, fingerOffsetInItem, draggedItemSize)
                 }
             }
-            delay(16L)
+            delay(FRAME_DELAY_MS)
         }
     }
 
@@ -461,7 +470,7 @@ public fun MenuPanelContent(
             ) {
                 LazyVerticalGrid(
                     state = gridState,
-                    columns = GridCells.Fixed(5),
+                    columns = GridCells.Fixed(MENU_GRID_COLUMNS),
                     verticalArrangement = Arrangement.spacedBy(gridSpacing),
                     horizontalArrangement = Arrangement.spacedBy(gridSpacing),
                     contentPadding = PaddingValues(bottom = 24.dp),
@@ -482,7 +491,7 @@ public fun MenuPanelContent(
                                         val hitKey = hit?.key as? String
                                         if (hit != null && hitKey != null) {
                                             longPressedItemKey = hitKey
-                                            longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + 5000L
+                                            longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + LONG_PRESS_BLOCK_MS
                                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                             activeTooltipLabel = hitKey
                                             activeTooltipOffset = hit.offset
@@ -505,7 +514,7 @@ public fun MenuPanelContent(
                                     onDrag = { change, dragAmount ->
                                         val activeKey = draggedItemKey ?: return@detectDragGesturesAfterLongPress
                                         change.consume()
-                                        longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + 5000L
+                                        longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + LONG_PRESS_BLOCK_MS
                                         fingerPosition += dragAmount
                                         if (!hasDraggedBeyondSlop &&
                                             (fingerPosition - dragStartPosition).getDistance() > touchSlopPx
@@ -553,9 +562,9 @@ public fun MenuPanelContent(
                                         draggedItemKey = null
                                         autoScrollVelocity = 0f
                                         hasDraggedBeyondSlop = false
-                                        longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + 180L
+                                        longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + LONG_PRESS_FEEDBACK_MS
                                         coroutineScope.launch {
-                                            delay(180L)
+                                            delay(LONG_PRESS_FEEDBACK_MS)
                                             if (longPressedItemKey == releasedLongKey) {
                                                 longPressedItemKey = null
                                             }
@@ -569,9 +578,9 @@ public fun MenuPanelContent(
                                         draggedItemKey = null
                                         autoScrollVelocity = 0f
                                         hasDraggedBeyondSlop = false
-                                        longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + 180L
+                                        longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + LONG_PRESS_FEEDBACK_MS
                                         coroutineScope.launch {
-                                            delay(180L)
+                                            delay(LONG_PRESS_FEEDBACK_MS)
                                             if (longPressedItemKey == releasedLongKey) {
                                                 longPressedItemKey = null
                                             }
@@ -595,7 +604,7 @@ public fun MenuPanelContent(
                                 onDrawWithContent {
                                     drawContent()
                                     val fadeAlpha = bottomFadeAlphaState.value
-                                    if (fadeBrush != null && fadeAlpha > 0.01f) {
+                                    if (fadeBrush != null && fadeAlpha > FADE_ALPHA_EPSILON) {
                                         drawRect(
                                             brush = fadeBrush,
                                             topLeft = Offset(0f, size.height - fadeHeightPx),
@@ -634,14 +643,14 @@ public fun MenuPanelContent(
                         // tween filter (180ms) / drag (120ms); hanya Draw yang jalan ulang.
                         val tileAlphaState =
                             animateFloatAsState(
-                                targetValue = if (isDimmedBySearch) { 0.38f } else { 1f },
+                                targetValue = if (isDimmedBySearch) { DIMMED_ALPHA } else { 1f },
                                 animationSpec = fastEffects,
                                 label = "menu_tile_search_alpha",
                             )
                         val isDragging = label == draggedItemKey
                         val dragScaleState =
                             animateFloatAsState(
-                                targetValue = if (isDragging) { 1.10f } else { 1f },
+                                targetValue = if (isDragging) { DRAG_SCALE } else { 1f },
                                 animationSpec = fastTileSpatial,
                                 label = "menu_tile_drag_scale",
                             )
@@ -800,7 +809,7 @@ public fun MenuPanelContent(
                                     val centerX = activeTooltipOffset.x + activeTooltipSize.width / 2
                                     val y = (activeTooltipOffset.y - 40.dp.roundToPx()).coerceAtLeast(0)
                                     IntOffset((centerX - 48.dp.roundToPx()).coerceAtLeast(0), y)
-                                }.zIndex(10f),
+                                }.zIndex(DRAGGING_Z_INDEX),
                     ) {
                         Text(
                             text = tooltipLabel,

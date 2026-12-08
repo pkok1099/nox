@@ -68,6 +68,19 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+private const val PERCENT_MAX = 100
+private const val PERCENT_MAX_FLOAT = 100f
+private const val SEARCH_CORNER_RADIUS_FACTOR = 0.28f
+private const val FAVORITE_CORNER_RADIUS_FACTOR = 0.2f
+private const val MIN_BACKGROUND_WIDTH_PX = 1080
+private const val MIN_BACKGROUND_HEIGHT_PX = 1920
+private const val MIN_BORDER_WIDTH_PX = 1
+private const val MAX_BORDER_WIDTH_PX = 3
+private const val MAX_RECENT_SEARCHES = 5
+private const val MAX_HOME_FAVORITES = 4
+private const val MIN_FAVORITE_WIDTH_PX = 32
+private const val MAX_FAVORITE_WIDTH_PX = 44
+
 
 @Composable
 /**
@@ -105,8 +118,8 @@ public fun HomepageContent(
         return
     }
 
-    val searchCorner = (custom.searchCornerRadiusPercent.coerceIn(0, 100) * 0.28f).dp
-    val favCorner = (custom.favoriteCornerRadiusPercent.coerceIn(0, 100) * 0.2f).dp
+    val searchCorner = (custom.searchCornerRadiusPercent.coerceIn(0, PERCENT_MAX) * SEARCH_CORNER_RADIUS_FACTOR).dp
+    val favCorner = (custom.favoriteCornerRadiusPercent.coerceIn(0, PERCENT_MAX) * FAVORITE_CORNER_RADIUS_FACTOR).dp
 
     val containerSize = LocalWindowInfo.current.containerSize
     val bgBitmap by produceState<ImageBitmap?>(
@@ -118,8 +131,8 @@ public fun HomepageContent(
         value =
             decodeSampledImageBitmap(
                 path = custom.backgroundImagePath,
-                reqWidth = containerSize.width.coerceAtLeast(1080),
-                reqHeight = containerSize.height.coerceAtLeast(1920),
+                reqWidth = containerSize.width.coerceAtLeast(MIN_BACKGROUND_WIDTH_PX),
+                reqHeight = containerSize.height.coerceAtLeast(MIN_BACKGROUND_HEIGHT_PX),
             )
     }
 
@@ -146,7 +159,7 @@ public fun HomepageContent(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-                val overlayAlpha = (custom.backgroundOpacityPercent.coerceIn(0, 100) / 100f)
+                val overlayAlpha = (custom.backgroundOpacityPercent.coerceIn(0, PERCENT_MAX) / PERCENT_MAX_FLOAT)
                 if (overlayAlpha > 0f) {
                     Box(
                         modifier =
@@ -269,7 +282,7 @@ public fun HomepageContent(
                             color = searchSurface,
                             border =
                                 BorderStroke(
-                                    width = custom.searchBorderWidthPx.coerceIn(1, 3).dp,
+                                    width = custom.searchBorderWidthPx.coerceIn(MIN_BORDER_WIDTH_PX, MAX_BORDER_WIDTH_PX).dp,
                                     color = homeColors.hairline,
                                 ),
                             shadowElevation = 2.dp,
@@ -303,7 +316,7 @@ public fun HomepageContent(
 
                     // Recent Searches Section (Room-backed)
                     val ext = LocalExtendedFeatures.current
-                    val recentSearches = ext.state.searchHistory.take(5)
+                    val recentSearches = ext.state.searchHistory.take(MAX_RECENT_SEARCHES)
                     if (recentSearches.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(
@@ -394,7 +407,7 @@ public fun HomepageContent(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            favorites.take(4).forEach { fav ->
+                            favorites.take(MAX_HOME_FAVORITES).forEach { fav ->
                                 Surface(
                                     modifier =
                                         Modifier
@@ -415,7 +428,7 @@ public fun HomepageContent(
                                                 fav.title.firstOrNull()?.toString()
                                                     ?: fav.domain.firstOrNull()?.toString()
                                                     ?: "N",
-                                            sizeDp = custom.favoriteWidthPx.coerceIn(32, 44),
+                                            sizeDp = custom.favoriteWidthPx.coerceIn(MIN_FAVORITE_WIDTH_PX, MAX_FAVORITE_WIDTH_PX),
                                         )
                                         Text(
                                             text = fav.title,

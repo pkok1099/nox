@@ -1,6 +1,33 @@
 package com.onlasdan.nox.data.model
 
 import kotlinx.serialization.Serializable
+private const val DEFAULT_TEXT_SIZE_PERCENT = 100
+private const val DEFAULT_LOGO_HEIGHT_PX = 127
+private const val DEFAULT_SEARCH_CORNER_RADIUS_PERCENT = 100
+private const val DEFAULT_SEARCH_BORDER_WIDTH_PX = 3
+private const val DEFAULT_SEARCH_BORDER_OPACITY_PERCENT = 25
+private const val DEFAULT_FAVORITE_WIDTH_PX = 36
+private const val DEFAULT_FAVORITE_CORNER_RADIUS_PERCENT = 40
+private const val DEFAULT_TAB_GROUP_COLOR_HEX = 0xFFE4572E
+private const val DEFAULT_READER_TEXT_SIZE_SP = 17
+private const val DEFAULT_PROXY_PORT = 8080
+private const val DEFAULT_UI_FONT_SCALE_PERCENT = 100
+private const val TERANG_BG: Long = 0xFFFFFFFF
+private const val TERANG_FG: Long = 0xFF191919
+private const val TERANG_MUTED: Long = 0xFF54575B
+private const val GELAP_BG: Long = 0xFF17191C
+private const val GELAP_FG: Long = 0xFFECE9E2
+private const val GELAP_MUTED: Long = 0xFF9AA0A6
+private const val SEPIA_BG: Long = 0xFFF5EFE0
+private const val SEPIA_FG: Long = 0xFF3A3226
+private const val SEPIA_MUTED: Long = 0xFF6B5F4C
+private const val ARANG_BG: Long = 0xFF20242A
+private const val ARANG_FG: Long = 0xFFE8E6E1
+private const val ARANG_MUTED: Long = 0xFF9AA0A6
+private const val KERTAS_BG: Long = 0xFFFBF8F1
+private const val KERTAS_FG: Long = 0xFF26221C
+private const val KERTAS_MUTED: Long = 0xFF6B655B
+
 
 @Serializable
 /**
@@ -112,11 +139,11 @@ public enum class ReaderTheme(
      */
     public val mutedHex: Long,
 ) {
-    TERANG("Terang", 0xFFFFFFFF, 0xFF191919, 0xFF54575B),
-    GELAP("Gelap", 0xFF17191C, 0xFFECE9E2, 0xFF9AA0A6),
-    SEPIA("Sepia", 0xFFF5EFE0, 0xFF3A3226, 0xFF6B5F4C),
-    ARANG("Arang", 0xFF20242A, 0xFFE8E6E1, 0xFF9AA0A6),
-    KERTAS("Kertas", 0xFFFBF8F1, 0xFF26221C, 0xFF6B655B),
+    TERANG("Terang", TERANG_BG, TERANG_FG, TERANG_MUTED),
+    GELAP("Gelap", GELAP_BG, GELAP_FG, GELAP_MUTED),
+    SEPIA("Sepia", SEPIA_BG, SEPIA_FG, SEPIA_MUTED),
+    ARANG("Arang", ARANG_BG, ARANG_FG, ARANG_MUTED),
+    KERTAS("Kertas", KERTAS_BG, KERTAS_FG, KERTAS_MUTED),
 }
 
 @Serializable
@@ -169,7 +196,7 @@ public data class SiteConfig(
     /**
      * The text size percent of the site.
      */
-    val textSizePercent: Int = 100,
+    val textSizePercent: Int = DEFAULT_TEXT_SIZE_PERCENT,
     /**
      * The user agent name of the site.
      */
@@ -348,7 +375,7 @@ public data class CustomizationSettings(
     /**
      * The logo height px of the customization.
      */
-    val logoHeightPx: Int = 127,
+    val logoHeightPx: Int = DEFAULT_LOGO_HEIGHT_PX,
     /**
      * The logo corner radius percent of the customization.
      */
@@ -356,7 +383,7 @@ public data class CustomizationSettings(
     /**
      * The search corner radius percent of the customization.
      */
-    val searchCornerRadiusPercent: Int = 100,
+    val searchCornerRadiusPercent: Int = DEFAULT_SEARCH_CORNER_RADIUS_PERCENT,
     /**
      * The search opacity percent of the customization.
      */
@@ -364,11 +391,11 @@ public data class CustomizationSettings(
     /**
      * The search border width px of the customization.
      */
-    val searchBorderWidthPx: Int = 3,
+    val searchBorderWidthPx: Int = DEFAULT_SEARCH_BORDER_WIDTH_PX,
     /**
      * The search border opacity percent of the customization.
      */
-    val searchBorderOpacityPercent: Int = 25,
+    val searchBorderOpacityPercent: Int = DEFAULT_SEARCH_BORDER_OPACITY_PERCENT,
     /**
      * The search bar style of the customization.
      */
@@ -388,7 +415,7 @@ public data class CustomizationSettings(
     /**
      * The favorite width px of the customization.
      */
-    val favoriteWidthPx: Int = 36,
+    val favoriteWidthPx: Int = DEFAULT_FAVORITE_WIDTH_PX,
     /**
      * The favorite height mode of the customization.
      */
@@ -396,7 +423,7 @@ public data class CustomizationSettings(
     /**
      * The favorite corner radius percent of the customization.
      */
-    val favoriteCornerRadiusPercent: Int = 40,
+    val favoriteCornerRadiusPercent: Int = DEFAULT_FAVORITE_CORNER_RADIUS_PERCENT,
     /**
      * The favorite icon style of the customization.
      */
@@ -505,7 +532,7 @@ public data class TabGroup(
     /**
      * The color hex of the tab group.
      */
-    val colorHex: Long = 0xFFE4572E,
+    val colorHex: Long = DEFAULT_TAB_GROUP_COLOR_HEX,
     /**
      * The list of member tab ids.
      */
@@ -608,7 +635,7 @@ public data class NoxSettings(
     /**
      * The reader text size sp of the nox.
      */
-    val readerTextSizeSp: Int = 17,
+    val readerTextSizeSp: Int = DEFAULT_READER_TEXT_SIZE_SP,
     /**
      * Whether it has reader use serif.
      */
@@ -728,7 +755,7 @@ public data class NoxSettings(
     /**
      * The proxy port of the nox.
      */
-    val proxyPort: Int = 8080,
+    val proxyPort: Int = DEFAULT_PROXY_PORT,
     /**
      * The dns provider of the nox.
      */
@@ -752,7 +779,7 @@ public data class NoxSettings(
     /**
      * The ui font scale percent of the nox.
      */
-    val uiFontScalePercent: Int = 100,
+    val uiFontScalePercent: Int = DEFAULT_UI_FONT_SCALE_PERCENT,
     /**
      * The right sidebar content of the nox.
      */

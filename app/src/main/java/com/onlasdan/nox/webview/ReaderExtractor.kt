@@ -7,6 +7,8 @@ import com.onlasdan.nox.ui.state.ReaderContent
 import org.json.JSONObject
 import kotlin.math.max
 import kotlin.math.roundToInt
+private const val WORDS_PER_MINUTE = 210.0
+
 
 /**
  * The reader extractor singleton.
@@ -334,7 +336,7 @@ public object ReaderExtractor {
                 finalBlocks.sumOf { block ->
                     block.text.split(Regex("\\s+")).count { it.isNotBlank() }
                 }
-            val estimatedMinutes = max(1, (wordCount / 210.0).roundToInt())
+            val estimatedMinutes = max(1, (wordCount / WORDS_PER_MINUTE).roundToInt())
             val siteName = obj.optString("siteName").ifBlank { fallbackDomain }
             val byline = obj.optString("byline").ifBlank { siteName }
             ReaderContent(

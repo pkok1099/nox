@@ -52,6 +52,22 @@ import kotlin.random.Random
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader as AndroidShader
+private const val SNAPSHOT_SCALE = 0.125f
+private const val MIN_SNAPSHOT_WIDTH_PX = 16
+private const val MIN_SNAPSHOT_HEIGHT_PX = 8
+private const val NOISE_SIZE_PX = 64
+private const val NOISE_SEED = 4207
+private const val NOISE_VALUE_MIN = 90
+private const val NOISE_VALUE_MAX = 160
+private const val NOISE_ALPHA_MAX = 256
+private const val ALPHA_SHIFT = 24
+private const val RED_SHIFT = 16
+private const val GREEN_SHIFT = 8
+private const val DEFAULT_NOISE_ALPHA = 0.015f
+private const val BLUR_EFFECT_SCALE = 0.25f
+private const val DOWNSCALE_FACTOR = 4
+private const val UPSCALE_FACTOR = 4f
+
 
 @Stable
 /**
@@ -196,9 +212,9 @@ public fun captureWebViewPixelCopy(
     val bottom = (loc[1] + h).coerceIn(top + 1, decor.height)
     if (right <= left || bottom <= top) { return }
 
-    val scale = 0.125f
-    val bmpW = ((right - left) * scale).roundToInt().coerceAtLeast(16)
-    val bmpH = ((bottom - top) * scale).roundToInt().coerceAtLeast(8)
+    val scale = SNAPSHOT_SCALE
+    val bmpW = ((right - left) * scale).roundToInt().coerceAtLeast(MIN_SNAPSHOT_WIDTH_PX)
+    val bmpH = ((bottom - top) * scale).roundToInt().coerceAtLeast(MIN_SNAPSHOT_HEIGHT_PX)
 
     val existing = if (state.viewportUseB) { state.viewportBmpA } else { state.viewportBmpB }
     val bmp =
@@ -255,9 +271,9 @@ public fun captureWebViewSnapshot(
     val isStrip = bottomStripOnlyPx != null && bottomStripOnlyPx in 1 until h
     val captureH = if (isStrip) { bottomStripOnlyPx!! } else { h }
     val topOffsetInWebView = (h - captureH).coerceAtLeast(0)
-    val scale = 0.125f
-    val bmpW = (w * scale).roundToInt().coerceAtLeast(16)
-    val bmpH = (captureH * scale).roundToInt().coerceAtLeast(8)
+    val scale = SNAPSHOT_SCALE
+    val bmpW = (w * scale).roundToInt().coerceAtLeast(MIN_SNAPSHOT_WIDTH_PX)
+    val bmpH = (captureH * scale).roundToInt().coerceAtLeast(MIN_SNAPSHOT_HEIGHT_PX)
 
     runCatching {
         // Double-buffer ping-pong so we never mutate/erase a Bitmap while Compose RenderThread is drawing it
@@ -341,13 +357,13 @@ public fun Modifier.frostedBackdropSource(state: FrostedBackdropState): Modifier
         }
 
 private val cachedFrostNoiseBitmap: ImageBitmap by lazy {
-    val size = 64
+    val size = NOISE_SIZE_PX
     val pixels = IntArray(size * size)
-    val rng = Random(4207)
+    val rng = Random(NOISE_SEED)
     for (i in pixels.indices) {
-        val v = rng.nextInt(90, 160)
-        val a = rng.nextInt(0, 256)
-        pixels[i] = (a shl 24) or (v shl 16) or (v shl 8) or v
+        val v = rng.nextInt(NOISE_VALUE_MIN, NOISE_VALUE_MAX)
+        val a = rng.nextInt(0, NOISE_ALPHA_MAX)
+        pixels[i] = (a shl ALPHA_SHIFT) or (v shl RED_SHIFT) or (v shl GREEN_SHIFT) or v
     }
     Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
@@ -388,12 +404,13 @@ public fun rememberHardwareBlurRenderEffect(blurRadius: Dp): RenderEffect? {
  *    offscreen FBO allocations during morph animations).
  */
 @Composable
+private const val COLOR_ARGB: Long = 0x800B0C0E
 public fun FrostedGlassBackdrop(
-    tintColor: Color = Color(0x800B0C0E),
+    tintColor: Color = Color(COLOR_ARGB),
     modifier: Modifier = Modifier,
     blurRadius: Dp = 26.dp,
     fallbackTintColor: Color = NoxPalette.GlassFrostedSheet,
-    noiseAlpha: Float = 0.015f,
+    noiseAlpha: Float = DEFAULT_NOISE_ALPHA,
     preferFullViewport: Boolean = false,
     // K-01: when false the 30dp/26dp GPU blur stays off and the solid
     // fallbackTintColor is shown instead (e.g. while the hosting panel's size
@@ -403,9 +420,10 @@ public fun FrostedGlassBackdrop(
 ) {
     val backdrop = LocalFrostedBackdropState.current
     val style = backdrop?.backdropStyle ?: "Solid"
+    private const val OPAQUE_BACKING_COLOR_ARGB: Long = 0xFF0A0B0D
     val opaqueBackingColor =
         remember(tintColor) {
-            Color(0xFF0A0B0D)
+            Color(OPAQUE_BACKING_COLOR_ARGB)
         }
 
     if (style != "Blur" || !blurEnabled) {
@@ -436,7 +454,7 @@ public fun FrostedGlassBackdrop(
         remember {
             ShaderBrush(ImageShader(cachedFrostNoiseBitmap, TileMode.Repeated, TileMode.Repeated))
         }
-    val cachedBlurEffect = rememberHardwareBlurRenderEffect(blurRadius * 0.25f)
+    val cachedBlurEffect = rememberHardwareBlurRenderEffect(blurRadius * BLUR_EFFECT_SCALE)
 
     Box(
         modifier =
@@ -476,8 +494,8 @@ public fun FrostedGlassBackdrop(
                     .layout { measurable, constraints ->
                         val fullW = constraints.maxWidth.coerceAtLeast(1)
                         val fullH = constraints.maxHeight.coerceAtLeast(1)
-                        val downW = ((fullW + 3) / 4).coerceAtLeast(1)
-                        val downH = ((fullH + 3) / 4).coerceAtLeast(1)
+                        val downW = ((fullW + DOWNSCALE_FACTOR - 1) / DOWNSCALE_FACTOR).coerceAtLeast(1)
+                        val downH = ((fullH + DOWNSCALE_FACTOR - 1) / DOWNSCALE_FACTOR).coerceAtLeast(1)
                         val placeable = measurable.measure(Constraints.fixed(downW, downH))
                         layout(fullW, fullH) {
                             placeable.placeRelative(0, 0)
@@ -485,8 +503,8 @@ public fun FrostedGlassBackdrop(
                     }.graphicsLayer {
                         compositingStrategy = CompositingStrategy.Offscreen
                         renderEffect = cachedBlurEffect
-                        scaleX = 4f
-                        scaleY = 4f
+                        scaleX = UPSCALE_FACTOR
+                        scaleY = UPSCALE_FACTOR
                         transformOrigin = TransformOrigin(0f, 0f)
                     },
         ) {
@@ -497,7 +515,7 @@ public fun FrostedGlassBackdrop(
                     color = opaqueBackingColor,
                     size =
                         androidx.compose.ui.geometry
-                            .Size(size.width * 4f, size.height * 4f),
+                            .Size(size.width * UPSCALE_FACTOR, size.height * UPSCALE_FACTOR),
                 )
 
                 if (backdrop == null) { return@scale }

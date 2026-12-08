@@ -12,6 +12,14 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.Locale
+private const val CACHE_LOAD_FACTOR = 0.75f
+private const val DEFAULT_SUGGESTION_LIMIT = 6
+private const val CONNECT_TIMEOUT_MS = 2500
+private const val READ_TIMEOUT_MS = 2500
+private const val HTTP_SUCCESS_MIN = 200
+private const val HTTP_SUCCESS_MAX = 299
+private const val MAX_PROXY_PORT = 65535
+
 
 /**
  * The search suggestion service singleton.
@@ -27,7 +35,7 @@ public object SearchSuggestionService {
 
     private val cache: MutableMap<String, CacheEntry> =
         Collections.synchronizedMap(
-            object : LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, 0.75f, true) {
+            object : LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, CACHE_LOAD_FACTOR, true) {
                 override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry>?): Boolean =
                     size > MAX_CACHE_ENTRIES
             },
@@ -47,7 +55,7 @@ public object SearchSuggestionService {
         query: String,
         engine: SearchEngine,
         settings: NoxSettings,
-        limit: Int = 6,
+        limit: Int = DEFAULT_SUGGESTION_LIMIT,
     ): List<String> {
         val cleanQuery = query.trim()
         if (cleanQuery.isEmpty()) { return emptyList() }
@@ -68,14 +76,14 @@ public object SearchSuggestionService {
                 val conn =
                     (URL(endpoint).openConnection(proxy) as HttpURLConnection).apply {
                         requestMethod = "GET"
-                        connectTimeout = 2500
-                        readTimeout = 2500
+                        connectTimeout = CONNECT_TIMEOUT_MS
+                        readTimeout = READ_TIMEOUT_MS
                         useCaches = false
                         setRequestProperty("Accept", "application/json, text/plain, */*")
                         setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) NoxBrowser/1.0")
                     }
                 try {
-                    if (conn.responseCode !in 200..299) {
+                    if (conn.responseCode !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
                         return@runCatching emptyList()
                     }
                     val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
@@ -104,7 +112,7 @@ public object SearchSuggestionService {
         }
     }
 
-    internal fun parseOpenSearchResponse(rawBody: String, limit: Int = 6): List<String> {
+    internal fun parseOpenSearchResponse(rawBody: String, limit: Int = DEFAULT_SUGGESTION_LIMIT): List<String> {
         val trimmed = rawBody.trim()
         if (trimmed.isEmpty()) { return emptyList() }
 
@@ -142,7 +150,7 @@ public object SearchSuggestionService {
     }
 
     private fun resolveProxy(settings: NoxSettings): Proxy {
-        if (settings.proxyEnabled && settings.proxyHost.isNotBlank() && settings.proxyPort in 1..65535) {
+        if (settings.proxyEnabled && settings.proxyHost.isNotBlank() && settings.proxyPort in 1..MAX_PROXY_PORT) {
             return Proxy(
                 Proxy.Type.HTTP,
                 InetSocketAddress.createUnresolved(settings.proxyHost.trim(), settings.proxyPort),

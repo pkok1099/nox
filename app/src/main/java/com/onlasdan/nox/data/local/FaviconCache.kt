@@ -6,12 +6,16 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import java.io.File
 import java.io.FileOutputStream
+private const val MEMORY_CACHE_MAX_ENTRIES = 96
+private const val PNG_COMPRESSION_QUALITY = 90
+private const val MAX_FAVICON_SIDE_PX = 64
+
 
 /**
  * The favicon cache singleton.
  */
 public object FaviconCache {
-    private val memoryCache = LruCache<String, Bitmap>(96)
+    private val memoryCache = LruCache<String, Bitmap>(MEMORY_CACHE_MAX_ENTRIES)
 
     private fun normalizeDomain(domain: String): String = domain.trim().lowercase().removePrefix("www.")
 
@@ -66,7 +70,7 @@ public object FaviconCache {
         runCatching {
             val file = cacheFile(context, key)
             FileOutputStream(file).use { out ->
-                scaled.compress(Bitmap.CompressFormat.PNG, 90, out)
+                scaled.compress(Bitmap.CompressFormat.PNG, PNG_COMPRESSION_QUALITY, out)
             }
         }
     }
@@ -77,7 +81,7 @@ public object FaviconCache {
      * @return the for favicon.
      */
     public fun scaleForFavicon(bitmap: Bitmap): Bitmap {
-        val maxSide = 64
+        val maxSide = MAX_FAVICON_SIDE_PX
         val w = bitmap.width.coerceAtLeast(1)
         val h = bitmap.height.coerceAtLeast(1)
         return if (w > maxSide || h > maxSide) {

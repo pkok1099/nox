@@ -27,6 +27,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+private const val MIN_CSV_COLUMNS_WITH_PASSWORD = 4
+private const val CSV_PASSWORD_COLUMN_INDEX = 3
+private const val CSV_COLUMNS_WITHOUT_PASSWORD = 3
+
 
 @Serializable
 /**
@@ -991,17 +995,17 @@ public class NoxRepository(
         var count = 0
         for (i in startIdx until lines.size) {
             val cols = parseCsvLine(lines[i])
-            if (cols.size >= 4) {
+            if (cols.size >= MIN_CSV_COLUMNS_WITH_PASSWORD) {
                 val name = cols[0].trim()
                 val url = cols[1].trim()
                 val user = cols[2].trim()
-                val pass = cols[3]
+                val pass = cols[CSV_PASSWORD_COLUMN_INDEX]
                 if (url.isNotBlank() && (user.isNotBlank() || pass.isNotBlank())) {
                     if (savePassword(title = name, url = url, username = user, plainPassword = pass).isSuccess) {
                         count++
                     }
                 }
-            } else if (cols.size == 3) {
+            } else if (cols.size == CSV_COLUMNS_WITHOUT_PASSWORD) {
                 val url = cols[0].trim()
                 val user = cols[1].trim()
                 val pass = cols[2]

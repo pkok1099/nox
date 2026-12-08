@@ -89,6 +89,35 @@ import com.onlasdan.nox.ui.theme.LightNoxColors
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NightNoxColors
 import kotlin.math.roundToInt
+private const val PERCENT_MAX = 100
+private const val PERCENT_MAX_FLOAT = 100f
+private const val SEARCH_CORNER_RADIUS_FACTOR = 0.28f
+private const val MIN_BORDER_WIDTH_PX = 1
+private const val MAX_BORDER_WIDTH_PX = 3
+private const val MIN_FAVORITE_WIDTH_PX = 28
+private const val MAX_FAVORITE_WIDTH_PX = 42
+private const val FAVORITE_CORNER_RADIUS_FACTOR = 0.2f
+private const val LOGO_HEIGHT_MAX_PX = 150
+private const val LOGO_HEIGHT_MIN_PX = 96
+private const val LOGO_HEIGHT_STEP_PX = 15
+private const val LOGO_CORNER_RADIUS_STEP = 25
+private const val LOGO_CORNER_RADIUS_CYCLE = 125
+private const val SEARCH_CORNER_RADIUS_FULL = 100
+private const val SEARCH_CORNER_RADIUS_HALF = 50
+private const val SEARCH_CORNER_RADIUS_SMALL = 15
+private const val SEARCH_OPACITY_STEP = 25
+private const val SEARCH_OPACITY_CYCLE = 125
+private const val BORDER_WIDTH_CYCLE = 3
+private const val BACKGROUND_OPACITY_STEP = 20
+private const val BACKGROUND_OPACITY_CYCLE = 120
+private const val FAVORITE_WIDTH_MAX_PX = 44
+private const val FAVORITE_WIDTH_MIN_PX = 32
+private const val FAVORITE_WIDTH_STEP_PX = 4
+private const val MAX_PROXY_PORT = 65535
+private const val DEFAULT_PROXY_PORT = 8080
+private const val TAB_FAVORITES_INDEX = 3
+private const val TAB_ADVANCED_INDEX = 4
+
 
 @Composable
 /**
@@ -177,7 +206,7 @@ public fun CustomizationScreen(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.matchParentSize(),
                             )
-                            val overlayAlpha = (c.backgroundOpacityPercent.coerceIn(0, 100) / 100f)
+                            val overlayAlpha = (c.backgroundOpacityPercent.coerceIn(0, PERCENT_MAX) / PERCENT_MAX_FLOAT)
                             if (overlayAlpha > 0f) {
                                 Box(
                                     modifier =
@@ -203,11 +232,11 @@ public fun CustomizationScreen(
                             if (c.searchPartShow) {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                                    shape = RoundedCornerShape((c.searchCornerRadiusPercent * 0.28f).dp),
+                                    shape = RoundedCornerShape((c.searchCornerRadiusPercent * SEARCH_CORNER_RADIUS_FACTOR).dp),
                                     color = previewColors.surface,
                                     border =
                                         BorderStroke(
-                                            c.searchBorderWidthPx.coerceIn(1, 3).dp,
+                                            c.searchBorderWidthPx.coerceIn(MIN_BORDER_WIDTH_PX, MAX_BORDER_WIDTH_PX).dp,
                                             previewColors.hairline,
                                         ),
                                 ) {
@@ -240,8 +269,8 @@ public fun CustomizationScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("W", "G", "M", "K").forEach { letter ->
                                     Surface(
-                                        modifier = Modifier.size(c.favoriteWidthPx.coerceIn(28, 42).dp),
-                                        shape = RoundedCornerShape((c.favoriteCornerRadiusPercent * 0.2f).dp),
+                                        modifier = Modifier.size(c.favoriteWidthPx.coerceIn(MIN_FAVORITE_WIDTH_PX, MAX_FAVORITE_WIDTH_PX).dp),
+                                        shape = RoundedCornerShape((c.favoriteCornerRadiusPercent * FAVORITE_CORNER_RADIUS_FACTOR).dp),
                                         color = previewColors.surface,
                                         border = BorderStroke(1.dp, previewColors.hairline),
                                     ) {
@@ -310,13 +339,13 @@ public fun CustomizationScreen(
                         )
                         NoxRowItem(title = "Height", value = "${c.logoHeightPx}px", onClick = {
                             onUpdateCustomization {
-                                val next = if (it.logoHeightPx >= 150) { 96 } else { it.logoHeightPx + 15 }
+                                val next = if (it.logoHeightPx >= LOGO_HEIGHT_MAX_PX) { LOGO_HEIGHT_MIN_PX } else { it.logoHeightPx + LOGO_HEIGHT_STEP_PX }
                                 it.copy(logoHeightPx = next)
                             }
                         })
                         NoxRowItem(title = "Corner radius", value = "${c.logoCornerRadiusPercent}%", onClick = {
                             onUpdateCustomization {
-                                it.copy(logoCornerRadiusPercent = (it.logoCornerRadiusPercent + 25) % 125)
+                                it.copy(logoCornerRadiusPercent = (it.logoCornerRadiusPercent + LOGO_CORNER_RADIUS_STEP) % LOGO_CORNER_RADIUS_CYCLE)
                             }
                         })
                     }
@@ -332,9 +361,9 @@ public fun CustomizationScreen(
                             onUpdateCustomization {
                                 val next =
                                     when (it.searchCornerRadiusPercent) {
-                                        100 -> 50
-                                        50 -> 15
-                                        else -> 100
+                                        SEARCH_CORNER_RADIUS_FULL -> SEARCH_CORNER_RADIUS_HALF
+                                        SEARCH_CORNER_RADIUS_HALF -> SEARCH_CORNER_RADIUS_SMALL
+                                        else -> SEARCH_CORNER_RADIUS_FULL
                                     }
                                 it.copy(searchCornerRadiusPercent = next)
                             }
@@ -342,13 +371,13 @@ public fun CustomizationScreen(
                         NoxRowItem(title = "Opacity", value = "${c.searchOpacityPercent}%", onClick = {
                             onUpdateCustomization {
                                 it.copy(
-                                    searchOpacityPercent = (it.searchOpacityPercent + 25) % 125,
+                                    searchOpacityPercent = (it.searchOpacityPercent + SEARCH_OPACITY_STEP) % SEARCH_OPACITY_CYCLE,
                                 )
                             }
                         })
                         NoxRowItem(title = "Border width", value = "${c.searchBorderWidthPx}px", onClick = {
                             onUpdateCustomization {
-                                val next = (it.searchBorderWidthPx % 3) + 1
+                                val next = (it.searchBorderWidthPx % BORDER_WIDTH_CYCLE) + 1
                                 it.copy(searchBorderWidthPx = next)
                             }
                         })
@@ -363,7 +392,7 @@ public fun CustomizationScreen(
                         )
                         NoxRowItem(title = "Opacity", value = "${c.backgroundOpacityPercent}%", onClick = {
                             onUpdateCustomization {
-                                it.copy(backgroundOpacityPercent = (it.backgroundOpacityPercent + 20) % 120)
+                                it.copy(backgroundOpacityPercent = (it.backgroundOpacityPercent + BACKGROUND_OPACITY_STEP) % BACKGROUND_OPACITY_CYCLE)
                             }
                         })
                         NoxRowItem(
@@ -386,10 +415,10 @@ public fun CustomizationScreen(
                         }
                     }
 
-                    3 -> {
+                    TAB_FAVORITES_INDEX -> {
                         NoxRowItem(title = "Width", value = "${c.favoriteWidthPx}px", onClick = {
                             onUpdateCustomization {
-                                val next = if (it.favoriteWidthPx >= 44) { 32 } else { it.favoriteWidthPx + 4 }
+                                val next = if (it.favoriteWidthPx >= FAVORITE_WIDTH_MAX_PX) { FAVORITE_WIDTH_MIN_PX } else { it.favoriteWidthPx + FAVORITE_WIDTH_STEP_PX }
                                 it.copy(favoriteWidthPx = next)
                             }
                         })
@@ -414,10 +443,10 @@ public fun CustomizationScreen(
                             value = c.favoriteCornerRadiusPercent.toFloat(),
                             onValueChange = { v ->
                                 onUpdateCustomization {
-                                    it.copy(favoriteCornerRadiusPercent = v.roundToInt().coerceIn(0, 100))
+                                    it.copy(favoriteCornerRadiusPercent = v.roundToInt().coerceIn(0, PERCENT_MAX))
                                 }
                             },
-                            valueRange = 0f..100f,
+                            valueRange = 0f..PERCENT_MAX_FLOAT,
                             colors =
                                 SliderDefaults.colors(
                                     thumbColor = colors.accentLabel,
@@ -432,7 +461,7 @@ public fun CustomizationScreen(
                         NoxRowItem(title = "Icon color", value = c.favoriteIconColor, showChevron = false)
                     }
 
-                    4 -> {
+                    TAB_ADVANCED_INDEX -> {
                         NoxConnectedOptionGroup(
                             label = "Search location",
                             options = listOf("Top", "Center"),
@@ -920,7 +949,7 @@ public fun ProxySettingsScreen(
             )
             Button(
                 onClick = {
-                    val port = portText.toIntOrNull()?.coerceIn(1, 65535) ?: 8080
+                    val port = portText.toIntOrNull()?.coerceIn(1, MAX_PROXY_PORT) ?: DEFAULT_PROXY_PORT
                     onApplyProxy(enabled, host, port)
                 },
                 colors =

@@ -9,6 +9,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+private const val MIGRATION_2_3_TARGET_VERSION = 3
+private const val SEED_KOMPAS_CREATED_AT_OFFSET = 3
+
 
 @Database(
     entities = [
@@ -158,7 +161,7 @@ public abstract class AppDatabase : RoomDatabase() {
          * The migration 2 3.
          */
         public val MIGRATION_2_3: Migration =
-            object : Migration(2, 3) {
+            object : Migration(2, MIGRATION_2_3_TARGET_VERSION) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL(
                         "ALTER TABLE `bookmarks` ADD COLUMN `tags` TEXT NOT NULL DEFAULT ''",
@@ -214,7 +217,7 @@ public abstract class AppDatabase : RoomDatabase() {
                                                 url = "https://www.kompas.com",
                                                 domain = "kompas.com",
                                                 isFavorite = true,
-                                                createdAt = now + 3,
+                                                createdAt = now + SEED_KOMPAS_CREATED_AT_OFFSET,
                                             ),
                                         ),
                                     )
