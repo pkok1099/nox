@@ -17,27 +17,35 @@ import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
 @Composable
 internal fun BoxScope.BrowserReadAloudBar(state: BrowserScreenState, ext: ExtendedFeaturesBundle) {
     if (ext.state.readAloudState.isActive && !state.morphStack.isNotEmpty()) {
-        com.onlasdan.nox.ui.components.ReadAloudFloatingBar(
-            state = ext.state.readAloudState,
-            actions =
-                ReadAloudActions(
-                    onPrev = ext.actions.onReadAloudPrev,
-                    onTogglePlayPause = ext.actions.onReadAloudTogglePause,
-                    onNext = ext.actions.onReadAloudNext,
-                    onStop = ext.actions.onReadAloudStop,
-                    onCycleRate = ext.actions.onReadAloudCycleRate,
-                ),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(
-                    bottom =
-                        if (state.isFullScreen) {
-                            18.dp
-                        } else {
-                            84.dp
-                        },
-                ),
-        )
+        ReadAloudFloatingBarContent(state, ext)
     }
+}
+
+/**
+ * Floating read-aloud bar content with playback controls.
+ */
+@Composable
+private fun BoxScope.ReadAloudFloatingBarContent(state: BrowserScreenState, ext: ExtendedFeaturesBundle) {
+    com.onlasdan.nox.ui.components.ReadAloudFloatingBar(
+        state = ext.state.readAloudState,
+        actions =
+            ReadAloudActions(
+                onPrev = ext.actions.onReadAloudPrev,
+                onTogglePlayPause = ext.actions.onReadAloudTogglePause,
+                onNext = ext.actions.onReadAloudNext,
+                onStop = ext.actions.onReadAloudStop,
+                onCycleRate = ext.actions.onReadAloudCycleRate,
+            ),
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .navigationBarsPadding()
+            .padding(
+                bottom =
+                    if (state.isFullScreen) {
+                        18.dp
+                    } else {
+                        84.dp
+                    },
+            ),
+    )
 }

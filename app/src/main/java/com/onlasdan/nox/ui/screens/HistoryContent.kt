@@ -192,7 +192,6 @@ private fun HistoryClearAction(onClearAllHistory: () -> Unit) {
 @Composable
 private fun ColumnScope.HistorySearchField(searchQuery: String, onQueryChange: (String) -> Unit) {
     val colors = LocalNoxColors.current
-    val onClearSearch = { onQueryChange("") }
     OutlinedTextField(
         value = searchQuery,
         onValueChange = onQueryChange,
@@ -200,7 +199,7 @@ private fun ColumnScope.HistorySearchField(searchQuery: String, onQueryChange: (
         leadingIcon = { HistorySearchLeadingIcon() },
         trailingIcon =
             if (searchQuery.isNotEmpty()) {
-                { HistorySearchClearIcon(onClearSearch) }
+                { HistorySearchClearIcon { onQueryChange("") } }
             } else {
                 null
             },
