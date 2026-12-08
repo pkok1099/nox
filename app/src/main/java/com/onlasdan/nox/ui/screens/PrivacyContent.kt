@@ -1,0 +1,79 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.onlasdan.nox.ui.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
+import com.onlasdan.nox.data.model.NoxSettings
+
+/**
+ * Displays the privacy screen.
+ */
+@Composable
+public fun PrivacyScreen(
+    settings: NoxSettings,
+    onBack: () -> Unit,
+    onToggleDnt: () -> Unit,
+    onToggleWebRtc: () -> Unit = {},
+    onToggleDoNotSell: () -> Unit = {},
+    inSheet: Boolean = false,
+    onCloseSheet: (() -> Unit)? = null,
+) {
+    PrivacyScreenImpl(
+        PrivacyScreenArgs(
+            settings = settings,
+            onBack = onBack,
+            onToggleDnt = onToggleDnt,
+            onToggleWebRtc = onToggleWebRtc,
+            onToggleDoNotSell = onToggleDoNotSell,
+            inSheet = inSheet,
+            onCloseSheet = onCloseSheet,
+        ),
+    )
+}
+
+/** Arguments of [PrivacyScreen]. */
+internal data class PrivacyScreenArgs(
+    val settings: NoxSettings,
+    val onBack: () -> Unit,
+    val onToggleDnt: () -> Unit,
+    val onToggleWebRtc: () -> Unit,
+    val onToggleDoNotSell: () -> Unit,
+    val inSheet: Boolean = false,
+    val onCloseSheet: (() -> Unit)? = null,
+)
+
+/** Implementation of [PrivacyScreen]. */
+@Composable
+internal fun PrivacyScreenImpl(args: PrivacyScreenArgs) {
+    SettingsScreenScaffold(
+        inSheet = args.inSheet,
+        title = stringResource(R.string.privacy_title),
+        onBack = args.onBack,
+        onCloseSheet = args.onCloseSheet,
+    ) {
+        PrivacyToggleRows(args)
+    }
+}
+
+/** The toggle rows of the privacy screen. */
+@Composable
+private fun PrivacyToggleRows(args: PrivacyScreenArgs) {
+    SettingsToggleRow(
+        title = "Do not track",
+        checked = args.settings.privacy.doNotTrack,
+        onToggle = args.onToggleDnt,
+    )
+    SettingsToggleRow(
+        title = "Disable WebRTC",
+        checked = args.settings.privacy.disableWebRtc,
+        onToggle = args.onToggleWebRtc,
+    )
+    SettingsToggleRow(
+        title = "Do not sell or share data",
+        checked = args.settings.privacy.doNotSellOrShareData,
+        onToggle = args.onToggleDoNotSell,
+        subtitle = "Kirim sinyal Sec-GPC ke situs web",
+    )
+}
