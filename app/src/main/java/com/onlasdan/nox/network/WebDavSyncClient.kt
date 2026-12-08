@@ -43,30 +43,53 @@ public object WebDavSyncClient {
         jsonBody: String,
     ): Int {
         val target = resolveTargetUrl(serverUrl)
-        val conn =
-            (URL(target).openConnection() as HttpURLConnection).apply {
-                requestMethod = "PUT"
-                doOutput = true
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                setRequestProperty("User-Agent", "NoxBrowser/1.0")
-                if (username.isNotBlank() || password.isNotBlank()) {
-                    setRequestProperty("Authorization", authHeader(username, password))
-                }
-            }
+        val conn = openUploadConnection(target, username, password)
         try {
-            val bytes = jsonBody.toByteArray(Charsets.UTF_8)
-            conn.setFixedLengthStreamingMode(bytes.size)
-            conn.outputStream.use { it.write(bytes) }
-            val code = conn.responseCode
-            if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                error("WebDAV PUT gagal (HTTP $code)")
-            }
-            return code
+            return putJsonBody(conn, jsonBody)
         } finally {
             conn.disconnect()
         }
+    }
+
+    /**
+     * Opens the upload connection.
+     * @param target the target.
+     * @param username the username.
+     * @param password the password.
+     * @return the upload connection.
+     */
+    private fun openUploadConnection(
+        target: String,
+        username: String,
+        password: String,
+    ): HttpURLConnection =
+        (URL(target).openConnection() as HttpURLConnection).apply {
+            requestMethod = "PUT"
+            doOutput = true
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("User-Agent", "NoxBrowser/1.0")
+            if (username.isNotBlank() || password.isNotBlank()) {
+                setRequestProperty("Authorization", authHeader(username, password))
+            }
+        }
+
+    /**
+     * Writes the JSON body and returns the response code.
+     * @param conn the conn.
+     * @param jsonBody the json body.
+     * @return the response code.
+     */
+    private fun putJsonBody(conn: HttpURLConnection, jsonBody: String): Int {
+        val bytes = jsonBody.toByteArray(Charsets.UTF_8)
+        conn.setFixedLengthStreamingMode(bytes.size)
+        conn.outputStream.use { it.write(bytes) }
+        val code = conn.responseCode
+        if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+            error("WebDAV PUT gagal (HTTP $code)")
+        }
+        return code
     }
 
     /**
@@ -78,25 +101,47 @@ public object WebDavSyncClient {
         password: String,
     ): String {
         val target = resolveTargetUrl(serverUrl)
-        val conn =
-            (URL(target).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "NoxBrowser/1.0")
-                if (username.isNotBlank() || password.isNotBlank()) {
-                    setRequestProperty("Authorization", authHeader(username, password))
-                }
-            }
+        val conn = openDownloadConnection(target, username, password)
         try {
-            val code = conn.responseCode
-            if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                error("WebDAV GET gagal (HTTP $code)")
-            }
-            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            return readBackupBody(conn)
         } finally {
             conn.disconnect()
         }
+    }
+
+    /**
+     * Opens the download connection.
+     * @param target the target.
+     * @param username the username.
+     * @param password the password.
+     * @return the download connection.
+     */
+    private fun openDownloadConnection(
+        target: String,
+        username: String,
+        password: String,
+    ): HttpURLConnection =
+        (URL(target).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "NoxBrowser/1.0")
+            if (username.isNotBlank() || password.isNotBlank()) {
+                setRequestProperty("Authorization", authHeader(username, password))
+            }
+        }
+
+    /**
+     * Reads the backup body and returns it.
+     * @param conn the conn.
+     * @return the backup body.
+     */
+    private fun readBackupBody(conn: HttpURLConnection): String {
+        val code = conn.responseCode
+        if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+            error("WebDAV GET gagal (HTTP $code)")
+        }
+        return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 }

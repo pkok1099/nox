@@ -47,6 +47,18 @@ public object SearchSuggestionService {
             },
         )
 
+    private val suggestUrlTemplates: Map<String, String> =
+        mapOf(
+            "google" to "https://suggestqueries.google.com/complete/search?client=firefox&q={q}",
+            "duckduckgo" to "https://ac.duckduckgo.com/ac/?q={q}&type=list",
+            "bing" to "https://api.bing.com/osjson.aspx?query={q}",
+            "yahoo" to "https://search.yahoo.com/sugg/ff?output=fxjson&command={q}",
+            "yandex" to "https://suggest.yandex.com/suggest-ff.cgi?part={q}",
+            "baidu" to "https://suggestion.baidu.com/su?wd={q}&action=opensearch",
+        )
+
+    private const val DEFAULT_SUGGEST_URL_TEMPLATE = "https://ac.duckduckgo.com/ac/?q={q}&type=list"
+
     /**
      * Deletes the cache.
      */
@@ -70,36 +82,11 @@ public object SearchSuggestionService {
 
         val cacheKey = "${engine.name.lowercase(Locale.ROOT)}|${cleanQuery.lowercase(Locale.ROOT)}"
         val now = System.currentTimeMillis()
-        cache[cacheKey]?.let { hit ->
-            if (now - hit.savedAtMs <= CACHE_TTL_MS) {
-                return hit.items.take(limit)
-            }
-        }
+        cache[cacheKey]?.takeIf { now - it.savedAtMs <= CACHE_TTL_MS }?.let { return it.items.take(limit) }
 
         val endpoint = buildSuggestUrl(engine, cleanQuery)
         val proxy = resolveProxy(settings)
-
-        val fetched =
-            runCatching {
-                val conn =
-                    (URL(endpoint).openConnection(proxy) as HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = CONNECT_TIMEOUT_MS
-                        readTimeout = READ_TIMEOUT_MS
-                        useCaches = false
-                        setRequestProperty("Accept", "application/json, text/plain, */*")
-                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) NoxBrowser/1.0")
-                    }
-                try {
-                    if (conn.responseCode !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                        return@runCatching emptyList()
-                    }
-                    val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-                    parseOpenSearchResponse(body, limit = limit)
-                } finally {
-                    conn.disconnect()
-                }
-            }.getOrDefault(emptyList())
+        val fetched = fetchFromNetwork(endpoint, proxy, limit)
 
         if (fetched.isNotEmpty()) {
             cache[cacheKey] = CacheEntry(items = fetched, savedAtMs = now)
@@ -107,17 +94,43 @@ public object SearchSuggestionService {
         return fetched
     }
 
+    /**
+     * Fetches suggestions from the endpoint.
+     * @param endpoint the endpoint.
+     * @param proxy the proxy.
+     * @param limit the limit.
+     * @return the fetched suggestions.
+     */
+    private fun fetchFromNetwork(
+        endpoint: String,
+        proxy: Proxy,
+        limit: Int,
+    ): List<String> =
+        runCatching {
+            val conn =
+                (URL(endpoint).openConnection(proxy) as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = CONNECT_TIMEOUT_MS
+                    readTimeout = READ_TIMEOUT_MS
+                    useCaches = false
+                    setRequestProperty("Accept", "application/json, text/plain, */*")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) NoxBrowser/1.0")
+                }
+            try {
+                if (conn.responseCode !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+                    return@runCatching emptyList()
+                }
+                val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                parseOpenSearchResponse(body, limit = limit)
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrDefault(emptyList())
+
     internal fun buildSuggestUrl(engine: SearchEngine, query: String): String {
         val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
-        return when (engine.name.lowercase(Locale.ROOT)) {
-            "google" -> "https://suggestqueries.google.com/complete/search?client=firefox&q=$encoded"
-            "duckduckgo" -> "https://ac.duckduckgo.com/ac/?q=$encoded&type=list"
-            "bing" -> "https://api.bing.com/osjson.aspx?query=$encoded"
-            "yahoo" -> "https://search.yahoo.com/sugg/ff?output=fxjson&command=$encoded"
-            "yandex" -> "https://suggest.yandex.com/suggest-ff.cgi?part=$encoded"
-            "baidu" -> "https://suggestion.baidu.com/su?wd=$encoded&action=opensearch"
-            else -> "https://ac.duckduckgo.com/ac/?q=$encoded&type=list"
-        }
+        val template = suggestUrlTemplates[engine.name.lowercase(Locale.ROOT)] ?: DEFAULT_SUGGEST_URL_TEMPLATE
+        return template.replace("{q}", encoded)
     }
 
     internal fun parseOpenSearchResponse(rawBody: String, limit: Int = DEFAULT_SUGGESTION_LIMIT): List<String> {
@@ -128,43 +141,76 @@ public object SearchSuggestionService {
 
         val collected = LinkedHashSet<String>()
         if (trimmed.startsWith("[")) {
-            val root = JSONArray(trimmed)
-            if (root.length() >= 2 && root.optJSONArray(1) != null) {
-                // Standard OpenSearch array: ["query", ["suggestion1", "suggestion2", ...]]
-                val suggestionsArray = root.getJSONArray(1)
-                for (i in 0 until suggestionsArray.length()) {
-                    val value = suggestionsArray.optString(i).trim()
-                    if (value.isNotEmpty()) {
-                        collected.add(value)
-                    }
-                    if (collected.size >= limit) {
-                        break
-                    }
-                }
-            } else {
-                // Object list fallback (e.g. [{"phrase": "..."}])
-                for (i in 0 until root.length()) {
-                    val item = root.opt(i)
-                    val value =
-                        when (item) {
-                            is JSONObject -> item.optString("phrase").ifBlank { item.optString("q") }
-                            is String -> item
-                            else -> ""
-                        }.trim()
-                    if (value.isNotEmpty()) {
-                        collected.add(value)
-                    }
-                    if (collected.size >= limit) {
-                        break
-                    }
-                }
-            }
+            collectFromJsonArray(JSONArray(trimmed), limit, collected)
         }
         return collected.toList()
     }
 
+    /**
+     * Collects suggestions from a JSON array response.
+     * @param root the root.
+     * @param limit the limit.
+     * @param collected the collected.
+     */
+    private fun collectFromJsonArray(
+        root: JSONArray,
+        limit: Int,
+        collected: LinkedHashSet<String>,
+    ) {
+        if (root.length() >= 2 && root.optJSONArray(1) != null) {
+            // Standard OpenSearch array: ["query", ["suggestion1", "suggestion2", ...]]
+            val suggestionsArray = root.getJSONArray(1)
+            collectSuggestions(suggestionsArray.length(), limit, collected) { index ->
+                suggestionsArray.optString(index)
+            }
+        } else {
+            // Object list fallback (e.g. [{"phrase": "..."}])
+            collectSuggestions(root.length(), limit, collected) { index ->
+                extractSuggestionValue(root.opt(index))
+            }
+        }
+    }
+
+    /**
+     * Collects suggestion values until [limit] is reached.
+     * @param count the count.
+     * @param limit the limit.
+     * @param collected the collected.
+     * @param valueAt the value at.
+     */
+    private fun collectSuggestions(
+        count: Int,
+        limit: Int,
+        collected: LinkedHashSet<String>,
+        valueAt: (Int) -> String,
+    ) {
+        for (i in 0 until count) {
+            val value = valueAt(i).trim()
+            if (value.isNotEmpty()) {
+                collected.add(value)
+            }
+            if (collected.size >= limit) {
+                break
+            }
+        }
+    }
+
+    /**
+     * Extracts a suggestion string from a JSON value.
+     * @param item the item.
+     * @return the suggestion string.
+     */
+    private fun extractSuggestionValue(item: Any?): String =
+        when (item) {
+            is JSONObject -> item.optString("phrase").ifBlank { item.optString("q") }
+            is String -> item
+            else -> ""
+        }.trim()
+
     private fun resolveProxy(settings: NoxSettings): Proxy {
-        if (settings.proxyEnabled && settings.proxyHost.isNotBlank() && settings.proxyPort in 1..MAX_PROXY_PORT) {
+        val proxyConfigured = settings.proxyEnabled && settings.proxyHost.isNotBlank()
+        val proxyPortValid = settings.proxyPort in 1..MAX_PROXY_PORT
+        if (proxyConfigured && proxyPortValid) {
             return Proxy(
                 Proxy.Type.HTTP,
                 InetSocketAddress.createUnresolved(settings.proxyHost.trim(), settings.proxyPort),

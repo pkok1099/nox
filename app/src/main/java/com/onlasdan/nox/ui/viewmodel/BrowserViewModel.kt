@@ -763,65 +763,99 @@ public class BrowserViewModel(
             }
     }
 
-    private fun flushNetworkBuffers() {
-        /**
-         * The logs snapshot of the browser view model.
-         */
-        val logsSnapshot: List<NetworkLogEntry>?
-        /**
-         * The sniffed snapshot of the browser view model.
-         */
-        val sniffedSnapshot: List<SniffedResource>?
-        /**
-         * The blocked delta of the browser view model.
-         */
-        val blockedDelta: Long
-        /**
-         * The tab deltas of the browser view model.
-         */
-        val tabDeltas: Map<Long, Int>
+    /**
+     * A snapshot of pending network log data taken under the network lock.
+     */
+    private data class NetworkFlushSnapshot(
+        val logs: List<NetworkLogEntry>?,
+        val sniffed: List<SniffedResource>?,
+        val blockedDelta: Long,
+        val tabDeltas: Map<Long, Int>,
+    )
+
+    /**
+     * Takes the pending network log snapshot and clears its dirty flag.
+     */
+    private fun takeNetworkLogSnapshotLocked(): List<NetworkLogEntry>? {
+        if (!networkDirty) {
+            return null
+        }
+        networkDirty = false
+        return networkLogBuffer.toList()
+    }
+
+    /**
+     * Takes the pending sniffed resource snapshot and clears its dirty flag.
+     */
+    private fun takeSniffedSnapshotLocked(): List<SniffedResource>? {
+        if (!sniffedDirty) {
+            return null
+        }
+        sniffedDirty = false
+        return sniffedBuffer.toList()
+    }
+
+    /**
+     * Takes the pending blocked count delta and resets it.
+     */
+    private fun takeBlockedDeltaLocked(): Long {
+        val blockedDelta = pendingBlockedDelta
+        pendingBlockedDelta = 0L
+        return blockedDelta
+    }
+
+    /**
+     * Takes the pending per-tab blocked deltas and clears them.
+     */
+    private fun takeTabBlockedDeltasLocked(): Map<Long, Int> {
+        if (pendingTabBlockedDelta.isEmpty()) {
+            return emptyMap()
+        }
+        val copy = pendingTabBlockedDelta.toMap()
+        pendingTabBlockedDelta.clear()
+        return copy
+    }
+
+    /**
+     * Takes the pending network log snapshot under the network lock.
+     */
+    private fun takeNetworkSnapshots(): NetworkFlushSnapshot =
         synchronized(networkLock) {
-            logsSnapshot =
-                if (networkDirty) {
-                    networkDirty = false
-                    networkLogBuffer.toList()
-                } else {
-                    null
-                }
-            sniffedSnapshot =
-                if (sniffedDirty) {
-                    sniffedDirty = false
-                    sniffedBuffer.toList()
-                } else {
-                    null
-                }
-            blockedDelta = pendingBlockedDelta
-            pendingBlockedDelta = 0L
-            tabDeltas =
-                if (pendingTabBlockedDelta.isNotEmpty()) {
-                    val copy = pendingTabBlockedDelta.toMap()
-                    pendingTabBlockedDelta.clear()
-                    copy
-                } else {
-                    emptyMap()
-                }
+            NetworkFlushSnapshot(
+                logs = takeNetworkLogSnapshotLocked(),
+                sniffed = takeSniffedSnapshotLocked(),
+                blockedDelta = takeBlockedDeltaLocked(),
+                tabDeltas = takeTabBlockedDeltasLocked(),
+            )
         }
-        if (logsSnapshot != null) {
-            _networkLogs.value = logsSnapshot
-        }
-        if (sniffedSnapshot != null) {
-            _sniffedResources.value = sniffedSnapshot
-        }
-        if (blockedDelta > 0L) {
-            _blockedSessionCount.value += blockedDelta.toInt()
-            if (tabDeltas.isNotEmpty()) {
-                val updatedMap = tabBlockedCounts.value.toMutableMap()
-                tabDeltas.forEach { (tid, delta) ->
-                    updatedMap[tid] = (updatedMap[tid] ?: 0) + delta
-                }
-                tabBlockedCounts.value = updatedMap
+
+    /**
+     * Applies a blocked count delta to the session and per-tab counts.
+     * @param blockedDelta the blocked count delta.
+     * @param tabDeltas the per-tab blocked deltas.
+     */
+    private fun applyBlockedDelta(blockedDelta: Long, tabDeltas: Map<Long, Int>) {
+        _blockedSessionCount.value += blockedDelta.toInt()
+        if (tabDeltas.isNotEmpty()) {
+            val updatedMap = tabBlockedCounts.value.toMutableMap()
+            tabDeltas.forEach { (tid, delta) ->
+                updatedMap[tid] = (updatedMap[tid] ?: 0) + delta
             }
-            viewModelScope.launch { repository.incrementAdsBlocked(blockedDelta) }
+            tabBlockedCounts.value = updatedMap
+        }
+        viewModelScope.launch { repository.incrementAdsBlocked(blockedDelta) }
+    }
+
+    private fun flushNetworkBuffers() {
+        val snapshot = takeNetworkSnapshots()
+        if (snapshot.logs != null) {
+            _networkLogs.value = snapshot.logs
+        }
+        if (snapshot.sniffed != null) {
+            _sniffedResources.value = snapshot.sniffed
+        }
+        if (snapshot.blockedDelta > 0L) {
+            applyBlockedDelta(snapshot.blockedDelta, snapshot.tabDeltas)
         }
     }
 
@@ -1131,12 +1165,8 @@ public class BrowserViewModel(
             return
         }
         if (item.isSearchQuery) {
-            val active = activeTab.value
-            val willBeIncognito = active?.isIncognito ?: _pendingIncognito.value
             val queryToRecord = item.queryText?.trim()?.takeIf { it.isNotEmpty() }
-            if (!willBeIncognito && queryToRecord != null) {
-                viewModelScope.launch { repository.recordSearchQuery(queryToRecord) }
-            }
+            recordSearchQueryIfNeeded(true, queryToRecord)
         }
         openOrSwitchToUrl(
             url = item.url,
@@ -1250,10 +1280,11 @@ public class BrowserViewModel(
      * @param forceHistory the force history.
      */
     public fun openRightSidebar(forceTabs: Boolean = false, forceHistory: Boolean = false) {
-        if (_isRightSidebarOpen.value &&
-            _rightSidebarForceTabs.value == forceTabs &&
-            _rightSidebarForceHistory.value == forceHistory
-        ) {
+        val isAlreadyOpenForRequest =
+            _isRightSidebarOpen.value &&
+                _rightSidebarForceTabs.value == forceTabs &&
+                _rightSidebarForceHistory.value == forceHistory
+        if (isAlreadyOpenForRequest) {
             return
         }
         _isEditingAddress.value = false
@@ -1284,6 +1315,74 @@ public class BrowserViewModel(
     }
 
     /**
+     * Removes one tab from a group, dropping the group when it becomes empty.
+     * @param group the group to strip.
+     * @param tabId the tab id to remove.
+     */
+    private fun removeTabFromGroupEntry(group: TabGroup, tabId: Long): TabGroup? =
+        if (tabId !in group.memberTabIds) {
+            group
+        } else {
+            val next = group.memberTabIds.filterNot { it == tabId }
+            if (next.isEmpty()) {
+                null
+            } else {
+                group.copy(memberTabIds = next)
+            }
+        }
+
+    /**
+     * Removes one tab from every group it belongs to.
+     * @param groups the groups to strip.
+     * @param tabId the tab id to remove.
+     */
+    private fun stripTabFromGroups(groups: List<TabGroup>, tabId: Long): List<TabGroup> =
+        groups.mapNotNull { g -> removeTabFromGroupEntry(g, tabId) }
+
+    /**
+     * Creates a new tab group with one initial member tab.
+     * @param id the group id.
+     * @param name the group name.
+     * @param colorHex the group color.
+     * @param initialTabId the first member tab id, may be null.
+     */
+    private fun newTabGroup(
+        id: Long,
+        name: String,
+        colorHex: Long,
+        initialTabId: Long?,
+    ): TabGroup =
+        TabGroup(
+            id = id,
+            name = name,
+            colorHex = colorHex,
+            memberTabIds =
+                if (initialTabId != null) {
+                    listOf(initialTabId)
+                } else {
+                    emptyList()
+                },
+            isCollapsed = false,
+        )
+
+    private fun insertTabGroup(
+        cfg: NoxSettings,
+        initialTabId: Long?,
+        name: String,
+        colorHex: Long,
+    ): NoxSettings {
+        val newId = System.currentTimeMillis()
+        val resolvedName = name.trim().ifBlank { "Group ${cfg.tabGroups.size + 1}" }
+        val stripped =
+            if (initialTabId != null) {
+                stripTabFromGroups(cfg.tabGroups, initialTabId)
+            } else {
+                cfg.tabGroups
+            }
+        return cfg.copy(tabGroups = stripped + newTabGroup(newId, resolvedName, colorHex, initialTabId))
+    }
+
+    /**
      * Creates a new tab group.
      */
     public fun createTabGroup(
@@ -1296,37 +1395,7 @@ public class BrowserViewModel(
             return
         }
         viewModelScope.launch {
-            repository.updateSettings { cfg ->
-                val newId = System.currentTimeMillis()
-                val resolvedName = name.trim().ifBlank { "Group ${cfg.tabGroups.size + 1}" }
-                val stripped =
-                    if (initialTabId != null) {
-                        cfg.tabGroups.mapNotNull { g ->
-                            val next = g.memberTabIds.filterNot { it == initialTabId }
-                            if (next.isEmpty()) {
-                                null
-                            } else {
-                                g.copy(memberTabIds = next)
-                            }
-                        }
-                    } else {
-                        cfg.tabGroups
-                    }
-                val newGroup =
-                    TabGroup(
-                        id = newId,
-                        name = resolvedName,
-                        colorHex = colorHex,
-                        memberTabIds =
-                            if (initialTabId != null) {
-                                listOf(initialTabId)
-                            } else {
-                                emptyList()
-                            },
-                        isCollapsed = false,
-                    )
-                cfg.copy(tabGroups = stripped + newGroup)
-            }
+            repository.updateSettings { cfg -> insertTabGroup(cfg, initialTabId, name, colorHex) }
         }
     }
 
@@ -1408,20 +1477,7 @@ public class BrowserViewModel(
     public fun removeTabFromGroup(tabId: Long) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
-                val updated =
-                    cfg.tabGroups.mapNotNull { g ->
-                        if (tabId !in g.memberTabIds) {
-                            g
-                        } else {
-                            val next = g.memberTabIds.filterNot { it == tabId }
-                            if (next.isEmpty()) {
-                                null
-                            } else {
-                                g.copy(memberTabIds = next)
-                            }
-                        }
-                    }
-                cfg.copy(tabGroups = updated)
+                cfg.copy(tabGroups = cfg.tabGroups.mapNotNull { g -> removeTabFromGroupEntry(g, tabId) })
             }
         }
     }
@@ -1442,6 +1498,113 @@ public class BrowserViewModel(
     }
 
     /**
+     * Adds the dragged tab to one group entry, dropping the group when empty.
+     * @param group the group entry to update.
+     * @param draggedTabId the dragged tab id.
+     * @param targetGroup the group containing the target tab.
+     */
+    private fun addDraggedToGroupEntry(
+        group: TabGroup,
+        draggedTabId: Long,
+        targetGroup: TabGroup,
+    ): TabGroup? {
+        val withoutDragged = group.memberTabIds.filterNot { it == draggedTabId }
+        return when {
+            group.id == targetGroup.id -> {
+                group.copy(
+                    memberTabIds = withoutDragged + draggedTabId,
+                    isCollapsed = false,
+                )
+            }
+
+            withoutDragged.isEmpty() -> {
+                null
+            }
+
+            else -> {
+                group.copy(memberTabIds = withoutDragged)
+            }
+        }
+    }
+
+    private fun addDraggedToTargetGroup(
+        cfg: NoxSettings,
+        draggedTabId: Long,
+        targetGroup: TabGroup,
+    ): NoxSettings {
+        val updated =
+            cfg.tabGroups.mapNotNull { g -> addDraggedToGroupEntry(g, draggedTabId, targetGroup) }
+        return cfg.copy(tabGroups = updated)
+    }
+
+    /**
+     * Moves the target tab into the group that contains the dragged tab.
+     * @param cfg the current settings.
+     * @param targetTabId the target tab id.
+     * @param draggedGroup the group containing the dragged tab.
+     */
+    private fun moveTargetIntoDraggedGroup(
+        cfg: NoxSettings,
+        targetTabId: Long,
+        draggedGroup: TabGroup,
+    ): NoxSettings {
+        val updated =
+            cfg.tabGroups.map { g ->
+                if (g.id == draggedGroup.id) {
+                    g.copy(
+                        memberTabIds = g.memberTabIds.filterNot { it == targetTabId } + targetTabId,
+                        isCollapsed = false,
+                    )
+                } else {
+                    g
+                }
+            }
+        return cfg.copy(tabGroups = updated)
+    }
+
+    /**
+     * Creates a new group holding the target and dragged tabs.
+     * @param cfg the current settings.
+     * @param draggedTabId the dragged tab id.
+     * @param targetTabId the target tab id.
+     */
+    private fun createGroupForDrop(
+        cfg: NoxSettings,
+        draggedTabId: Long,
+        targetTabId: Long,
+    ): NoxSettings {
+        val newGroup =
+            TabGroup(
+                id = System.currentTimeMillis(),
+                name = "Group ${cfg.tabGroups.size + 1}",
+                colorHex = ACCENT_COLOR_HEX,
+                memberTabIds = listOf(targetTabId, draggedTabId),
+                isCollapsed = false,
+            )
+        return cfg.copy(tabGroups = cfg.tabGroups + newGroup)
+    }
+
+    /**
+     * Applies a tab drop onto another tab to the tab groups.
+     * @param cfg the current settings.
+     * @param draggedTabId the dragged tab id.
+     * @param targetTabId the target tab id.
+     */
+    private fun applyTabDrop(
+        cfg: NoxSettings,
+        draggedTabId: Long,
+        targetTabId: Long,
+    ): NoxSettings {
+        val targetGroup = cfg.tabGroups.firstOrNull { targetTabId in it.memberTabIds }
+        val draggedGroup = cfg.tabGroups.firstOrNull { draggedTabId in it.memberTabIds }
+        return when {
+            targetGroup != null -> addDraggedToTargetGroup(cfg, draggedTabId, targetGroup)
+            draggedGroup != null -> moveTargetIntoDraggedGroup(cfg, targetTabId, draggedGroup)
+            else -> createGroupForDrop(cfg, draggedTabId, targetTabId)
+        }
+    }
+
+    /**
      * Applies the tab drop on tab.
      * @param draggedTabId the dragged tab id.
      * @param targetTabId the target tab id.
@@ -1450,68 +1613,102 @@ public class BrowserViewModel(
         if (draggedTabId == targetTabId) {
             return
         }
-        val dragged = _tabs.value.firstOrNull { it.id == draggedTabId } ?: return
-        val target = _tabs.value.firstOrNull { it.id == targetTabId } ?: return
-        if (dragged.isIncognito || target.isIncognito) {
+        val dragged = _tabs.value.firstOrNull { it.id == draggedTabId }
+        val target = _tabs.value.firstOrNull { it.id == targetTabId }
+        val isInvalidDrop =
+            dragged == null || target == null || dragged?.isIncognito == true || target?.isIncognito == true
+        if (isInvalidDrop) {
             return
         }
+        viewModelScope.launch {
+            repository.updateSettings { cfg -> applyTabDrop(cfg, draggedTabId, targetTabId) }
+        }
+    }
 
+    /**
+     * Finds the insertion index for a tab id inside a tab list.
+     * @param currentTabs the tabs to search.
+     * @param targetTabId the target tab id, may be null for the end.
+     */
+    private fun insertionIndex(currentTabs: List<BrowserTab>, targetTabId: Long?): Int {
+        if (targetTabId == null) {
+            return currentTabs.size
+        }
+        val idx = currentTabs.indexOfFirst { it.id == targetTabId }
+        return if (idx >= 0) idx else currentTabs.size
+    }
+
+    /**
+     * Finds the insertion index for a tab id inside a member id list.
+     * @param ids the member ids to search.
+     * @param targetTabId the target tab id, may be null for the end.
+     */
+    private fun insertionIndexForIds(ids: List<Long>, targetTabId: Long?): Int {
+        if (targetTabId == null) {
+            return ids.size
+        }
+        val idx = ids.indexOf(targetTabId)
+        return if (idx >= 0) idx else ids.size
+    }
+
+    /**
+     * Moves a tab to a new position in the tab list, or null when it is missing.
+     * @param draggedTabId the dragged tab id.
+     * @param targetTabId the target tab id, may be null for the end.
+     */
+    private fun moveTabToPosition(draggedTabId: Long, targetTabId: Long?): BrowserTab? {
+        val currentTabs = _tabs.value.toMutableList()
+        val fromIdx = currentTabs.indexOfFirst { it.id == draggedTabId }
+        if (fromIdx < 0) {
+            return null
+        }
+        val draggedTab = currentTabs.removeAt(fromIdx)
+        val toIdx = insertionIndex(currentTabs, targetTabId)
+        currentTabs.add(toIdx.coerceIn(0, currentTabs.size), draggedTab)
+        _tabs.value = currentTabs
+        persistTabs()
+        return draggedTab
+    }
+
+    /**
+     * Moves a tab between groups after a list reorder.
+     * @param groups the groups to update.
+     * @param draggedTabId the dragged tab id.
+     * @param targetTabId the target tab id, may be null.
+     * @param targetGroupId the target group id, may be null.
+     */
+    private fun moveTabInGroups(
+        groups: List<TabGroup>,
+        draggedTabId: Long,
+        targetTabId: Long?,
+        targetGroupId: Long?,
+    ): List<TabGroup> =
+        groups.mapNotNull { g ->
+            val without = g.memberTabIds.filterNot { it == draggedTabId }.toMutableList()
+            if (targetGroupId != null && g.id == targetGroupId) {
+                without.add(insertionIndexForIds(without, targetTabId), draggedTabId)
+                g.copy(memberTabIds = without, isCollapsed = false)
+            } else if (without.isEmpty()) {
+                null
+            } else {
+                g.copy(memberTabIds = without)
+            }
+        }
+
+    /**
+     * Persists a tab reorder into the tab groups.
+     * @param draggedTabId the dragged tab id.
+     * @param targetTabId the target tab id, may be null.
+     * @param targetGroupId the target group id, may be null.
+     */
+    private fun moveTabBetweenGroups(
+        draggedTabId: Long,
+        targetTabId: Long?,
+        targetGroupId: Long?,
+    ) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
-                val targetGroup = cfg.tabGroups.firstOrNull { targetTabId in it.memberTabIds }
-                val draggedGroup = cfg.tabGroups.firstOrNull { draggedTabId in it.memberTabIds }
-                when {
-                    targetGroup != null -> {
-                        val updated =
-                            cfg.tabGroups.mapNotNull { g ->
-                                val withoutDragged = g.memberTabIds.filterNot { it == draggedTabId }
-                                when {
-                                    g.id == targetGroup.id -> {
-                                        g.copy(
-                                            memberTabIds = withoutDragged + draggedTabId,
-                                            isCollapsed = false,
-                                        )
-                                    }
-
-                                    withoutDragged.isEmpty() -> {
-                                        null
-                                    }
-
-                                    else -> {
-                                        g.copy(memberTabIds = withoutDragged)
-                                    }
-                                }
-                            }
-                        cfg.copy(tabGroups = updated)
-                    }
-
-                    draggedGroup != null -> {
-                        val updated =
-                            cfg.tabGroups.map { g ->
-                                if (g.id == draggedGroup.id) {
-                                    g.copy(
-                                        memberTabIds = g.memberTabIds.filterNot { it == targetTabId } + targetTabId,
-                                        isCollapsed = false,
-                                    )
-                                } else {
-                                    g
-                                }
-                            }
-                        cfg.copy(tabGroups = updated)
-                    }
-
-                    else -> {
-                        val newGroup =
-                            TabGroup(
-                                id = System.currentTimeMillis(),
-                                name = "Group ${cfg.tabGroups.size + 1}",
-                                colorHex = ACCENT_COLOR_HEX,
-                                memberTabIds = listOf(targetTabId, draggedTabId),
-                                isCollapsed = false,
-                            )
-                        cfg.copy(tabGroups = cfg.tabGroups + newGroup)
-                    }
-                }
+                cfg.copy(tabGroups = moveTabInGroups(cfg.tabGroups, draggedTabId, targetTabId, targetGroupId))
             }
         }
     }
@@ -1527,58 +1724,9 @@ public class BrowserViewModel(
         if (draggedTabId == targetTabId) {
             return
         }
-        val currentTabs = _tabs.value.toMutableList()
-        val fromIdx = currentTabs.indexOfFirst { it.id == draggedTabId }
-        if (fromIdx < 0) {
-            return
-        }
-        val draggedTab = currentTabs.removeAt(fromIdx)
-        val toIdx =
-            if (targetTabId != null) {
-                currentTabs.indexOfFirst { it.id == targetTabId }.let {
-                    if (it >= 0) {
-                        it
-                    } else {
-                        currentTabs.size
-                    }
-                }
-            } else {
-                currentTabs.size
-            }
-        currentTabs.add(toIdx.coerceIn(0, currentTabs.size), draggedTab)
-        _tabs.value = currentTabs
-        persistTabs()
-
+        val draggedTab = moveTabToPosition(draggedTabId, targetTabId) ?: return
         if (!draggedTab.isIncognito) {
-            viewModelScope.launch {
-                repository.updateSettings { cfg ->
-                    val updatedGroups =
-                        cfg.tabGroups.mapNotNull { g ->
-                            val without = g.memberTabIds.filterNot { it == draggedTabId }.toMutableList()
-                            if (targetGroupId != null && g.id == targetGroupId) {
-                                val insertAt =
-                                    if (targetTabId != null) {
-                                        without.indexOf(targetTabId).let {
-                                            if (it >= 0) {
-                                                it
-                                            } else {
-                                                without.size
-                                            }
-                                        }
-                                    } else {
-                                        without.size
-                                    }
-                                without.add(insertAt, draggedTabId)
-                                g.copy(memberTabIds = without, isCollapsed = false)
-                            } else if (without.isEmpty()) {
-                                null
-                            } else {
-                                g.copy(memberTabIds = without)
-                            }
-                        }
-                    cfg.copy(tabGroups = updatedGroups)
-                }
-            }
+            moveTabBetweenGroups(draggedTabId, targetTabId, targetGroupId)
         }
     }
 
@@ -1615,14 +1763,16 @@ public class BrowserViewModel(
      * @param tabId the tab id.
      */
     public fun requestTabThumbnail(tabId: Long) {
-        if (_tabThumbnails.value.containsKey(tabId)) {
+        val tab = _tabs.value.firstOrNull { it.id == tabId }
+        val isNotThumbnailed =
+            _tabThumbnails.value.containsKey(tabId) || tab == null || tab.isHomepage
+        if (isNotThumbnailed) {
             return
         }
-        val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return
-        if (tab.isHomepage) {
+        val bmp = webViewPool?.captureTabThumbnail(tabId)
+        if (bmp == null) {
             return
         }
-        val bmp = webViewPool?.captureTabThumbnail(tabId) ?: return
         val current = _tabThumbnails.value.toMutableMap()
         if (current.size >= MAX_THUMBNAILS) {
             val oldestKey = current.keys.firstOrNull { it != _activeTabId.value }
@@ -1646,6 +1796,26 @@ public class BrowserViewModel(
     }
 
     /**
+     * Computes the morph stack for a newly selected morph root.
+     * @param target the target sheet.
+     * @param current the current morph stack.
+     */
+    private fun morphStackForTarget(target: MorphSheet, current: List<MorphSheet>): List<MorphSheet> =
+        when {
+            target == MorphSheet.Settings && current.lastOrNull() == MorphSheet.Menu -> {
+                listOf(MorphSheet.Menu, MorphSheet.Settings)
+            }
+
+            target == MorphSheet.Settings && current.contains(MorphSheet.Settings) -> {
+                current.dropLastWhile { it != MorphSheet.Settings }
+            }
+
+            else -> {
+                listOf(target)
+            }
+        }
+
+    /**
      * Performs the select morph root operation.
      * @param target the target.
      */
@@ -1658,27 +1828,14 @@ public class BrowserViewModel(
         if (current.lastOrNull()?.stackKey == target.stackKey) {
             return
         }
-
         _isEditingAddress.value = false
         _toolbarsHidden.value = false
         if (target == MorphSheet.Settings || target == MorphSheet.ClearData) {
             refreshCacheSize()
         }
-        _morphStack.value =
-            when {
-                target == MorphSheet.Settings && current.lastOrNull() == MorphSheet.Menu -> {
-                    listOf(MorphSheet.Menu, MorphSheet.Settings)
-                }
-
-                target == MorphSheet.Settings && current.contains(MorphSheet.Settings) -> {
-                    current.dropLastWhile { it != MorphSheet.Settings }
-                }
-
-                else -> {
-                    listOf(target)
-                }
-            }
-        if (target != MorphSheet.Menu && target != MorphSheet.Settings) {
+        _morphStack.value = morphStackForTarget(target, current)
+        val resetsMenuAnchor = target != MorphSheet.Menu && target != MorphSheet.Settings
+        if (resetsMenuAnchor) {
             _menuSheetAnchor.value = MenuSheetAnchor.Half
         }
         isPillExpanded = true
@@ -1696,7 +1853,8 @@ public class BrowserViewModel(
 
         _isEditingAddress.value = false
         _toolbarsHidden.value = false
-        if (sheet == MorphSheet.Settings || sheet == MorphSheet.Menu || sheet == MorphSheet.Tabs) {
+        val refreshesCache = sheet == MorphSheet.Settings || sheet == MorphSheet.Menu || sheet == MorphSheet.Tabs
+        if (refreshesCache) {
             refreshCacheSize()
         }
         _morphStack.value = current + sheet
@@ -1704,28 +1862,46 @@ public class BrowserViewModel(
     }
 
     /**
+     * Handles a menu sheet on top of the morph stack, true when it consumed the pop.
+     * @param current the current morph stack.
+     */
+    private fun handleTopMenuSheetDismiss(current: List<MorphSheet>): Boolean =
+        when {
+            current.lastOrNull() != MorphSheet.Menu && current.lastOrNull() != MorphSheet.Settings -> {
+                false
+            }
+
+            _menuSheetAnchor.value == MenuSheetAnchor.Expanded -> {
+                _menuLowerToHalfTrigger.value += 1
+                true
+            }
+
+            current.size == 1 -> {
+                _menuDismissTrigger.value += 1
+                true
+            }
+
+            else -> {
+                false
+            }
+        }
+
+    /**
      * Performs the pop morph operation.
      */
     public fun popMorph() {
         val current = _morphStack.value
-        if (current.isNotEmpty()) {
-            val topSheet = current.lastOrNull()
-            if (topSheet == MorphSheet.Menu || topSheet == MorphSheet.Settings) {
-                if (_menuSheetAnchor.value == MenuSheetAnchor.Expanded) {
-                    _menuLowerToHalfTrigger.value += 1
-                    return
-                }
-                if (current.size == 1) {
-                    _menuDismissTrigger.value += 1
-                    return
-                }
-            }
-            val next = current.dropLast(1)
-            _morphStack.value = next
-            isPillExpanded = next.isNotEmpty()
-            if (next.isEmpty()) {
-                _menuSheetAnchor.value = MenuSheetAnchor.Half
-            }
+        if (current.isEmpty()) {
+            return
+        }
+        if (handleTopMenuSheetDismiss(current)) {
+            return
+        }
+        val next = current.dropLast(1)
+        _morphStack.value = next
+        isPillExpanded = next.isNotEmpty()
+        if (next.isEmpty()) {
+            _menuSheetAnchor.value = MenuSheetAnchor.Half
         }
     }
 
@@ -1762,72 +1938,200 @@ public class BrowserViewModel(
         }
     }
 
+    /**
+     * Converts saved tab entities into browser tabs.
+     * @param saved the saved tab entities.
+     */
+    private fun restoredTabs(saved: List<TabEntity>): List<BrowserTab> =
+        saved.map {
+            BrowserTab(
+                id = it.id,
+                title = it.title,
+                url = it.url,
+                domain = it.domain,
+                isHomepage = it.isHomepage,
+                isIncognito = it.isIncognito,
+                isDesktopSite = it.isDesktopSite,
+            )
+        }
+
+    /**
+     * Picks the tab id to activate after restoring saved tabs.
+     * @param saved the saved tab entities.
+     * @param restored the restored browser tabs.
+     * @param prefs the app preferences.
+     */
+    private fun preferredRestoredTabId(
+        saved: List<TabEntity>,
+        restored: List<BrowserTab>,
+        prefs: AppPreferences,
+    ): Long =
+        saved.firstOrNull { it.isActive }?.id
+            ?: prefs.lastActiveTabId?.takeIf { id -> restored.any { it.id == id } }
+            ?: restored.first().id
+
+    /**
+     * Drops tab group members that are not valid restored normal tabs.
+     * @param cfg the current settings.
+     * @param validNormalIds the valid restored normal tab ids.
+     */
+    private fun cleanedTabGroups(cfg: NoxSettings, validNormalIds: Set<Long>): List<TabGroup> =
+        cfg.tabGroups.mapNotNull { g ->
+            val members = g.memberTabIds.filter { it in validNormalIds }
+            if (members.isEmpty()) {
+                null
+            } else {
+                g.copy(memberTabIds = members)
+            }
+        }
+
+    /**
+     * Removes restored tabs that no longer exist from the tab groups.
+     * @param validNormalIds the valid restored normal tab ids.
+     */
+    private fun cleanTabGroupsForRestoredTabs(validNormalIds: Set<Long>) {
+        viewModelScope.launch {
+            repository.updateSettings { cfg ->
+                val cleaned = cleanedTabGroups(cfg, validNormalIds)
+                if (cleaned == cfg.tabGroups) {
+                    cfg
+                } else {
+                    cfg.copy(tabGroups = cleaned)
+                }
+            }
+        }
+    }
+
+    /**
+     * Loads cached favicons for the restored tabs.
+     * @param restored the restored browser tabs.
+     */
+    private fun loadRestoredFavicons(restored: List<BrowserTab>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val app = getApplication<Application>()
+            val loaded = HashMap<Long, Bitmap>()
+            restored.forEach { t ->
+                val hasFavicon = !t.isIncognito && !t.isHomepage && t.domain.isNotBlank()
+                if (hasFavicon) {
+                    FaviconCache.loadOrNull(app, t.domain)?.let { bmp ->
+                        loaded[t.id] = bmp
+                    }
+                }
+            }
+            if (loaded.isNotEmpty()) {
+                _tabFavicons.value = _tabFavicons.value + loaded
+            }
+        }
+    }
+
+    /**
+     * Restores the saved tabs into the tab list.
+     * @param saved the saved tab entities.
+     * @param prefs the app preferences.
+     */
+    private fun restoreSavedTabs(saved: List<TabEntity>, prefs: AppPreferences) {
+        val restored = restoredTabs(saved)
+        _tabs.value = restored
+        _activeTabId.value = preferredRestoredTabId(saved, restored, prefs)
+        val validNormalIds = restored.filter { !it.isIncognito }.map { it.id }.toSet()
+        cleanTabGroupsForRestoredTabs(validNormalIds)
+        loadRestoredFavicons(restored)
+    }
+
+    /**
+     * Creates the initial tab when no tabs were saved.
+     */
+    private suspend fun createInitialTabOnStartup() {
+        val cfg = repository.getSettingsSnapshot()
+        val initialId = nextTabId()
+        val initial = createInitialTab(initialId, cfg)
+        _tabs.value = listOf(initial)
+        _activeTabId.value = initialId
+        persistTabs()
+    }
+
     private fun restoreTabsOnStartup() {
         viewModelScope.launch {
             val saved = repository.getSavedTabsSnapshot()
             val prefs = repository.getAppPreferencesSnapshot()
             if (saved.isNotEmpty()) {
-                val restored =
-                    saved.map {
-                        BrowserTab(
-                            id = it.id,
-                            title = it.title,
-                            url = it.url,
-                            domain = it.domain,
-                            isHomepage = it.isHomepage,
-                            isIncognito = it.isIncognito,
-                            isDesktopSite = it.isDesktopSite,
-                        )
-                    }
-                _tabs.value = restored
-                val preferredId =
-                    saved.firstOrNull { it.isActive }?.id
-                        ?: prefs.lastActiveTabId?.takeIf { id -> restored.any { it.id == id } }
-                        ?: restored.first().id
-                _activeTabId.value = preferredId
-                val validNormalIds = restored.filter { !it.isIncognito }.map { it.id }.toSet()
-                viewModelScope.launch {
-                    repository.updateSettings { cfg ->
-                        val cleaned =
-                            cfg.tabGroups.mapNotNull { g ->
-                                val members = g.memberTabIds.filter { it in validNormalIds }
-                                if (members.isEmpty()) {
-                                    null
-                                } else {
-                                    g.copy(memberTabIds = members)
-                                }
-                            }
-                        if (cleaned == cfg.tabGroups) {
-                            cfg
-                        } else {
-                            cfg.copy(tabGroups = cleaned)
-                        }
-                    }
-                }
-                viewModelScope.launch(Dispatchers.IO) {
-                    val app = getApplication<Application>()
-                    val loaded = HashMap<Long, Bitmap>()
-                    restored.forEach { t ->
-                        if (!t.isIncognito && !t.isHomepage && t.domain.isNotBlank()) {
-                            FaviconCache.loadOrNull(app, t.domain)?.let { bmp ->
-                                loaded[t.id] = bmp
-                            }
-                        }
-                    }
-                    if (loaded.isNotEmpty()) {
-                        _tabFavicons.value = _tabFavicons.value + loaded
-                    }
-                }
+                restoreSavedTabs(saved, prefs)
             } else {
-                val cfg = repository.getSettingsSnapshot()
-                val initialId = nextTabId()
-                val initial = createInitialTab(initialId, cfg)
-                _tabs.value = listOf(initial)
-                _activeTabId.value = initialId
-                persistTabs()
+                createInitialTabOnStartup()
             }
         }
     }
+
+    /**
+     * Creates the initial tab for the webpage homepage mode.
+     * @param id the tab id.
+     * @param cfg the current settings.
+     * @param incognito whether the tab is incognito.
+     */
+    private fun webpageInitialTab(
+        id: Long,
+        cfg: NoxSettings,
+        incognito: Boolean,
+    ): BrowserTab {
+        val url = cfg.customHomepageUrl.ifBlank { "https://developer.android.com" }
+        val dom = UrlHelper.extractDomain(url)
+        return BrowserTab(
+            id = id,
+            title = dom,
+            url = url,
+            domain = dom,
+            isHomepage = false,
+            isIncognito = incognito,
+            isDesktopSite = cfg.desktopSiteGlobal,
+        )
+    }
+
+    /**
+     * Creates the initial tab for the blank homepage mode.
+     * @param id the tab id.
+     * @param cfg the current settings.
+     * @param incognito whether the tab is incognito.
+     */
+    private fun blankInitialTab(
+        id: Long,
+        cfg: NoxSettings,
+        incognito: Boolean,
+    ): BrowserTab =
+        BrowserTab(
+            id = id,
+            title = "Blank page",
+            url = "about:blank",
+            domain = "nox.",
+            isHomepage = true,
+            isIncognito = incognito,
+            isDesktopSite = cfg.desktopSiteGlobal,
+        )
+
+    /**
+     * Creates the initial tab for the default homepage mode.
+     * @param id the tab id.
+     * @param cfg the current settings.
+     * @param incognito whether the tab is incognito.
+     */
+    private fun defaultInitialTab(
+        id: Long,
+        cfg: NoxSettings,
+        incognito: Boolean,
+    ): BrowserTab =
+        BrowserTab(
+            id = id,
+            title =
+                if (incognito) {
+                    "Tab Incognito"
+                } else {
+                    "Tab baru"
+                },
+            url = "",
+            domain = "nox.",
+            isHomepage = true,
+            isIncognito = incognito,
+            isDesktopSite = cfg.desktopSiteGlobal,
+        )
 
     private fun createInitialTab(
         id: Long,
@@ -1835,48 +2139,29 @@ public class BrowserViewModel(
         incognito: Boolean = false,
     ): BrowserTab =
         when (cfg.homepageMode) {
-            HomepageMode.WEBPAGE -> {
-                val url = cfg.customHomepageUrl.ifBlank { "https://developer.android.com" }
-                val dom = UrlHelper.extractDomain(url)
-                BrowserTab(
-                    id = id,
-                    title = dom,
-                    url = url,
-                    domain = dom,
-                    isHomepage = false,
-                    isIncognito = incognito,
-                    isDesktopSite = cfg.desktopSiteGlobal,
-                )
-            }
+            HomepageMode.WEBPAGE -> webpageInitialTab(id, cfg, incognito)
+            HomepageMode.BLANK -> blankInitialTab(id, cfg, incognito)
+            else -> defaultInitialTab(id, cfg, incognito)
+        }
 
-            HomepageMode.BLANK -> {
-                BrowserTab(
-                    id = id,
-                    title = "Blank page",
-                    url = "about:blank",
-                    domain = "nox.",
-                    isHomepage = true,
-                    isIncognito = incognito,
-                    isDesktopSite = cfg.desktopSiteGlobal,
-                )
-            }
-
-            else -> {
-                BrowserTab(
-                    id = id,
-                    title =
-                        if (incognito) {
-                            "Tab Incognito"
-                        } else {
-                            "Tab baru"
-                        },
-                    url = "",
-                    domain = "nox.",
-                    isHomepage = true,
-                    isIncognito = incognito,
-                    isDesktopSite = cfg.desktopSiteGlobal,
-                )
-            }
+    /**
+     * Converts the current tabs into entities for persistence.
+     * @param currentList the current tabs.
+     * @param activeId the active tab id.
+     */
+    private fun tabEntitiesForPersist(currentList: List<BrowserTab>, activeId: Long?): List<TabEntity> =
+        currentList.filter { !it.isIncognito }.mapIndexed { index, t ->
+            TabEntity(
+                id = t.id,
+                title = t.title,
+                url = t.url,
+                domain = t.domain,
+                isHomepage = t.isHomepage,
+                isActive = t.id == activeId,
+                isIncognito = false,
+                isDesktopSite = t.isDesktopSite,
+                position = index,
+            )
         }
 
     private fun persistTabs() {
@@ -1884,20 +2169,7 @@ public class BrowserViewModel(
             tabsPersistMutex.withLock {
                 val currentList = _tabs.value
                 val activeId = _activeTabId.value
-                val entities =
-                    currentList.filter { !it.isIncognito }.mapIndexed { index, t ->
-                        TabEntity(
-                            id = t.id,
-                            title = t.title,
-                            url = t.url,
-                            domain = t.domain,
-                            isHomepage = t.isHomepage,
-                            isActive = t.id == activeId,
-                            isIncognito = false,
-                            isDesktopSite = t.isDesktopSite,
-                            position = index,
-                        )
-                    }
+                val entities = tabEntitiesForPersist(currentList, activeId)
                 repository.saveTabs(entities)
                 val persistedActiveId = activeId?.takeIf { id -> entities.any { it.id == id } }
                 repository.setLastActiveTabId(persistedActiveId)
@@ -1914,74 +2186,95 @@ public class BrowserViewModel(
     }
 
     /**
-     * Opens the or switch to url.
+     * Adds an https scheme to a url that has none.
+     * @param url the raw url.
      */
-    public fun openOrSwitchToUrl(
-        url: String,
-        title: String? = null,
-        forceNewTab: Boolean = false,
+    private fun ensureHttpScheme(url: String): String =
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            url
+        } else {
+            "https://$url"
+        }
+
+    /**
+     * Resets the shared tab switch state after switching tabs.
+     */
+    private fun finishTabSwitch() {
+        _isEditingAddress.value = false
+        _toolbarsHidden.value = false
+        collapsePillPanel()
+        persistTabs()
+        _navigateEvent.value = NoxRoute.Browser
+    }
+
+    /**
+     * Finds an existing tab that can serve a url, exact url first, then same domain.
+     * @param cleanUrl the normalized url.
+     * @param dom the url domain.
+     * @param incognitoMode the incognito mode to match.
+     */
+    private fun findSwitchableTab(
+        cleanUrl: String,
+        dom: String,
+        incognitoMode: Boolean,
+    ): BrowserTab? =
+        _tabs.value.firstOrNull {
+            !it.isHomepage && it.url == cleanUrl && it.isIncognito == incognitoMode
+        } ?: _tabs.value.firstOrNull {
+            !it.isHomepage && it.domain == dom && it.isIncognito == incognitoMode
+        }
+
+    /**
+     * Switches to an existing tab for a url, true when a tab was switched to.
+     * @param cleanUrl the normalized url.
+     * @param dom the url domain.
+     * @param title the fallback title.
+     * @param incognitoMode the incognito mode to match.
+     */
+    private fun switchToExistingTab(
+        cleanUrl: String,
+        dom: String,
+        title: String?,
+        incognitoMode: Boolean,
+    ): Boolean {
+        val match = findSwitchableTab(cleanUrl, dom, incognitoMode) ?: return false
+        _activeTabId.value = match.id
+        if (match.url != cleanUrl) {
+            loadUrlInTab(match.id, cleanUrl, title ?: dom)
+        }
+        finishTabSwitch()
+        return true
+    }
+
+    /**
+     * Finds the reusable homepage tab for a url, or null when there is none.
+     * @param forceNewTab whether a new tab is forced.
+     * @param incognitoMode the incognito mode to match.
+     */
+    private fun reusableHomepageTab(forceNewTab: Boolean, incognitoMode: Boolean): BrowserTab? {
+        if (forceNewTab) {
+            return null
+        }
+        return activeTab.value?.takeIf { it.isHomepage && it.isIncognito == incognitoMode }
+    }
+
+    /**
+     * Resets the shared state after reusing the homepage tab for a url.
+     */
+    private fun finishHomepageReuse() {
+        _isEditingAddress.value = false
+        _toolbarsHidden.value = false
+        collapsePillPanel()
+        _navigateEvent.value = NoxRoute.Browser
+    }
+
+    private fun openNewTabForUrl(
+        cleanUrl: String,
+        title: String?,
+        dom: String,
+        incognitoMode: Boolean,
     ) {
-        val cleanUrl =
-            if (url.startsWith("http://") || url.startsWith("https://")) {
-                url
-            } else {
-                "https://$url"
-            }
-        val dom = UrlHelper.extractDomain(cleanUrl)
-
-        val incognitoMode = _pendingIncognito.value
-        if (!forceNewTab) {
-            val exactMatch =
-                _tabs.value.firstOrNull {
-                    !it.isHomepage && it.url == cleanUrl && it.isIncognito == incognitoMode
-                }
-            if (exactMatch != null) {
-                _activeTabId.value = exactMatch.id
-                _isEditingAddress.value = false
-                _toolbarsHidden.value = false
-                collapsePillPanel()
-                persistTabs()
-                _navigateEvent.value = NoxRoute.Browser
-                return
-            }
-            val sameDomain =
-                _tabs.value.firstOrNull {
-                    !it.isHomepage && it.domain == dom && it.isIncognito == incognitoMode
-                }
-            if (sameDomain != null) {
-                _activeTabId.value = sameDomain.id
-                loadUrlInTab(sameDomain.id, cleanUrl, title ?: dom)
-                _isEditingAddress.value = false
-                _toolbarsHidden.value = false
-                collapsePillPanel()
-                persistTabs()
-                _navigateEvent.value = NoxRoute.Browser
-                return
-            }
-        }
-
-        val current = activeTab.value
-        if (!forceNewTab && current != null && current.isHomepage && current.isIncognito == incognitoMode) {
-            loadUrlInTab(current.id, cleanUrl, title ?: dom)
-            _isEditingAddress.value = false
-            _toolbarsHidden.value = false
-            collapsePillPanel()
-            _navigateEvent.value = NoxRoute.Browser
-            return
-        }
-
-        val newTab =
-            BrowserTab(
-                id = nextTabId(),
-                title = title ?: dom,
-                url = cleanUrl,
-                domain = dom,
-                isHomepage = false,
-                isIncognito = incognitoMode,
-                isDesktopSite = settings.value.desktopSiteGlobal,
-                isLoading = true,
-                progress = 10,
-            )
+        val newTab = newLoadingTab(cleanUrl, title ?: dom, dom, incognitoMode)
         _tabs.value = _tabs.value + newTab
         _activeTabId.value = newTab.id
         _isEditingAddress.value = false
@@ -1990,6 +2283,69 @@ public class BrowserViewModel(
         persistTabs()
         webViewPool?.loadUrl(newTab, cleanUrl, effectiveSettings())
         _navigateEvent.value = NoxRoute.Browser
+    }
+
+    /**
+     * Opens the or switch to url.
+     */
+    public fun openOrSwitchToUrl(
+        url: String,
+        title: String? = null,
+        forceNewTab: Boolean = false,
+    ) {
+        val cleanUrl = ensureHttpScheme(url)
+        val dom = UrlHelper.extractDomain(cleanUrl)
+        val incognitoMode = _pendingIncognito.value
+        if (!forceNewTab && switchToExistingTab(cleanUrl, dom, title, incognitoMode)) {
+            return
+        }
+        val reusedHomepage = reusableHomepageTab(forceNewTab, incognitoMode)
+        if (reusedHomepage != null) {
+            loadUrlInTab(reusedHomepage.id, cleanUrl, title ?: dom)
+            finishHomepageReuse()
+            return
+        }
+        openNewTabForUrl(cleanUrl, title, dom, incognitoMode)
+    }
+
+    /**
+     * Records a search query from the address bar unless it is incognito.
+     * @param isSearch whether the input resolved to a search.
+     * @param searchQuery the search query, may be null.
+     */
+    private fun recordSearchQueryIfNeeded(isSearch: Boolean, searchQuery: String?) {
+        val queryToRecord = searchQuery?.takeIf { isSearch && it.isNotBlank() } ?: return
+        val active = activeTab.value
+        val willBeIncognito = active?.isIncognito ?: _pendingIncognito.value
+        if (!willBeIncognito) {
+            viewModelScope.launch { repository.recordSearchQuery(queryToRecord) }
+        }
+    }
+
+    /**
+     * Returns the tab id the address bar input loads into, creating one when needed.
+     * @param resolvedUrl the resolved url.
+     * @param cfg the effective settings.
+     */
+    private fun ensureAddressTargetTab(resolvedUrl: String, cfg: NoxSettings): Long {
+        val current = activeTab.value
+        if (current != null) {
+            return current.id
+        }
+        val id = nextTabId()
+        val tab =
+            BrowserTab(
+                id = id,
+                title = UrlHelper.extractDomain(resolvedUrl),
+                url = resolvedUrl,
+                domain = UrlHelper.extractDomain(resolvedUrl),
+                isHomepage = false,
+                isIncognito = _pendingIncognito.value,
+                isDesktopSite = cfg.desktopSiteGlobal,
+            )
+        _tabs.value = listOf(tab)
+        _activeTabId.value = id
+        return id
     }
 
     /**
@@ -2006,36 +2362,8 @@ public class BrowserViewModel(
         if (resolved.url.isBlank()) {
             return
         }
-
-        if (resolved.isSearch && !resolved.searchQuery.isNullOrBlank()) {
-            val active = activeTab.value
-            val willBeIncognito = active?.isIncognito ?: _pendingIncognito.value
-            if (!willBeIncognito) {
-                viewModelScope.launch { repository.recordSearchQuery(resolved.searchQuery) }
-            }
-        }
-
-        val current = activeTab.value
-        val targetId =
-            if (current == null) {
-                val id = nextTabId()
-                val tab =
-                    BrowserTab(
-                        id = id,
-                        title = UrlHelper.extractDomain(resolved.url),
-                        url = resolved.url,
-                        domain = UrlHelper.extractDomain(resolved.url),
-                        isHomepage = false,
-                        isIncognito = _pendingIncognito.value,
-                        isDesktopSite = cfg.desktopSiteGlobal,
-                    )
-                _tabs.value = listOf(tab)
-                _activeTabId.value = id
-                id
-            } else {
-                current.id
-            }
-
+        recordSearchQueryIfNeeded(resolved.isSearch, resolved.searchQuery)
+        val targetId = ensureAddressTargetTab(resolved.url, cfg)
         loadUrlInTab(targetId, resolved.url, UrlHelper.extractDomain(resolved.url))
         _isEditingAddress.value = false
         _isExpandedUrl.value = false
@@ -2044,31 +2372,40 @@ public class BrowserViewModel(
         _navigateEvent.value = NoxRoute.Browser
     }
 
+    /**
+     * Copies a tab with a new url being loaded.
+     * @param tab the tab to update.
+     * @param url the url being loaded.
+     * @param dom the url domain.
+     * @param fallbackTitle the title while loading.
+     */
+    private fun tabWithLoadedUrl(
+        tab: BrowserTab,
+        url: String,
+        dom: String,
+        fallbackTitle: String,
+    ): BrowserTab =
+        tab.copy(
+            url = url,
+            domain = dom,
+            title = fallbackTitle,
+            isHomepage = false,
+            isLoading = true,
+            progress = 15,
+            errorMessage = null,
+        )
+
     private fun loadUrlInTab(
         tabId: Long,
         url: String,
         fallbackTitle: String,
     ) {
         val dom = UrlHelper.extractDomain(url)
-        /**
-         * The target tab of the browser view model.
-         */
         var targetTab: BrowserTab? = null
         _tabs.value =
             _tabs.value.map { tab ->
                 if (tab.id == tabId) {
-                    val updated =
-                        tab.copy(
-                            url = url,
-                            domain = dom,
-                            title = fallbackTitle,
-                            isHomepage = false,
-                            isLoading = true,
-                            progress = 15,
-                            errorMessage = null,
-                        )
-                    targetTab = updated
-                    updated
+                    tabWithLoadedUrl(tab, url, dom, fallbackTitle).also { targetTab = it }
                 } else {
                     tab
                 }
@@ -2086,9 +2423,10 @@ public class BrowserViewModel(
             return
         }
         val current = activeTab.value
+        val hasEditableUrl = current != null && !current.isHomepage && current.url.isNotBlank()
         _addressInput.value =
-            if (current != null && !current.isHomepage && current.url.isNotBlank()) {
-                current.url
+            if (hasEditableUrl) {
+                current?.url.orEmpty()
             } else {
                 ""
             }
@@ -2140,6 +2478,29 @@ public class BrowserViewModel(
     }
 
     /**
+     * Resets a tab to the homepage when there is no page to go back to.
+     * @param tab the tab to reset.
+     */
+    private fun resetTabToHomepage(tab: BrowserTab) {
+        _tabs.value =
+            _tabs.value.map {
+                if (it.id == tab.id) {
+                    it.copy(
+                        isHomepage = true,
+                        errorMessage = null,
+                        isLoading = false,
+                        progress = 100,
+                        canGoBack = false,
+                        canGoForward = it.url.isNotBlank(),
+                    )
+                } else {
+                    it
+                }
+            }
+        persistTabs()
+    }
+
+    /**
      * Performs the navigate back in tab operation.
      */
     public fun navigateBackInTab() {
@@ -2151,22 +2512,48 @@ public class BrowserViewModel(
         val wentBack = webViewPool?.goBack(tab.id, withoutReloading = withoutReload) == true
         if (!wentBack) {
             // Return to homepage instead of closing the app on the first visited page
-            _tabs.value =
-                _tabs.value.map {
-                    if (it.id == tab.id) {
-                        it.copy(
-                            isHomepage = true,
-                            errorMessage = null,
-                            isLoading = false,
-                            progress = 100,
-                            canGoBack = false,
-                            canGoForward = it.url.isNotBlank(),
-                        )
-                    } else {
-                        it
-                    }
+            resetTabToHomepage(tab)
+        }
+    }
+
+    /**
+     * Marks a homepage tab as a restored page for a forward navigation.
+     * @param tab the homepage tab.
+     */
+    private fun restoreHomepageTabForForward(tab: BrowserTab): BrowserTab? {
+        var updatedTab: BrowserTab? = null
+        _tabs.value =
+            _tabs.value.map {
+                if (it.id == tab.id) {
+                    it
+                        .copy(
+                            isHomepage = false,
+                            canGoBack = webViewPool?.canGoBack(tab.id) == true,
+                            canGoForward = false,
+                        ).also { next -> updatedTab = next }
+                } else {
+                    it
                 }
-            persistTabs()
+            }
+        return updatedTab
+    }
+
+    /**
+     * Goes forward from a homepage tab that still holds a url.
+     * @param tab the homepage tab.
+     */
+    private fun goForwardFromHomepage(tab: BrowserTab) {
+        if (tab.url.isBlank()) {
+            return
+        }
+        val withoutReload = settings.value.effectiveSiteConfigFor(tab.domain).goBackWithoutReloading
+        val hasExistingWebView = webViewPool?.hasWebView(tab.id) == true
+        val updatedTab = restoreHomepageTabForForward(tab)
+        persistTabs()
+        if (!hasExistingWebView) {
+            updatedTab?.let { webViewPool?.loadUrl(it, tab.url, effectiveSettings()) }
+        } else if (!withoutReload) {
+            webViewPool?.reload(tab.id)
         }
     }
 
@@ -2176,33 +2563,7 @@ public class BrowserViewModel(
     public fun navigateForwardInTab() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage) {
-            if (tab.url.isNotBlank()) {
-                val withoutReload = settings.value.effectiveSiteConfigFor(tab.domain).goBackWithoutReloading
-                val hasExistingWebView = webViewPool?.hasWebView(tab.id) == true
-                /**
-                 * The updated tab of the browser view model.
-                 */
-                var updatedTab: BrowserTab? = null
-                _tabs.value =
-                    _tabs.value.map {
-                        if (it.id == tab.id) {
-                            it
-                                .copy(
-                                    isHomepage = false,
-                                    canGoBack = webViewPool?.canGoBack(tab.id) == true,
-                                    canGoForward = false,
-                                ).also { next -> updatedTab = next }
-                        } else {
-                            it
-                        }
-                    }
-                persistTabs()
-                if (!hasExistingWebView) {
-                    updatedTab?.let { webViewPool?.loadUrl(it, tab.url, effectiveSettings()) }
-                } else if (!withoutReload) {
-                    webViewPool?.reload(tab.id)
-                }
-            }
+            goForwardFromHomepage(tab)
             return
         }
         val withoutReload = settings.value.effectiveSiteConfigFor(tab.domain).goBackWithoutReloading
@@ -2217,6 +2578,23 @@ public class BrowserViewModel(
         if (!tab.isHomepage && tab.url.isNotBlank()) {
             webViewPool?.reload(tab.id)
         }
+    }
+
+    /**
+     * Parks the active tab at the homepage.
+     */
+    private fun parkActiveTabAtHomepage() {
+        val tab = activeTab.value ?: return
+        webViewPool?.parkAtHomepage(tab.id)
+        _tabs.value =
+            _tabs.value.map {
+                if (it.id == tab.id) {
+                    it.copy(isHomepage = true, errorMessage = null)
+                } else {
+                    it
+                }
+            }
+        persistTabs()
     }
 
     /**
@@ -2236,19 +2614,7 @@ public class BrowserViewModel(
             }
 
             else -> {
-                val tab = activeTab.value
-                if (tab != null) {
-                    webViewPool?.parkAtHomepage(tab.id)
-                    _tabs.value =
-                        _tabs.value.map {
-                            if (it.id == tab.id) {
-                                it.copy(isHomepage = true, errorMessage = null)
-                            } else {
-                                it
-                            }
-                        }
-                    persistTabs()
-                }
+                parkActiveTabAtHomepage()
                 _navigateEvent.value = NoxRoute.Browser
             }
         }
@@ -2293,6 +2659,85 @@ public class BrowserViewModel(
     }
 
     /**
+     * Removes a closed tab from the tab groups in the settings.
+     * @param cfg the current settings.
+     * @param tabId the closed tab id.
+     */
+    private fun removeTabFromGroupsOnClose(cfg: NoxSettings, tabId: Long): NoxSettings {
+        val updatedGroups = cfg.tabGroups.mapNotNull { g -> removeTabFromGroupEntry(g, tabId) }
+        return if (updatedGroups == cfg.tabGroups) cfg else cfg.copy(tabGroups = updatedGroups)
+    }
+
+    /**
+     * Persists the tab group cleanup for a closed tab.
+     * @param tabId the closed tab id.
+     */
+    private fun handleClosedTabGroups(tabId: Long) {
+        viewModelScope.launch {
+            repository.updateSettings { cfg -> removeTabFromGroupsOnClose(cfg, tabId) }
+        }
+    }
+
+    /**
+     * Records the undo snapshot or purges the traces of a closed tab.
+     * @param target the closed tab.
+     * @param index the closed tab index.
+     */
+    private fun recordClosedTab(target: BrowserTab, index: Int) {
+        if (target.isIncognito) {
+            if (lastClosedTab?.tab?.id == target.id) {
+                lastClosedTab = null
+            }
+            purgeIncognitoSessionTraces(setOf(target.id))
+        } else {
+            lastClosedTab = ClosedTabSnapshot(target, index)
+        }
+    }
+
+    /**
+     * Destroys the WebView of a closed tab.
+     * @param tabId the closed tab id.
+     * @param target the closed tab.
+     * @param remaining the tabs left after closing.
+     */
+    private fun destroyClosedTab(
+        tabId: Long,
+        target: BrowserTab,
+        remaining: List<BrowserTab>,
+    ) {
+        webViewPool?.destroyTab(
+            tabId = tabId,
+            clearPrivacyData = target.isIncognito,
+            clearSharedStorageAndCookies = target.isIncognito && remaining.none { !it.isIncognito },
+        )
+    }
+
+    /**
+     * Clears the blocked count of a closed tab.
+     * @param tabId the closed tab id.
+     */
+    private fun clearBlockedCountForTab(tabId: Long) {
+        synchronized(networkLock) {
+            if (tabBlockedCounts.value.containsKey(tabId)) {
+                tabBlockedCounts.value = tabBlockedCounts.value - tabId
+            }
+        }
+    }
+
+    /**
+     * Shows the toast for a closed tab.
+     * @param target the closed tab.
+     */
+    private fun showCloseTabToast(target: BrowserTab) {
+        if (target.isIncognito) {
+            refreshCacheSize(delayMs = 150L)
+            showToast("Tab Incognito ditutup. Cache & riwayat dibersihkan.")
+        } else if (settings.value.showUndoCloseTabToast) {
+            showToast("Tab ditutup.", canUndo = true)
+        }
+    }
+
+    /**
      * Closes the tab.
      * @param tabId the tab id.
      */
@@ -2304,14 +2749,7 @@ public class BrowserViewModel(
         }
         val target = list[index]
         val remaining = list.filterNot { it.id == tabId }
-        if (target.isIncognito) {
-            if (lastClosedTab?.tab?.id == tabId) {
-                lastClosedTab = null
-            }
-            purgeIncognitoSessionTraces(setOf(tabId))
-        } else {
-            lastClosedTab = ClosedTabSnapshot(target, index)
-        }
+        recordClosedTab(target, index)
         _tabs.value = remaining
         if (_activeTabId.value == tabId) {
             _activeTabId.value = remaining.getOrNull(index.coerceAtMost(remaining.lastIndex))?.id
@@ -2319,46 +2757,52 @@ public class BrowserViewModel(
         _tabFavicons.value = _tabFavicons.value - tabId
         _tabThumbnails.value = _tabThumbnails.value - tabId
         if (!target.isIncognito) {
-            viewModelScope.launch {
-                repository.updateSettings { cfg ->
-                    val updatedGroups =
-                        cfg.tabGroups.mapNotNull { g ->
-                            if (tabId !in g.memberTabIds) {
-                                g
-                            } else {
-                                val nextMembers = g.memberTabIds.filterNot { it == tabId }
-                                if (nextMembers.isEmpty()) {
-                                    null
-                                } else {
-                                    g.copy(memberTabIds = nextMembers)
-                                }
-                            }
-                        }
-                    if (updatedGroups == cfg.tabGroups) {
-                        cfg
-                    } else {
-                        cfg.copy(tabGroups = updatedGroups)
-                    }
-                }
-            }
+            handleClosedTabGroups(tabId)
         }
-        webViewPool?.destroyTab(
-            tabId = tabId,
-            clearPrivacyData = target.isIncognito,
-            clearSharedStorageAndCookies = target.isIncognito && remaining.none { !it.isIncognito },
-        )
-        synchronized(networkLock) {
-            if (tabBlockedCounts.value.containsKey(tabId)) {
-                tabBlockedCounts.value = tabBlockedCounts.value - tabId
-            }
-        }
+        destroyClosedTab(tabId, target, remaining)
+        clearBlockedCountForTab(tabId)
         persistTabs()
+        showCloseTabToast(target)
+    }
 
-        if (target.isIncognito) {
+    /**
+     * Destroys the WebViews of all tabs.
+     * @param tabs the tabs to destroy.
+     * @param hadIncognito whether any tab is incognito.
+     */
+    private fun destroyAllTabs(tabs: List<BrowserTab>, hadIncognito: Boolean) {
+        tabs.forEachIndexed { idx, tab ->
+            webViewPool?.destroyTab(
+                tabId = tab.id,
+                clearPrivacyData = tab.isIncognito,
+                clearSharedStorageAndCookies = hadIncognito && idx == tabs.lastIndex,
+            )
+        }
+    }
+
+    /**
+     * Resets the shared tab ui state after closing tabs.
+     */
+    private fun clearClosedTabsUiState() {
+        _isEditingAddress.value = false
+        _isFindOpen.value = false
+        _viewSourceHtml.value = null
+        _readerContent.value = null
+        synchronized(networkLock) {
+            tabBlockedCounts.value = emptyMap()
+        }
+    }
+
+    /**
+     * Shows the toast for closing all tabs.
+     * @param hadIncognito whether any tab was incognito.
+     */
+    private fun showCloseAllTabsToast(hadIncognito: Boolean) {
+        if (hadIncognito) {
             refreshCacheSize(delayMs = 150L)
-            showToast("Tab Incognito ditutup. Cache & riwayat dibersihkan.")
-        } else if (settings.value.showUndoCloseTabToast) {
-            showToast("Tab ditutup.", canUndo = true)
+            showToast("Semua tab ditutup. Cache & riwayat Incognito dibersihkan.")
+        } else {
+            showToast("Semua tab ditutup.")
         }
     }
 
@@ -2375,29 +2819,27 @@ public class BrowserViewModel(
         if (hadIncognito) {
             purgeIncognitoSessionTraces(incognitoIds)
         }
-        current.forEachIndexed { idx, tab ->
-            webViewPool?.destroyTab(
-                tabId = tab.id,
-                clearPrivacyData = tab.isIncognito,
-                clearSharedStorageAndCookies = hadIncognito && idx == current.lastIndex,
-            )
-        }
+        destroyAllTabs(current, hadIncognito)
         lastClosedTab = null
         _tabs.value = emptyList()
         _activeTabId.value = null
-        _isEditingAddress.value = false
-        _isFindOpen.value = false
-        _viewSourceHtml.value = null
-        _readerContent.value = null
-        synchronized(networkLock) {
-            tabBlockedCounts.value = emptyMap()
-        }
+        clearClosedTabsUiState()
         persistTabs()
-        if (hadIncognito) {
-            refreshCacheSize(delayMs = 150L)
-            showToast("Semua tab ditutup. Cache & riwayat Incognito dibersihkan.")
-        } else {
-            showToast("Semua tab ditutup.")
+        showCloseAllTabsToast(hadIncognito)
+    }
+
+    /**
+     * Destroys the WebViews of all incognito tabs.
+     * @param tabs the incognito tabs to destroy.
+     * @param noNormalTabsLeft whether no normal tab remains.
+     */
+    private fun destroyIncognitoTabs(tabs: List<BrowserTab>, noNormalTabsLeft: Boolean) {
+        tabs.forEachIndexed { idx, tab ->
+            webViewPool?.destroyTab(
+                tabId = tab.id,
+                clearPrivacyData = true,
+                clearSharedStorageAndCookies = noNormalTabsLeft && idx == tabs.lastIndex,
+            )
         }
     }
 
@@ -2417,24 +2859,12 @@ public class BrowserViewModel(
             lastClosedTab = null
         }
         val noNormalTabsLeft = remaining.none { !it.isIncognito }
-        incognitoTabs.forEachIndexed { idx, tab ->
-            webViewPool?.destroyTab(
-                tabId = tab.id,
-                clearPrivacyData = true,
-                clearSharedStorageAndCookies = noNormalTabsLeft && idx == incognitoTabs.lastIndex,
-            )
-        }
+        destroyIncognitoTabs(incognitoTabs, noNormalTabsLeft)
         _tabs.value = remaining
         if (_activeTabId.value in incognitoIds) {
             _activeTabId.value = remaining.lastOrNull()?.id
         }
-        _isEditingAddress.value = false
-        _isFindOpen.value = false
-        _viewSourceHtml.value = null
-        _readerContent.value = null
-        synchronized(networkLock) {
-            tabBlockedCounts.value = emptyMap()
-        }
+        clearClosedTabsUiState()
         persistTabs()
         refreshCacheSize(delayMs = 150L)
         showToast("Semua tab Incognito ditutup. Cache & riwayat dibersihkan.")
@@ -2566,8 +2996,8 @@ public class BrowserViewModel(
      * @param activity the activity.
      */
     public fun printActivePage(activity: Activity) {
-        val tab = activeTab.value
-        if (tab == null || tab.isHomepage || tab.url.isBlank()) {
+        val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
+        if (tab == null) {
             showToast("Buka halaman web terlebih dahulu untuk mencetak.")
             return
         }
@@ -2582,8 +3012,8 @@ public class BrowserViewModel(
      * @param context the context.
      */
     public fun openActivePageExternally(context: Context) {
-        val tab = activeTab.value
-        if (tab == null || tab.isHomepage || tab.url.isBlank()) {
+        val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
+        if (tab == null) {
             showToast("Buka halaman web terlebih dahulu.")
             return
         }
@@ -2605,6 +3035,31 @@ public class BrowserViewModel(
     }
 
     /**
+     * Shows the toast for adding the active tab to bookmarks.
+     * @param asFavorite whether it was added as a favorite.
+     * @param inserted whether the bookmark was newly inserted.
+     */
+    private fun showBookmarkAddedToast(asFavorite: Boolean, inserted: Boolean) {
+        if (asFavorite) {
+            showToast(
+                if (inserted) {
+                    "Ditambahkan ke Favorit."
+                } else {
+                    "Sudah ada di Favorit."
+                },
+            )
+        } else {
+            showToast(
+                if (inserted) {
+                    "Bookmark ditambahkan."
+                } else {
+                    "Bookmark sudah tersimpan."
+                },
+            )
+        }
+    }
+
+    /**
      * Inserts the active tab to bookmarks.
      * @param asFavorite the as favorite.
      */
@@ -2622,23 +3077,7 @@ public class BrowserViewModel(
                     domain = tab.domain,
                     isFavorite = asFavorite,
                 )
-            if (asFavorite) {
-                showToast(
-                    if (inserted) {
-                        "Ditambahkan ke Favorit."
-                    } else {
-                        "Sudah ada di Favorit."
-                    },
-                )
-            } else {
-                showToast(
-                    if (inserted) {
-                        "Bookmark ditambahkan."
-                    } else {
-                        "Bookmark sudah tersimpan."
-                    },
-                )
-            }
+            showBookmarkAddedToast(asFavorite, inserted)
         }
     }
 
@@ -2807,6 +3246,27 @@ public class BrowserViewModel(
     }
 
     /**
+     * Writes the bookmarks snapshot json to a uri, or null on failure.
+     * @param context the context for the content resolver.
+     * @param uri the destination uri.
+     */
+    private suspend fun writeBookmarksJson(context: Context, uri: Uri): Int? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val (data, count) = repository.exportBookmarksSnapshotJson()
+                val stream =
+                    checkNotNull(context.contentResolver.openOutputStream(uri)) {
+                        "Tidak dapat membuka file tujuan."
+                    }
+                stream.use { out ->
+                    out.write(data.toByteArray(Charsets.UTF_8))
+                    out.flush()
+                }
+                count
+            }.getOrNull()
+        }
+
+    /**
      * Performs the export bookmarks to uri operation.
      * @param context the context.
      * @param uri the uri.
@@ -2815,25 +3275,70 @@ public class BrowserViewModel(
         viewModelScope.launch {
             val exportedCount =
                 withGlobalLoading("Mengekspor bookmark…") {
-                    withContext(Dispatchers.IO) {
-                        runCatching {
-                            val (data, count) = repository.exportBookmarksSnapshotJson()
-                            val stream =
-                                checkNotNull(context.contentResolver.openOutputStream(uri)) {
-                                    "Tidak dapat membuka file tujuan."
-                                }
-                            stream.use { out ->
-                                out.write(data.toByteArray(Charsets.UTF_8))
-                                out.flush()
-                            }
-                            count
-                        }.getOrNull()
-                    }
+                    writeBookmarksJson(context, uri)
                 }
             when {
                 exportedCount == null -> showToast("Gagal mengekspor bookmark.")
                 exportedCount == 0 -> showToast("File cadangan dibuat (0 bookmark).")
                 else -> showToast("Berhasil mengekspor $exportedCount bookmark ke JSON.")
+            }
+        }
+    }
+
+    /**
+     * Reads bookmark json text from a uri, or null when it cannot be read.
+     * @param context the context for the content resolver.
+     * @param uri the source uri.
+     */
+    private suspend fun readBookmarksJson(context: Context, uri: Uri): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver
+                    .openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+            }.getOrNull()
+        }
+
+    /**
+     * Imports bookmark json text, or null when the text is blank.
+     * @param raw the bookmark json text.
+     */
+    private suspend fun importBookmarksJsonText(raw: String?): BookmarkImportResult? {
+        if (raw.isNullOrBlank()) {
+            return null
+        }
+        return withContext(Dispatchers.IO) {
+            repository.importBookmarksJson(raw)
+        }
+    }
+
+    /**
+     * Shows the toast for a bookmark import result.
+     * @param result the import result, may be null.
+     */
+    private fun showBookmarkImportResult(result: BookmarkImportResult?) {
+        when {
+            result == null -> {
+                showToast("File JSON tidak dapat dibaca.")
+            }
+
+            result.invalidFormat -> {
+                showToast("Format file JSON bookmark tidak valid.")
+            }
+
+            else -> {
+                val parts =
+                    buildList {
+                        add("${result.added} ditambah")
+                        if (result.updatedTags > 0) {
+                            add("${result.updatedTags} tag diperbarui")
+                        }
+                        if (result.skippedDuplicates > 0) {
+                            add("${result.skippedDuplicates} duplikat dilewati")
+                        }
+                    }
+                showToast("Import selesai: ${parts.joinToString(", ")}.")
             }
         }
     }
@@ -2847,42 +3352,9 @@ public class BrowserViewModel(
         viewModelScope.launch {
             val result =
                 withGlobalLoading("Mengimpor bookmark…") {
-                    val raw =
-                        withContext(Dispatchers.IO) {
-                            runCatching {
-                                context.contentResolver
-                                    .openInputStream(uri)
-                                    ?.bufferedReader()
-                                    ?.use { it.readText() }
-                            }.getOrNull()
-                        }
-                    if (raw.isNullOrBlank()) {
-                        null
-                    } else {
-                        withContext(Dispatchers.IO) {
-                            repository.importBookmarksJson(raw)
-                        }
-                    }
+                    importBookmarksJsonText(readBookmarksJson(context, uri))
                 }
-            when {
-                result == null -> {
-                    showToast("File JSON tidak dapat dibaca.")
-                }
-
-                result.invalidFormat -> {
-                    showToast("Format file JSON bookmark tidak valid.")
-                }
-
-                else -> {
-                    val parts =
-                        buildList {
-                            add("${result.added} ditambah")
-                            if (result.updatedTags > 0) { add("${result.updatedTags} tag diperbarui") }
-                            if (result.skippedDuplicates > 0) { add("${result.skippedDuplicates} duplikat dilewati") }
-                        }
-                    showToast("Import selesai: ${parts.joinToString(", ")}.")
-                }
-            }
+            showBookmarkImportResult(result)
         }
     }
 
@@ -2981,13 +3453,13 @@ public class BrowserViewModel(
         _navigateEvent.value = NoxRoute.Browser
         if (!force && settings.value.readerRequireConfirmation) {
             _pendingReaderConfirm.value = true
-            return
-        }
-        _pendingReaderConfirm.value = false
-        _isLoadingReader.value = true
-        webViewPool?.extractReaderContent(tab.id) { content ->
-            _isLoadingReader.value = false
-            _readerContent.value = content
+        } else {
+            _pendingReaderConfirm.value = false
+            _isLoadingReader.value = true
+            webViewPool?.extractReaderContent(tab.id) { content ->
+                _isLoadingReader.value = false
+                _readerContent.value = content
+            }
         }
     }
 
@@ -3128,6 +3600,19 @@ public class BrowserViewModel(
     }
 
     /**
+     * Deletes the app cache directories and refreshes the cache size.
+     * @param hasActiveWebViews whether WebViews are still active.
+     */
+    private suspend fun clearCacheDirs(hasActiveWebViews: Boolean) {
+        val app = getApplication<Application>()
+        deleteDirChildrenSafely(app.cacheDir, skipWebViewFolder = hasActiveWebViews)
+        deleteDirChildrenSafely(app.codeCacheDir, skipWebViewFolder = hasActiveWebViews)
+        deleteDirChildrenSafely(app.externalCacheDir, skipWebViewFolder = false)
+        delay(CACHE_CLEAR_SETTLE_DELAY_MS)
+        _cacheSizeMb.value = calculateCacheSizeMb()
+    }
+
+    /**
      * Deletes the cache only.
      */
     public fun clearCacheOnly() {
@@ -3140,12 +3625,7 @@ public class BrowserViewModel(
             cookies = false,
         )
         viewModelScope.launch(Dispatchers.IO) {
-            val app = getApplication<Application>()
-            deleteDirChildrenSafely(app.cacheDir, skipWebViewFolder = hasActiveWebViews)
-            deleteDirChildrenSafely(app.codeCacheDir, skipWebViewFolder = hasActiveWebViews)
-            deleteDirChildrenSafely(app.externalCacheDir, skipWebViewFolder = false)
-            delay(CACHE_CLEAR_SETTLE_DELAY_MS)
-            _cacheSizeMb.value = calculateCacheSizeMb()
+            clearCacheDirs(hasActiveWebViews)
         }
         val msg =
             if (previousMb >= MIN_CACHE_FREED_MB) {
@@ -3199,31 +3679,54 @@ public class BrowserViewModel(
     }
 
     /**
-     * Shows the toast.
-     * @param message the message.
-     * @param canUndo the can undo.
+     * Reports whether the toast is already showing with the same content.
+     * @param cleanMessage the trimmed toast message.
+     * @param canUndo whether the toast offers undo.
      */
-    public fun showToast(message: String, canUndo: Boolean = false) {
-        val cleanMessage = message.trim()
-        if (cleanMessage.isEmpty()) {
-            return
-        }
-
-        val now = SystemClock.elapsedRealtime()
+    private fun isDuplicateToast(cleanMessage: String, canUndo: Boolean): Boolean {
         val current = _toastState.value
-        if (current != null && current.message == cleanMessage && current.canUndo == canUndo) {
-            return
-        }
+        val isSameMessage = current != null && current.message == cleanMessage && current.canUndo == canUndo
+        return isSameMessage
+    }
+
+    /**
+     * Reports whether the toast was shown too recently.
+     * @param cleanMessage the trimmed toast message.
+     * @param now the current elapsed realtime.
+     */
+    private fun isToastDebounced(cleanMessage: String, now: Long): Boolean {
         val lastShownAt = recentToastTimestamps[cleanMessage]
-        if (lastShownAt != null && (now - lastShownAt) < TOAST_DEBOUNCE_MS) {
-            return
-        }
+        return lastShownAt != null && (now - lastShownAt) < TOAST_DEBOUNCE_MS
+    }
+
+    /**
+     * Reports whether the toast must be suppressed as a duplicate or too recent.
+     * @param cleanMessage the trimmed toast message.
+     * @param canUndo whether the toast offers undo.
+     * @param now the current elapsed realtime.
+     */
+    private fun shouldSuppressToast(
+        cleanMessage: String,
+        canUndo: Boolean,
+        now: Long,
+    ): Boolean = isDuplicateToast(cleanMessage, canUndo) || isToastDebounced(cleanMessage, now)
+
+    /**
+     * Drops stale entries from the recent toast timestamps.
+     * @param now the current elapsed realtime.
+     */
+    private fun pruneStaleToasts(now: Long) {
         if (recentToastTimestamps.size > MAX_RECENT_TOASTS) {
             recentToastTimestamps.entries.removeAll { (_, ts) -> (now - ts) >= TOAST_DEBOUNCE_MS }
         }
-        recentToastTimestamps[cleanMessage] = now
+    }
 
-        toastJob?.cancel()
+    /**
+     * Publishes a toast and schedules its dismissal.
+     * @param cleanMessage the trimmed toast message.
+     * @param canUndo whether the toast offers undo.
+     */
+    private fun publishToast(cleanMessage: String, canUndo: Boolean) {
         toastSequence += 1L
         val durationMs =
             if (canUndo) {
@@ -3242,6 +3745,25 @@ public class BrowserViewModel(
                 delay(durationMs)
                 _toastState.value = null
             }
+    }
+
+    /**
+     * Shows the toast.
+     * @param message the message.
+     * @param canUndo the can undo.
+     */
+    public fun showToast(message: String, canUndo: Boolean = false) {
+        val cleanMessage = message.trim()
+        if (cleanMessage.isEmpty()) {
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (shouldSuppressToast(cleanMessage, canUndo, now)) {
+            return
+        }
+        pruneStaleToasts(now)
+        recentToastTimestamps[cleanMessage] = now
+        publishToast(cleanMessage, canUndo)
     }
 
     /**
@@ -3435,6 +3957,17 @@ public class BrowserViewModel(
     }
 
     /**
+     * Shortens a custom user agent label to the maximum length.
+     * @param trimmed the trimmed user agent text.
+     */
+    private fun userAgentLabel(trimmed: String): String =
+        if (trimmed.length > MAX_USER_AGENT_LABEL_LENGTH) {
+            trimmed.take(MAX_USER_AGENT_LABEL_LENGTH) + "…"
+        } else {
+            trimmed
+        }
+
+    /**
      * Inserts the custom user agent.
      * @param nameAndUa the name and ua.
      */
@@ -3444,14 +3977,7 @@ public class BrowserViewModel(
             showToast("Isi dulu user-agent kustom.")
             return
         }
-        val label =
-            if (trimmed.length >
-                MAX_USER_AGENT_LABEL_LENGTH
-            ) {
-                trimmed.take(MAX_USER_AGENT_LABEL_LENGTH) + "…"
-            } else {
-                trimmed
-            }
+        val label = userAgentLabel(trimmed)
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val list =
@@ -3728,31 +4254,43 @@ public class BrowserViewModel(
     }
 
     /**
+     * Moves a menu item one step up or down in the settings.
+     * @param cfg the current settings.
+     * @param item the menu item to move.
+     * @param up whether to move it up.
+     */
+    private fun moveMenuItemInList(
+        cfg: NoxSettings,
+        item: String,
+        up: Boolean,
+    ): NoxSettings {
+        val list = cfg.activeMenuItems.toMutableList()
+        val idx = list.indexOf(item)
+        if (idx < 0) {
+            return cfg
+        }
+        val swapIdx =
+            if (up) {
+                idx - 1
+            } else {
+                idx + 1
+            }
+        if (swapIdx in list.indices) {
+            val tmp = list[swapIdx]
+            list[swapIdx] = list[idx]
+            list[idx] = tmp
+        }
+        return cfg.copy(activeMenuItems = list)
+    }
+
+    /**
      * Performs the move menu item operation.
      * @param item the item.
      * @param up the up.
      */
     public fun moveMenuItem(item: String, up: Boolean) {
         viewModelScope.launch {
-            repository.updateSettings { cfg ->
-                val list = cfg.activeMenuItems.toMutableList()
-                val idx = list.indexOf(item)
-                if (idx < 0) {
-                    return@updateSettings cfg
-                }
-                val swapIdx =
-                    if (up) {
-                        idx - 1
-                    } else {
-                        idx + 1
-                    }
-                if (swapIdx in list.indices) {
-                    val tmp = list[swapIdx]
-                    list[swapIdx] = list[idx]
-                    list[idx] = tmp
-                }
-                cfg.copy(activeMenuItems = list)
-            }
+            repository.updateSettings { cfg -> moveMenuItemInList(cfg, item, up) }
         }
     }
 
@@ -3844,6 +4382,26 @@ public class BrowserViewModel(
     }
 
     /**
+     * Builds the toast message for applied DNS settings.
+     * @param provider the DNS provider mode.
+     * @param updated the updated settings.
+     */
+    private fun dnsSettingsMessage(provider: DnsProviderMode, updated: NoxSettings): String =
+        when {
+            provider == DnsProviderMode.SYSTEM -> {
+                "Menggunakan DNS sistem."
+            }
+
+            updated.proxyEnabled && updated.proxyHost.isNotBlank() -> {
+                "DNS ${provider.displayName} disimpan (In-app proxy masih aktif)."
+            }
+
+            else -> {
+                "Private DNS (${provider.displayName}) aktif."
+            }
+        }
+
+    /**
      * Applies the dns settings.
      * @param provider the provider.
      * @param customUrl the custom url.
@@ -3862,50 +4420,70 @@ public class BrowserViewModel(
             }
         }
         webViewPool?.applyNetworkSettings(updated)
-        val message =
-            when {
-                provider == DnsProviderMode.SYSTEM -> {
-                    "Menggunakan DNS sistem."
-                }
-
-                updated.proxyEnabled && updated.proxyHost.isNotBlank() -> {
-                    "DNS ${provider.displayName} disimpan (In-app proxy masih aktif)."
-                }
-
-                else -> {
-                    "Private DNS (${provider.displayName}) aktif."
-                }
-            }
-        showToast(message)
+        showToast(dnsSettingsMessage(provider, updated))
     }
 
     /**
-     * Performs the test dns resolution operation.
+     * Builds the DNS test state for a successful lookup.
+     * @param res the DNS lookup result.
+     * @param domain the tested domain.
+     * @param provider the DNS provider mode.
      */
-    public fun testDnsResolution(
-        domainInput: String,
+    private fun dnsSuccessState(
+        res: DnsDiagnosticsResult,
+        domain: String,
         provider: DnsProviderMode,
-        customUrl: String,
+    ): DnsTestState =
+        DnsTestState(
+            isLoading = false,
+            domain = domain,
+            addresses = res.addresses,
+            latencyMs = res.latencyMs,
+            endpointLabel = provider.displayName,
+        )
+
+    /**
+     * Builds the DNS test state for a failed lookup.
+     * @param err the lookup error.
+     * @param domain the tested domain.
+     * @param provider the DNS provider mode.
+     */
+    private fun dnsFailureState(
+        err: Throwable,
+        domain: String,
+        provider: DnsProviderMode,
+    ): DnsTestState =
+        DnsTestState(
+            isLoading = false,
+            domain = domain,
+            endpointLabel = provider.displayName,
+            error = err.message ?: "Gagal melakukan resolusi DNS.",
+        )
+
+    private fun applyDnsTestResult(
+        result: Result<DnsDiagnosticsResult>,
+        domain: String,
+        provider: DnsProviderMode,
     ) {
-        val domain =
-            domainInput
-                .trim()
-                .removePrefix("https://")
-                .removePrefix("http://")
-                .substringBefore("/")
-        if (domain.isEmpty()) {
-            _dnsTestState.value = DnsTestState(error = "Masukkan nama domain untuk diuji.")
-            return
-        }
-        val endpoint = provider.resolveEndpoint(customUrl)
-        if (provider == DnsProviderMode.CUSTOM && !endpoint.startsWith("https://", ignoreCase = true)) {
-            _dnsTestState.value =
-                DnsTestState(
-                    domain = domain,
-                    error = "URL DoH kustom harus diawali https://",
-                )
-            return
-        }
+        result
+            .onSuccess { res ->
+                _dnsTestState.value = dnsSuccessState(res, domain, provider)
+            }.onFailure { err ->
+                _dnsTestState.value = dnsFailureState(err, domain, provider)
+            }
+    }
+
+    /**
+     * Runs a DNS test for a domain and reports its result.
+     * @param domain the domain to test.
+     * @param provider the DNS provider mode.
+     * @param endpoint the DoH endpoint.
+     */
+    private fun runDnsTest(
+        domain: String,
+        provider: DnsProviderMode,
+        endpoint: String,
+    ) {
         _dnsTestState.value =
             DnsTestState(
                 isLoading = true,
@@ -3919,26 +4497,44 @@ public class BrowserViewModel(
                         diagnosticsDohResolver.lookupForDiagnostics(domain, endpoint)
                     }
                 }
-            result
-                .onSuccess { res ->
-                    _dnsTestState.value =
-                        DnsTestState(
-                            isLoading = false,
-                            domain = domain,
-                            addresses = res.addresses,
-                            latencyMs = res.latencyMs,
-                            endpointLabel = provider.displayName,
-                        )
-                }.onFailure { err ->
-                    _dnsTestState.value =
-                        DnsTestState(
-                            isLoading = false,
-                            domain = domain,
-                            endpointLabel = provider.displayName,
-                            error = err.message ?: "Gagal melakukan resolusi DNS.",
-                        )
-                }
+            applyDnsTestResult(result, domain, provider)
         }
+    }
+
+    /**
+     * Normalizes a domain input for a DNS test.
+     * @param domainInput the raw domain input.
+     */
+    private fun normalizedDnsDomain(domainInput: String): String =
+        domainInput
+            .trim()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .substringBefore("/")
+
+    /**
+     * Performs the test dns resolution operation.
+     */
+    public fun testDnsResolution(
+        domainInput: String,
+        provider: DnsProviderMode,
+        customUrl: String,
+    ) {
+        val domain = normalizedDnsDomain(domainInput)
+        if (domain.isEmpty()) {
+            _dnsTestState.value = DnsTestState(error = "Masukkan nama domain untuk diuji.")
+            return
+        }
+        val endpoint = provider.resolveEndpoint(customUrl)
+        if (provider == DnsProviderMode.CUSTOM && !endpoint.startsWith("https://", ignoreCase = true)) {
+            _dnsTestState.value =
+                DnsTestState(
+                    domain = domain,
+                    error = "URL DoH kustom harus diawali https://",
+                )
+            return
+        }
+        runDnsTest(domain, provider, endpoint)
     }
 
     /**
@@ -3964,15 +4560,34 @@ public class BrowserViewModel(
     }
 
     // WebViewCallbacks
-    override fun onPageStarted(tabId: Long, url: String) {
-        if (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)) {
-            synchronized(networkLock) {
-                if (tabBlockedCounts.value[tabId] != 0) {
-                    tabBlockedCounts.value = tabBlockedCounts.value.toMutableMap().apply { put(tabId, 0) }
-                }
+
+    /**
+     * Resets the blocked count when a tab starts loading an http page.
+     * @param tabId the tab id.
+     * @param url the url being loaded.
+     */
+    private fun resetBlockedCountForTab(tabId: Long, url: String) {
+        if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) {
+            return
+        }
+        synchronized(networkLock) {
+            if (tabBlockedCounts.value[tabId] != 0) {
+                tabBlockedCounts.value = tabBlockedCounts.value.toMutableMap().apply { put(tabId, 0) }
             }
         }
-        val dom = UrlHelper.extractDomain(url)
+    }
+
+    /**
+     * Marks a tab as loading the given page.
+     * @param tabId the tab id.
+     * @param url the url being loaded.
+     * @param dom the url domain.
+     */
+    private fun markTabPageStarted(
+        tabId: Long,
+        url: String,
+        dom: String,
+    ) {
         _tabs.value =
             _tabs.value.map { tab ->
                 if (tab.id == tabId) {
@@ -3988,17 +4603,75 @@ public class BrowserViewModel(
                     tab
                 }
             }
-        if (dom.isNotBlank()) {
-            FaviconCache.getMemory(dom)?.let { cached ->
-                _tabFavicons.value = _tabFavicons.value + (tabId to cached)
-            } ?: run {
-                val app = getApplication<Application>()
-                viewModelScope.launch(Dispatchers.IO) {
-                    FaviconCache.loadOrNull(app, dom)?.let { diskBmp ->
-                        _tabFavicons.value = _tabFavicons.value + (tabId to diskBmp)
-                    }
+    }
+
+    /**
+     * Loads the favicon for a tab from memory or disk cache.
+     * @param tabId the tab id.
+     * @param dom the page domain.
+     */
+    private fun loadTabFavicon(tabId: Long, dom: String) {
+        if (dom.isBlank()) {
+            return
+        }
+        FaviconCache.getMemory(dom)?.let { cached ->
+            _tabFavicons.value = _tabFavicons.value + (tabId to cached)
+        } ?: run {
+            val app = getApplication<Application>()
+            viewModelScope.launch(Dispatchers.IO) {
+                FaviconCache.loadOrNull(app, dom)?.let { diskBmp ->
+                    _tabFavicons.value = _tabFavicons.value + (tabId to diskBmp)
                 }
             }
+        }
+    }
+
+    override fun onPageStarted(tabId: Long, url: String) {
+        resetBlockedCountForTab(tabId, url)
+        val dom = UrlHelper.extractDomain(url)
+        markTabPageStarted(tabId, url, dom)
+        loadTabFavicon(tabId, dom)
+    }
+
+    /**
+     * Applies a transform to one tab in the tab list.
+     * @param tabId the tab id.
+     * @param transform the tab transform.
+     */
+    private fun updateTab(tabId: Long, transform: (BrowserTab) -> BrowserTab) {
+        _tabs.value =
+            _tabs.value.map { tab ->
+                if (tab.id == tabId) {
+                    transform(tab)
+                } else {
+                    tab
+                }
+            }
+    }
+
+    /**
+     * Records a finished page load in history when it is a new entry.
+     * @param tabIsIncognito whether the tab is incognito.
+     * @param url the finished url.
+     * @param title the page title.
+     * @param dom the url domain.
+     */
+    private fun recordPageFinishedHistory(
+        tabIsIncognito: Boolean,
+        url: String,
+        title: String,
+        dom: String,
+    ) {
+        val isNewHistoryEntry =
+            !tabIsIncognito &&
+                url.isNotBlank() &&
+                (url != lastRecordedHistoryUrl || (title.isNotBlank() && title != dom && title != url))
+        if (!isNewHistoryEntry) {
+            return
+        }
+        lastRecordedHistoryUrl = url
+        viewModelScope.launch {
+            repository.recordHistory(title = title, url = url, domain = dom)
         }
     }
 
@@ -4010,35 +4683,21 @@ public class BrowserViewModel(
         canGoForward: Boolean,
     ) {
         val dom = UrlHelper.extractDomain(url)
-        var tabIsIncognito = false
-        _tabs.value =
-            _tabs.value.map { tab ->
-                if (tab.id == tabId) {
-                    tabIsIncognito = tab.isIncognito
-                    tab.copy(
-                        url = url,
-                        domain = dom,
-                        title = title,
-                        isHomepage = false,
-                        canGoBack = canGoBack,
-                        canGoForward = canGoForward,
-                        isLoading = false,
-                        progress = 100,
-                    )
-                } else {
-                    tab
-                }
-            }
-        persistTabs()
-        if (!tabIsIncognito &&
-            url.isNotBlank() &&
-            (url != lastRecordedHistoryUrl || (title.isNotBlank() && title != dom && title != url))
-        ) {
-            lastRecordedHistoryUrl = url
-            viewModelScope.launch {
-                repository.recordHistory(title = title, url = url, domain = dom)
-            }
+        val tabIsIncognito = _tabs.value.firstOrNull { it.id == tabId }?.isIncognito == true
+        updateTab(tabId) { tab ->
+            tab.copy(
+                url = url,
+                domain = dom,
+                title = title,
+                isHomepage = false,
+                canGoBack = canGoBack,
+                canGoForward = canGoForward,
+                isLoading = false,
+                progress = 100,
+            )
         }
+        persistTabs()
+        recordPageFinishedHistory(tabIsIncognito, url, title, dom)
         refreshCacheSize()
     }
 
@@ -4094,6 +4753,255 @@ public class BrowserViewModel(
             }
     }
 
+    /**
+     * A download request shared by the custom folder and system download paths.
+     */
+    private data class DownloadRequest(
+        val url: String,
+        val userAgent: String,
+        val mimeType: String,
+        val fileName: String,
+    )
+
+    /**
+     * Opens an HTTP connection for a custom-folder download.
+     * @param url the url to download.
+     * @param userAgent the user agent header value.
+     */
+    private fun openDownloadConnection(url: String, userAgent: String): java.net.HttpURLConnection =
+        (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+            instanceFollowRedirects = true
+            connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
+            readTimeout = DOWNLOAD_READ_TIMEOUT_MS
+            if (userAgent.isNotBlank()) {
+                setRequestProperty("User-Agent", userAgent)
+            }
+            val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
+            if (!cookie.isNullOrBlank()) {
+                setRequestProperty("Cookie", cookie)
+            }
+        }
+
+    /**
+     * Copies a download stream into an output stream.
+     * @param input the download input stream.
+     * @param output the destination output stream.
+     */
+    private fun copyDownloadStream(input: java.io.InputStream, output: java.io.OutputStream): Long {
+        val buf = ByteArray(DOWNLOAD_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val read = input.read(buf)
+            if (read <= 0) {
+                break
+            }
+            output.write(buf, 0, read)
+            total += read
+        }
+        return total
+    }
+
+    private fun copyDownloadToDocument(
+        conn: java.net.HttpURLConnection,
+        app: Application,
+        destUri: Uri,
+    ): Long {
+        val code = conn.responseCode
+        if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+            error("HTTP $code")
+        }
+        var total = 0L
+        conn.inputStream.use { input ->
+            app.contentResolver.openOutputStream(destUri)?.use { output ->
+                total = copyDownloadStream(input, output)
+                output.flush()
+            } ?: error("Could not open output stream")
+        }
+        return total
+    }
+
+    /**
+     * Creates a document for a download inside the chosen SAF folder.
+     * @param app the application for the content resolver.
+     * @param treeUriStr the chosen folder tree uri.
+     * @param mimeType the mime type of the download.
+     * @param fileName the destination file name.
+     */
+    private fun createTreeDocument(
+        app: Application,
+        treeUriStr: String,
+        mimeType: String,
+        fileName: String,
+    ): Uri {
+        val treeUri = Uri.parse(treeUriStr)
+        val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+        val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+        return DocumentsContract.createDocument(
+            app.contentResolver,
+            parentDocUri,
+            mimeType,
+            fileName,
+        ) ?: error("Could not create document in chosen folder")
+    }
+
+    private suspend fun downloadToTreeDocument(
+        app: Application,
+        request: DownloadRequest,
+        treeUriStr: String,
+    ): Long? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val resolvedMime = request.mimeType.ifBlank { "application/octet-stream" }
+                val destUri = createTreeDocument(app, treeUriStr, resolvedMime, request.fileName)
+                val conn = openDownloadConnection(request.url, request.userAgent)
+                try {
+                    copyDownloadToDocument(conn, app, destUri)
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull()
+        }
+
+    /**
+     * Downloads a file into the user-chosen folder and records its status.
+     * @param request the download request.
+     * @param treeUriStr the chosen folder tree uri.
+     */
+    private fun downloadToCustomFolder(request: DownloadRequest, treeUriStr: String) {
+        viewModelScope.launch {
+            val rowId = repository.recordDownload(request.fileName, request.url, request.mimeType, -1L)
+            showToast("Mengunduh ${request.fileName}")
+            val bytesWritten = downloadToTreeDocument(getApplication<Application>(), request, treeUriStr)
+            if (bytesWritten != null) {
+                repository.updateDownloadStatus(rowId, "Selesai", bytesWritten)
+                showToast("Selesai: ${request.fileName}")
+            } else {
+                repository.updateDownloadStatus(rowId, "Gagal", 0L)
+                showToast("Gagal menyimpan ${request.fileName} ke folder pilihan")
+            }
+        }
+    }
+
+    /**
+     * Reads the status and total bytes of a system download from its cursor.
+     * @param cursor the download query cursor positioned at the row.
+     */
+    private fun readDownloadStatus(cursor: android.database.Cursor): Pair<Int, Long> {
+        val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+        val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+        val status =
+            if (statusCol >= 0) {
+                cursor.getInt(statusCol)
+            } else {
+                DownloadManager.STATUS_RUNNING
+            }
+        val totalBytes =
+            if (totalCol >= 0) {
+                cursor.getLong(totalCol).coerceAtLeast(0L)
+            } else {
+                0L
+            }
+        return status to totalBytes
+    }
+
+    private suspend fun queryDownloadStatus(
+        dm: DownloadManager,
+        query: DownloadManager.Query,
+        rowId: Long,
+    ): Boolean {
+        var done = false
+        dm.query(query)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val (status, totalBytes) = readDownloadStatus(cursor)
+                done = updateDownloadStatusFromCursor(status, totalBytes, rowId)
+            } else {
+                done = true
+            }
+        } ?: return true
+        return done
+    }
+
+    /**
+     * Resolves the recorded status label for a download status, or null to skip.
+     * @param status the DownloadManager status.
+     * @param totalBytes the total bytes reported so far.
+     */
+    private fun downloadStatusLabel(status: Int, totalBytes: Long): String? =
+        when (status) {
+            DownloadManager.STATUS_SUCCESSFUL -> "Selesai"
+            DownloadManager.STATUS_FAILED -> "Gagal"
+            DownloadManager.STATUS_PAUSED -> "Dijeda"
+            else -> if (totalBytes > 0L) "Mengunduh" else null
+        }
+
+    private suspend fun updateDownloadStatusFromCursor(
+        status: Int,
+        totalBytes: Long,
+        rowId: Long,
+    ): Boolean {
+        val done = status == DownloadManager.STATUS_SUCCESSFUL || status == DownloadManager.STATUS_FAILED
+        val label = downloadStatusLabel(status, totalBytes)
+        if (label == null) {
+            return false
+        }
+        repository.updateDownloadStatus(rowId, label, totalBytes)
+        return done
+    }
+
+    /**
+     * Enqueues a download with the system DownloadManager.
+     * @param dm the download manager.
+     * @param request the download request.
+     */
+    private fun enqueueSystemDownload(dm: DownloadManager, request: DownloadRequest): Long =
+        runCatching {
+            val req =
+                DownloadManager.Request(Uri.parse(request.url)).apply {
+                    setTitle(request.fileName)
+                    setDescription("Nox Download")
+                    setMimeType(request.mimeType)
+                    if (request.userAgent.isNotBlank()) {
+                        addRequestHeader("User-Agent", request.userAgent)
+                    }
+                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, request.fileName)
+                }
+            dm.enqueue(req)
+        }.getOrDefault(-1L)
+
+    /**
+     * Records a system download and polls its status until it finishes.
+     * @param dm the download manager.
+     * @param sysId the system download id.
+     * @param request the download request.
+     */
+    private fun pollSystemDownload(
+        dm: DownloadManager,
+        sysId: Long,
+        request: DownloadRequest,
+    ) {
+        viewModelScope.launch {
+            val rowId = repository.recordDownload(request.fileName, request.url, request.mimeType, sysId)
+            if (sysId >= 0) {
+                showToast("Mengunduh ${request.fileName}")
+                withContext(Dispatchers.IO) {
+                    val query = DownloadManager.Query().setFilterById(sysId)
+                    var attempts = 0
+                    while (attempts < MAX_DOWNLOAD_STATUS_ATTEMPTS) {
+                        attempts++
+                        delay(DOWNLOAD_STATUS_POLL_DELAY_MS)
+                        if (queryDownloadStatus(dm, query, rowId)) {
+                            break
+                        }
+                    }
+                }
+            } else {
+                repository.updateDownloadStatus(rowId, "Gagal", 0L)
+                showToast("Gagal memulai unduhan ${request.fileName}")
+            }
+        }
+    }
+
     override fun onDownloadRequested(
         url: String,
         userAgent: String,
@@ -4101,159 +5009,16 @@ public class BrowserViewModel(
         mimeType: String,
     ) {
         val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-        val app = getApplication<Application>()
+        val request = DownloadRequest(url, userAgent, mimeType, fileName)
         val customTreeUriStr = settings.value.downloadLocationTreeUri
-
         if (customTreeUriStr.isNotBlank()) {
-            viewModelScope.launch {
-                val rowId = repository.recordDownload(fileName, url, mimeType, -1L)
-                showToast("Mengunduh $fileName")
-                val bytesWritten =
-                    withContext(Dispatchers.IO) {
-                        runCatching {
-                            val treeUri = Uri.parse(customTreeUriStr)
-                            val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
-                            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
-                            val resolvedMime = mimeType.ifBlank { "application/octet-stream" }
-                            val destUri =
-                                DocumentsContract.createDocument(
-                                    app.contentResolver,
-                                    parentDocUri,
-                                    resolvedMime,
-                                    fileName,
-                                ) ?: error("Could not create document in chosen folder")
-
-                            val conn =
-                                (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                                    instanceFollowRedirects = true
-                                    connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
-                                    readTimeout = DOWNLOAD_READ_TIMEOUT_MS
-                                    if (userAgent.isNotBlank()) {
-                                        setRequestProperty("User-Agent", userAgent)
-                                    }
-                                    val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
-                                    if (!cookie.isNullOrBlank()) {
-                                        setRequestProperty("Cookie", cookie)
-                                    }
-                                }
-                            try {
-                                val code = conn.responseCode
-                                if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                                    error("HTTP $code")
-                                }
-                                var total = 0L
-                                conn.inputStream.use { input ->
-                                    app.contentResolver.openOutputStream(destUri)?.use { output ->
-                                        val buf = ByteArray(DOWNLOAD_BUFFER_SIZE)
-                                        while (true) {
-                                            val read = input.read(buf)
-                                            if (read <= 0) {
-                                                break
-                                            }
-                                            output.write(buf, 0, read)
-                                            total += read
-                                        }
-                                        output.flush()
-                                    } ?: error("Could not open output stream")
-                                }
-                                total
-                            } finally {
-                                conn.disconnect()
-                            }
-                        }.getOrNull()
-                    }
-                if (bytesWritten != null) {
-                    repository.updateDownloadStatus(rowId, "Selesai", bytesWritten)
-                    showToast("Selesai: $fileName")
-                } else {
-                    repository.updateDownloadStatus(rowId, "Gagal", 0L)
-                    showToast("Gagal menyimpan $fileName ke folder pilihan")
-                }
-            }
+            downloadToCustomFolder(request, customTreeUriStr)
             return
         }
-
+        val app = getApplication<Application>()
         val dm = app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val sysId =
-            runCatching {
-                val req =
-                    DownloadManager.Request(Uri.parse(url)).apply {
-                        setTitle(fileName)
-                        setDescription("Nox Download")
-                        setMimeType(mimeType)
-                        if (userAgent.isNotBlank()) {
-                            addRequestHeader("User-Agent", userAgent)
-                        }
-                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-                    }
-                dm.enqueue(req)
-            }.getOrDefault(-1L)
-
-        viewModelScope.launch {
-            val rowId = repository.recordDownload(fileName, url, mimeType, sysId)
-            if (sysId >= 0) {
-                showToast("Mengunduh $fileName")
-                withContext(Dispatchers.IO) {
-                    val query = DownloadManager.Query().setFilterById(sysId)
-                    var attempts = 0
-                    while (attempts < MAX_DOWNLOAD_STATUS_ATTEMPTS) {
-                        attempts++
-                        delay(DOWNLOAD_STATUS_POLL_DELAY_MS)
-                        var done = false
-                        dm.query(query)?.use { cursor ->
-                            if (cursor.moveToFirst()) {
-                                val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
-                                val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-                                val status =
-                                    if (statusCol >=
-                                        0
-                                    ) {
-                                        cursor.getInt(statusCol)
-                                    } else {
-                                        DownloadManager.STATUS_RUNNING
-                                    }
-                                val totalBytes =
-                                    if (totalCol >= 0) {
-                                        cursor.getLong(totalCol).coerceAtLeast(0L)
-                                    } else {
-                                        0L
-                                    }
-                                when (status) {
-                                    DownloadManager.STATUS_SUCCESSFUL -> {
-                                        repository.updateDownloadStatus(rowId, "Selesai", totalBytes)
-                                        done = true
-                                    }
-
-                                    DownloadManager.STATUS_FAILED -> {
-                                        repository.updateDownloadStatus(rowId, "Gagal", totalBytes)
-                                        done = true
-                                    }
-
-                                    DownloadManager.STATUS_PAUSED -> {
-                                        repository.updateDownloadStatus(rowId, "Dijeda", totalBytes)
-                                    }
-
-                                    else -> {
-                                        if (totalBytes > 0L) {
-                                            repository.updateDownloadStatus(rowId, "Mengunduh", totalBytes)
-                                        }
-                                    }
-                                }
-                            } else {
-                                done = true
-                            }
-                        } ?: break
-                        if (done) {
-                            break
-                        }
-                    }
-                }
-            } else {
-                repository.updateDownloadStatus(rowId, "Gagal", 0L)
-                showToast("Gagal memulai unduhan $fileName")
-            }
-        }
+        val sysId = enqueueSystemDownload(dm, request)
+        pollSystemDownload(dm, sysId, request)
     }
 
     override fun onFindResult(
@@ -4268,15 +5033,34 @@ public class BrowserViewModel(
     }
 
     override fun onScrollDirectionChanged(scrollingDown: Boolean) {
-        if (settings.value.autoHideToolbars &&
-            !_isEditingAddress.value &&
-            !_isFindOpen.value &&
-            !isPillExpanded &&
-            !_isGameMode.value
-        ) {
+        val shouldAutoHide =
+            settings.value.autoHideToolbars &&
+                !_isEditingAddress.value &&
+                !_isFindOpen.value &&
+                !isPillExpanded &&
+                !_isGameMode.value
+        if (shouldAutoHide) {
             _toolbarsHidden.value = scrollingDown
         } else if (!settings.value.autoHideToolbars) {
             _toolbarsHidden.value = false
+        }
+    }
+
+    /**
+     * Buffers a network log entry and tracks blocked requests.
+     * @param entry the network log entry.
+     */
+    private fun bufferNetworkEntry(entry: NetworkLogEntry) {
+        synchronized(networkLock) {
+            networkLogBuffer.addFirst(entry)
+            if (networkLogBuffer.size > NETWORK_LOG_BUFFER_CAPACITY) {
+                networkLogBuffer.removeLast()
+            }
+            networkDirty = true
+            if (entry.blocked) {
+                pendingBlockedDelta += 1L
+                pendingTabBlockedDelta[entry.tabId] = (pendingTabBlockedDelta[entry.tabId] ?: 0) + 1
+            }
         }
     }
 
@@ -4298,18 +5082,20 @@ public class BrowserViewModel(
                 resourceType = resourceType,
                 blocked = blocked,
             )
-        synchronized(networkLock) {
-            networkLogBuffer.addFirst(entry)
-            if (networkLogBuffer.size > NETWORK_LOG_BUFFER_CAPACITY) {
-                networkLogBuffer.removeLast()
-            }
-            networkDirty = true
-            if (blocked) {
-                pendingBlockedDelta += 1L
-                pendingTabBlockedDelta[tabId] = (pendingTabBlockedDelta[tabId] ?: 0) + 1
-            }
-        }
+        bufferNetworkEntry(entry)
         scheduleNetworkFlush()
+    }
+
+    /**
+     * Buffers a sniffed resource and trims the buffer to its capacity.
+     * @param item the sniffed resource.
+     */
+    private fun bufferSniffedResource(item: SniffedResource) {
+        sniffedBuffer.addFirst(item)
+        if (sniffedBuffer.size > SNIFFED_BUFFER_CAPACITY) {
+            sniffedBuffer.removeLast()
+        }
+        sniffedDirty = true
     }
 
     override fun onResourceSniffed(
@@ -4332,11 +5118,7 @@ public class BrowserViewModel(
                     category = category,
                     mimeHint = mimeHint,
                 )
-            sniffedBuffer.addFirst(item)
-            if (sniffedBuffer.size > SNIFFED_BUFFER_CAPACITY) {
-                sniffedBuffer.removeLast()
-            }
-            sniffedDirty = true
+            bufferSniffedResource(item)
         }
         scheduleNetworkFlush()
     }
@@ -4360,14 +5142,12 @@ public class BrowserViewModel(
         username: String,
         password: String,
     ) {
-        if (activeTab.value?.isIncognito == true) {
-            return
-        }
         val cfg = settings.value
-        if (!cfg.offerToSavePasswords) {
-            return
-        }
-        if (domain.lowercase() in cfg.neverSavePasswordDomains.map { it.lowercase() }) {
+        val shouldIgnorePassword =
+            activeTab.value?.isIncognito == true ||
+                !cfg.offerToSavePasswords ||
+                domain.lowercase() in cfg.neverSavePasswordDomains.map { it.lowercase() }
+        if (shouldIgnorePassword) {
             return
         }
         _pendingPasswordSave.value = PendingPasswordSave(domain, url, username, password)
@@ -4431,6 +5211,25 @@ public class BrowserViewModel(
         runCatching { current.callback.onCustomViewHidden() }
     }
 
+    /**
+     * Defers a popup request until the user approves it.
+     * @param sourceTabId the source tab id.
+     * @param isIncognito whether the popup tab is incognito.
+     * @param url the popup url.
+     */
+    private fun deferPopupRequest(
+        sourceTabId: Long,
+        isIncognito: Boolean,
+        url: String,
+    ) {
+        _pendingPopupRequest.value =
+            PendingPopupRequest(
+                sourceTabId = sourceTabId,
+                isIncognito = isIncognito,
+                url = url,
+            )
+    }
+
     override fun onCreateWindowRequested(
         sourceTabId: Long,
         isIncognito: Boolean,
@@ -4449,12 +5248,7 @@ public class BrowserViewModel(
         if (popupsMode == "Allowed" || isUserGesture) {
             openUrlInNewTab(clean, isIncognito = isIncognito)
         } else {
-            _pendingPopupRequest.value =
-                PendingPopupRequest(
-                    sourceTabId = sourceTabId,
-                    isIncognito = isIncognito,
-                    url = clean,
-                )
+            deferPopupRequest(sourceTabId, isIncognito, clean)
         }
     }
 
@@ -4474,22 +5268,17 @@ public class BrowserViewModel(
         _pendingPopupRequest.value = null
     }
 
-    override fun onGeolocationPermissionRequested(
+    /**
+     * Asks the user for the location permission of a web page.
+     * @param origin the requesting origin.
+     * @param isIncognito whether the tab is incognito.
+     * @param callback the geolocation callback.
+     */
+    private fun requestGeolocationPermission(
         origin: String,
         isIncognito: Boolean,
         callback: GeolocationPermissions.Callback,
     ) {
-        val ctx = getApplication<Application>()
-        val hasFine =
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        val hasCoarse =
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        if (hasFine || hasCoarse) {
-            callback.invoke(origin, true, !isIncognito)
-            return
-        }
         _pendingWebPermission.value?.onResult?.invoke(emptyMap())
         _pendingWebPermission.value =
             PendingWebPermissionRequest(
@@ -4506,6 +5295,66 @@ public class BrowserViewModel(
                     callback.invoke(origin, granted, granted && !isIncognito)
                 },
             )
+    }
+
+    override fun onGeolocationPermissionRequested(
+        origin: String,
+        isIncognito: Boolean,
+        callback: GeolocationPermissions.Callback,
+    ) {
+        val ctx = getApplication<Application>()
+        val hasFine =
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        val hasCoarse =
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        if (hasFine || hasCoarse) {
+            callback.invoke(origin, true, !isIncognito)
+            return
+        }
+        requestGeolocationPermission(origin, isIncognito, callback)
+    }
+
+    /**
+     * Reports whether a web resource permission is already granted.
+     * @param ctx the context for the permission check.
+     * @param res the web resource name.
+     */
+    private fun isWebResourceGranted(ctx: Context, res: String): Boolean =
+        when (res) {
+            PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+            }
+
+            PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+            }
+
+            else -> {
+                true
+            }
+        }
+
+    /**
+     * Grants the web resources that are already permitted, or denies the request.
+     * @param request the web permission request.
+     * @param grantedResources the requested web resources.
+     * @param ctx the context for the permission check.
+     */
+    private fun grantWebResources(
+        request: PermissionRequest,
+        grantedResources: List<String>,
+        ctx: Context,
+    ) {
+        val finalGranted = grantedResources.filter { res -> isWebResourceGranted(ctx, res) }
+        if (finalGranted.isNotEmpty()) {
+            runCatching { request.grant(finalGranted.toTypedArray()) }
+        } else {
+            runCatching { request.deny() }
+        }
     }
 
     override fun onWebPermissionRequested(
@@ -4527,31 +5376,7 @@ public class BrowserViewModel(
             PendingWebPermissionRequest(
                 id = System.nanoTime(),
                 androidPermissions = missing,
-                onResult = { _ ->
-                    val finalGranted =
-                        grantedResources.filter { res ->
-                            when (res) {
-                                PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
-                                    ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) ==
-                                        PackageManager.PERMISSION_GRANTED
-                                }
-
-                                PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
-                                    ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
-                                        PackageManager.PERMISSION_GRANTED
-                                }
-
-                                else -> {
-                                    true
-                                }
-                            }
-                        }
-                    if (finalGranted.isNotEmpty()) {
-                        runCatching { request.grant(finalGranted.toTypedArray()) }
-                    } else {
-                        runCatching { request.deny() }
-                    }
-                },
+                onResult = { _ -> grantWebResources(request, grantedResources, ctx) },
             )
     }
 
@@ -4599,6 +5424,31 @@ public class BrowserViewModel(
     }
 
     /**
+     * Creates a new loading tab for a url.
+     * @param cleanUrl the normalized url.
+     * @param title the tab title.
+     * @param dom the url domain.
+     * @param incognitoMode whether the tab is incognito.
+     */
+    private fun newLoadingTab(
+        cleanUrl: String,
+        title: String,
+        dom: String,
+        incognitoMode: Boolean,
+    ): BrowserTab =
+        BrowserTab(
+            id = nextTabId(),
+            title = title,
+            url = cleanUrl,
+            domain = dom,
+            isHomepage = false,
+            isIncognito = incognitoMode,
+            isDesktopSite = settings.value.desktopSiteGlobal,
+            isLoading = true,
+            progress = 10,
+        )
+
+    /**
      * Opens the url in new tab.
      * @param url the url.
      * @param isIncognito the is incognito.
@@ -4613,18 +5463,7 @@ public class BrowserViewModel(
                 "https://$url"
             }
         val dom = UrlHelper.extractDomain(cleanUrl)
-        val newTab =
-            BrowserTab(
-                id = nextTabId(),
-                title = dom.ifBlank { "Tab baru" },
-                url = cleanUrl,
-                domain = dom,
-                isHomepage = false,
-                isIncognito = isIncognito,
-                isDesktopSite = settings.value.desktopSiteGlobal,
-                isLoading = true,
-                progress = 10,
-            )
+        val newTab = newLoadingTab(cleanUrl, dom.ifBlank { "Tab baru" }, dom, isIncognito)
         _tabs.value = _tabs.value + newTab
         _activeTabId.value = newTab.id
         _isEditingAddress.value = false
@@ -4650,6 +5489,38 @@ public class BrowserViewModel(
     }
 
     /**
+     * Toggles the ad blocking override of one site in the settings.
+     * @param cfg the current settings.
+     * @param clean the normalized domain.
+     * @param enabledAfter whether ad blocking is enabled after the toggle.
+     */
+    private fun toggleSiteAdBlockingInSettings(
+        cfg: NoxSettings,
+        clean: String,
+        enabledAfter: Boolean,
+    ): NoxSettings {
+        val currentSite = cfg.effectiveSiteConfigFor(clean)
+        val nextMap = cfg.siteConfigOverrides.toMutableMap()
+        nextMap[clean] = currentSite.copy(adBlocking = enabledAfter)
+        return cfg.copy(siteConfigOverrides = nextMap)
+    }
+
+    /**
+     * Shows the toast for toggling site ad blocking.
+     * @param clean the normalized domain.
+     * @param enabledAfter whether ad blocking is enabled after the toggle.
+     */
+    private fun showSiteAdBlockingToast(clean: String, enabledAfter: Boolean) {
+        showToast(
+            if (enabledAfter) {
+                "Pemblokir konten aktif untuk $clean."
+            } else {
+                "Pemblokir konten dijeda untuk $clean."
+            },
+        )
+    }
+
+    /**
      * Toggles the site ad blocking.
      * @param domain the domain.
      */
@@ -4661,22 +5532,17 @@ public class BrowserViewModel(
         viewModelScope.launch {
             var enabledAfter = true
             repository.updateSettings { cfg ->
-                val currentSite = cfg.effectiveSiteConfigFor(clean)
-                enabledAfter = !currentSite.adBlocking
-                val nextMap = cfg.siteConfigOverrides.toMutableMap()
-                nextMap[clean] = currentSite.copy(adBlocking = enabledAfter)
-                cfg.copy(siteConfigOverrides = nextMap)
+                enabledAfter = !cfg.effectiveSiteConfigFor(clean).adBlocking
+                toggleSiteAdBlockingInSettings(cfg, clean, enabledAfter)
             }
-            showToast(
-                if (enabledAfter) {
-                    "Pemblokir konten aktif untuk $clean."
-                } else {
-                    "Pemblokir konten dijeda untuk $clean."
-                },
-            )
+            showSiteAdBlockingToast(clean, enabledAfter)
             val currentTab = activeTab.value
-            if (currentTab != null && !currentTab.isHomepage && currentTab.domain.equals(clean, ignoreCase = true)) {
-                webViewPool?.reload(currentTab.id)
+            val shouldReloadTab =
+                currentTab != null &&
+                    !currentTab.isHomepage &&
+                    currentTab.domain.equals(clean, ignoreCase = true)
+            if (shouldReloadTab) {
+                currentTab?.let { webViewPool?.reload(it.id) }
             }
         }
     }
@@ -4754,6 +5620,35 @@ public class BrowserViewModel(
     }
 
     /**
+     * Downloads an ad filter list and saves it as a subscription.
+     * @param name the subscription name.
+     * @param url the filter list url.
+     */
+    private suspend fun downloadAdFilterSubscription(name: String, url: String) {
+        val res =
+            withContext(Dispatchers.IO) {
+                runCatching { AdBlockerEngine.downloadFilterList(url) }
+            }
+        res
+            .onSuccess { (text, count) ->
+                repository.saveAdSubscription(
+                    AdFilterSubscriptionEntity(
+                        name = name,
+                        url = url,
+                        enabled = true,
+                        ruleCount = count,
+                        rulesText = text,
+                        lastUpdatedAt = System.currentTimeMillis(),
+                    ),
+                )
+                repository.updateSettings { it.copy(adBlockingEnabled = true) }
+                showToast("$name dimuat ($count aturan).")
+            }.onFailure { err ->
+                showToast("Gagal unduh filter: ${err.message ?: "error"}")
+            }
+    }
+
+    /**
      * Inserts the ad filter subscription.
      * @param name the name.
      * @param url the url.
@@ -4764,27 +5659,7 @@ public class BrowserViewModel(
         }
         _isUpdatingFilters.value = true
         viewModelScope.launch {
-            val res =
-                withContext(Dispatchers.IO) {
-                    runCatching { AdBlockerEngine.downloadFilterList(url) }
-                }
-            res
-                .onSuccess { (text, count) ->
-                    repository.saveAdSubscription(
-                        AdFilterSubscriptionEntity(
-                            name = name,
-                            url = url,
-                            enabled = true,
-                            ruleCount = count,
-                            rulesText = text,
-                            lastUpdatedAt = System.currentTimeMillis(),
-                        ),
-                    )
-                    repository.updateSettings { it.copy(adBlockingEnabled = true) }
-                    showToast("$name dimuat ($count aturan).")
-                }.onFailure { err ->
-                    showToast("Gagal unduh filter: ${err.message ?: "error"}")
-                }
+            downloadAdFilterSubscription(name, url)
             _isUpdatingFilters.value = false
         }
     }
@@ -4817,57 +5692,79 @@ public class BrowserViewModel(
     private fun isOnUnmeteredWifi(): Boolean {
         val cm =
             getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-                ?: return false
-        val network = cm.activeNetwork ?: return false
-        val caps = cm.getNetworkCapabilities(network) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            (
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-            )
+        val network = cm?.activeNetwork
+        val caps = network?.let { cm?.getNetworkCapabilities(it) }
+        val hasInternet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        val isUnmetered =
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
+                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+        return hasInternet && isUnmetered
+    }
+
+    /**
+     * Refreshes the ad subscriptions that are due for an update.
+     * @param intervalMs the auto update interval in milliseconds.
+     */
+    private suspend fun refreshDueAdSubscriptions(intervalMs: Long) {
+        val prefs = repository.getAppPreferencesSnapshot()
+        val now = System.currentTimeMillis()
+        val subs = repository.getAdSubscriptionsSnapshot().filter { it.enabled && it.url.isNotBlank() }
+        val due = now - prefs.lastFilterUpdateAt >= intervalMs || subs.any { it.rulesText.isBlank() }
+        if (subs.isNotEmpty() && due) {
+            var updatedAny = false
+            subs.forEach { sub ->
+                if (refreshAdSubscription(sub)) {
+                    updatedAny = true
+                }
+            }
+            if (updatedAny) {
+                repository.setLastFilterUpdateAt(System.currentTimeMillis())
+            }
+        }
+    }
+
+    /**
+     * Runs one periodic ad filter auto update tick.
+     */
+    private suspend fun runPeriodicFilterUpdateTick() {
+        runCatching {
+            val cfg = repository.getSettingsSnapshot()
+            val intervalMs = updateIntervalMillis(cfg.scriptsUpdateInterval)
+            if (intervalMs != null) {
+                val shouldAutoUpdate =
+                    cfg.adBlockingEnabled && !_isUpdatingFilters.value && isOnUnmeteredWifi()
+                if (shouldAutoUpdate) {
+                    refreshDueAdSubscriptions(intervalMs)
+                }
+            }
+        }
     }
 
     private fun startPeriodicFilterAutoUpdate() {
         viewModelScope.launch(Dispatchers.IO) {
             delay(FILTER_AUTO_UPDATE_INITIAL_DELAY_MS)
             while (isActive) {
-                runCatching {
-                    val cfg = repository.getSettingsSnapshot()
-                    val intervalMs = updateIntervalMillis(cfg.scriptsUpdateInterval)
-                    if (cfg.adBlockingEnabled &&
-                        intervalMs != null &&
-                        !_isUpdatingFilters.value &&
-                        isOnUnmeteredWifi()
-                    ) {
-                        val prefs = repository.getAppPreferencesSnapshot()
-                        val now = System.currentTimeMillis()
-                        val subs = repository.getAdSubscriptionsSnapshot().filter { it.enabled && it.url.isNotBlank() }
-                        val due = now - prefs.lastFilterUpdateAt >= intervalMs || subs.any { it.rulesText.isBlank() }
-                        if (subs.isNotEmpty() && due) {
-                            var updatedAny = false
-                            subs.forEach { sub ->
-                                runCatching { AdBlockerEngine.downloadFilterList(sub.url) }
-                                    .onSuccess { (rulesText, count) ->
-                                        repository.saveAdSubscription(
-                                            sub.copy(
-                                                ruleCount = count,
-                                                rulesText = rulesText,
-                                                lastUpdatedAt = System.currentTimeMillis(),
-                                            ),
-                                        )
-                                        updatedAny = true
-                                    }
-                            }
-                            if (updatedAny) {
-                                repository.setLastFilterUpdateAt(System.currentTimeMillis())
-                            }
-                        }
-                    }
-                }
+                runPeriodicFilterUpdateTick()
                 delay(ONE_HOUR_MILLIS)
             }
         }
     }
+
+    /**
+     * Refreshes one ad subscription, true when it was updated.
+     * @param sub the subscription to refresh.
+     */
+    private suspend fun refreshAdSubscription(sub: AdFilterSubscriptionEntity): Boolean =
+        runCatching { AdBlockerEngine.downloadFilterList(sub.url) }
+            .onSuccess { (text, count) ->
+                repository.saveAdSubscription(
+                    sub.copy(
+                        ruleCount = count,
+                        rulesText = text,
+                        lastUpdatedAt = System.currentTimeMillis(),
+                    ),
+                )
+            }.isSuccess
 
     /**
      * Updates the all ad subscriptions.
@@ -4882,17 +5779,9 @@ public class BrowserViewModel(
             var updatedCount = 0
             withContext(Dispatchers.IO) {
                 list.forEach { sub ->
-                    runCatching { AdBlockerEngine.downloadFilterList(sub.url) }
-                        .onSuccess { (text, count) ->
-                            repository.saveAdSubscription(
-                                sub.copy(
-                                    ruleCount = count,
-                                    rulesText = text,
-                                    lastUpdatedAt = System.currentTimeMillis(),
-                                ),
-                            )
-                            updatedCount++
-                        }
+                    if (refreshAdSubscription(sub)) {
+                        updatedCount++
+                    }
                 }
             }
             if (updatedCount > 0) {
@@ -4907,8 +5796,8 @@ public class BrowserViewModel(
      * Starts the mark as ad.
      */
     public fun startMarkAsAd() {
-        val tab = activeTab.value
-        if (tab == null || tab.isHomepage || tab.url.isBlank()) {
+        val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
+        if (tab == null) {
             showToast("Buka halaman web terlebih dahulu.")
             return
         }
@@ -4985,6 +5874,19 @@ public class BrowserViewModel(
     }
 
     /**
+     * Refreshes one user script from its source url, true when it was updated.
+     * @param s the user script to refresh.
+     */
+    private suspend fun refreshUserScript(s: UserScriptEntity): Boolean {
+        val fetched = fetchPlainText(s.sourceUrl)
+        if (fetched.isNullOrBlank()) {
+            return false
+        }
+        repository.saveUserScript(s.copy(code = fetched, updatedAt = System.currentTimeMillis()))
+        return true
+    }
+
+    /**
      * Updates the all user scripts.
      */
     public fun updateAllUserScripts() {
@@ -4997,9 +5899,7 @@ public class BrowserViewModel(
             var ok = 0
             withContext(Dispatchers.IO) {
                 all.forEach { s ->
-                    val fetched = fetchPlainText(s.sourceUrl)
-                    if (!fetched.isNullOrBlank()) {
-                        repository.saveUserScript(s.copy(code = fetched, updatedAt = System.currentTimeMillis()))
+                    if (refreshUserScript(s)) {
                         ok++
                     }
                 }
@@ -5009,7 +5909,11 @@ public class BrowserViewModel(
             }
             _isUpdatingScripts.value = false
             showToast(
-                if (all.isEmpty()) { "Tidak ada script dengan URL sumber." } else { "Script diperbarui: $ok/${all.size}." },
+                if (all.isEmpty()) {
+                    "Tidak ada script dengan URL sumber."
+                } else {
+                    "Script diperbarui: $ok/${all.size}."
+                },
             )
         }
     }
@@ -5040,8 +5944,9 @@ public class BrowserViewModel(
      * @param targetLang the target lang.
      */
     public fun translateActivePage(targetLang: String) {
-        val tab = activeTab.value
-        if (tab == null || tab.isHomepage || tab.url.isBlank() || tab.url.startsWith("file://")) {
+        val tab =
+            activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() && !it.url.startsWith("file://") }
+        if (tab == null) {
             showToast("Buka halaman web terlebih dahulu untuk menerjemahkan.")
             return
         }
@@ -5064,8 +5969,8 @@ public class BrowserViewModel(
             readAloudEngine.start(existing.title, listOf(existing.title) + existing.paragraphs)
             return
         }
-        val tab = activeTab.value
-        if (tab == null || tab.isHomepage || tab.url.isBlank()) {
+        val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
+        if (tab == null) {
             showToast("Buka halaman artikel terlebih dahulu.")
             return
         }
@@ -5147,58 +6052,97 @@ public class BrowserViewModel(
     }
 
     /**
+     * Resolves the mime type for a sniffed media category.
+     * @param category the sniffed category.
+     */
+    private fun mediaMimeForCategory(category: SniffedCategory): String =
+        when (category) {
+            SniffedCategory.VIDEO -> "video/*"
+            SniffedCategory.AUDIO -> "audio/*"
+            else -> "*/*"
+        }
+
+    /**
+     * Resolves the external player package for a player preference.
+     * @param pref the external player preference.
+     */
+    private fun externalPlayerPackage(pref: String): String? =
+        when (pref) {
+            "VLC" -> "org.videolan.vlc"
+            "1DM" -> "idm.internet.download.manager"
+            "Perambaan 1DM" -> "idm.internet.download.manager.plus"
+            else -> null
+        }
+
+    /**
+     * Plays media with the preferred external player, true when it started.
+     * @param context the context for starting the activity.
+     * @param item the sniffed media resource.
+     * @param mime the media mime type.
+     * @param pkg the preferred player package, may be null.
+     */
+    private fun playMediaIntent(
+        context: Context,
+        item: SniffedResource,
+        mime: String,
+        pkg: String?,
+    ): Boolean =
+        runCatching {
+            val intent =
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(Uri.parse(item.url), mime)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    if (pkg != null) {
+                        setPackage(pkg)
+                    }
+                }
+            context.startActivity(
+                if (pkg != null) {
+                    intent
+                } else {
+                    Intent.createChooser(intent, "Putar dengan").apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                },
+            )
+        }.isSuccess
+
+    /**
+     * Plays media with a system chooser when the preferred player failed.
+     * @param context the context for starting the activity.
+     * @param item the sniffed media resource.
+     * @param mime the media mime type.
+     */
+    private fun playMediaFallback(
+        context: Context,
+        item: SniffedResource,
+        mime: String,
+    ) {
+        runCatching {
+            val fallback =
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(Uri.parse(item.url), mime)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            context.startActivity(
+                Intent.createChooser(fallback, "Putar dengan").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
+        }.onFailure { showToast("Tidak ada pemutar media eksternal.") }
+    }
+
+    /**
      * Performs the play media externally operation.
      * @param context the context.
      * @param item the item.
      */
     public fun playMediaExternally(context: Context, item: SniffedResource) {
-        val mime =
-            when (item.category) {
-                SniffedCategory.VIDEO -> "video/*"
-                SniffedCategory.AUDIO -> "audio/*"
-                else -> "*/*"
-            }
-        val pref = settings.value.externalVideoPlayer
-        val pkg =
-            when (pref) {
-                "VLC" -> "org.videolan.vlc"
-                "1DM" -> "idm.internet.download.manager"
-                "Perambaan 1DM" -> "idm.internet.download.manager.plus"
-                else -> null
-            }
-        val ok =
-            runCatching {
-                val intent =
-                    Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(Uri.parse(item.url), mime)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        if (pkg != null) {
-                            setPackage(pkg)
-                        }
-                    }
-                context.startActivity(
-                    if (pkg != null) {
-                        intent
-                    } else {
-                        Intent.createChooser(intent, "Putar dengan").apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    },
-                )
-            }.isSuccess
+        val mime = mediaMimeForCategory(item.category)
+        val pkg = externalPlayerPackage(settings.value.externalVideoPlayer)
+        val ok = playMediaIntent(context, item, mime, pkg)
         if (!ok && pkg != null) {
-            runCatching {
-                val fallback =
-                    Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(Uri.parse(item.url), mime)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                context.startActivity(
-                    Intent.createChooser(fallback, "Putar dengan").apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    },
-                )
-            }.onFailure { showToast("Tidak ada pemutar media eksternal.") }
+            playMediaFallback(context, item, mime)
         } else if (!ok) {
             showToast("Tidak ada pemutar media eksternal.")
         }
@@ -5207,11 +6151,34 @@ public class BrowserViewModel(
     // --- Saved Pages (Offline .mht) ---
 
     /**
+     * Records a saved offline page or reports its failure.
+     * @param tab the saved tab.
+     * @param savedPath the saved archive path, may be null.
+     */
+    private fun recordSavedPageResult(tab: BrowserTab, savedPath: String?) {
+        if (savedPath != null) {
+            val file = File(savedPath)
+            viewModelScope.launch {
+                repository.recordSavedPage(
+                    title = tab.title,
+                    url = tab.url,
+                    domain = tab.domain,
+                    filePath = savedPath,
+                    sizeBytes = file.length(),
+                )
+                showToast("Halaman disimpan untuk offline.")
+            }
+        } else {
+            showToast("Gagal menyimpan halaman.")
+        }
+    }
+
+    /**
      * Updates the active page offline.
      */
     public fun saveActivePageOffline() {
-        val tab = activeTab.value
-        if (tab == null || tab.isHomepage || tab.url.isBlank()) {
+        val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
+        if (tab == null) {
             showToast("Buka halaman web terlebih dahulu untuk disimpan.")
             return
         }
@@ -5219,21 +6186,7 @@ public class BrowserViewModel(
         val safeName = tab.domain.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(MAX_SAVED_PAGE_NAME_LENGTH)
         val outFile = File(dir, "${safeName}_${System.currentTimeMillis()}.mht")
         webViewPool?.saveWebArchive(tab.id, outFile.absolutePath) { savedPath ->
-            if (savedPath != null) {
-                val file = File(savedPath)
-                viewModelScope.launch {
-                    repository.recordSavedPage(
-                        title = tab.title,
-                        url = tab.url,
-                        domain = tab.domain,
-                        filePath = savedPath,
-                        sizeBytes = file.length(),
-                    )
-                    showToast("Halaman disimpan untuk offline.")
-                }
-            } else {
-                showToast("Gagal menyimpan halaman.")
-            }
+            recordSavedPageResult(tab, savedPath)
         }
     }
 
@@ -5367,6 +6320,21 @@ public class BrowserViewModel(
     }
 
     /**
+     * Reads password csv text from a uri, or null when it cannot be read.
+     * @param context the context for the content resolver.
+     * @param uri the source uri.
+     */
+    private suspend fun readPasswordsCsv(context: Context, uri: Uri): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver
+                    .openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+            }.getOrNull()
+        }
+
+    /**
      * Performs the import passwords csv from uri operation.
      * @param context the context.
      * @param uri the uri.
@@ -5375,15 +6343,7 @@ public class BrowserViewModel(
         viewModelScope.launch {
             val count =
                 withGlobalLoading("Mengimpor kata sandi…") {
-                    val raw =
-                        withContext(Dispatchers.IO) {
-                            runCatching {
-                                context.contentResolver
-                                    .openInputStream(uri)
-                                    ?.bufferedReader()
-                                    ?.use { it.readText() }
-                            }.getOrNull()
-                        }
+                    val raw = readPasswordsCsv(context, uri)
                     if (raw.isNullOrBlank()) {
                         null
                     } else {
@@ -5449,6 +6409,95 @@ public class BrowserViewModel(
     }
 
     /**
+     * Encrypts a WebDAV password, or null when encryption failed.
+     * @param plainPassword the plain password.
+     */
+    private fun encryptWebDavPassword(plainPassword: String): String? =
+        PasswordCrypto.encrypt(plainPassword).getOrElse {
+            _isSyncingWebDav.value = false
+            showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
+            null
+        }
+
+    /**
+     * Persists a WebDAV sync status and clears the syncing flag.
+     * @param draft the WebDAV sync settings draft.
+     * @param encrypted the encrypted password.
+     * @param status the sync status message.
+     * @param now the sync timestamp.
+     */
+    private suspend fun persistWebDavSyncStatus(
+        draft: WebDavSyncSettings,
+        encrypted: String,
+        status: String,
+        now: Long,
+    ) {
+        repository.updateSettings { cfg ->
+            cfg.copy(
+                webDavSync =
+                    draft.copy(
+                        encryptedPassword = encrypted,
+                        lastSyncAt = now,
+                        lastSyncStatus = status,
+                    ),
+            )
+        }
+        _isSyncingWebDav.value = false
+        showToast(status)
+    }
+
+    /**
+     * Exports the full backup payload for a WebDAV sync.
+     * @param draft the WebDAV sync settings draft.
+     */
+    private suspend fun exportWebDavPayload(draft: WebDavSyncSettings): String =
+        repository.exportFullBackupJson(
+            includeFavorites = draft.syncFavorites,
+            includeBookmarks = draft.syncBookmarks,
+            includeSettings = draft.syncSettings,
+            includeScripts = true,
+            includeAdFilters = true,
+        )
+
+    /**
+     * Uploads a backup payload to the WebDAV server.
+     * @param draft the WebDAV sync settings draft.
+     * @param plainPassword the plain password.
+     * @param payload the backup json payload.
+     */
+    private suspend fun uploadBackupToWebDav(
+        draft: WebDavSyncSettings,
+        plainPassword: String,
+        payload: String,
+    ): Result<Int> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                WebDavSyncClient.uploadBackup(
+                    draft.serverUrl,
+                    draft.username,
+                    plainPassword,
+                    payload,
+                )
+            }
+        }
+
+    private suspend fun uploadWebDavBackup(
+        draft: WebDavSyncSettings,
+        plainPassword: String,
+        encrypted: String,
+    ) {
+        val payload = exportWebDavPayload(draft)
+        val res = uploadBackupToWebDav(draft, plainPassword, payload)
+        val now = System.currentTimeMillis()
+        val status =
+            res.fold(
+                onSuccess = { "Unggah berhasil (HTTP $it)" },
+                onFailure = { "Gagal: ${it.message ?: "error"}" },
+            )
+        persistWebDavSyncStatus(draft, encrypted, status, now)
+    }
+
+    /**
      * Performs the upload web dav sync operation.
      * @param draft the draft.
      * @param plainPassword the plain password.
@@ -5459,50 +6508,46 @@ public class BrowserViewModel(
         }
         _isSyncingWebDav.value = true
         viewModelScope.launch {
-            val encrypted =
-                PasswordCrypto.encrypt(plainPassword).getOrElse {
-                    _isSyncingWebDav.value = false
-                    showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
-                    return@launch
-                }
-            val payload =
-                repository.exportFullBackupJson(
-                    includeFavorites = draft.syncFavorites,
-                    includeBookmarks = draft.syncBookmarks,
-                    includeSettings = draft.syncSettings,
-                    includeScripts = true,
-                    includeAdFilters = true,
-                )
-            val res =
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        WebDavSyncClient.uploadBackup(
-                            draft.serverUrl,
-                            draft.username,
-                            plainPassword,
-                            payload,
-                        )
-                    }
-                }
-            val now = System.currentTimeMillis()
-            val status =
-                res.fold(
-                    onSuccess = { "Unggah berhasil (HTTP $it)" },
-                    onFailure = { "Gagal: ${it.message ?: "error"}" },
-                )
-            repository.updateSettings { cfg ->
-                cfg.copy(
-                    webDavSync =
-                        draft.copy(
-                            encryptedPassword = encrypted,
-                            lastSyncAt = now,
-                            lastSyncStatus = status,
-                        ),
-                )
+            val encrypted = encryptWebDavPassword(plainPassword)
+            if (encrypted != null) {
+                uploadWebDavBackup(draft, plainPassword, encrypted)
             }
-            _isSyncingWebDav.value = false
-            showToast(status)
         }
+    }
+
+    /**
+     * Imports a downloaded WebDAV backup, or an error message when invalid.
+     * @param raw the downloaded backup json.
+     * @param draft the WebDAV sync settings draft.
+     */
+    private suspend fun importWebDavBackup(raw: String, draft: WebDavSyncSettings): String =
+        runCatching {
+            repository.importFullBackupJson(
+                raw = raw,
+                importFavorites = draft.syncFavorites,
+                importBookmarks = draft.syncBookmarks,
+                importSettings = draft.syncSettings,
+                importScripts = true,
+                importAdFilters = true,
+            )
+        }.getOrElse { "Format backup tidak valid." }
+
+    private suspend fun downloadWebDavBackup(
+        draft: WebDavSyncSettings,
+        plainPassword: String,
+        encrypted: String,
+    ) {
+        val res =
+            withContext(Dispatchers.IO) {
+                runCatching { WebDavSyncClient.downloadBackup(draft.serverUrl, draft.username, plainPassword) }
+            }
+        val now = System.currentTimeMillis()
+        val status =
+            res.fold(
+                onSuccess = { raw -> importWebDavBackup(raw, draft) },
+                onFailure = { "Gagal: ${it.message ?: "error"}" },
+            )
+        persistWebDavSyncStatus(draft, encrypted, status, now)
     }
 
     /**
@@ -5516,45 +6561,10 @@ public class BrowserViewModel(
         }
         _isSyncingWebDav.value = true
         viewModelScope.launch {
-            val encrypted =
-                PasswordCrypto.encrypt(plainPassword).getOrElse {
-                    _isSyncingWebDav.value = false
-                    showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
-                    return@launch
-                }
-            val res =
-                withContext(Dispatchers.IO) {
-                    runCatching { WebDavSyncClient.downloadBackup(draft.serverUrl, draft.username, plainPassword) }
-                }
-            val now = System.currentTimeMillis()
-            val status =
-                res.fold(
-                    onSuccess = { raw ->
-                        runCatching {
-                            repository.importFullBackupJson(
-                                raw = raw,
-                                importFavorites = draft.syncFavorites,
-                                importBookmarks = draft.syncBookmarks,
-                                importSettings = draft.syncSettings,
-                                importScripts = true,
-                                importAdFilters = true,
-                            )
-                        }.getOrElse { "Format backup tidak valid." }
-                    },
-                    onFailure = { "Gagal: ${it.message ?: "error"}" },
-                )
-            repository.updateSettings { cfg ->
-                cfg.copy(
-                    webDavSync =
-                        draft.copy(
-                            encryptedPassword = encrypted,
-                            lastSyncAt = now,
-                            lastSyncStatus = status,
-                        ),
-                )
+            val encrypted = encryptWebDavPassword(plainPassword)
+            if (encrypted != null) {
+                downloadWebDavBackup(draft, plainPassword, encrypted)
             }
-            _isSyncingWebDav.value = false
-            showToast(status)
         }
     }
 
@@ -5632,12 +6642,32 @@ public class BrowserViewModel(
     }
 
     /**
+     * Builds the home screen shortcut for the active page.
+     * @param context the context for the shortcut.
+     * @param tab the active tab.
+     */
+    private fun buildHomeScreenShortcut(context: Context, tab: BrowserTab): ShortcutInfoCompat {
+        val launchIntent =
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = Uri.parse(tab.url)
+            }
+        return ShortcutInfoCompat
+            .Builder(context, "nox_${tab.url.hashCode()}")
+            .setShortLabel(tab.title.take(MAX_SHORTCUT_LABEL_LENGTH).ifBlank { tab.domain })
+            .setLongLabel(tab.title.ifBlank { tab.domain })
+            .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
+            .setIntent(launchIntent)
+            .build()
+    }
+
+    /**
      * Inserts the active page to home screen.
      * @param context the context.
      */
     public fun addActivePageToHomeScreen(context: Context) {
-        val tab = activeTab.value
-        if (tab == null || tab.isHomepage || tab.url.isBlank()) {
+        val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
+        if (tab == null) {
             showToast("Buka halaman web terlebih dahulu.")
             return
         }
@@ -5645,19 +6675,7 @@ public class BrowserViewModel(
             showToast("Launcher tidak mendukung pin pintasan.")
             return
         }
-        val launchIntent =
-            Intent(context, MainActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
-                data = Uri.parse(tab.url)
-            }
-        val shortcut =
-            ShortcutInfoCompat
-                .Builder(context, "nox_${tab.url.hashCode()}")
-                .setShortLabel(tab.title.take(MAX_SHORTCUT_LABEL_LENGTH).ifBlank { tab.domain })
-                .setLongLabel(tab.title.ifBlank { tab.domain })
-                .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
-                .setIntent(launchIntent)
-                .build()
+        val shortcut = buildHomeScreenShortcut(context, tab)
         ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
         showToast("Permintaan pintasan dikirim ke layar utama.")
     }
@@ -5692,6 +6710,40 @@ public class BrowserViewModel(
     }
 
     /**
+     * Refreshes the caches after a local data sync and waits out the minimum duration.
+     * @param startedAt the sync start timestamp.
+     */
+    private suspend fun refreshLocalCaches(startedAt: Long) {
+        refreshCacheSize()
+        rebuildAdBlocker(settings.value, adFilterSubscriptions.value)
+        webViewPool?.updateUserScripts(userScripts.value)
+        val elapsed = System.currentTimeMillis() - startedAt
+        if (elapsed < MIN_REFRESH_DURATION_MS) {
+            delay(MIN_REFRESH_DURATION_MS - elapsed)
+        }
+    }
+
+    /**
+     * Shows the toast for a local data sync result.
+     * @param scopeLabel the sync scope label.
+     * @param result the local sync result.
+     */
+    private fun showLocalDataRefreshResult(scopeLabel: String, result: Result<LocalSyncResult>) {
+        result
+            .onSuccess { summary ->
+                val suffix =
+                    if (summary.prunedMissingFiles > 0) {
+                        " (${summary.prunedMissingFiles} file hilang dibersihkan)"
+                    } else {
+                        ""
+                    }
+                showToast("$scopeLabel tersinkron$suffix.")
+            }.onFailure { err ->
+                showToast("Gagal menyinkronkan $scopeLabel: ${err.message ?: "kesalahan"}")
+            }
+    }
+
+    /**
      * Performs the refresh local data operation.
      * @param scopeLabel the scope label.
      */
@@ -5706,26 +6758,9 @@ public class BrowserViewModel(
                 withContext(Dispatchers.IO) {
                     runCatching { repository.syncLocalEntities() }
                 }
-            refreshCacheSize()
-            rebuildAdBlocker(settings.value, adFilterSubscriptions.value)
-            webViewPool?.updateUserScripts(userScripts.value)
-            val elapsed = System.currentTimeMillis() - startedAt
-            if (elapsed < MIN_REFRESH_DURATION_MS) {
-                delay(MIN_REFRESH_DURATION_MS - elapsed)
-            }
+            refreshLocalCaches(startedAt)
             _isRefreshingLocalData.value = false
-            result
-                .onSuccess { summary ->
-                    val suffix =
-                        if (summary.prunedMissingFiles > 0) {
-                            " (${summary.prunedMissingFiles} file hilang dibersihkan)"
-                        } else {
-                            ""
-                        }
-                    showToast("$scopeLabel tersinkron$suffix.")
-                }.onFailure { err ->
-                    showToast("Gagal menyinkronkan $scopeLabel: ${err.message ?: "kesalahan"}")
-                }
+            showLocalDataRefreshResult(scopeLabel, result)
         }
     }
 
@@ -5772,92 +6807,174 @@ public class BrowserViewModel(
     }
 
     /**
-     * Applies the context menu action.
+     * Opens a link in a new incognito tab.
+     * @param link the link url.
      */
-    public fun handleContextMenuAction(
+    private fun openLinkInIncognitoTab(link: String) {
+        val dom = UrlHelper.extractDomain(link)
+        val incTab =
+            BrowserTab(
+                id = nextTabId(),
+                title = dom.ifBlank { "Tab Incognito" },
+                url = link,
+                domain = dom,
+                isHomepage = false,
+                isIncognito = true,
+                isDesktopSite = settings.value.desktopSiteGlobal,
+            )
+        _tabs.value = _tabs.value + incTab
+        _activeTabId.value = incTab.id
+        webViewPool?.loadUrl(incTab, link, effectiveSettings())
+        showToast("Dibuka di tab Incognito.")
+    }
+
+    /**
+     * Opens a link in a new background tab.
+     * @param link the link url.
+     */
+    private fun openLinkInBackgroundTab(link: String) {
+        val dom = UrlHelper.extractDomain(link)
+        val bgTab =
+            BrowserTab(
+                id = nextTabId(),
+                title = dom,
+                url = link,
+                domain = dom,
+                isHomepage = false,
+                isIncognito = activeTab.value?.isIncognito == true,
+                isDesktopSite = settings.value.desktopSiteGlobal,
+            )
+        _tabs.value = _tabs.value + bgTab
+        webViewPool?.loadUrl(bgTab, link, effectiveSettings())
+        persistTabs()
+        showToast("Dibuka di tab latar belakang.")
+    }
+
+    /**
+     * Opens a link with an external app.
+     * @param context the context for starting the activity.
+     * @param link the link url.
+     */
+    private fun openLinkExternally(context: Context, link: String) {
+        val opened =
+            runCatching {
+                val intent =
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).apply {
+                        addCategory(Intent.CATEGORY_BROWSABLE)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                context.startActivity(intent)
+            }.isSuccess
+        if (!opened) {
+            showToast("Tidak ada aplikasi untuk membuka tautan ini.")
+        }
+    }
+
+    /**
+     * Handles the link-opening context menu actions.
+     * @param context the context for starting external activities.
+     * @param actionId the menu action id.
+     * @param link the link url, may be blank.
+     */
+    private fun handleLinkOpenMenuAction(
         context: Context,
         actionId: String,
-        target: WebContextMenuTarget,
+        link: String?,
     ) {
-        val link = target.linkUrl
-        val img = target.imageUrl
-        val pageUrl = target.pageUrl ?: activeTab.value?.url
+        if (link.isNullOrBlank()) {
+            return
+        }
         when (actionId) {
-            "open_new" -> {
+            "open_new" -> openOrSwitchToUrl(link, forceNewTab = true)
+            "open_incognito" -> openLinkInIncognitoTab(link)
+            "open_bg" -> openLinkInBackgroundTab(link)
+            "open_external" -> openLinkExternally(context, link)
+        }
+    }
+
+    /**
+     * Handles the link-copying context menu actions.
+     * @param context the context for clipboard access.
+     * @param actionId the menu action id.
+     * @param link the link url, may be blank.
+     * @param extraText the link text, may be null.
+     */
+    private fun handleLinkCopyMenuAction(
+        context: Context,
+        actionId: String,
+        link: String?,
+        extraText: String?,
+    ) {
+        when (actionId) {
+            "copy_link" -> {
                 if (!link.isNullOrBlank()) {
-                    openOrSwitchToUrl(link, forceNewTab = true)
+                    copyTextToClipboard(context, "Tautan", link)
                 }
             }
 
-            "open_incognito" -> {
-                if (!link.isNullOrBlank()) {
-                    val dom = UrlHelper.extractDomain(link)
-                    val incTab =
-                        BrowserTab(
-                            id = nextTabId(),
-                            title = dom.ifBlank { "Tab Incognito" },
-                            url = link,
-                            domain = dom,
-                            isHomepage = false,
-                            isIncognito = true,
-                            isDesktopSite = settings.value.desktopSiteGlobal,
-                        )
-                    _tabs.value = _tabs.value + incTab
-                    _activeTabId.value = incTab.id
-                    webViewPool?.loadUrl(incTab, link, effectiveSettings())
-                    showToast("Dibuka di tab Incognito.")
-                }
+            "copy_link_text" -> {
+                copyTextToClipboard(context, "Teks tautan", extraText ?: link.orEmpty())
             }
+        }
+    }
 
-            "open_bg" -> {
-                if (!link.isNullOrBlank()) {
-                    val dom = UrlHelper.extractDomain(link)
-                    val bgTab =
-                        BrowserTab(
-                            id = nextTabId(),
-                            title = dom,
-                            url = link,
-                            domain = dom,
-                            isHomepage = false,
-                            isIncognito = activeTab.value?.isIncognito == true,
-                            isDesktopSite = settings.value.desktopSiteGlobal,
-                        )
-                    _tabs.value = _tabs.value + bgTab
-                    webViewPool?.loadUrl(bgTab, link, effectiveSettings())
-                    persistTabs()
-                    showToast("Dibuka di tab latar belakang.")
-                }
-            }
+    /**
+     * Searches the web by an image url.
+     * @param img the image url.
+     */
+    private fun searchImageByUrl(img: String) {
+        val enc = URLEncoder.encode(img, "UTF-8")
+        openOrSwitchToUrl(
+            "https://lens.google.com/uploadbyurl?url=$enc",
+            title = "Search by image",
+            forceNewTab = true,
+        )
+    }
 
-            "open_external" -> {
-                if (!link.isNullOrBlank()) {
-                    val opened =
-                        runCatching {
-                            val intent =
-                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).apply {
-                                    addCategory(Intent.CATEGORY_BROWSABLE)
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                            context.startActivity(intent)
-                        }.isSuccess
-                    if (!opened) {
-                        showToast("Tidak ada aplikasi untuk membuka tautan ini.")
-                    }
-                }
-            }
+    /**
+     * Handles the image-opening context menu actions.
+     * @param actionId the menu action id.
+     * @param img the image url, may be blank.
+     */
+    private fun handleImageOpenMenuAction(actionId: String, img: String?) {
+        if (img.isNullOrBlank()) {
+            return
+        }
+        when (actionId) {
+            "view_img", "pic_mode" -> openOrSwitchToUrl(img, title = "Gambar", forceNewTab = true)
+            "dl_img", "save_img" -> onDownloadRequested(img, "", "", "image/*")
+            "search_img" -> searchImageByUrl(img)
+        }
+    }
 
-            "view_img", "pic_mode" -> {
-                if (!img.isNullOrBlank()) {
-                    openOrSwitchToUrl(img, title = "Gambar", forceNewTab = true)
-                }
-            }
+    /**
+     * Marks the context menu image or link host as an ad.
+     * @param img the image url, may be null.
+     * @param link the link url, may be null.
+     */
+    private fun markAdFromContextMenu(img: String?, link: String?) {
+        val adHost = UrlHelper.extractDomain(img ?: link ?: "")
+        if (adHost.isNotBlank()) {
+            addCustomAdFilter("||$adHost^")
+        } else {
+            startMarkAsAd()
+        }
+    }
 
-            "dl_img", "save_img" -> {
-                if (!img.isNullOrBlank()) {
-                    onDownloadRequested(img, "", "", "image/*")
-                }
-            }
-
+    /**
+     * Handles the image-sharing context menu actions.
+     * @param context the context for clipboard and share intents.
+     * @param actionId the menu action id.
+     * @param img the image url, may be null.
+     * @param link the link url, may be null.
+     */
+    private fun handleImageShareMenuAction(
+        context: Context,
+        actionId: String,
+        img: String?,
+        link: String?,
+    ) {
+        when (actionId) {
             "copy_img" -> {
                 if (!img.isNullOrBlank()) {
                     copyTextToClipboard(context, "URL gambar", img)
@@ -5870,31 +6987,20 @@ public class BrowserViewModel(
                 }
             }
 
-            "search_img" -> {
-                if (!img.isNullOrBlank()) {
-                    val enc = URLEncoder.encode(img, "UTF-8")
-                    openOrSwitchToUrl(
-                        "https://lens.google.com/uploadbyurl?url=$enc",
-                        title = "Search by image",
-                        forceNewTab = true,
-                    )
-                }
+            "mark_ad" -> {
+                markAdFromContextMenu(img, link)
             }
+        }
+    }
 
+    /**
+     * Handles the page-level context menu actions.
+     * @param actionId the menu action id.
+     */
+    private fun handlePageMenuAction(actionId: String) {
+        when (actionId) {
             "reload_page" -> {
                 reloadActiveTab()
-            }
-
-            "copy_page_url" -> {
-                if (!pageUrl.isNullOrBlank()) {
-                    copyTextToClipboard(context, "URL halaman", pageUrl)
-                }
-            }
-
-            "copy_text" -> {
-                if (!target.extraText.isNullOrBlank()) {
-                    copyTextToClipboard(context, "Teks", target.extraText)
-                }
             }
 
             "bookmark_page" -> {
@@ -5909,32 +7015,93 @@ public class BrowserViewModel(
                 openPageInfoSheet()
             }
 
-            "mark_ad" -> {
-                val adHost = UrlHelper.extractDomain(img ?: link ?: "")
-                if (adHost.isNotBlank()) {
-                    addCustomAdFilter("||$adHost^")
-                } else {
-                    startMarkAsAd()
-                }
-            }
-
             "select_text" -> {
                 webViewPool?.enableNextNativeTextSelection()
                 showToast("Tahan teks pada halaman sekarang untuk memilih.")
             }
+        }
+    }
 
-            "copy_link" -> {
-                if (!link.isNullOrBlank()) {
-                    copyTextToClipboard(context, "Tautan", link)
+    /**
+     * Resolves the text shared from a context menu target.
+     * @param target the context menu target.
+     * @param pageUrl the page url, may be null.
+     */
+    private fun contextMenuShareText(target: WebContextMenuTarget, pageUrl: String?): String =
+        target.linkUrl ?: target.imageUrl ?: pageUrl.orEmpty()
+
+    /**
+     * Handles the page copy and share context menu actions.
+     * @param context the context for clipboard and share intents.
+     * @param actionId the menu action id.
+     * @param target the context menu target.
+     * @param pageUrl the page url, may be null.
+     */
+    private fun handlePageCopyShareMenuAction(
+        context: Context,
+        actionId: String,
+        target: WebContextMenuTarget,
+        pageUrl: String?,
+    ) {
+        when (actionId) {
+            "copy_page_url" -> {
+                if (!pageUrl.isNullOrBlank()) {
+                    copyTextToClipboard(context, "URL halaman", pageUrl)
                 }
             }
 
-            "copy_link_text" -> {
-                copyTextToClipboard(context, "Teks tautan", target.extraText ?: link.orEmpty())
+            "copy_text" -> {
+                if (!target.extraText.isNullOrBlank()) {
+                    copyTextToClipboard(context, "Teks", target.extraText)
+                }
             }
 
             "share" -> {
-                shareRawText(context, link ?: img ?: pageUrl.orEmpty(), "Bagikan")
+                shareRawText(context, contextMenuShareText(target, pageUrl), "Bagikan")
+            }
+        }
+    }
+
+    /**
+     * Resolves the page url of a context menu target.
+     * @param target the context menu target.
+     */
+    private fun contextMenuPageUrl(target: WebContextMenuTarget): String? = target.pageUrl ?: activeTab.value?.url
+
+    /**
+     * Applies the context menu action.
+     */
+    public fun handleContextMenuAction(
+        context: Context,
+        actionId: String,
+        target: WebContextMenuTarget,
+    ) {
+        val link = target.linkUrl
+        val img = target.imageUrl
+        val pageUrl = contextMenuPageUrl(target)
+        when (actionId) {
+            "open_new", "open_incognito", "open_bg", "open_external" -> {
+                handleLinkOpenMenuAction(context, actionId, link)
+            }
+
+            "copy_link", "copy_link_text" -> {
+                handleLinkCopyMenuAction(context, actionId, link, target.extraText)
+            }
+
+            "view_img", "pic_mode", "dl_img", "save_img", "search_img" -> {
+                handleImageOpenMenuAction(actionId, img)
+            }
+
+            "copy_img", "share_img", "mark_ad" -> {
+                handleImageShareMenuAction(context, actionId, img, link)
+            }
+
+            "reload_page", "bookmark_page", "reader_mode", "page_info", "select_text" -> {
+                handlePageMenuAction(actionId)
+            }
+
+            "copy_page_url", "copy_text", "share" -> {
+                handlePageCopyShareMenuAction(context, actionId, target, pageUrl)
             }
         }
     }

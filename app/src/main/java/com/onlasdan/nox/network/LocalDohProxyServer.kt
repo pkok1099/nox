@@ -11,6 +11,7 @@ import java.net.URI
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+
 private const val LOOPBACK_FIRST_OCTET: Byte = 127
 
 private const val SERVER_BACKLOG = 64
@@ -55,32 +56,16 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
                 activeDohEndpoint = cleanEndpoint
             }
             val existing = serverSocket
-            if (existing != null && !existing.isClosed && running.get()) {
+            val alreadyRunning = existing != null && !existing.isClosed && running.get()
+            if (alreadyRunning && existing != null) {
                 onReady(existing.localPort)
                 return@execute
             }
-
-            val bound =
-                runCatching {
-                    val loopback = InetAddress.getByAddress(byteArrayOf(LOOPBACK_FIRST_OCTET, 0, 0, 1))
-                    ServerSocket(0, SERVER_BACKLOG, loopback)
-                }.getOrNull() ?: return@execute
-
+            val bound = bindLoopbackServer() ?: return@execute
             serverSocket = bound
             running.set(true)
-            val port = bound.localPort
-
-            Thread({
-                while (running.get() && !bound.isClosed) {
-                    val client = runCatching { bound.accept() }.getOrNull() ?: break
-                    clientExecutor.execute { handleClient(client) }
-                }
-            }, "NoxDohProxyAccept").apply {
-                isDaemon = true
-                start()
-            }
-
-            onReady(port)
+            startAcceptLoop(bound, running) { client -> clientExecutor.execute { handleClient(client) } }
+            onReady(bound.localPort)
         }
     }
 
@@ -115,120 +100,115 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         var remote: Socket? = null
         try {
             client.soTimeout = SOCKET_TIMEOUT_MS
-            val clientIn = client.getInputStream()
-            val clientOut = client.getOutputStream()
-
-            val requestLine =
-                readLineRaw(clientIn) ?: run {
-                    client.close()
-                    return
-                }
-            val headers = mutableListOf<String>()
-            while (true) {
-                val line = readLineRaw(clientIn) ?: break
-                if (line.isEmpty()) {
-                    break
-                }
-                headers.add(line)
-            }
-
-            val parts = requestLine.split(' ')
-            if (parts.size < MIN_REQUEST_PARTS) {
-                writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
-                client.close()
-                return
-            }
-
-            val method = parts[0].uppercase()
-            val target = parts[1]
-            val version = parts[2]
-            val endpoint = activeDohEndpoint
-
-            if (method == "CONNECT") {
-                val (host, port) = parseHostPort(target, defaultPort = 443)
-                if (host.isEmpty()) {
-                    writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
-                    client.close()
-                    return
-                }
-                remote = connectResolved(host, port, endpoint)
-                clientOut.write(
-                    "$version 200 Connection Established\r\nProxy-Agent: NoxDoH/1.0\r\n\r\n".toByteArray(
-                        Charsets.US_ASCII,
-                    ),
-                )
-                clientOut.flush()
-                relayFullDuplex(client, remote)
-            } else {
-                val uri = runCatching { URI(target) }.getOrNull()
-                val hostHeader =
-                    headers
-                        .firstOrNull { it.startsWith("Host:", ignoreCase = true) }
-                        ?.substringAfter(':')
-                        ?.trim()
-                        .orEmpty()
-                val rawHostPort =
-                    if (!uri?.host.isNullOrBlank()) {
-                        val h = uri!!.host
-                        val p =
-                            if (uri.port > 0) {
-                                uri.port
-                            } else {
-                                DEFAULT_HTTP_PORT
-                            }
-                        "$h:$p"
-                    } else {
-                        hostHeader
-                    }
-                val (host, port) = parseHostPort(rawHostPort, defaultPort = 80)
-                if (host.isEmpty()) {
-                    writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
-                    client.close()
-                    return
-                }
-
-                remote = connectResolved(host, port, endpoint)
-                val remoteOut = remote.getOutputStream()
-
-                val originPath =
-                    if (uri != null && !uri.rawPath.isNullOrEmpty()) {
-                        buildString {
-                            append(uri.rawPath)
-                            if (!uri.rawQuery.isNullOrEmpty()) {
-                                append('?')
-                                append(uri.rawQuery)
-                            }
-                        }
-                    } else if (uri != null) {
-                        if (!uri.rawQuery.isNullOrEmpty()) {
-                            "/?${uri.rawQuery}"
-                        } else {
-                            "/"
-                        }
-                    } else {
-                        target
-                    }
-
-                val headerBlock =
-                    buildString {
-                        append("$method $originPath $version\r\n")
-                        headers.forEach { h ->
-                            if (!h.startsWith("Proxy-Connection:", ignoreCase = true) &&
-                                !h.startsWith("Proxy-Authorization:", ignoreCase = true)
-                            ) {
-                                append(h).append("\r\n")
-                            }
-                        }
-                        append("\r\n")
-                    }
-                remoteOut.write(headerBlock.toByteArray(Charsets.ISO_8859_1))
-                remoteOut.flush()
-                relayFullDuplex(client, remote)
-            }
+            remote = serveRequest(client)
         } catch (_: Exception) {
             runCatching { remote?.close() }
             runCatching { client.close() }
         }
+    }
+
+    /** Serves one client request and returns the connected remote socket, or null when rejected. */
+    private fun serveRequest(client: Socket): Socket? {
+        val clientOut = client.getOutputStream()
+        val request = readHttpRequest(client)
+        val parts = request?.first?.split(' ')
+        return when {
+            request == null -> {
+                null
+            }
+
+            parts == null || parts.size < MIN_REQUEST_PARTS -> {
+                writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
+                client.close()
+                null
+            }
+
+            else -> {
+                val method = parts[0].uppercase()
+                when (method) {
+                    "CONNECT" -> {
+                        serveConnect(client, clientOut, parts[1], parts[2], activeDohEndpoint)
+                    }
+
+                    else -> {
+                        servePlainRequest(
+                            client,
+                            clientOut,
+                            method,
+                            parts[1],
+                            parts[2],
+                            request.second,
+                            activeDohEndpoint,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** Serves a CONNECT request: tunnels to the resolved host and relays both directions. */
+    private fun serveConnect(
+        client: Socket,
+        clientOut: OutputStream,
+        target: String,
+        version: String,
+        endpoint: String,
+    ): Socket? {
+        val (host, port) = parseHostPort(target, defaultPort = 443)
+        if (host.isEmpty()) {
+            writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
+            client.close()
+            return null
+        }
+        val remote = connectResolved(host, port, endpoint)
+        clientOut.write(
+            "$version 200 Connection Established\r\nProxy-Agent: NoxDoH/1.0\r\n\r\n".toByteArray(
+                Charsets.US_ASCII,
+            ),
+        )
+        clientOut.flush()
+        relayFullDuplex(client, remote)
+        return remote
+    }
+
+    /** Serves a plain (non-CONNECT) request: forwards it upstream and relays both directions. */
+    private fun servePlainRequest(
+        client: Socket,
+        clientOut: OutputStream,
+        method: String,
+        target: String,
+        version: String,
+        headers: List<String>,
+        endpoint: String,
+    ): Socket? {
+        val uri = runCatching { URI(target) }.getOrNull()
+        val hostHeader =
+            headers
+                .firstOrNull { it.startsWith("Host:", ignoreCase = true) }
+                ?.substringAfter(':')
+                ?.trim()
+                .orEmpty()
+        val uriHost = uri?.host.orEmpty()
+        val rawHostPort =
+            if (uriHost.isNotBlank()) {
+                val port = if (uri != null && uri.port > 0) uri.port else DEFAULT_HTTP_PORT
+                "$uriHost:$port"
+            } else {
+                hostHeader
+            }
+        val (host, port) = parseHostPort(rawHostPort, defaultPort = 80)
+        if (host.isEmpty()) {
+            writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
+            client.close()
+            return null
+        }
+        val remote = connectResolved(host, port, endpoint)
+        val remoteOut = remote.getOutputStream()
+        val headerBlock = buildForwardedRequest(method, uri, target, version, headers)
+        remoteOut.write(headerBlock.toByteArray(Charsets.ISO_8859_1))
+        remoteOut.flush()
+        relayFullDuplex(client, remote)
+        return remote
     }
 
     private fun connectResolved(
@@ -237,6 +217,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         dohEndpoint: String,
     ): Socket {
         val addresses = resolver.resolve(host, dohEndpoint)
+
         /**
          * The last error of the local doh proxy server.
          */
@@ -270,88 +251,176 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             runCatching { client.close() }
         }
     }
+}
 
-    private fun pumpStream(input: InputStream, output: OutputStream) {
-        val buffer = ByteArray(BUFFER_SIZE_KB * BYTES_PER_KB)
-        try {
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) {
-                    break
-                }
-                output.write(buffer, 0, read)
-                output.flush()
-            }
-        } catch (_: Exception) {
-            // Stream closed or reset cleanly
+/** Binds a loopback server socket on an ephemeral port, or null when binding fails. */
+private fun bindLoopbackServer(): ServerSocket? =
+    runCatching {
+        val loopback = InetAddress.getByAddress(byteArrayOf(LOOPBACK_FIRST_OCTET, 0, 0, 1))
+        ServerSocket(0, SERVER_BACKLOG, loopback)
+    }.getOrNull()
+
+/** Starts the daemon thread that accepts clients on the bound loopback socket. */
+private fun startAcceptLoop(
+    bound: ServerSocket,
+    running: AtomicBoolean,
+    onClient: (Socket) -> Unit,
+) {
+    Thread({
+        while (running.get() && !bound.isClosed) {
+            val client = runCatching { bound.accept() }.getOrNull() ?: break
+            onClient(client)
+        }
+    }, "NoxDohProxyAccept").apply {
+        isDaemon = true
+        start()
+    }
+}
+
+/**
+ * Reads the request line and headers of one client request, closing the client and
+ * returning null when the client sent nothing.
+ */
+private fun readHttpRequest(client: Socket): Pair<String, List<String>>? {
+    val input = client.getInputStream()
+    val requestLine = readLineRaw(input) ?: return null.also { client.close() }
+    val headers = mutableListOf<String>()
+    while (true) {
+        val line = readLineRaw(input) ?: break
+        if (line.isEmpty()) {
+            break
+        }
+        headers.add(line)
+    }
+    return requestLine to headers
+}
+
+/** Reads one raw line, returning null at end-of-stream when nothing was read. */
+private fun readLineRaw(input: InputStream): String? {
+    val buf = ByteArrayOutputStream(INITIAL_OUTPUT_BUFFER_SIZE)
+    var prev = -1
+    while (true) {
+        val b = input.read()
+        if (b == -1 || b == '\n'.code) {
+            return finishLine(b, buf, prev)
+        }
+        buf.write(b)
+        prev = b
+        if (buf.size() > MAX_RESPONSE_BUFFER_SIZE) {
+            break
         }
     }
+    return buf.toString(Charsets.ISO_8859_1.name())
+}
 
-    private fun readLineRaw(input: InputStream): String? {
-        val buf = ByteArrayOutputStream(INITIAL_OUTPUT_BUFFER_SIZE)
-        var prev = -1
-        while (true) {
-            val b = input.read()
-            if (b == -1) {
-                return if (buf.size() == 0) {
-                    null
-                } else {
-                    buf.toString(Charsets.ISO_8859_1.name())
-                }
-            }
-            if (b == '\n'.code) {
-                val raw = buf.toByteArray()
-                val end =
-                    if (prev == '\r'.code && raw.isNotEmpty()) {
-                        raw.size - 1
-                    } else {
-                        raw.size
-                    }
-                return String(raw, 0, end, Charsets.ISO_8859_1)
-            }
-            buf.write(b)
-            prev = b
-            if (buf.size() > MAX_RESPONSE_BUFFER_SIZE) {
-                break
-            }
-        }
-        return buf.toString(Charsets.ISO_8859_1.name())
-    }
-
-    private fun parseHostPort(hostPort: String, defaultPort: Int): Pair<String, Int> {
-        val trimmed = hostPort.trim()
-        if (trimmed.isEmpty()) {
-            return "" to defaultPort
-        }
-        return if (trimmed.startsWith("[")) {
-            val closeIdx = trimmed.indexOf(']')
-            if (closeIdx > 1) {
-                val h = trimmed.substring(1, closeIdx)
-                val p = trimmed.substring(closeIdx + 1).removePrefix(":").toIntOrNull() ?: defaultPort
-                h to p
-            } else {
-                "" to defaultPort
-            }
+/**
+ * Returns the line buffered so far: null at end-of-stream with nothing read, otherwise
+ * the buffered bytes without a trailing carriage return.
+ */
+private fun finishLine(
+    b: Int,
+    buf: ByteArrayOutputStream,
+    prev: Int,
+): String? {
+    if (b == -1) {
+        return if (buf.size() == 0) {
+            null
         } else {
-            val colonIdx = trimmed.lastIndexOf(':')
-            if (colonIdx > 0) {
-                val h = trimmed.substring(0, colonIdx)
-                val p = trimmed.substring(colonIdx + 1).toIntOrNull() ?: defaultPort
-                h to p
-            } else {
-                trimmed to defaultPort
-            }
+            buf.toString(Charsets.ISO_8859_1.name())
         }
     }
-
-    private fun writeError(
-        out: OutputStream,
-        code: Int,
-        message: String,
-    ) {
-        runCatching {
-            out.write("HTTP/1.1 $code $message\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
-            out.flush()
+    val raw = buf.toByteArray()
+    val endsWithCr = prev == '\r'.code && raw.isNotEmpty()
+    val end =
+        if (endsWithCr) {
+            raw.size - 1
+        } else {
+            raw.size
         }
+    return String(raw, 0, end, Charsets.ISO_8859_1)
+}
+
+/** Splits a host:port string, defaulting the port and returning an empty host when malformed. */
+private fun parseHostPort(hostPort: String, defaultPort: Int): Pair<String, Int> {
+    val trimmed = hostPort.trim()
+    if (trimmed.isEmpty()) {
+        return "" to defaultPort
+    }
+    return if (trimmed.startsWith("[")) {
+        val closeIdx = trimmed.indexOf(']')
+        if (closeIdx > 1) {
+            trimmed.substring(1, closeIdx) to
+                (trimmed.substring(closeIdx + 1).removePrefix(":").toIntOrNull() ?: defaultPort)
+        } else {
+            "" to defaultPort
+        }
+    } else {
+        val colonIdx = trimmed.lastIndexOf(':')
+        if (colonIdx > 0) {
+            trimmed.substring(0, colonIdx) to
+                (trimmed.substring(colonIdx + 1).toIntOrNull() ?: defaultPort)
+        } else {
+            trimmed to defaultPort
+        }
+    }
+}
+
+/** Writes a minimal HTTP error response, ignoring write failures. */
+private fun writeError(
+    out: OutputStream,
+    code: Int,
+    message: String,
+) {
+    runCatching {
+        out.write("HTTP/1.1 $code $message\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+        out.flush()
+    }
+}
+
+/** Copies bytes until end-of-stream, ignoring close or reset failures. */
+private fun pumpStream(input: InputStream, output: OutputStream) {
+    val buffer = ByteArray(BUFFER_SIZE_KB * BYTES_PER_KB)
+    try {
+        var read = input.read(buffer)
+        while (read >= 0) {
+            output.write(buffer, 0, read)
+            output.flush()
+            read = input.read(buffer)
+        }
+    } catch (_: Exception) {
+        // Stream closed or reset cleanly
+    }
+}
+
+/** Builds the header block forwarded upstream, stripping proxy-only headers. */
+private fun buildForwardedRequest(
+    method: String,
+    uri: URI?,
+    target: String,
+    version: String,
+    headers: List<String>,
+): String {
+    val originPath =
+        uri?.let { parsedUri ->
+            val path = parsedUri.rawPath.orEmpty().ifEmpty { "/" }
+            val query =
+                parsedUri.rawQuery
+                    .orEmpty()
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { "?$it" }
+                    .orEmpty()
+            "$path$query"
+        } ?: target
+    return buildString {
+        append("$method $originPath $version\r\n")
+        headers.forEach { header ->
+            val isProxyHeader =
+                header.startsWith("Proxy-Connection:", ignoreCase = true) ||
+                    header.startsWith("Proxy-Authorization:", ignoreCase = true)
+            if (!isProxyHeader) {
+                append(header).append("\r\n")
+            }
+        }
+        append("\r\n")
     }
 }
