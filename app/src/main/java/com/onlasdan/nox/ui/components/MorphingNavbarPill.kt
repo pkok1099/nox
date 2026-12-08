@@ -215,11 +215,11 @@ private enum class PillSharedElementKey {
     Container,
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
-@Composable
 /**
  * Displays the morphing navbar pill overlay.
  */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+@Composable
 public fun MorphingNavbarPillOverlay(
     visible: Boolean,
     morphStack: List<MorphSheet>,

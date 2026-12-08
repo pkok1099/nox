@@ -75,10 +75,10 @@ private enum class DrawerBookmarkFilter {
     ALL,
 }
 
-@Composable
 /**
  * Displays the nox bookmarks drawer sheet.
  */
+@Composable
 public fun NoxBookmarksDrawerSheet(
     activeTab: BrowserTab?,
     favorites: List<BookmarkEntity>,
@@ -790,10 +790,10 @@ private fun DrawerBookmarkRow(
     }
 }
 
-@Composable
 /**
  * Displays the nox add bookmark dialog.
  */
+@Composable
 public fun NoxAddBookmarkDialog(
     initialUrl: String = "",
     initialTitle: String = "",

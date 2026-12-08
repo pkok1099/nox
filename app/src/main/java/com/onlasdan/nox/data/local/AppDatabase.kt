@@ -13,6 +13,9 @@ import kotlinx.coroutines.launch
 private const val MIGRATION_2_3_TARGET_VERSION = 3
 private const val SEED_KOMPAS_CREATED_AT_OFFSET = 3
 
+/**
+ * The Room database for the app.
+ */
 @Database(
     entities = [
         BookmarkEntity::class,
@@ -28,9 +31,6 @@ private const val SEED_KOMPAS_CREATED_AT_OFFSET = 3
     version = 3,
     exportSchema = false,
 )
-/**
- * The Room database for the app.
- */
 public abstract class AppDatabase : RoomDatabase() {
     /**
      * Returns the bookmark dao.

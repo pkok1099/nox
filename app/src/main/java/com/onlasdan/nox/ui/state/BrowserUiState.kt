@@ -23,33 +23,33 @@ public enum class MenuSheetAnchor {
     Dismissed,
 }
 
-@Serializable
 /**
  * Defines the contract for pill nav route.
  */
+@Serializable
 public sealed interface PillNavRoute {
-    @Serializable
     /**
      * The main content singleton.
      */
+    @Serializable
     public data object MainContent : PillNavRoute
 
-    @Serializable
     /**
      * The tabs singleton.
      */
+    @Serializable
     public data object Tabs : PillNavRoute
 
-    @Serializable
     /**
      * The menu singleton.
      */
+    @Serializable
     public data object Menu : PillNavRoute
 
-    @Serializable
     /**
      * The settings singleton.
      */
+    @Serializable
     public data object Settings : PillNavRoute
 }
 
@@ -274,10 +274,10 @@ public sealed interface MorphSheet {
     }
 }
 
-@Serializable
 /**
  * Defines the contract for nox route.
  */
+@Serializable
 public sealed interface NoxRoute {
     @Serializable public data object Browser : NoxRoute
 

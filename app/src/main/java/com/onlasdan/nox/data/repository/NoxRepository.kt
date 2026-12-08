@@ -32,10 +32,10 @@ private const val MIN_CSV_COLUMNS_WITH_PASSWORD = 4
 private const val CSV_PASSWORD_COLUMN_INDEX = 3
 private const val CSV_COLUMNS_WITHOUT_PASSWORD = 3
 
-@Serializable
 /**
  * The exported bookmark.
  */
+@Serializable
 public data class ExportedBookmark(
     /**
      * The title of the exported bookmark.
@@ -85,10 +85,10 @@ public data class BookmarkImportResult(
     val invalidFormat: Boolean = false,
 )
 
-@Serializable
 /**
  * The bookmark backup payload.
  */
+@Serializable
 public data class BookmarkBackupPayload(
     /**
      * The app of the bookmark backup payload.
@@ -112,10 +112,10 @@ public data class BookmarkBackupPayload(
     val bookmarks: List<ExportedBookmark> = emptyList(),
 )
 
-@Serializable
 /**
  * The exported user script.
  */
+@Serializable
 public data class ExportedUserScript(
     /**
      * The name of the exported user script.
@@ -139,10 +139,10 @@ public data class ExportedUserScript(
     val enabled: Boolean = true,
 )
 
-@Serializable
 /**
  * The exported ad subscription.
  */
+@Serializable
 public data class ExportedAdSubscription(
     /**
      * The name of the exported ad subscription.
@@ -158,10 +158,10 @@ public data class ExportedAdSubscription(
     val enabled: Boolean = true,
 )
 
-@Serializable
 /**
  * The full backup payload.
  */
+@Serializable
 public data class FullBackupPayload(
     /**
      * The version of the full backup payload.

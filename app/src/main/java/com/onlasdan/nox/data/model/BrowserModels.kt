@@ -29,10 +29,10 @@ private const val KERTAS_BG: Long = 0xFFFBF8F1
 private const val KERTAS_FG: Long = 0xFF26221C
 private const val KERTAS_MUTED: Long = 0xFF6B655B
 
-@Serializable
 /**
  * The class options.
  */
+@Serializable
 public enum class HomepageMode(public val label: String) {
     DEFAULT("Default"),
     BLANK("Blank page"),
@@ -40,19 +40,19 @@ public enum class HomepageMode(public val label: String) {
     WEBPAGE("Webpage"),
 }
 
-@Serializable
 /**
  * The class options.
  */
+@Serializable
 public enum class UrlFieldContent(public val label: String) {
     DOMAIN("Domain"),
     FULL_URL("Full URL"),
 }
 
-@Serializable
 /**
  * The class options.
  */
+@Serializable
 public enum class DnsProviderMode(
     /**
      * The unique id.
@@ -122,10 +122,10 @@ public enum class DnsProviderMode(
         }
 }
 
-@Serializable
 /**
  * The class options.
  */
+@Serializable
 public enum class ReaderTheme(
     /**
      * The display name.
@@ -151,10 +151,10 @@ public enum class ReaderTheme(
     KERTAS("Kertas", KERTAS_BG, KERTAS_FG, KERTAS_MUTED),
 }
 
-@Serializable
 /**
  * The search engine.
  */
+@Serializable
 public data class SearchEngine(
     /**
      * The name of the search.
@@ -174,10 +174,10 @@ public data class SearchEngine(
     val isCustom: Boolean = false,
 )
 
-@Serializable
 /**
  * The user agent preset.
  */
+@Serializable
 public data class UserAgentPreset(
     /**
      * The name of the user agent preset.
@@ -193,10 +193,10 @@ public data class UserAgentPreset(
     val isCustom: Boolean = false,
 )
 
-@Serializable
 /**
  * The site config.
  */
+@Serializable
 public data class SiteConfig(
     /**
      * The text size percent of the site.
@@ -264,10 +264,10 @@ public data class SiteConfig(
     val goBackWithoutReloading: Boolean = true,
 )
 
-@Serializable
 /**
  * The privacy settings.
  */
+@Serializable
 public data class PrivacySettings(
     /**
      * Whether it has do not track.
@@ -283,10 +283,10 @@ public data class PrivacySettings(
     val doNotSellOrShareData: Boolean = true,
 )
 
-@Serializable
 /**
  * The advanced settings.
  */
+@Serializable
 public data class AdvancedSettings(
     /**
      * Whether it has save data.
@@ -318,10 +318,10 @@ public data class AdvancedSettings(
     val ignoreSslWarnings: Boolean = false,
 )
 
-@Serializable
 /**
  * Holds the data for a clear data selection.
  */
+@Serializable
 public data class ClearDataSelection(
     /**
      * Whether it has cache.
@@ -368,10 +368,10 @@ public data class ClearDataSelection(
         ).count { it }
 }
 
-@Serializable
 /**
  * The customization settings.
  */
+@Serializable
 public data class CustomizationSettings(
     /**
      * The logo width mode of the customization.
@@ -459,10 +459,10 @@ public data class CustomizationSettings(
     val customCss: String = "",
 )
 
-@Serializable
 /**
  * The context menu item.
  */
+@Serializable
 public data class ContextMenuItem(
     /**
      * The unique id.
@@ -478,10 +478,10 @@ public data class ContextMenuItem(
     val enabled: Boolean,
 )
 
-@Serializable
 /**
  * The web dav sync settings.
  */
+@Serializable
 public data class WebDavSyncSettings(
     /**
      * The server url of the web dav sync.
@@ -521,10 +521,10 @@ public data class WebDavSyncSettings(
     val lastSyncStatus: String = "Belum pernah sinkron",
 )
 
-@Serializable
 /**
  * The tab group.
  */
+@Serializable
 public data class TabGroup(
     /**
      * The unique id.
@@ -548,10 +548,10 @@ public data class TabGroup(
     val isCollapsed: Boolean = false,
 )
 
-@Serializable
 /**
  * The nox settings.
  */
+@Serializable
 public data class NoxSettings(
     /**
      * Whether it has follow system dark mode.

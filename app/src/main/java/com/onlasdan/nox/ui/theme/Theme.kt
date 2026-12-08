@@ -228,10 +228,10 @@ public object NoxPalette {
     public val BadgeZero: Color = Color(BADGE_ZERO_ARGB)
 }
 
-@Immutable
 /**
  * The nox colors.
  */
+@Immutable
 public data class NoxColors(
     /**
      * Whether it is night.
@@ -788,11 +788,11 @@ public fun pillGlassColorSchemeFor(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 /**
  * Displays the nox theme.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 public fun NoxTheme(
     nightMode: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
@@ -831,12 +831,12 @@ public fun NoxTheme(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 /**
  * Displays the nox pill glass theme.
  * @param content the content.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 public fun NoxPillGlassTheme(
     content: @Composable () -> Unit,
 ) {
@@ -856,12 +856,12 @@ public fun NoxPillGlassTheme(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 /**
  * Displays the nox standard motion theme.
  * @param content the content.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 public fun NoxStandardMotionTheme(
     content: @Composable () -> Unit,
 ) {

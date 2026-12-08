@@ -3,10 +3,10 @@ package com.onlasdan.nox.data.local
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "bookmarks")
 /**
  * A persisted bookmark row.
  */
+@Entity(tableName = "bookmarks")
 public data class BookmarkEntity(
     /**
      * The unique id.
@@ -65,10 +65,10 @@ public fun normalizeBookmarkTags(raw: Iterable<String>): List<String> {
  */
 public fun encodeBookmarkTags(raw: Iterable<String>): String = normalizeBookmarkTags(raw).joinToString(",")
 
-@Entity(tableName = "history")
 /**
  * A persisted history row.
  */
+@Entity(tableName = "history")
 public data class HistoryEntity(
     /**
      * The unique id.
@@ -89,10 +89,10 @@ public data class HistoryEntity(
     val visitedAt: Long = System.currentTimeMillis(),
 )
 
-@Entity(tableName = "downloads")
 /**
  * A persisted download row.
  */
+@Entity(tableName = "downloads")
 public data class DownloadEntity(
     /**
      * The unique id.
@@ -125,10 +125,10 @@ public data class DownloadEntity(
     val createdAt: Long = System.currentTimeMillis(),
 )
 
-@Entity(tableName = "tabs")
 /**
  * A persisted tab row.
  */
+@Entity(tableName = "tabs")
 public data class TabEntity(
     /**
      * The unique id.
@@ -165,10 +165,10 @@ public data class TabEntity(
     val position: Int = 0,
 )
 
-@Entity(tableName = "search_history")
 /**
  * A persisted search history row.
  */
+@Entity(tableName = "search_history")
 public data class SearchHistoryEntity(
     /**
      * The unique id.
@@ -181,10 +181,10 @@ public data class SearchHistoryEntity(
     val searchedAt: Long = System.currentTimeMillis(),
 )
 
-@Entity(tableName = "saved_passwords")
 /**
  * A persisted saved password row.
  */
+@Entity(tableName = "saved_passwords")
 public data class SavedPasswordEntity(
     /**
      * The unique id.
@@ -217,10 +217,10 @@ public data class SavedPasswordEntity(
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
-@Entity(tableName = "user_scripts")
 /**
  * A persisted user script row.
  */
+@Entity(tableName = "user_scripts")
 public data class UserScriptEntity(
     /**
      * The unique id.
@@ -249,10 +249,10 @@ public data class UserScriptEntity(
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
-@Entity(tableName = "saved_pages")
 /**
  * A persisted saved page row.
  */
+@Entity(tableName = "saved_pages")
 public data class SavedPageEntity(
     /**
      * The unique id.
@@ -281,10 +281,10 @@ public data class SavedPageEntity(
     val savedAt: Long = System.currentTimeMillis(),
 )
 
-@Entity(tableName = "ad_filter_subscriptions")
 /**
  * A persisted ad filter subscription row.
  */
+@Entity(tableName = "ad_filter_subscriptions")
 public data class AdFilterSubscriptionEntity(
     /**
      * The unique id.

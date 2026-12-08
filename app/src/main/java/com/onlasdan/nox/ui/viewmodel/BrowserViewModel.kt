@@ -220,10 +220,10 @@ public class BrowserViewModel(
      */
     public val historySearchQuery: StateFlow<String> = _historySearchQuery.asStateFlow()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     /**
      * The current searched history as a flow.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     public val searchedHistory: StateFlow<List<HistoryEntity>> =
         _historySearchQuery
             .flatMapLatest { query ->

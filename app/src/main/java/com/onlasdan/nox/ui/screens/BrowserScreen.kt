@@ -187,11 +187,11 @@ private const val AMPLITUDE_VALUE = 0.55f
 private const val TRANSFORM_ORIGIN_CENTER_X = 0.5f
 private const val MAX_RECENT_SEARCHES = 8
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
 /**
  * Displays the browser screen.
  */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
 public fun BrowserScreen(
     activeTab: BrowserTab?,
     tabs: List<BrowserTab>,
