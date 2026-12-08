@@ -74,13 +74,14 @@ private fun RowScope.SearchFieldInput(
         cursorBrush = SolidColor(cursorColor),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = { _ -> focusManager.clearFocus() },
-        decorator = TextFieldDecorator { inner ->
-            SearchFieldDecoration(textFieldState.text.toString(), placeholder, mutedColor, inner)
-        },
+        decorator =
+            TextFieldDecorator { inner ->
+                SearchFieldDecoration(textFieldState.text.toString(), placeholder, mutedColor, inner)
+            },
         modifier =
             Modifier
                 .weight(1f)
-                .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier),
+                .then(inputTestTag?.let { Modifier.testTag(it) } ?: Modifier),
     )
 }
 

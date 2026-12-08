@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
@@ -32,6 +31,7 @@ import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxCheckboxRow
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
+import com.onlasdan.nox.ui.components.obfuscationMode
 import com.onlasdan.nox.ui.components.rememberSyncedTextFieldState
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -139,8 +139,7 @@ private fun WebDavPasswordField(form: WebDavForm) {
     OutlinedSecureTextField(
         state = passwordState,
         label = { Text("Password / App token") },
-        textObfuscationMode =
-            if (form.credentials.showPassword.value) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+        textObfuscationMode = obfuscationMode(form.credentials.showPassword.value),
         trailingIcon = {
             IconButton(onClick = { form.credentials.showPassword.value = !form.credentials.showPassword.value }) {
                 Icon(

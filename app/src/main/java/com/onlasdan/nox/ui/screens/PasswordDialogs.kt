@@ -3,7 +3,6 @@ package com.onlasdan.nox.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -23,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.components.obfuscationMode
 import com.onlasdan.nox.ui.components.rememberSyncedTextFieldState
 
 /** Renders the add, export-warning and never-save dialogs of the password manager screen. */
@@ -157,7 +157,7 @@ private fun AddPasswordPasswordField(fields: AddPasswordFields, onFieldsChange: 
     OutlinedSecureTextField(
         state = passwordState,
         label = { Text(stringResource(R.string.vault_password_label)) },
-        textObfuscationMode = if (fields.showPw) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+        textObfuscationMode = obfuscationMode(fields.showPw),
         trailingIcon = {
             IconButton(onClick = { onFieldsChange(fields.copy(showPw = !fields.showPw)) }) {
                 Icon(

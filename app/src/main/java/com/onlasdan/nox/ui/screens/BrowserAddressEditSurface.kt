@@ -177,24 +177,12 @@ internal fun AddressEditTextFieldDecoration(text: String, content: @Composable (
 /**
  * Address input text field of the edit overlay.
  */
-/** Modifier for the address edit input: full width, focusable, padded, tagged for tests. */
-private fun addressEditModifier(editState: AddressEditState): Modifier =
-    Modifier
-        .weight(1f)
-        .focusRequester(editState.focusRequester)
-        .padding(vertical = 8.dp)
-        .testTag("address_edit_input")
-
 @Composable
 internal fun RowScope.AddressEditTextField(editState: AddressEditState, glassColors: NoxColors) {
-    val textFieldState =
-        rememberSyncedTextFieldValueState(
-            value = editState.textFieldValue.value,
-            onValueChange = { updated ->
-                editState.textFieldValue.value = updated
-                editState.onUpdateInput(updated.text)
-            },
-        )
+    val textFieldState = rememberSyncedTextFieldValueState(value = editState.textFieldValue.value) { updated ->
+        editState.textFieldValue.value = updated
+        editState.onUpdateInput(updated.text)
+    }
     BasicTextField(
         state = textFieldState,
         lineLimits = TextFieldLineLimits.SingleLine,
@@ -202,10 +190,16 @@ internal fun RowScope.AddressEditTextField(editState: AddressEditState, glassCol
         cursorBrush = SolidColor(glassColors.accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
         onKeyboardAction = { _ -> editState.finishAndSubmit() },
-        decorator = TextFieldDecorator { inner ->
-            AddressEditTextFieldDecoration(textFieldState.text.toString(), inner)
-        },
-        modifier = addressEditModifier(editState),
+        decorator =
+            TextFieldDecorator { inner ->
+                AddressEditTextFieldDecoration(textFieldState.text.toString(), inner)
+            },
+        modifier =
+            Modifier
+                .weight(1f)
+                .focusRequester(editState.focusRequester)
+                .padding(vertical = 8.dp)
+                .testTag("address_edit_input"),
     )
 }
 
