@@ -265,10 +265,10 @@ public fun CustomizationScreen(
                 containerColor = if (inSheet) Color.Transparent else colors.background,
                 contentColor = colors.accentLabel,
                 edgePadding = if (inSheet) 12.dp else 16.dp,
-                indicator = { tabPositions ->
-                    if (selectedTab < tabPositions.size) {
+                indicator = {
+                    if (selectedTab < tabs.size) {
                         TabRowDefaults.SecondaryIndicator(
-                            modifier = tabIndicatorOffset(tabPositions[selectedTab]),
+                            modifier = Modifier.tabIndicatorOffset(selectedTab),
                             color = colors.accentLabel,
                         )
                     }
