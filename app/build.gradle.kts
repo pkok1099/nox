@@ -100,6 +100,16 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
+// AI agents write all code in this repo, so the compiler is the last line
+// of defense against hallucinated APIs and fabricated code: every warning
+// is an error, and every public declaration must be explicit.
+kotlin {
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+        freeCompilerArgs.add("-Xexplicit-api=strict")
+    }
+}
+
 ktlint {
     android.set(true)
     ignoreFailures.set(false)
