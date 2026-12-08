@@ -73,7 +73,7 @@ internal class DrawerDragState(private val rowSpacingPx: Float) {
             if (stepPx == null) {
                 0f
             } else {
-                shiftForTarget(tabId, draggedId, targetId, stepPx)
+                shiftForTarget(tabId, stepPx)
             }
         }
     }
@@ -91,10 +91,10 @@ internal class DrawerDragState(private val rowSpacingPx: Float) {
     /** Shift for [tabId] given the dragged and target rows and the row step. */
     private fun shiftForTarget(
         tabId: Long,
-        draggedId: Long,
-        targetId: Long,
         stepPx: Float,
     ): Float {
+        val draggedId = draggingTabId ?: return 0f
+        val targetId = dropTargetTabId ?: return 0f
         val indices = dragIndices(draggedId, targetId, tabId)
         return if (indices == null) {
             0f
@@ -114,14 +114,10 @@ internal class DrawerDragState(private val rowSpacingPx: Float) {
         targetId: Long,
         tabId: Long,
     ): Triple<Int, Int, Int>? {
-        val draggedIdx = orderedTabIndexMap[draggedId]
-        val targetIdx = orderedTabIndexMap[targetId]
-        val myIdx = orderedTabIndexMap[tabId]
-        return if (draggedIdx == null || targetIdx == null || myIdx == null) {
-            null
-        } else {
-            Triple(draggedIdx, targetIdx, myIdx)
-        }
+        val draggedIdx = orderedTabIndexMap[draggedId] ?: return null
+        val targetIdx = orderedTabIndexMap[targetId] ?: return null
+        val myIdx = orderedTabIndexMap[tabId] ?: return null
+        return Triple(draggedIdx, targetIdx, myIdx)
     }
 
     /** Records the bounds of [tab] when its row is placed. */

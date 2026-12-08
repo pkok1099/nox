@@ -60,7 +60,11 @@ internal fun drawerSlimTabItem(
 
 /** Offset provider for a slim row: live offset while dragging, zero otherwise. */
 private fun slimTabRowOffsetProvider(dragState: DrawerDragState, isDragging: Boolean): () -> Float =
-    if (isDragging) dragState.dragOffsetProvider else zeroOffsetProvider
+    if (isDragging) {
+        dragState.dragOffsetProvider
+    } else {
+        zeroOffsetProvider
+    }
 
 /** Slim tab row wired to the drawer drag state and callbacks. */
 @Composable

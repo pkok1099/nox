@@ -18,7 +18,11 @@ private fun dropTargetHitForRow(
 ): DropTargetHit? {
     val top = unpackFloat1(packed)
     val bottom = unpackFloat2(packed)
-    return if (centerY in top..bottom) DropTargetHit(id, top, bottom) else null
+    return if (centerY in top..bottom) {
+        DropTargetHit(id, top, bottom)
+    } else {
+        null
+    }
 }
 
 /** Finds the first row whose bounds contain the dragged center. */

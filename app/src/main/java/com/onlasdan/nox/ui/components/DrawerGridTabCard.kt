@@ -59,7 +59,11 @@ private fun RowScope.GridTabCardTitle(
     Text(
         text = titleText,
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+        fontWeight = if (isActive) {
+            FontWeight.Bold
+        } else {
+            FontWeight.Medium
+        },
         color = colors.ink,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -127,10 +131,19 @@ private fun ColumnScope.GridTabCardThumbnail(
 
 /** Background color of a grid tab card. */
 private fun gridTabCardBackgroundColor(isActive: Boolean, colors: NoxColors): Color =
-    if (isActive) colors.accentSoft else colors.surface
+    if (isActive) {
+        colors.accentSoft
+    } else {
+        colors.surface
+    }
 
 /** Border width of a grid tab card. */
-private fun gridTabCardBorderWidth(isActive: Boolean): Dp = if (isActive) 1.5.dp else 1.dp
+private fun gridTabCardBorderWidth(isActive: Boolean): Dp =
+    if (isActive) {
+        1.5.dp
+    } else {
+        1.dp
+    }
 
 /** Body column of a grid tab card. */
 @Composable
