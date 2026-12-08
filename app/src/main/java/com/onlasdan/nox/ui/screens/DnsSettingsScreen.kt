@@ -61,11 +61,11 @@ import com.onlasdan.nox.ui.state.DnsTestState
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 /**
  * Displays the dns settings screen.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 public fun DnsSettingsScreen(
     settings: NoxSettings,
     dnsTestState: DnsTestState,

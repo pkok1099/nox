@@ -121,10 +121,10 @@ private const val MAX_UI_FONT_SCALE_PERCENT = 130
 private const val MIN_WEB_TEXT_SIZE_PERCENT = 90
 private const val MAX_WEB_TEXT_SIZE_PERCENT = 125
 
-@Composable
 /**
  * Displays the settings screen.
  */
+@Composable
 public fun SettingsScreen(
     settings: NoxSettings,
     cacheSizeMb: Double,
@@ -221,10 +221,10 @@ public fun SettingsScreen(
     }
 }
 
-@Composable
 /**
  * Displays the settings panel content.
  */
+@Composable
 public fun SettingsPanelContent(
     settings: NoxSettings,
     cacheSizeMb: Double,
@@ -991,10 +991,10 @@ private fun SettingsPanelBody(
     }
 }
 
-@Composable
 /**
  * Displays the site config screen.
  */
+@Composable
 public fun SiteConfigScreen(
     siteConfig: SiteConfig,
     userAgentName: String,
@@ -1202,11 +1202,11 @@ public fun SiteConfigScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 /**
  * Displays the reader mode screen.
  */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 public fun ReaderModeScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1449,10 +1449,10 @@ public fun ReaderModeScreen(
     }
 }
 
-@Composable
 /**
  * Displays the toolbars screen.
  */
+@Composable
 public fun ToolbarsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1552,10 +1552,10 @@ public fun ToolbarsScreen(
     }
 }
 
-@Composable
 /**
  * Displays the privacy screen.
  */
+@Composable
 public fun PrivacyScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1637,10 +1637,10 @@ public fun PrivacyScreen(
     }
 }
 
-@Composable
 /**
  * Displays the advanced screen.
  */
+@Composable
 public fun AdvancedScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1705,10 +1705,10 @@ public fun AdvancedScreen(
     }
 }
 
-@Composable
 /**
  * Displays the password manager screen.
  */
+@Composable
 public fun PasswordManagerScreen(
     offerToSave: Boolean,
     onBack: () -> Unit,
@@ -1737,10 +1737,10 @@ public fun PasswordManagerScreen(
     )
 }
 
-@Composable
 /**
  * Displays the font settings screen.
  */
+@Composable
 public fun FontSettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1938,10 +1938,10 @@ public fun FontSettingsScreen(
     }
 }
 
-@Composable
 /**
  * Displays the theme settings screen.
  */
+@Composable
 public fun ThemeSettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,

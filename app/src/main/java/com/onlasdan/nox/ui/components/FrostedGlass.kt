@@ -71,10 +71,10 @@ private const val BLUR_EFFECT_SCALE = 0.25f
 private const val DOWNSCALE_FACTOR = 4
 private const val UPSCALE_FACTOR = 4f
 
-@Stable
 /**
  * The frosted backdrop state.
  */
+@Stable
 public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
     /**
      * The source origin in root.
@@ -164,11 +164,11 @@ public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
     }
 }
 
-@Composable
 /**
  * Returns the remember frosted backdrop state.
  * @return the frosted backdrop state.
  */
+@Composable
 public fun rememberFrostedBackdropState(): FrostedBackdropState {
     val layer = rememberGraphicsLayer()
     return remember(layer) { FrostedBackdropState(layer) }

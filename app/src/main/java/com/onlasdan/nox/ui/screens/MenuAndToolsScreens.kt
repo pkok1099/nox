@@ -143,10 +143,10 @@ private const val DIMMED_ALPHA = 0.38f
 private const val DRAG_SCALE = 1.10f
 private const val DRAGGING_Z_INDEX = 10f
 
-@Composable
 /**
  * Displays the menu screen.
  */
+@Composable
 public fun MenuScreen(
     settings: NoxSettings,
     isDesktopActive: Boolean,
@@ -204,11 +204,11 @@ public fun MenuScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 /**
  * Displays the menu panel content.
  */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 public fun MenuPanelContent(
     settings: NoxSettings,
     isDesktopActive: Boolean,
@@ -936,10 +936,10 @@ private fun iconForMenuItem(label: String): ImageVector =
         else -> Icons.Outlined.Folder
     }
 
-@Composable
 /**
  * Displays the tools screen.
  */
+@Composable
 public fun ToolsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,

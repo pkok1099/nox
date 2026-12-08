@@ -95,10 +95,10 @@ private const val CHECKED_PROGRESS_HALF = 0.5f
 private const val PROGRESS_COMPLETE = 100
 private const val PERCENT_MAX_FLOAT = 100f
 
-@Composable
 /**
  * Displays the tab switcher screen.
  */
+@Composable
 public fun TabSwitcherScreen(
     tabs: List<BrowserTab>,
     activeTabId: Long?,
@@ -191,10 +191,10 @@ public fun TabSwitcherScreen(
     }
 }
 
-@Composable
 /**
  * Displays the tab switcher panel content.
  */
+@Composable
 public fun TabSwitcherPanelContent(
     tabs: List<BrowserTab>,
     activeTabId: Long?,

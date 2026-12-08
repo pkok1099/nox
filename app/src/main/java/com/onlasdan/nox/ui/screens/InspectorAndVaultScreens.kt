@@ -89,10 +89,10 @@ import java.util.Locale
 
 private const val BYTES_PER_KB = 1024L
 
-@Composable
 /**
  * Displays the resource sniffer screen.
  */
+@Composable
 public fun ResourceSnifferScreen(
     resources: List<SniffedResource>,
     onBack: () -> Unit,
@@ -304,10 +304,10 @@ public fun ResourceSnifferScreen(
     }
 }
 
-@Composable
 /**
  * Displays the network log screen.
  */
+@Composable
 public fun NetworkLogScreen(
     entries: List<NetworkLogEntry>,
     onBack: () -> Unit,
@@ -514,11 +514,11 @@ public fun NetworkLogScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 /**
  * Displays the saved pages screen.
  */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 public fun SavedPagesScreen(
     savedPages: List<SavedPageEntity>,
     onBack: () -> Unit,
@@ -610,11 +610,11 @@ public fun SavedPagesScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 /**
  * Displays the full password manager screen.
  */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 public fun FullPasswordManagerScreen(
     offerToSave: Boolean,
     passwords: List<SavedPasswordEntity>,

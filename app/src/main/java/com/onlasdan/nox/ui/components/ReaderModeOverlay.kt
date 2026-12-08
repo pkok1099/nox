@@ -112,11 +112,11 @@ private const val SLIDE_DIVISOR = 4
 private const val MIN_READER_TEXT_SIZE_SP = 12
 private const val MAX_READER_TEXT_SIZE_SP = 24
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 /**
  * Displays the reader mode overlay.
  */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 public fun ReaderModeOverlay(
     readerContent: ReaderContent,
     settings: NoxSettings,
@@ -985,12 +985,12 @@ private fun ReaderFontChoicePill(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
 /**
  * Displays the reader extraction loading overlay.
  * @param modifier the modifier.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
 public fun ReaderExtractionLoadingOverlay(
     modifier: Modifier = Modifier,
 ) {
@@ -1029,10 +1029,10 @@ public fun ReaderExtractionLoadingOverlay(
     }
 }
 
-@Composable
 /**
  * Displays the reader confirm dialog.
  */
+@Composable
 public fun ReaderConfirmDialog(
     pageTitle: String,
     domain: String,

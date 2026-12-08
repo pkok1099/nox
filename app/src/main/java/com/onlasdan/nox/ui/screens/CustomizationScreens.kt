@@ -119,10 +119,10 @@ private const val DEFAULT_PROXY_PORT = 8080
 private const val TAB_FAVORITES_INDEX = 3
 private const val TAB_ADVANCED_INDEX = 4
 
-@Composable
 /**
  * Displays the customization screen.
  */
+@Composable
 public fun CustomizationScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -644,10 +644,10 @@ private fun NoxConnectedOptionGroup(
     }
 }
 
-@Composable
 /**
  * Displays the customize menu screen.
  */
+@Composable
 public fun CustomizeMenuScreen(
     activeItems: List<String>,
     onBack: () -> Unit,
@@ -866,10 +866,10 @@ public fun CustomizeMenuScreen(
     }
 }
 
-@Composable
 /**
  * Displays the customize context menu screen.
  */
+@Composable
 public fun CustomizeContextMenuScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -948,10 +948,10 @@ public fun CustomizeContextMenuScreen(
     }
 }
 
-@Composable
 /**
  * Displays the proxy settings screen.
  */
+@Composable
 public fun ProxySettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1080,10 +1080,10 @@ public fun ProxySettingsScreen(
     }
 }
 
-@Composable
 /**
  * Displays the about screen.
  */
+@Composable
 public fun AboutScreen(
     onBack: () -> Unit,
     inSheet: Boolean = false,

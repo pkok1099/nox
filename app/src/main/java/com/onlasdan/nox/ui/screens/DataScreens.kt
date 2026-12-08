@@ -95,11 +95,11 @@ private const val EXPANDED_CHEVRON_ROTATION = 180f
 private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
 private const val DAYS_PER_WEEK = 7L
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
 /**
  * Displays the bookmarks screen.
  */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
 public fun BookmarksScreen(
     bookmarks: List<BookmarkEntity>,
     onBack: () -> Unit,
@@ -606,11 +606,11 @@ private fun BookmarkTagEditorDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 /**
  * Displays the history screen.
  */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 public fun HistoryScreen(
     history: List<HistoryEntity>,
     onBack: () -> Unit,
@@ -881,11 +881,11 @@ public fun HistoryScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 /**
  * Displays the downloads screen.
  */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 public fun DownloadsScreen(
     downloads: List<DownloadEntity>,
     settings: NoxSettings,
@@ -1005,10 +1005,10 @@ public fun DownloadsScreen(
     }
 }
 
-@Composable
 /**
  * Displays the clear data screen.
  */
+@Composable
 public fun ClearDataScreen(
     initialSelection: ClearDataSelection,
     onBack: () -> Unit,

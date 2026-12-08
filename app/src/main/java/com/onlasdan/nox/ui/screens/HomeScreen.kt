@@ -82,10 +82,10 @@ private const val MAX_HOME_FAVORITES = 4
 private const val MIN_FAVORITE_WIDTH_PX = 32
 private const val MAX_FAVORITE_WIDTH_PX = 44
 
-@Composable
 /**
  * Displays the homepage content.
  */
+@Composable
 public fun HomepageContent(
     settings: NoxSettings,
     tabCount: Int = 0,

@@ -426,13 +426,13 @@ public class WebViewPool(
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     /**
      * Returns the or create web view.
      * @param tab the tab.
      * @param settings the settings.
      * @return the or create web view.
      */
+    @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     public fun getOrCreateWebView(
         tab: BrowserTab,
         settings: NoxSettings,
@@ -1653,10 +1653,10 @@ public class WebViewPool(
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     /**
      * Applies the settings.
      */
+    @SuppressLint("SetJavaScriptEnabled")
     public fun applySettings(
         webView: WebView,
         tab: BrowserTab,
