@@ -118,11 +118,11 @@ public fun TabSwitcherPanelContent(
     tabs: List<BrowserTab>,
     activeTabId: Long?,
     onSelectTab: (Long) -> Unit,
+    modifier: Modifier = Modifier,
     onCloseTab: (Long) -> Unit = {},
     onNewTab: () -> Unit = {},
     onReloadActive: () -> Unit = {},
     onDone: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     TabSwitcherPanelContentImpl(
         TabSwitcherPanelContentArgs(

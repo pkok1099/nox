@@ -100,10 +100,10 @@ internal fun ClearOnExitContent(initialClearSelection: ClearDataSelection, callb
 internal fun SheetPrimaryButton(
     onClick: () -> Unit,
     label: String,
+    modifier: Modifier = Modifier,
     testTag: String? = null,
     fillWidth: Boolean = false,
     colors: NoxColors = LocalNoxColors.current,
-    modifier: Modifier = Modifier,
 ) {
     Button(
         onClick = onClick,

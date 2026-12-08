@@ -111,8 +111,8 @@ public fun SettingsPanelContent(
     state: SettingsScreenState,
     actions: SettingsScreenActions,
     showBackButton: Boolean,
-    onBack: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onBack: () -> Unit = {},
 ) {
     SettingsPanelContentImpl(
         SettingsPanelContentArgs(

@@ -45,10 +45,10 @@ import com.onlasdan.nox.ui.theme.NoxColors
 @Composable
 public fun NoxTabFavicon(
     letter: String,
+    modifier: Modifier = Modifier,
     favicon: Bitmap? = null,
     highlighted: Boolean = false,
     sizeDp: Int = DEFAULT_FAVICON_SIZE_DP,
-    modifier: Modifier = Modifier,
 ) {
     if (favicon != null && !favicon.isRecycled) {
         val imageBmp = remember(favicon) { favicon.asImageBitmap() }
@@ -77,9 +77,9 @@ public fun NoxTabFavicon(
 @Composable
 public fun NoxFaviconLetter(
     letter: String,
+    modifier: Modifier = Modifier,
     highlighted: Boolean = false,
     sizeDp: Int = DEFAULT_FAVICON_SIZE_DP,
-    modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
     val letterColors = faviconLetterColors(highlighted = highlighted, colors = colors)

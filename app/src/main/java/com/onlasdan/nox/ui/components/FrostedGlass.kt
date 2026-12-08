@@ -222,8 +222,8 @@ public fun rememberHardwareBlurRenderEffect(blurRadius: Dp): RenderEffect? {
  */
 @Composable
 public fun FrostedGlassBackdrop(
-    tintColor: Color = Color(COLOR_ARGB),
     modifier: Modifier = Modifier,
+    tintColor: Color = Color(COLOR_ARGB),
     blurRadius: Dp = 26.dp,
     fallbackTintColor: Color = NoxPalette.GlassFrostedSheet,
     noiseAlpha: Float = DEFAULT_NOISE_ALPHA,

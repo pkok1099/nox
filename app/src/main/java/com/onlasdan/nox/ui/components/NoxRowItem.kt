@@ -30,6 +30,7 @@ import com.onlasdan.nox.ui.theme.NoxColors
 @Composable
 public fun NoxRowItem(
     title: String,
+    modifier: Modifier = Modifier,
     subtitle: String? = null,
     value: String? = null,
     leadingIcon: ImageVector? = null,
@@ -37,7 +38,6 @@ public fun NoxRowItem(
     showChevron: Boolean = true,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     colors: NoxColors = LocalNoxColors.current,
 ) {
@@ -103,8 +103,8 @@ private fun RowItemLeading(
 private fun RowItemTitle(
     title: String,
     subtitle: String?,
-    colors: NoxColors = LocalNoxColors.current,
     modifier: Modifier = Modifier,
+    colors: NoxColors = LocalNoxColors.current,
 ) {
     Column(modifier = modifier) {
         Text(
