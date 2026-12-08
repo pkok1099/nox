@@ -295,7 +295,7 @@ internal class SuggestionHandler(
             SearchSuggestionService.fetchSuggestions(
                 query = target.query,
                 engine = target.engine,
-                state.settings = cfg,
+                settings = cfg,
                 limit = 6,
             )
         }
