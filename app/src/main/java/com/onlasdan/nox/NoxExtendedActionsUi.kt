@@ -10,42 +10,46 @@ internal fun ExtendedFeaturesActions.withClipboardHomeGameAActions(
     deps: ExtendedActionsDeps,
 ): ExtendedFeaturesActions =
     copy(
-        onCopyText = { label, text -> viewModel.copyTextToClipboard(deps.context, label, text) },
-        onAddToHomeScreen = { viewModel.addActivePageToHomeScreen(deps.context) },
-        onToggleGameMode = viewModel::toggleGameMode,
-        onOpenReportSafeBrowsing = viewModel::openSafeBrowsingReport,
-        onContextMenuAction = { id, target -> viewModel.handleContextMenuAction(deps.context, id, target) },
+        onCopyText = { label, text -> viewModel.pageActionHandler.copyTextToClipboard(deps.context, label, text) },
+        onAddToHomeScreen = { viewModel.pageActionHandler.addActivePageToHomeScreen(deps.context) },
+        onToggleGameMode = viewModel.uiModeHandler::toggleGameMode,
+        onOpenReportSafeBrowsing = viewModel.pageActionHandler::openSafeBrowsingReport,
+        onContextMenuAction = { id, target ->
+            viewModel.contextMenuPageHandler.handleContextMenuAction(deps.context, id, target)
+        },
     )
 
 internal fun ExtendedFeaturesActions.withClipboardHomeGameBActions(
     viewModel: BrowserViewModel,
 ): ExtendedFeaturesActions =
     copy(
-        onDismissContextMenu = viewModel::dismissContextMenu,
-        onUpdateReaderCustomCss = viewModel::updateReaderCustomCss,
-        onToggleDynamicColor = viewModel::toggleDynamicColor,
+        onDismissContextMenu = viewModel.interactionCallbacksHandler::dismissContextMenu,
+        onUpdateReaderCustomCss = viewModel.appearanceSettingsHandler::updateReaderCustomCss,
+        onToggleDynamicColor = viewModel.appearanceSettingsHandler::toggleDynamicColor,
         onToggleBlurEffect = {
-            viewModel.updateCustomization { cfg -> cfg.copy(backdropStyle = toggleBackdropStyle(cfg.backdropStyle)) }
+            viewModel.state.updateCustomization { cfg ->
+                cfg.copy(backdropStyle = toggleBackdropStyle(cfg.backdropStyle))
+            }
         },
     )
 
 internal fun ExtendedFeaturesActions.withHistorySearchActions(viewModel: BrowserViewModel): ExtendedFeaturesActions =
     copy(
-        onUpdateHistorySearchQuery = viewModel::updateHistorySearchQuery,
-        onRefreshLocalData = viewModel::refreshLocalData,
-        onSubmitSearchQuery = { q -> viewModel.submitAddressBarInput(q) },
-        onDeleteSearchHistoryItem = viewModel::deleteSearchHistoryItem,
-        onClearSearchHistory = viewModel::clearSearchHistory,
+        onUpdateHistorySearchQuery = viewModel.suggestionHandler::updateHistorySearchQuery,
+        onRefreshLocalData = viewModel.localDataRefreshHandler::refreshLocalData,
+        onSubmitSearchQuery = { q -> viewModel.tabAddressHandler.submitAddressBarInput(q) },
+        onDeleteSearchHistoryItem = viewModel.historyHandler::deleteSearchHistoryItem,
+        onClearSearchHistory = viewModel.historyHandler::clearSearchHistory,
     )
 
 internal fun ExtendedFeaturesActions.withBookmarksActions(viewModel: BrowserViewModel): ExtendedFeaturesActions =
     copy(
-        onToggleActiveBookmark = viewModel::toggleBookmarkForActiveTab,
-        onToggleActiveFavorite = viewModel::toggleFavoriteForActiveTab,
-        onToggleBookmarkFavorite = viewModel::setBookmarkFavorite,
-        onSaveManualBookmark = viewModel::saveManualBookmark,
-        onDeleteBookmark = viewModel::deleteBookmark,
-        onUpdateBookmarkTags = viewModel::updateBookmarkTags,
+        onToggleActiveBookmark = viewModel.bookmarkHandler::toggleBookmarkForActiveTab,
+        onToggleActiveFavorite = viewModel.bookmarkHandler::toggleFavoriteForActiveTab,
+        onToggleBookmarkFavorite = viewModel.bookmarkHandler::setBookmarkFavorite,
+        onSaveManualBookmark = viewModel.bookmarkHandler::saveManualBookmark,
+        onDeleteBookmark = viewModel.historyHandler::deleteBookmark,
+        onUpdateBookmarkTags = viewModel.bookmarkHandler::updateBookmarkTags,
     )
 
 internal fun ExtendedFeaturesActions.withUiTogglesAActions(
@@ -53,19 +57,23 @@ internal fun ExtendedFeaturesActions.withUiTogglesAActions(
     deps: ExtendedActionsDeps,
 ): ExtendedFeaturesActions =
     copy(
-        onToggleGoBackWithoutReloading = viewModel::toggleGoBackWithoutReloading,
-        onCycleUiFontScale = viewModel::cycleUiFontScalePercent,
+        onToggleGoBackWithoutReloading = viewModel.displaySettingsHandler::toggleGoBackWithoutReloading,
+        onCycleUiFontScale = viewModel.appearanceSettingsHandler::cycleUiFontScalePercent,
         onOpenTextSizePicker = {
-            viewModel.pushSheet(NoxSheet.TextSizeQuickPicker(deps.currentSettings.value.siteConfig.textSizePercent))
+            viewModel.sheetHandler.pushSheet(
+                NoxSheet.TextSizeQuickPicker(deps.currentSettings.value.siteConfig.textSizePercent),
+            )
         },
-        onImportHomepageBackground = { uri -> viewModel.importHomepageBackgroundFromUri(deps.context, uri) },
-        onClearHomepageBackground = viewModel::clearHomepageBackground,
+        onImportHomepageBackground = { uri ->
+            viewModel.downloadSettingsHandler.importHomepageBackgroundFromUri(deps.context, uri)
+        },
+        onClearHomepageBackground = viewModel.downloadSettingsHandler::clearHomepageBackground,
         onOpenIncognitoTab = {
-            viewModel.collapsePillPanel()
-            viewModel.createNewTab(incognito = true, switchToBrowser = true)
+            viewModel.state.collapsePillPanel()
+            viewModel.tabLifecycleHandler.createNewTab(incognito = true, switchToBrowser = true)
         },
-        onToggleIncognitoMode = viewModel::toggleIncognitoForNextTab,
-        onCloseAllIncognitoTabs = viewModel::closeAllIncognitoTabs,
+        onToggleIncognitoMode = viewModel.tabLifecycleHandler::toggleIncognitoForNextTab,
+        onCloseAllIncognitoTabs = viewModel.tabCloseAllHandler::closeAllIncognitoTabs,
     )
 
 internal fun ExtendedFeaturesActions.withUiTogglesBActions(
@@ -73,17 +81,17 @@ internal fun ExtendedFeaturesActions.withUiTogglesBActions(
     deps: ExtendedActionsDeps,
 ): ExtendedFeaturesActions =
     copy(
-        onCloseAllTabs = viewModel::closeAllTabs,
-        onShareActivePage = { viewModel.shareActivePage(deps.context) },
-        onToggleReaderSerif = viewModel::toggleReaderSerifFont,
-        onConfirmReaderMode = viewModel::confirmReaderMode,
-        onDismissReaderConfirm = viewModel::dismissReaderConfirm,
+        onCloseAllTabs = viewModel.tabCloseAllHandler::closeAllTabs,
+        onShareActivePage = { viewModel.pageActionHandler.shareActivePage(deps.context) },
+        onToggleReaderSerif = viewModel.readerHandler::toggleReaderSerifFont,
+        onConfirmReaderMode = viewModel.readerHandler::confirmReaderMode,
+        onDismissReaderConfirm = viewModel.readerHandler::dismissReaderConfirm,
         onOpenReaderSettings = {
-            viewModel.closeReaderMode()
-            viewModel.pushMorph(MorphSheet.ReaderMode)
+            viewModel.readerHandler.closeReaderMode()
+            viewModel.sheetHandler.pushMorph(MorphSheet.ReaderMode)
         },
-        onOpenPageInfo = viewModel::openPageInfoSheet,
-        onSelectCustomDownloadFolder = { uri -> viewModel.selectCustomDownloadFolder(uri) },
+        onOpenPageInfo = viewModel.uiModeHandler::openPageInfoSheet,
+        onSelectCustomDownloadFolder = { uri -> viewModel.downloadSettingsHandler.selectCustomDownloadFolder(uri) },
     )
 
 internal fun ExtendedFeaturesActions.withSidebarTabGroupsA1Actions(
@@ -91,14 +99,16 @@ internal fun ExtendedFeaturesActions.withSidebarTabGroupsA1Actions(
     deps: ExtendedActionsDeps,
 ): ExtendedFeaturesActions =
     copy(
-        onOpenRightSidebar = { forceTabs -> viewModel.openRightSidebar(forceTabs) },
-        onCloseRightSidebar = viewModel::closeRightSidebar,
+        onOpenRightSidebar = { forceTabs -> viewModel.sidebarHandler.openRightSidebar(forceTabs) },
+        onCloseRightSidebar = viewModel.sidebarHandler::closeRightSidebar,
         onOpenRightSidebarPicker = {
-            viewModel.pushSheet(NoxSheet.RightSidebarPicker(deps.currentSettings.value.rightSidebarContent))
+            viewModel.sheetHandler.pushSheet(
+                NoxSheet.RightSidebarPicker(deps.currentSettings.value.rightSidebarContent),
+            )
         },
-        onPickRightSidebarContent = viewModel::selectRightSidebarContent,
+        onPickRightSidebarContent = viewModel.tabDisplayHandler::selectRightSidebarContent,
         onOpenRightSidebarHistory = {
-            viewModel.openRightSidebar(
+            viewModel.sidebarHandler.openRightSidebar(
                 forceTabs = false,
                 forceHistory = true,
             )
@@ -111,11 +121,13 @@ internal fun ExtendedFeaturesActions.withSidebarTabGroupsA2Actions(
 ): ExtendedFeaturesActions =
     copy(
         onOpenAddressBarButtonPicker = {
-            viewModel.pushSheet(NoxSheet.AddressBarButtonPicker(deps.currentSettings.value.addressBarButton))
+            viewModel.sheetHandler.pushSheet(
+                NoxSheet.AddressBarButtonPicker(deps.currentSettings.value.addressBarButton),
+            )
         },
-        onPickAddressBarButton = viewModel::selectAddressBarButton,
-        onCreateTabGroup = viewModel::createTabGroup,
-        onUpdateTabGroup = viewModel::updateTabGroup,
+        onPickAddressBarButton = viewModel.tabDisplayHandler::selectAddressBarButton,
+        onCreateTabGroup = viewModel.tabGroupHandler::createTabGroup,
+        onUpdateTabGroup = viewModel.tabGroupSettingsHandler::updateTabGroup,
     )
 
 internal fun ExtendedFeaturesActions.withSidebarTabGroupsBActions(
@@ -123,14 +135,14 @@ internal fun ExtendedFeaturesActions.withSidebarTabGroupsBActions(
     deps: ExtendedActionsDeps,
 ): ExtendedFeaturesActions =
     copy(
-        onToggleTabGroupCollapsed = viewModel::toggleTabGroupCollapsed,
-        onCloseTabGroup = viewModel::closeTabGroup,
+        onToggleTabGroupCollapsed = viewModel.tabGroupSettingsHandler::toggleTabGroupCollapsed,
+        onCloseTabGroup = viewModel.tabGroupHandler::closeTabGroup,
         onOpenTabDisplayFormPicker = {
-            viewModel.pushSheet(NoxSheet.TabDisplayFormPicker(deps.currentSettings.value.tabDisplayForm))
+            viewModel.sheetHandler.pushSheet(NoxSheet.TabDisplayFormPicker(deps.currentSettings.value.tabDisplayForm))
         },
-        onPickTabDisplayForm = viewModel::selectTabDisplayForm,
-        onToggleTabDisplayForm = viewModel::toggleTabDisplayForm,
-        onRequestTabThumbnail = viewModel::requestTabThumbnail,
-        onDropTabOnTab = viewModel::handleTabDropOnTab,
-        onReorderTabInList = viewModel::reorderTabInList,
+        onPickTabDisplayForm = viewModel.tabDisplayHandler::selectTabDisplayForm,
+        onToggleTabDisplayForm = viewModel.tabDisplayHandler::toggleTabDisplayForm,
+        onRequestTabThumbnail = viewModel.tabLifecycleHandler::requestTabThumbnail,
+        onDropTabOnTab = viewModel.tabDropUiHandler::handleTabDropOnTab,
+        onReorderTabInList = viewModel.tabDropUiHandler::reorderTabInList,
     )

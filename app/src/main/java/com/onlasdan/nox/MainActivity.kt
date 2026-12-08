@@ -47,14 +47,14 @@ public class MainActivity : ComponentActivity() {
         NoxViewModelFactory(application, repo)
     }
 
-    private val webViewPoolLazy = lazy { WebViewPool(this, viewModel) }
+    private val webViewPoolLazy = lazy { WebViewPool(this, viewModel.callbacks) }
     private val webViewPool: WebViewPool by webViewPoolLazy
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        viewModel.attachWebViewPool(webViewPool)
+        viewModel.webViewPoolHandler.attachWebViewPool(webViewPool)
         handleIncomingIntent(intent)
 
         setContent {
@@ -84,12 +84,12 @@ public class MainActivity : ComponentActivity() {
         val isViewHttpIntent =
             intent.action == Intent.ACTION_VIEW && (scheme == "http" || scheme == "https")
         if (isViewHttpIntent) {
-            viewModel.openExternalUrl(uri.toString())
+            viewModel.tabOpenHandler.openOrSwitchToUrl(uri.toString())
         }
     }
 
     override fun onDestroy() {
-        viewModel.detachWebViewPool()
+        viewModel.webViewPoolHandler.detachWebViewPool()
         if (webViewPoolLazy.isInitialized()) {
             webViewPool.destroyAll()
         }

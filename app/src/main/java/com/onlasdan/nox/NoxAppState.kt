@@ -118,15 +118,15 @@ internal fun collectNoxAppState(viewModel: BrowserViewModel): NoxAppState {
  */
 @Composable
 internal fun collectNoxAppStatePartA(viewModel: BrowserViewModel): NoxAppState {
-    val tabs by viewModel.tabs.collectAsStateWithLifecycle()
-    val activeTabId by viewModel.activeTabId.collectAsStateWithLifecycle()
-    val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
-    val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
-    val isRightSidebarOpen by viewModel.isRightSidebarOpen.collectAsStateWithLifecycle()
-    val rightSidebarForceTabs by viewModel.rightSidebarForceTabs.collectAsStateWithLifecycle()
-    val rightSidebarForceHistory by viewModel.rightSidebarForceHistory.collectAsStateWithLifecycle()
-    val tabFavicons by viewModel.tabFavicons.collectAsStateWithLifecycle()
-    val tabThumbnails by viewModel.tabThumbnails.collectAsStateWithLifecycle()
+    val tabs by viewModel.state.tabs.collectAsStateWithLifecycle()
+    val activeTabId by viewModel.state.activeTabId.collectAsStateWithLifecycle()
+    val activeTab by viewModel.state.activeTab.collectAsStateWithLifecycle()
+    val pendingIncognito by viewModel.state.pendingIncognito.collectAsStateWithLifecycle()
+    val isRightSidebarOpen by viewModel.state.isRightSidebarOpen.collectAsStateWithLifecycle()
+    val rightSidebarForceTabs by viewModel.state.rightSidebarForceTabs.collectAsStateWithLifecycle()
+    val rightSidebarForceHistory by viewModel.state.rightSidebarForceHistory.collectAsStateWithLifecycle()
+    val tabFavicons by viewModel.state.tabFavicons.collectAsStateWithLifecycle()
+    val tabThumbnails by viewModel.state.tabThumbnails.collectAsStateWithLifecycle()
     return NoxAppState(
         tabs = tabs,
         activeTabId = activeTabId,
@@ -145,15 +145,15 @@ internal fun collectNoxAppStatePartA(viewModel: BrowserViewModel): NoxAppState {
  */
 @Composable
 internal fun NoxAppState.collectNoxAppStatePartB(viewModel: BrowserViewModel): NoxAppState {
-    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
-    val history by viewModel.history.collectAsStateWithLifecycle()
-    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
-    val savedPasswords by viewModel.savedPasswords.collectAsStateWithLifecycle()
-    val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
-    val userScripts by viewModel.userScripts.collectAsStateWithLifecycle()
-    val savedPages by viewModel.savedPages.collectAsStateWithLifecycle()
-    val adFilterSubscriptions by viewModel.adFilterSubscriptions.collectAsStateWithLifecycle()
+    val favorites by viewModel.state.favorites.collectAsStateWithLifecycle()
+    val bookmarks by viewModel.state.bookmarks.collectAsStateWithLifecycle()
+    val history by viewModel.state.history.collectAsStateWithLifecycle()
+    val downloads by viewModel.state.downloads.collectAsStateWithLifecycle()
+    val savedPasswords by viewModel.state.savedPasswords.collectAsStateWithLifecycle()
+    val searchHistory by viewModel.state.searchHistory.collectAsStateWithLifecycle()
+    val userScripts by viewModel.state.userScripts.collectAsStateWithLifecycle()
+    val savedPages by viewModel.state.savedPages.collectAsStateWithLifecycle()
+    val adFilterSubscriptions by viewModel.state.adFilterSubscriptions.collectAsStateWithLifecycle()
     return copy(
         favorites = favorites,
         bookmarks = bookmarks,
@@ -172,15 +172,15 @@ internal fun NoxAppState.collectNoxAppStatePartB(viewModel: BrowserViewModel): N
  */
 @Composable
 internal fun NoxAppState.collectNoxAppStatePartC(viewModel: BrowserViewModel): NoxAppState {
-    val networkLogs by viewModel.networkLogs.collectAsStateWithLifecycle()
-    val sniffedResources by viewModel.sniffedResources.collectAsStateWithLifecycle()
-    val blockedSessionCount by viewModel.blockedSessionCount.collectAsStateWithLifecycle()
-    val activeTabBlockedCount by viewModel.activeTabBlockedCount.collectAsStateWithLifecycle()
-    val totalAdsBlocked by viewModel.totalAdsBlocked.collectAsStateWithLifecycle()
-    val activeAdRuleCount by viewModel.activeAdRuleCount.collectAsStateWithLifecycle()
-    val isUpdatingFilters by viewModel.isUpdatingFilters.collectAsStateWithLifecycle()
-    val isUpdatingScripts by viewModel.isUpdatingScripts.collectAsStateWithLifecycle()
-    val isSyncingWebDav by viewModel.isSyncingWebDav.collectAsStateWithLifecycle()
+    val networkLogs by viewModel.networkBufferHandler.networkLogs.collectAsStateWithLifecycle()
+    val sniffedResources by viewModel.networkBufferHandler.sniffedResources.collectAsStateWithLifecycle()
+    val blockedSessionCount by viewModel.state.blockedSessionCount.collectAsStateWithLifecycle()
+    val activeTabBlockedCount by viewModel.state.activeTabBlockedCount.collectAsStateWithLifecycle()
+    val totalAdsBlocked by viewModel.state.totalAdsBlocked.collectAsStateWithLifecycle()
+    val activeAdRuleCount by viewModel.state.activeAdRuleCount.collectAsStateWithLifecycle()
+    val isUpdatingFilters by viewModel.adFilterSubscriptionHandler.isUpdatingFilters.collectAsStateWithLifecycle()
+    val isUpdatingScripts by viewModel.userScriptHandler.isUpdatingScripts.collectAsStateWithLifecycle()
+    val isSyncingWebDav by viewModel.webDavSyncHandler.isSyncingWebDav.collectAsStateWithLifecycle()
     return copy(
         networkLogs = networkLogs,
         sniffedResources = sniffedResources,
@@ -199,15 +199,15 @@ internal fun NoxAppState.collectNoxAppStatePartC(viewModel: BrowserViewModel): N
  */
 @Composable
 internal fun NoxAppState.collectNoxAppStatePartD(viewModel: BrowserViewModel): NoxAppState {
-    val isRefreshingLocalData by viewModel.isRefreshingLocalData.collectAsStateWithLifecycle()
-    val globalLoadingState by viewModel.globalLoadingState.collectAsStateWithLifecycle()
-    val isGameMode by viewModel.isGameMode.collectAsStateWithLifecycle()
-    val readAloudState by viewModel.readAloudState.collectAsStateWithLifecycle()
-    val pendingPasswordSave by viewModel.pendingPasswordSave.collectAsStateWithLifecycle()
-    val contextMenuTarget by viewModel.contextMenuTarget.collectAsStateWithLifecycle()
-    val pendingFileChooser by viewModel.pendingFileChooser.collectAsStateWithLifecycle()
-    val customVideoView by viewModel.customVideoView.collectAsStateWithLifecycle()
-    val pendingPopupRequest by viewModel.pendingPopupRequest.collectAsStateWithLifecycle()
+    val isRefreshingLocalData by viewModel.localDataRefreshHandler.isRefreshingLocalData.collectAsStateWithLifecycle()
+    val globalLoadingState by viewModel.localDataRefreshHandler.globalLoadingState.collectAsStateWithLifecycle()
+    val isGameMode by viewModel.state.isGameMode.collectAsStateWithLifecycle()
+    val readAloudState by viewModel.state.readAloudState.collectAsStateWithLifecycle()
+    val pendingPasswordSave by viewModel.state.pendingPasswordSave.collectAsStateWithLifecycle()
+    val contextMenuTarget by viewModel.state.contextMenuTarget.collectAsStateWithLifecycle()
+    val pendingFileChooser by viewModel.state.pendingFileChooser.collectAsStateWithLifecycle()
+    val customVideoView by viewModel.state.customVideoView.collectAsStateWithLifecycle()
+    val pendingPopupRequest by viewModel.state.pendingPopupRequest.collectAsStateWithLifecycle()
     return copy(
         isRefreshingLocalData = isRefreshingLocalData,
         globalLoadingState = globalLoadingState,
@@ -226,15 +226,15 @@ internal fun NoxAppState.collectNoxAppStatePartD(viewModel: BrowserViewModel): N
  */
 @Composable
 internal fun NoxAppState.collectNoxAppStatePartE(viewModel: BrowserViewModel): NoxAppState {
-    val pendingWebPermission by viewModel.pendingWebPermission.collectAsStateWithLifecycle()
-    val pendingExternalAppRequest by viewModel.pendingExternalAppRequest.collectAsStateWithLifecycle()
-    val isEditingAddress by viewModel.isEditingAddress.collectAsStateWithLifecycle()
-    val addressInput by viewModel.addressInput.collectAsStateWithLifecycle()
-    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
-    val isLoadingSuggestions by viewModel.isLoadingSuggestions.collectAsStateWithLifecycle()
-    val isFindOpen by viewModel.isFindOpen.collectAsStateWithLifecycle()
-    val findQuery by viewModel.findQuery.collectAsStateWithLifecycle()
-    val findMatchCount by viewModel.findMatchCount.collectAsStateWithLifecycle()
+    val pendingWebPermission by viewModel.state.pendingWebPermission.collectAsStateWithLifecycle()
+    val pendingExternalAppRequest by viewModel.state.pendingExternalAppRequest.collectAsStateWithLifecycle()
+    val isEditingAddress by viewModel.state.isEditingAddress.collectAsStateWithLifecycle()
+    val addressInput by viewModel.state.addressInput.collectAsStateWithLifecycle()
+    val suggestions by viewModel.suggestionHandler.suggestions.collectAsStateWithLifecycle()
+    val isLoadingSuggestions by viewModel.state.isLoadingSuggestions.collectAsStateWithLifecycle()
+    val isFindOpen by viewModel.state.isFindOpen.collectAsStateWithLifecycle()
+    val findQuery by viewModel.state.findQuery.collectAsStateWithLifecycle()
+    val findMatchCount by viewModel.state.findMatchCount.collectAsStateWithLifecycle()
     return copy(
         pendingWebPermission = pendingWebPermission,
         pendingExternalAppRequest = pendingExternalAppRequest,
@@ -253,15 +253,15 @@ internal fun NoxAppState.collectNoxAppStatePartE(viewModel: BrowserViewModel): N
  */
 @Composable
 internal fun NoxAppState.collectNoxAppStatePartF(viewModel: BrowserViewModel): NoxAppState {
-    val findActiveIndex by viewModel.findActiveIndex.collectAsStateWithLifecycle()
-    val viewSourceHtml by viewModel.viewSourceHtml.collectAsStateWithLifecycle()
-    val readerContent by viewModel.readerContent.collectAsStateWithLifecycle()
-    val isLoadingReader by viewModel.isLoadingReader.collectAsStateWithLifecycle()
-    val pendingReaderConfirm by viewModel.pendingReaderConfirm.collectAsStateWithLifecycle()
-    val toolbarsHidden by viewModel.toolbarsHidden.collectAsStateWithLifecycle()
-    val isFullScreen by viewModel.isFullScreen.collectAsStateWithLifecycle()
-    val sheetStack by viewModel.sheetStack.collectAsStateWithLifecycle()
-    val morphStack by viewModel.morphStack.collectAsStateWithLifecycle()
+    val findActiveIndex by viewModel.state.findActiveIndex.collectAsStateWithLifecycle()
+    val viewSourceHtml by viewModel.state.viewSourceHtml.collectAsStateWithLifecycle()
+    val readerContent by viewModel.state.readerContent.collectAsStateWithLifecycle()
+    val isLoadingReader by viewModel.state.isLoadingReader.collectAsStateWithLifecycle()
+    val pendingReaderConfirm by viewModel.state.pendingReaderConfirm.collectAsStateWithLifecycle()
+    val toolbarsHidden by viewModel.state.toolbarsHidden.collectAsStateWithLifecycle()
+    val isFullScreen by viewModel.state.isFullScreen.collectAsStateWithLifecycle()
+    val sheetStack by viewModel.state.sheetStack.collectAsStateWithLifecycle()
+    val morphStack by viewModel.state.morphStack.collectAsStateWithLifecycle()
     return copy(
         findActiveIndex = findActiveIndex,
         viewSourceHtml = viewSourceHtml,
@@ -280,14 +280,14 @@ internal fun NoxAppState.collectNoxAppStatePartF(viewModel: BrowserViewModel): N
  */
 @Composable
 internal fun NoxAppState.collectNoxAppStatePartG(viewModel: BrowserViewModel): NoxAppState {
-    val menuLowerToHalfTrigger by viewModel.menuLowerToHalfTrigger.collectAsStateWithLifecycle()
-    val menuDismissTrigger by viewModel.menuDismissTrigger.collectAsStateWithLifecycle()
-    val toastState by viewModel.toastState.collectAsStateWithLifecycle()
-    val navigateEvent by viewModel.navigateEvent.collectAsStateWithLifecycle()
-    val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
-    val dnsTestState by viewModel.dnsTestState.collectAsStateWithLifecycle()
-    val historySearchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
-    val searchedHistory by viewModel.searchedHistory.collectAsStateWithLifecycle()
+    val menuLowerToHalfTrigger by viewModel.state.menuLowerToHalfTrigger.collectAsStateWithLifecycle()
+    val menuDismissTrigger by viewModel.state.menuDismissTrigger.collectAsStateWithLifecycle()
+    val toastState by viewModel.toastManager.toastState.collectAsStateWithLifecycle()
+    val navigateEvent by viewModel.state.navigateEvent.collectAsStateWithLifecycle()
+    val cacheSizeMb by viewModel.cacheHandler.cacheSizeMb.collectAsStateWithLifecycle()
+    val dnsTestState by viewModel.dnsTestHandler.dnsTestState.collectAsStateWithLifecycle()
+    val historySearchQuery by viewModel.state.historySearchQuery.collectAsStateWithLifecycle()
+    val searchedHistory by viewModel.state.searchedHistory.collectAsStateWithLifecycle()
     return copy(
         menuLowerToHalfTrigger = menuLowerToHalfTrigger,
         menuDismissTrigger = menuDismissTrigger,

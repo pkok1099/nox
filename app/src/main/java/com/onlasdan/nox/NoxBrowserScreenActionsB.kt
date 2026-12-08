@@ -13,21 +13,21 @@ import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 @Composable
 internal fun BrowserScreenActions.withFindReaderBActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onClearCache = viewModel::clearCacheOnly,
-        onOpenAdBlock = { viewModel.pushSheet(NoxSheet.AdBlockingPreview()) },
-        onToggleNightMode = viewModel::toggleNightMode,
-        onToggleFollowSystemDark = viewModel::toggleFollowSystemDarkMode,
-        onToggleShowImages = viewModel::toggleShowImages,
-        onToggleDesktopSiteGlobal = viewModel::toggleDesktopSiteGlobal,
-        onToggleSearchSuggestions = viewModel::toggleSearchSuggestions,
+        onClearCache = viewModel.clearDataHandler::clearCacheOnly,
+        onOpenAdBlock = { viewModel.sheetHandler.pushSheet(NoxSheet.AdBlockingPreview()) },
+        onToggleNightMode = viewModel.appearanceSettingsHandler::toggleNightMode,
+        onToggleFollowSystemDark = viewModel.appearanceSettingsHandler::toggleFollowSystemDarkMode,
+        onToggleShowImages = viewModel.displaySettingsHandler::toggleShowImages,
+        onToggleDesktopSiteGlobal = viewModel.displaySettingsHandler::toggleDesktopSiteGlobal,
+        onToggleSearchSuggestions = viewModel.searchSettingsHandler::toggleSearchSuggestions,
     )
 
 @Composable
 internal fun BrowserScreenActions.withSettingsPickersAAAActions(viewModel: BrowserViewModel): BrowserScreenActions {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     return copy(
         onOpenSearchEngine = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.SearchEnginePicker(
                     current = settings.searchEngineName,
                     options = UrlHelper.allSearchEngines(settings).map { it.name },
@@ -35,7 +35,7 @@ internal fun BrowserScreenActions.withSettingsPickersAAAActions(viewModel: Brows
             )
         },
         onOpenDownloadManager = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.DownloadManagerPicker(settings.downloadManager),
             )
         },
@@ -44,10 +44,10 @@ internal fun BrowserScreenActions.withSettingsPickersAAAActions(viewModel: Brows
 
 @Composable
 internal fun BrowserScreenActions.withSettingsPickersAABActions(viewModel: BrowserViewModel): BrowserScreenActions {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     return copy(
         onOpenDownloadLocation = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.DownloadLocationPicker(settings.downloadLocation),
             )
         },
@@ -56,15 +56,15 @@ internal fun BrowserScreenActions.withSettingsPickersAABActions(viewModel: Brows
 
 @Composable
 internal fun BrowserScreenActions.withSettingsPickersABActions(viewModel: BrowserViewModel): BrowserScreenActions {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     return copy(
         onOpenVideoPlayer = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.VideoPlayerPicker(settings.externalVideoPlayer),
             )
         },
         onToggleClearOnExit = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(clearDataOnExitEnabled = !it.clearDataOnExitEnabled)
             }
         },
@@ -73,19 +73,19 @@ internal fun BrowserScreenActions.withSettingsPickersABActions(viewModel: Browse
 
 @Composable
 internal fun BrowserScreenActions.withSettingsPickersBActions(viewModel: BrowserViewModel): BrowserScreenActions {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     return copy(
         onOpenLanguage = {
-            viewModel.pushSheet(NoxSheet.LanguagePicker(settings.language))
+            viewModel.sheetHandler.pushSheet(NoxSheet.LanguagePicker(settings.language))
         },
         onOpenOrientation = {
-            viewModel.pushSheet(NoxSheet.OrientationPicker(settings.orientation))
+            viewModel.sheetHandler.pushSheet(NoxSheet.OrientationPicker(settings.orientation))
         },
         onOpenFont = {
-            viewModel.pushMorph(MorphSheet.FontSettings)
+            viewModel.sheetHandler.pushMorph(MorphSheet.FontSettings)
         },
         onOpenTheme = {
-            viewModel.pushMorph(MorphSheet.ThemeSettings)
+            viewModel.sheetHandler.pushMorph(MorphSheet.ThemeSettings)
         },
     )
 }
@@ -94,26 +94,26 @@ internal fun BrowserScreenActions.withSettingsPickersBActions(viewModel: Browser
 internal fun BrowserScreenActions.withDataAAActions(viewModel: BrowserViewModel): BrowserScreenActions {
     val context = LocalContext.current
     return copy(
-        onDeleteBookmark = viewModel::deleteBookmark,
+        onDeleteBookmark = viewModel.historyHandler::deleteBookmark,
         onImportBookmarksUri = { uri ->
-            viewModel.importBookmarksFromUri(context, uri)
+            viewModel.bookmarkHandler.importBookmarksFromUri(context, uri)
         },
-        onExportBookmarksUri = { uri -> viewModel.exportBookmarksToUri(context, uri) },
-        onDeleteHistoryItem = viewModel::deleteHistoryItem,
-        onClearAllHistory = viewModel::clearHistory,
-        onOpenDownloadFile = { dl -> viewModel.openDownloadedFile(context, dl) },
+        onExportBookmarksUri = { uri -> viewModel.bookmarkHandler.exportBookmarksToUri(context, uri) },
+        onDeleteHistoryItem = viewModel.historyHandler::deleteHistoryItem,
+        onClearAllHistory = viewModel.historyHandler::clearHistory,
+        onOpenDownloadFile = { dl -> viewModel.downloadSettingsHandler.openDownloadedFile(context, dl) },
     )
 }
 
 @Composable
 internal fun BrowserScreenActions.withDataABActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onOpenFindInPage = viewModel::openFindInPage,
-        onOpenViewSource = viewModel::openViewSource,
-        onConfirmClearData = viewModel::executeClearData,
-        onUpdateSiteConfig = viewModel::updateSiteConfig,
+        onOpenFindInPage = viewModel.findHandler::openFindInPage,
+        onOpenViewSource = viewModel.readerHandler::openViewSource,
+        onConfirmClearData = viewModel.clearDataHandler::executeClearData,
+        onUpdateSiteConfig = viewModel.state::updateSiteConfig,
         onToggleReaderConfirm = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(readerRequireConfirmation = !it.readerRequireConfirmation)
             }
         },

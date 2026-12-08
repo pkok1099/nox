@@ -12,16 +12,16 @@ import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 @Composable
 internal fun BrowserScreenActions.withDataBAAActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onSelectReaderTheme = viewModel::setReaderTheme,
-        onReaderTextSizeChange = viewModel::setReaderTextSize,
-        onUpdateSettings = viewModel::updateSettings,
+        onSelectReaderTheme = viewModel.appearanceSettingsHandler::setReaderTheme,
+        onReaderTextSizeChange = viewModel.appearanceSettingsHandler::setReaderTextSize,
+        onUpdateSettings = viewModel.state::updateSettings,
     )
 
 @Composable
 internal fun BrowserScreenActions.withDataBABAActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
         onToggleAdvanced = { key ->
-            viewModel.updateSettings { cfg ->
+            viewModel.state.updateSettings { cfg ->
                 cfg.copy(advanced = toggleAdvancedSetting(cfg.advanced, key))
             }
         },
@@ -30,31 +30,31 @@ internal fun BrowserScreenActions.withDataBABAActions(viewModel: BrowserViewMode
 @Composable
 internal fun BrowserScreenActions.withDataBABBActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onUpdateCustomization = viewModel::updateCustomization,
+        onUpdateCustomization = viewModel.state::updateCustomization,
     )
 
 @Composable
 internal fun BrowserScreenActions.withDataBBActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onToggleCustomizeMenuItem = viewModel::toggleMenuItemInMenu,
-        onMoveCustomizeMenuItem = viewModel::moveMenuItem,
-        onResetCustomizeMenuItems = viewModel::resetMenuItems,
-        onToggleContextMenuItem = viewModel::toggleContextMenuItem,
-        onResetContextMenuItems = viewModel::resetContextMenuItems,
+        onToggleCustomizeMenuItem = viewModel.menuSettingsHandler::toggleMenuItemInMenu,
+        onMoveCustomizeMenuItem = viewModel.menuSettingsHandler::moveMenuItem,
+        onResetCustomizeMenuItems = viewModel.menuSettingsHandler::resetMenuItems,
+        onToggleContextMenuItem = viewModel.menuSettingsHandler::toggleContextMenuItem,
+        onResetContextMenuItems = viewModel.menuSettingsHandler::resetContextMenuItems,
     )
 
 @Composable
 internal fun BrowserScreenActions.withNetworkToastActions(viewModel: BrowserViewModel): BrowserScreenActions {
     val context = LocalContext.current
     return copy(
-        onApplyProxy = viewModel::applyProxySettings,
-        onApplyDns = viewModel::applyDnsSettings,
-        onTestDns = viewModel::testDnsResolution,
-        onToastMessage = { msg -> viewModel.showToast(msg) },
-        onConfirmPadam = viewModel::confirmPadam,
+        onApplyProxy = viewModel.networkSettingsHandler::applyProxySettings,
+        onApplyDns = viewModel.networkSettingsHandler::applyDnsSettings,
+        onTestDns = viewModel.dnsTestHandler::testDnsResolution,
+        onToastMessage = { msg -> viewModel.toastManager.showToast(msg) },
+        onConfirmPadam = viewModel.clearDataHandler::confirmPadam,
         onConfirmClearOnExit = { sel ->
-            viewModel.executeClearData(sel)
-            viewModel.clearSheets()
+            viewModel.clearDataHandler.executeClearData(sel)
+            viewModel.sheetHandler.clearSheets()
             (context as? Activity)?.finish()
         },
     )
@@ -63,39 +63,39 @@ internal fun BrowserScreenActions.withNetworkToastActions(viewModel: BrowserView
 @Composable
 internal fun BrowserScreenActions.withPickersAActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onPickUserAgent = viewModel::selectUserAgent,
+        onPickUserAgent = viewModel.searchSettingsHandler::selectUserAgent,
         onOpenCustomUserAgent = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.CustomUserAgentInput(),
             )
         },
-        onSaveCustomUserAgent = viewModel::addCustomUserAgent,
-        onPickSearchEngine = viewModel::selectSearchEngine,
+        onSaveCustomUserAgent = viewModel.searchSettingsHandler::addCustomUserAgent,
+        onPickSearchEngine = viewModel.searchSettingsHandler::selectSearchEngine,
         onOpenCustomSearchEngine = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.CustomSearchEngineInput(),
             )
         },
-        onSaveCustomSearchEngine = viewModel::addCustomSearchEngine,
-        onPickDownloadManager = viewModel::selectDownloadManager,
+        onSaveCustomSearchEngine = viewModel.searchSettingsHandler::addCustomSearchEngine,
+        onPickDownloadManager = viewModel.downloadSettingsHandler::selectDownloadManager,
     )
 
 @Composable
 internal fun BrowserScreenActions.withPickersBActions(viewModel: BrowserViewModel): BrowserScreenActions {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     return copy(
-        onPickDownloadLocation = viewModel::selectDownloadLocation,
-        onPickVideoPlayer = viewModel::selectVideoPlayer,
+        onPickDownloadLocation = viewModel.downloadSettingsHandler::selectDownloadLocation,
+        onPickVideoPlayer = viewModel.downloadSettingsHandler::selectVideoPlayer,
         onPickAdBlock = { choice ->
-            viewModel.popSheet()
+            viewModel.sheetHandler.popSheet()
             val enable = choice == "Enabled"
             if (enable != settings.adBlockingEnabled) {
-                viewModel.toggleAdBlocking()
+                viewModel.adBlockingHandler.toggleAdBlocking()
             }
         },
-        onPickTextSize = viewModel::selectTextSizePercent,
-        onPickOrientation = viewModel::selectOrientation,
-        onPickLanguage = viewModel::selectLanguage,
-        onPickFont = viewModel::selectFont,
+        onPickTextSize = viewModel.displaySettingsHandler::selectTextSizePercent,
+        onPickOrientation = viewModel.displaySettingsHandler::selectOrientation,
+        onPickLanguage = viewModel.displaySettingsHandler::selectLanguage,
+        onPickFont = viewModel.displaySettingsHandler::selectFont,
     )
 }

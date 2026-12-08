@@ -27,25 +27,25 @@ internal fun NoxSheetStackOverlay(inputs: SheetStackOverlayInputs) =
     NoxBottomSheetStack(
         sheets = inputs.sheetStack,
         initialClearSelection = inputs.settings.clearDataSelection,
-        onDismissTop = inputs.viewModel::popSheet,
-        onConfirmPadam = inputs.viewModel::confirmPadam,
+        onDismissTop = inputs.viewModel.sheetHandler::popSheet,
+        onConfirmPadam = inputs.viewModel.clearDataHandler::confirmPadam,
         onConfirmClearOnExit = { confirmClearOnExit(inputs.viewModel, inputs.onFinish, it) },
-        onPickUserAgent = inputs.viewModel::selectUserAgent,
-        onOpenCustomUserAgent = { inputs.viewModel.pushSheet(NoxSheet.CustomUserAgentInput()) },
-        onSaveCustomUserAgent = inputs.viewModel::addCustomUserAgent,
-        onPickSearchEngine = inputs.viewModel::selectSearchEngine,
-        onOpenCustomSearchEngine = { inputs.viewModel.pushSheet(NoxSheet.CustomSearchEngineInput()) },
-        onSaveCustomSearchEngine = inputs.viewModel::addCustomSearchEngine,
-        onPickHomepage = inputs.viewModel::selectHomepageMode,
-        onSaveCustomHomepageUrl = inputs.viewModel::saveCustomHomepageUrl,
-        onPickDownloadManager = inputs.viewModel::selectDownloadManager,
-        onPickDownloadLocation = inputs.viewModel::selectDownloadLocation,
-        onPickVideoPlayer = inputs.viewModel::selectVideoPlayer,
+        onPickUserAgent = inputs.viewModel.searchSettingsHandler::selectUserAgent,
+        onOpenCustomUserAgent = { inputs.viewModel.sheetHandler.pushSheet(NoxSheet.CustomUserAgentInput()) },
+        onSaveCustomUserAgent = inputs.viewModel.searchSettingsHandler::addCustomUserAgent,
+        onPickSearchEngine = inputs.viewModel.searchSettingsHandler::selectSearchEngine,
+        onOpenCustomSearchEngine = { inputs.viewModel.sheetHandler.pushSheet(NoxSheet.CustomSearchEngineInput()) },
+        onSaveCustomSearchEngine = inputs.viewModel.searchSettingsHandler::addCustomSearchEngine,
+        onPickHomepage = inputs.viewModel.searchSettingsHandler::selectHomepageMode,
+        onSaveCustomHomepageUrl = inputs.viewModel.searchSettingsHandler::saveCustomHomepageUrl,
+        onPickDownloadManager = inputs.viewModel.downloadSettingsHandler::selectDownloadManager,
+        onPickDownloadLocation = inputs.viewModel.downloadSettingsHandler::selectDownloadLocation,
+        onPickVideoPlayer = inputs.viewModel.downloadSettingsHandler::selectVideoPlayer,
         onPickAdBlock = { choice -> handleSheetAdBlockPick(inputs.viewModel, choice, inputs.settings) },
-        onPickTextSize = inputs.viewModel::selectTextSizePercent,
-        onPickOrientation = inputs.viewModel::selectOrientation,
-        onPickLanguage = inputs.viewModel::selectLanguage,
-        onPickFont = inputs.viewModel::selectFont,
+        onPickTextSize = inputs.viewModel.displaySettingsHandler::selectTextSizePercent,
+        onPickOrientation = inputs.viewModel.displaySettingsHandler::selectOrientation,
+        onPickLanguage = inputs.viewModel.displaySettingsHandler::selectLanguage,
+        onPickFont = inputs.viewModel.displaySettingsHandler::selectFont,
     )
 
 /** Confirms the clear-on-exit sheet: clears data, closes sheets and finishes the activity. */
@@ -54,8 +54,8 @@ internal fun confirmClearOnExit(
     onFinish: () -> Unit,
     selection: ClearDataSelection,
 ) {
-    viewModel.executeClearData(selection)
-    viewModel.clearSheets()
+    viewModel.clearDataHandler.executeClearData(selection)
+    viewModel.sheetHandler.clearSheets()
     onFinish()
 }
 
@@ -65,9 +65,9 @@ internal fun handleSheetAdBlockPick(
     choice: String,
     settings: NoxSettings,
 ) {
-    viewModel.popSheet()
+    viewModel.sheetHandler.popSheet()
     val enable = choice == "Enabled"
     if (enable != settings.adBlockingEnabled) {
-        viewModel.toggleAdBlocking()
+        viewModel.adBlockingHandler.toggleAdBlocking()
     }
 }

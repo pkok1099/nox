@@ -26,7 +26,7 @@ import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 internal fun PendingPopupDialog(viewModel: BrowserViewModel, pendingPopupRequest: PendingPopupRequest?) {
     pendingPopupRequest?.let { popupReq ->
         AlertDialog(
-            onDismissRequest = viewModel::dismissPendingPopup,
+            onDismissRequest = viewModel.windowCallbacksHandler::dismissPendingPopup,
             title = { Text("Izinkan pop-up?") },
             text = {
                 Text(
@@ -34,12 +34,12 @@ internal fun PendingPopupDialog(viewModel: BrowserViewModel, pendingPopupRequest
                 )
             },
             confirmButton = {
-                TextButton(onClick = viewModel::approvePendingPopup) {
+                TextButton(onClick = viewModel.windowCallbacksHandler::approvePendingPopup) {
                     Text("Buka di tab baru")
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissPendingPopup) {
+                TextButton(onClick = viewModel.windowCallbacksHandler::dismissPendingPopup) {
                     Text("Blokir")
                 }
             },
@@ -56,7 +56,7 @@ internal fun PendingExternalAppDialog(
 ) {
     pendingExternalAppRequest?.let { appReq ->
         AlertDialog(
-            onDismissRequest = viewModel::dismissPendingExternalApp,
+            onDismissRequest = viewModel.windowCallbacksHandler::dismissPendingExternalApp,
             title = { Text("Buka aplikasi eksternal?") },
             text = { ExternalAppDialogText(appReq.url) },
             confirmButton = {
@@ -67,7 +67,7 @@ internal fun PendingExternalAppDialog(
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissPendingExternalApp) {
+                TextButton(onClick = viewModel.windowCallbacksHandler::dismissPendingExternalApp) {
                     Text("Batal")
                 }
             },
@@ -87,7 +87,7 @@ internal fun openExternalApp(
     context: Context,
     viewModel: BrowserViewModel,
 ) {
-    viewModel.dismissPendingExternalApp()
+    viewModel.windowCallbacksHandler.dismissPendingExternalApp()
     runCatching {
         val intent =
             Intent(Intent.ACTION_VIEW, Uri.parse(appReq.url)).apply {
@@ -96,7 +96,7 @@ internal fun openExternalApp(
             }
         context.startActivity(intent)
     }.onFailure {
-        viewModel.showToast(
+        viewModel.toastManager.showToast(
             "Tidak ada aplikasi yang dapat membuka tautan ini.",
         )
     }
@@ -107,7 +107,7 @@ internal fun openExternalApp(
 internal fun CustomVideoViewOverlay(viewModel: BrowserViewModel, customVideoView: CustomVideoViewState?) {
     customVideoView?.let { videoState ->
         BackHandler(enabled = true) {
-            viewModel.exitCustomVideoFullScreen()
+            viewModel.interactionCallbacksHandler.exitCustomVideoFullScreen()
         }
         Box(
             modifier =

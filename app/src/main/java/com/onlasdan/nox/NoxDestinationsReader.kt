@@ -22,12 +22,12 @@ internal fun ReaderModeDestination(viewModel: BrowserViewModel, navController: N
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
         onToggleConfirm = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(readerRequireConfirmation = !it.readerRequireConfirmation)
             }
         },
-        onSelectTheme = viewModel::setReaderTheme,
-        onTextSizeChange = viewModel::setReaderTextSize,
+        onSelectTheme = viewModel.appearanceSettingsHandler::setReaderTheme,
+        onTextSizeChange = viewModel.appearanceSettingsHandler::setReaderTextSize,
     )
 }
 
@@ -37,12 +37,14 @@ internal fun ToolbarsDestination(viewModel: BrowserViewModel, navController: Nav
     ToolbarsScreen(
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
-        onToggleAutoHide = { viewModel.updateSettings { it.copy(autoHideToolbars = !it.autoHideToolbars) } },
-        onToggleTabBar = { viewModel.updateSettings { it.copy(enableTabBar = !it.enableTabBar) } },
+        onToggleAutoHide = { viewModel.state.updateSettings { it.copy(autoHideToolbars = !it.autoHideToolbars) } },
+        onToggleTabBar = { viewModel.state.updateSettings { it.copy(enableTabBar = !it.enableTabBar) } },
         onCycleUrlFieldContent = {
-            viewModel.updateSettings { it.copy(urlFieldContent = cycleUrlFieldContent(it.urlFieldContent)) }
+            viewModel.state.updateSettings { it.copy(urlFieldContent = cycleUrlFieldContent(it.urlFieldContent)) }
         },
-        onToggleColorMode = { viewModel.updateSettings { it.copy(colorModeAutoAdjust = !it.colorModeAutoAdjust) } },
+        onToggleColorMode = {
+            viewModel.state.updateSettings { it.copy(colorModeAutoAdjust = !it.colorModeAutoAdjust) }
+        },
     )
 }
 
@@ -53,17 +55,19 @@ internal fun PrivacyDestination(viewModel: BrowserViewModel, navController: NavH
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
         onToggleDnt = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(
                     privacy = it.privacy.copy(doNotTrack = !it.privacy.doNotTrack),
                 )
             }
         },
         onToggleWebRtc = {
-            viewModel.updateSettings { it.copy(privacy = it.privacy.copy(disableWebRtc = !it.privacy.disableWebRtc)) }
+            viewModel.state.updateSettings {
+                it.copy(privacy = it.privacy.copy(disableWebRtc = !it.privacy.disableWebRtc))
+            }
         },
         onToggleDoNotSell = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(privacy = it.privacy.copy(doNotSellOrShareData = !it.privacy.doNotSellOrShareData))
             }
         },
@@ -77,7 +81,7 @@ internal fun AdvancedDestination(viewModel: BrowserViewModel, navController: Nav
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
         onToggle = { key ->
-            viewModel.updateSettings { cfg ->
+            viewModel.state.updateSettings { cfg ->
                 cfg.copy(advanced = toggleAdvancedSetting(cfg.advanced, key))
             }
         },
@@ -91,7 +95,7 @@ internal fun PasswordManagerDestination(viewModel: BrowserViewModel, navControll
         offerToSave = effectiveSettings.offerToSavePasswords,
         onBack = { navController.popBackStack() },
         onToggleOfferToSave = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(offerToSavePasswords = !it.offerToSavePasswords)
             }
         },
@@ -113,50 +117,50 @@ internal fun AdBlockingDestination(viewModel: BrowserViewModel, navController: N
 
 @Composable
 internal fun ScriptsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val userScripts by viewModel.userScripts.collectAsStateWithLifecycle()
-    val isUpdatingScripts by viewModel.isUpdatingScripts.collectAsStateWithLifecycle()
+    val userScripts by viewModel.state.userScripts.collectAsStateWithLifecycle()
+    val isUpdatingScripts by viewModel.userScriptHandler.isUpdatingScripts.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
     com.onlasdan.nox.ui.screens.ScriptsScreen(
         settings = effectiveSettings,
         scripts = userScripts,
         isUpdatingScripts = isUpdatingScripts,
         onBack = { navController.popBackStack() },
-        onToggleScriptsEnabled = viewModel::toggleScriptsEnabled,
-        onCycleUpdateInterval = viewModel::cycleScriptsUpdateInterval,
-        onUpdateAllScripts = viewModel::updateAllUserScripts,
-        onSaveScript = viewModel::saveUserScript,
-        onToggleScript = viewModel::toggleUserScript,
-        onDeleteScript = viewModel::deleteUserScript,
+        onToggleScriptsEnabled = viewModel.scriptSettingsHandler::toggleScriptsEnabled,
+        onCycleUpdateInterval = viewModel.scriptSettingsHandler::cycleScriptsUpdateInterval,
+        onUpdateAllScripts = viewModel.userScriptHandler::updateAllUserScripts,
+        onSaveScript = viewModel.userScriptHandler::saveUserScript,
+        onToggleScript = viewModel.userScriptHandler::toggleUserScript,
+        onDeleteScript = viewModel.userScriptHandler::deleteUserScript,
     )
 }
 
 @Composable
 internal fun ResourceSnifferDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val sniffedResources by viewModel.sniffedResources.collectAsStateWithLifecycle()
+    val sniffedResources by viewModel.networkBufferHandler.sniffedResources.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
     val context = LocalContext.current
     com.onlasdan.nox.ui.screens.ResourceSnifferScreen(
         resources = sniffedResources,
         onBack = { navController.popBackStack() },
-        onRescan = viewModel::rescanSnifferForActiveTab,
-        onCopyUrl = { url -> viewModel.copyTextToClipboard(context, "URL media", url) },
-        onDownloadResource = viewModel::downloadSniffedResource,
-        onPlayExternal = { item -> viewModel.playMediaExternally(context, item) },
-        onClear = viewModel::clearSniffedResources,
+        onRescan = viewModel.snifferHandler::rescanSnifferForActiveTab,
+        onCopyUrl = { url -> viewModel.pageActionHandler.copyTextToClipboard(context, "URL media", url) },
+        onDownloadResource = viewModel.snifferHandler::downloadSniffedResource,
+        onPlayExternal = { item -> viewModel.mediaPlayerHandler.playMediaExternally(context, item) },
+        onClear = viewModel.snifferHandler::clearSniffedResources,
         showPopupButton = effectiveSettings.advanced.showSnifferButton,
-        onToggleShowPopupButton = viewModel::toggleShowSnifferButton,
+        onToggleShowPopupButton = viewModel.displaySettingsHandler::toggleShowSnifferButton,
     )
 }
 
 @Composable
 internal fun NetworkLogDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val networkLogs by viewModel.networkLogs.collectAsStateWithLifecycle()
+    val networkLogs by viewModel.networkBufferHandler.networkLogs.collectAsStateWithLifecycle()
     val context = LocalContext.current
     com.onlasdan.nox.ui.screens.NetworkLogScreen(
         entries = networkLogs,
         onBack = { navController.popBackStack() },
-        onCopyUrl = { url -> viewModel.copyTextToClipboard(context, "URL", url) },
-        onBlockDomain = { dom -> viewModel.addCustomAdFilter("||$dom^") },
-        onClear = viewModel::clearNetworkLogs,
+        onCopyUrl = { url -> viewModel.pageActionHandler.copyTextToClipboard(context, "URL", url) },
+        onBlockDomain = { dom -> viewModel.adBlockingHandler.addCustomAdFilter("||$dom^") },
+        onClear = viewModel.snifferHandler::clearNetworkLogs,
     )
 }

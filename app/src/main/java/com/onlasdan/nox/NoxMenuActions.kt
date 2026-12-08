@@ -43,41 +43,41 @@ internal val MORPH_MENU_DESTINATIONS: Map<String, Pair<MorphSheet, NoxRoute>> =
 /** Menu labels handled by a single view-model call. */
 internal val SIMPLE_MENU_ACTIONS: Map<String, (MenuActionDeps) -> Unit> =
     mapOf(
-        "Night mode" to { deps -> deps.viewModel.toggleNightMode() },
-        "Incognito mode" to { deps -> deps.viewModel.toggleIncognitoForNextTab() },
-        "Share" to { deps -> deps.viewModel.shareActivePage(deps.activity) },
-        "Add bookmark" to { deps -> deps.viewModel.addActiveTabToBookmarks(asFavorite = false) },
-        "Add favorite" to { deps -> deps.viewModel.addActiveTabToBookmarks(asFavorite = true) },
-        "Desktop site" to { deps -> deps.viewModel.toggleDesktopSiteForActiveTab() },
-        "Find in page" to { deps -> deps.viewModel.openFindInPage() },
-        "View source" to { deps -> deps.viewModel.openViewSource() },
-        "Show images" to { deps -> deps.viewModel.toggleShowImages() },
-        "Reader mode" to { deps -> deps.viewModel.openReaderMode() },
-        "Full-screen" to { deps -> deps.viewModel.toggleFullScreen() },
-        "Mark as ad" to { deps -> deps.viewModel.startMarkAsAd() },
-        "Read aloud" to { deps -> deps.viewModel.startReadAloud() },
-        "Save" to { deps -> deps.viewModel.saveActivePageOffline() },
-        "Game mode" to { deps -> deps.viewModel.toggleGameMode() },
-        "AI" to { deps -> deps.viewModel.showToast("Fitur AI dinonaktifkan sesuai preferensi.") },
+        "Night mode" to { deps -> deps.viewModel.appearanceSettingsHandler.toggleNightMode() },
+        "Incognito mode" to { deps -> deps.viewModel.tabLifecycleHandler.toggleIncognitoForNextTab() },
+        "Share" to { deps -> deps.viewModel.pageActionHandler.shareActivePage(deps.activity) },
+        "Add bookmark" to { deps -> deps.viewModel.bookmarkHandler.addActiveTabToBookmarks(asFavorite = false) },
+        "Add favorite" to { deps -> deps.viewModel.bookmarkHandler.addActiveTabToBookmarks(asFavorite = true) },
+        "Desktop site" to { deps -> deps.viewModel.tabLifecycleHandler.toggleDesktopSiteForActiveTab() },
+        "Find in page" to { deps -> deps.viewModel.findHandler.openFindInPage() },
+        "View source" to { deps -> deps.viewModel.readerHandler.openViewSource() },
+        "Show images" to { deps -> deps.viewModel.displaySettingsHandler.toggleShowImages() },
+        "Reader mode" to { deps -> deps.viewModel.readerHandler.openReaderMode() },
+        "Full-screen" to { deps -> deps.viewModel.uiModeHandler.toggleFullScreen() },
+        "Mark as ad" to { deps -> deps.viewModel.adBlockingHandler.startMarkAsAd() },
+        "Read aloud" to { deps -> deps.viewModel.readAloudHandler.startReadAloud() },
+        "Save" to { deps -> deps.viewModel.savedPageHandler.saveActivePageOffline() },
+        "Game mode" to { deps -> deps.viewModel.uiModeHandler.toggleGameMode() },
+        "AI" to { deps -> deps.viewModel.toastManager.showToast("Fitur AI dinonaktifkan sesuai preferensi.") },
         "Settings" to { deps ->
             if (deps.isAtBrowserRoot) {
-                deps.viewModel.selectMorphRoot(MorphSheet.Settings)
+                deps.viewModel.sheetHandler.selectMorphRoot(MorphSheet.Settings)
             } else {
                 deps.navController.navigate(NoxRoute.Settings)
             }
         },
         "Reload" to { deps ->
-            deps.viewModel.reloadActiveTab()
-            deps.viewModel.collapsePillPanel()
+            deps.viewModel.tabNavigationHandler.reloadActiveTab()
+            deps.viewModel.state.collapsePillPanel()
             if (!deps.isAtBrowserRoot) {
                 deps.navController.popBackStack()
             }
         },
-        "Print/PDF" to { deps -> deps.viewModel.printActivePage(deps.activity) },
-        "Open with" to { deps -> deps.viewModel.openActivePageExternally(deps.activity) },
-        "Add to home screen" to { deps -> deps.viewModel.addActivePageToHomeScreen(deps.activity) },
+        "Print/PDF" to { deps -> deps.viewModel.pageActionHandler.printActivePage(deps.activity) },
+        "Open with" to { deps -> deps.viewModel.pageActionHandler.openActivePageExternally(deps.activity) },
+        "Add to home screen" to { deps -> deps.viewModel.pageActionHandler.addActivePageToHomeScreen(deps.activity) },
         "User-agent" to { deps ->
-            deps.viewModel.pushSheet(
+            deps.viewModel.sheetHandler.pushSheet(
                 NoxSheet.UserAgentPicker(
                     current = deps.settings.userAgentName,
                     options =
@@ -89,26 +89,26 @@ internal val SIMPLE_MENU_ACTIONS: Map<String, (MenuActionDeps) -> Unit> =
             )
         },
         "Text size" to { deps ->
-            deps.viewModel.pushSheet(
+            deps.viewModel.sheetHandler.pushSheet(
                 NoxSheet.TextSizeQuickPicker(deps.settings.siteConfig.textSizePercent),
             )
         },
         "Orientation" to { deps ->
-            deps.viewModel.pushSheet(
+            deps.viewModel.sheetHandler.pushSheet(
                 NoxSheet.OrientationPicker(deps.settings.orientation),
             )
         },
         "Translate" to { deps ->
-            deps.viewModel.pushSheet(
+            deps.viewModel.sheetHandler.pushSheet(
                 NoxSheet.TranslatePicker(currentLang = deps.settings.translateTargetLang),
             )
         },
         "Report abuse" to { deps ->
             val usablePage = deps.activeTab?.takeIf { !it.isHomepage && it.url.isNotBlank() }
             if (usablePage == null) {
-                deps.viewModel.showToast("Buka halaman web terlebih dahulu.")
+                deps.viewModel.toastManager.showToast("Buka halaman web terlebih dahulu.")
             } else {
-                deps.viewModel.pushSheet(
+                deps.viewModel.sheetHandler.pushSheet(
                     NoxSheet.ReportAbuseSheet(url = usablePage.url, domain = usablePage.domain),
                 )
             }
@@ -122,7 +122,7 @@ internal val SIMPLE_MENU_ACTIONS: Map<String, (MenuActionDeps) -> Unit> =
 internal fun handleMenuActionFor(label: String, deps: MenuActionDeps) {
     MORPH_MENU_DESTINATIONS[label]?.let { (sheet, route) ->
         if (deps.isAtBrowserRoot) {
-            deps.viewModel.pushMorph(sheet)
+            deps.viewModel.sheetHandler.pushMorph(sheet)
         } else {
             deps.navController.navigate(route) { launchSingleTop = true }
         }
@@ -132,5 +132,5 @@ internal fun handleMenuActionFor(label: String, deps: MenuActionDeps) {
         action(deps)
         return
     }
-    deps.viewModel.showToast("$label belum tersedia.")
+    deps.viewModel.toastManager.showToast("$label belum tersedia.")
 }

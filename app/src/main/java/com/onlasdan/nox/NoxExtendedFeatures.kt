@@ -167,6 +167,6 @@ internal fun ExtendedFeaturesState.buildExtendedFeaturesStatePartC(nav: NoxAppNa
 
 internal fun ExtendedFeaturesActions.withMiscActions(viewModel: BrowserViewModel): ExtendedFeaturesActions =
     copy(
-        onMoveTabToGroup = viewModel::moveTabToGroup,
-        onRemoveTabFromGroup = viewModel::removeTabFromGroup,
+        onMoveTabToGroup = viewModel.tabGroupHandler::moveTabToGroup,
+        onRemoveTabFromGroup = viewModel.tabGroupHandler::removeTabFromGroup,
     )

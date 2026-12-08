@@ -67,7 +67,7 @@ internal fun rememberFileChooserLauncher(
     ) { result ->
         val captureUri = pendingCaptureUriState.value
         pendingCaptureUriState.value = null
-        viewModel.completeFileChooser(resolveFileChooserUris(result, captureUri))
+        viewModel.interactionCallbacksHandler.completeFileChooser(resolveFileChooserUris(result, captureUri))
     }
 
 /** Launches the file chooser for a pending request. */
@@ -122,8 +122,8 @@ internal fun launchFileChooser(chooser: Intent, deps: FileChooserDeps) {
         deps.fileChooserLauncher.launch(chooser)
     }.onFailure {
         deps.captureUriState.value = null
-        deps.viewModel.completeFileChooser(null)
-        deps.viewModel.showToast("Pemilih file tidak tersedia di perangkat ini.")
+        deps.viewModel.interactionCallbacksHandler.completeFileChooser(null)
+        deps.viewModel.toastManager.showToast("Pemilih file tidak tersedia di perangkat ini.")
     }
 }
 
