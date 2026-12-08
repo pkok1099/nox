@@ -60,7 +60,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.onlasdan.nox.data.local.AppDatabase
 import com.onlasdan.nox.data.model.AdvancedSettings
-import com.onlasdan.nox.data.model.BrowserTab
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.ReaderTheme
@@ -102,6 +101,7 @@ import com.onlasdan.nox.ui.screens.TabSwitcherScreen
 import com.onlasdan.nox.ui.screens.ThemeSettingsScreen
 import com.onlasdan.nox.ui.screens.ToolbarsScreen
 import com.onlasdan.nox.ui.screens.ToolsScreen
+import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ExtendedFeaturesActions
 import com.onlasdan.nox.ui.state.MorphSheet
 import com.onlasdan.nox.ui.state.NoxRoute
