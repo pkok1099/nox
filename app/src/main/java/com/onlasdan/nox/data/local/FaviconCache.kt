@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import java.io.File
 import java.io.FileOutputStream
+import androidx.core.graphics.scale
 
 private const val MEMORY_CACHE_MAX_ENTRIES = 96
 private const val PNG_COMPRESSION_QUALITY = 90
@@ -111,7 +112,7 @@ public object FaviconCache {
             val ratio = minOf(maxSide.toFloat() / w, maxSide.toFloat() / h)
             val nw = (w * ratio).toInt().coerceAtLeast(1)
             val nh = (h * ratio).toInt().coerceAtLeast(1)
-            Bitmap.createScaledBitmap(bitmap, nw, nh, true)
+            bitmap.scale(nw, nh, true)
         } else {
             bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: bitmap
         }

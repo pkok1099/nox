@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.core.net.toUri
 
 private const val MAX_DOWNLOAD_STATUS_ATTEMPTS = 150
 private const val DOWNLOAD_STATUS_POLL_DELAY_MS = 800L
@@ -111,7 +112,7 @@ internal class SystemDownloadHandler(
     public fun enqueueSystemDownload(dm: DownloadManager, request: DownloadRequest): Long =
         runCatching {
             val req =
-                DownloadManager.Request(Uri.parse(request.url)).apply {
+                DownloadManager.Request(request.url.toUri()).apply {
                     setTitle(request.fileName)
                     setDescription("Nox Download")
                     setMimeType(request.mimeType)

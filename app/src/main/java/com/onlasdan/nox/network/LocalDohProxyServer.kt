@@ -293,14 +293,14 @@ private class DohProxyRequestHandler(
 }
 
 /** Binds a loopback server socket on an ephemeral port, or null when binding fails. */
-private fun bindLoopbackServer(): ServerSocket? =
+internal fun bindLoopbackServer(): ServerSocket? =
     runCatching {
         val loopback = InetAddress.getByAddress(byteArrayOf(LOOPBACK_FIRST_OCTET, 0, 0, 1))
         ServerSocket(0, SERVER_BACKLOG, loopback)
     }.getOrNull()
 
 /** Starts the daemon thread that accepts clients on the bound loopback socket. */
-private fun startAcceptLoop(
+internal fun startAcceptLoop(
     bound: ServerSocket,
     running: AtomicBoolean,
     onClient: (Socket) -> Unit,
@@ -381,7 +381,7 @@ private object HttpRequestReader {
 }
 
 /** Splits a host:port string, defaulting the port and returning an empty host when malformed. */
-private fun parseHostPort(hostPort: String, defaultPort: Int): Pair<String, Int> {
+internal fun parseHostPort(hostPort: String, defaultPort: Int): Pair<String, Int> {
     val trimmed = hostPort.trim()
     if (trimmed.isEmpty()) {
         return "" to defaultPort
@@ -406,7 +406,7 @@ private fun parseHostPort(hostPort: String, defaultPort: Int): Pair<String, Int>
 }
 
 /** Writes a minimal HTTP error response, ignoring write failures. */
-private fun writeError(
+internal fun writeError(
     out: OutputStream,
     code: Int,
     message: String,
@@ -418,7 +418,7 @@ private fun writeError(
 }
 
 /** Copies bytes until end-of-stream, ignoring close or reset failures. */
-private fun pumpStream(input: InputStream, output: OutputStream) {
+internal fun pumpStream(input: InputStream, output: OutputStream) {
     val buffer = ByteArray(BUFFER_SIZE_KB * BYTES_PER_KB)
     try {
         var read = input.read(buffer)
@@ -433,7 +433,7 @@ private fun pumpStream(input: InputStream, output: OutputStream) {
 }
 
 /** Builds the header block forwarded upstream, stripping proxy-only headers. */
-private fun buildForwardedRequest(head: RequestHead, uri: URI?): String {
+internal fun buildForwardedRequest(head: RequestHead, uri: URI?): String {
     val originPath = forwardedOriginPath(uri) ?: head.target
     return buildString {
         append("${head.method} $originPath ${head.version}\r\n")

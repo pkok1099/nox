@@ -11,6 +11,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import androidx.core.net.toUri
 
 private const val BYTES_PER_KB = 1024.0
 
@@ -73,7 +74,7 @@ public object UrlHelper {
             return "nox."
         }
         return runCatching {
-            val host = Uri.parse(url).host
+            val host = url.toUri().host
             if (!host.isNullOrBlank()) {
                 host.removePrefix("www.")
             } else {
@@ -237,11 +238,11 @@ public object UrlHelper {
 }
 
 /** Returns whether the input can never yield a search suggestion (empty, URL, or bare address). */
-private fun isNonSearchSuggestionInput(trimmed: String): Boolean =
+internal fun isNonSearchSuggestionInput(trimmed: String): Boolean =
     trimmed.isEmpty() || isDirectSchemeUrl(trimmed) || isBareDomainOrIp(trimmed)
 
 /** Builds the suggestion target for a shortcut-prefixed input with a non-empty query. */
-private fun shortcutSuggestionTarget(trimmed: String, shortcut: Pair<SearchEngine, String>): SuggestionQueryTarget {
+internal fun shortcutSuggestionTarget(trimmed: String, shortcut: Pair<SearchEngine, String>): SuggestionQueryTarget {
     val prefix = trimmed.substring(0, trimmed.indexOf(' ')).lowercase(Locale.ROOT)
     return SuggestionQueryTarget(
         engine = shortcut.first,
@@ -251,7 +252,7 @@ private fun shortcutSuggestionTarget(trimmed: String, shortcut: Pair<SearchEngin
 }
 
 /** Returns whether the input already carries a scheme that can be navigated to directly. */
-private fun isDirectSchemeUrl(trimmed: String): Boolean =
+internal fun isDirectSchemeUrl(trimmed: String): Boolean =
     KNOWN_NAVIGABLE_SCHEMES.any { trimmed.startsWith(it, ignoreCase = true) }
 
 /** Returns whether the input is a bare domain or IP address without spaces. */
@@ -266,7 +267,7 @@ private fun isBareDomainOrIp(trimmed: String): Boolean {
  * input carries no shortcut prefix. The query may be blank when the prefix matched
  * but no query followed it; callers decide how to handle that case.
  */
-private fun matchShortcut(trimmed: String, settings: NoxSettings): Pair<SearchEngine, String>? {
+internal fun matchShortcut(trimmed: String, settings: NoxSettings): Pair<SearchEngine, String>? {
     val spaceIdx = trimmed.indexOf(' ')
     return if (spaceIdx <= 0) {
         null
@@ -282,7 +283,7 @@ private fun matchShortcut(trimmed: String, settings: NoxSettings): Pair<SearchEn
 }
 
 /** Resolves an input that is neither empty nor a direct scheme URL. */
-private fun resolveNonDirectInput(trimmed: String, settings: NoxSettings): ResolvedInput {
+internal fun resolveNonDirectInput(trimmed: String, settings: NoxSettings): ResolvedInput {
     val shortcut = matchShortcut(trimmed, settings)
     val shortcutQuery = shortcut?.second.orEmpty()
     return when {

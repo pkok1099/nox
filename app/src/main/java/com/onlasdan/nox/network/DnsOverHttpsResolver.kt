@@ -479,7 +479,7 @@ public class DnsOverHttpsResolver {
 }
 
 /** Returns whether [host] is an IP literal (IPv4 or IPv6). */
-private fun isIpLiteral(host: String): Boolean {
+internal fun isIpLiteral(host: String): Boolean {
     val clean = host.removePrefix("[").removeSuffix("]")
     val ipv4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
     return ipv4.matches(clean) || clean.contains(':')

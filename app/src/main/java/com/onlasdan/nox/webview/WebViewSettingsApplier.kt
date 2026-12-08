@@ -16,6 +16,7 @@ import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.BrowserTab
+import androidx.core.graphics.toColorInt
 
 /** Applies WebSettings, cookies, dark mode, and cache policy to a WebView. */
 internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
@@ -56,7 +57,7 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
         }
         webView.setBackgroundColor(
             if (settings.nightMode) {
-                android.graphics.Color.parseColor("#17191C")
+                "#17191C".toColorInt()
             } else {
                 android.graphics.Color.WHITE
             },

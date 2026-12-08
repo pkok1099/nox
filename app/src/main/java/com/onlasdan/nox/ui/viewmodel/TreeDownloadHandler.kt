@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.core.net.toUri
 
 private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 20_000
 private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
@@ -100,7 +101,7 @@ internal class TreeDownloadHandler(
         mimeType: String,
         fileName: String,
     ): Uri {
-        val treeUri = Uri.parse(treeUriStr)
+        val treeUri = treeUriStr.toUri()
         val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
         val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
         return DocumentsContract.createDocument(

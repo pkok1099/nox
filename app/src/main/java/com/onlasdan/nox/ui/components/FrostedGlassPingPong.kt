@@ -2,6 +2,7 @@ package com.onlasdan.nox.ui.components
 
 import android.graphics.Bitmap
 import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
 
 internal const val SNAPSHOT_SCALE = 0.125f
 
@@ -53,7 +54,7 @@ internal fun reusePingPongBitmap(
     if (existing != null && !existing.isRecycled) {
         existing.recycle()
     }
-    val created = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).also(onCreated)
+    val created = createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888).also(onCreated)
     return PingPongBitmap(created, false)
 }
 

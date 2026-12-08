@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
+import androidx.compose.runtime.mutableIntStateOf
 
 /**
  * Remembered stack memory: the last shown sheet and its depth.
@@ -43,7 +44,7 @@ internal fun rememberSheetStackMemory(sheets: List<NoxSheet>): SheetStackMemoryS
     val focusManager = LocalFocusManager.current
     val topSheet = sheets.lastOrNull()
     val lastNonNullSheet = remember { mutableStateOf<NoxSheet?>(null) }
-    val lastDepth = remember { mutableStateOf(0) }
+    val lastDepth = remember { mutableIntStateOf(0) }
     val lastSheetSize = remember { intArrayOf(sheets.size) }
     SideEffect {
         if (topSheet != null) {

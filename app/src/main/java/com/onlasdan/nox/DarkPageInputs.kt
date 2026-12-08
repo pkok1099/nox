@@ -9,6 +9,7 @@ import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.ReaderTheme
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ReaderContent
+import androidx.core.graphics.toColorInt
 
 /** The inputs for deciding whether the page behind the system bars is dark. */
 internal data class DarkPageInputs(
@@ -63,7 +64,7 @@ internal fun DarkPageEffect(darkPageActive: Boolean, activity: ComponentActivity
         )
         activity.window.decorView.setBackgroundColor(
             if (darkPageActive) {
-                android.graphics.Color.parseColor("#17191C")
+                "#17191C".toColorInt()
             } else {
                 android.graphics.Color.WHITE
             },

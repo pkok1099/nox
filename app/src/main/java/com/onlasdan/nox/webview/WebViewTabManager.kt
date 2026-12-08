@@ -13,6 +13,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.state.BrowserTab
+import androidx.core.graphics.createBitmap
 
 /** Owns the lifecycle of a tab's WebView: creation, parking, and destruction. */
 internal class WebViewTabManager(
@@ -137,7 +138,7 @@ internal class WebViewTabManager(
         val bmpW = (w * scale).toInt().coerceIn(MIN_THUMBNAIL_DIMENSION_PX, MAX_THUMBNAIL_WIDTH_PX)
         val bmpH = (h * scale).toInt().coerceIn(MIN_THUMBNAIL_DIMENSION_PX, MAX_THUMBNAIL_HEIGHT_PX)
         return runCatching {
-            val bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.RGB_565)
+            val bmp = createBitmap(bmpW, bmpH, Bitmap.Config.RGB_565)
             val canvas = android.graphics.Canvas(bmp)
             canvas.scale(scale, scale)
             canvas.translate(-wv.scrollX.toFloat(), -wv.scrollY.toFloat())
