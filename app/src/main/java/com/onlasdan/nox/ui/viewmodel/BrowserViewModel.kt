@@ -580,6 +580,27 @@ public class BrowserViewModel(
     private val cacheHandler = CacheHandler(getApplication(), viewModelScope)
     private val adFilterSubscriptionHandler =
         AdFilterSubscriptionHandler(getApplication(), repository, viewModelScope, ::showToast)
+    private val tabInitialHandler = TabInitialHandler()
+    private val tabRestoreHandler =
+        TabRestoreHandler(
+            getApplication(),
+            repository,
+            viewModelScope,
+            TabRestoreState(
+                { _tabs.value = it },
+                { _activeTabId.value = it },
+                { loaded ->
+                    if (loaded.isNotEmpty()) {
+                        _tabFavicons.value = _tabFavicons.value + loaded
+                    }
+                },
+            ),
+            TabRestoreActions(
+                ::nextTabId,
+                { id, cfg -> tabInitialHandler.createInitialTab(id, cfg) },
+                ::persistTabs,
+            ),
+        )
     private val tabGroupHandler =
         TabGroupHandler(
             repository,
@@ -1176,7 +1197,7 @@ public class BrowserViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
     init {
-        restoreTabsOnStartup()
+        tabRestoreHandler.restoreTabsOnStartup()
         restoreAppPreferencesOnStartup()
         cacheHandler.refreshCacheSize()
         adFilterSubscriptionHandler.startPeriodicFilterAutoUpdate()
@@ -1724,238 +1745,12 @@ public class BrowserViewModel(
         }
     }
 
-    /**
-     * Converts saved tab entities into browser tabs.
-     * @param saved the saved tab entities.
-     */
-    private fun restoredTabs(saved: List<TabEntity>): List<BrowserTab> =
-        saved.map {
-            BrowserTab(
-                id = it.id,
-                title = it.title,
-                url = it.url,
-                domain = it.domain,
-                isHomepage = it.isHomepage,
-                isIncognito = it.isIncognito,
-                isDesktopSite = it.isDesktopSite,
-            )
-        }
-
-    /**
-     * Picks the tab id to activate after restoring saved tabs.
-     * @param saved the saved tab entities.
-     * @param restored the restored browser tabs.
-     * @param prefs the app preferences.
-     */
-    private fun preferredRestoredTabId(
-        saved: List<TabEntity>,
-        restored: List<BrowserTab>,
-        prefs: AppPreferences,
-    ): Long =
-        saved.firstOrNull { it.isActive }?.id
-            ?: prefs.lastActiveTabId?.takeIf { id -> restored.any { it.id == id } }
-            ?: restored.first().id
-
-    /**
-     * Drops tab group members that are not valid restored normal tabs.
-     * @param cfg the current settings.
-     * @param validNormalIds the valid restored normal tab ids.
-     */
-    private fun cleanedTabGroups(cfg: NoxSettings, validNormalIds: Set<Long>): List<TabGroup> =
-        cfg.tabGroups.mapNotNull { g ->
-            val members = g.memberTabIds.filter { it in validNormalIds }
-            if (members.isEmpty()) {
-                null
-            } else {
-                g.copy(memberTabIds = members)
-            }
-        }
-
-    /**
-     * Removes restored tabs that no longer exist from the tab groups.
-     * @param validNormalIds the valid restored normal tab ids.
-     */
-    private fun cleanTabGroupsForRestoredTabs(validNormalIds: Set<Long>) {
-        viewModelScope.launch {
-            repository.updateSettings { cfg ->
-                val cleaned = cleanedTabGroups(cfg, validNormalIds)
-                if (cleaned == cfg.tabGroups) {
-                    cfg
-                } else {
-                    cfg.copy(tabGroups = cleaned)
-                }
-            }
-        }
-    }
-
-    /**
-     * Loads cached favicons for the restored tabs.
-     * @param restored the restored browser tabs.
-     */
-    private fun loadRestoredFavicons(restored: List<BrowserTab>) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val app = getApplication<Application>()
-            val loaded = HashMap<Long, Bitmap>()
-            restored.forEach { t ->
-                val hasFavicon = !t.isIncognito && !t.isHomepage && t.domain.isNotBlank()
-                if (hasFavicon) {
-                    FaviconCache.loadOrNull(app, t.domain)?.let { bmp ->
-                        loaded[t.id] = bmp
-                    }
-                }
-            }
-            if (loaded.isNotEmpty()) {
-                _tabFavicons.value = _tabFavicons.value + loaded
-            }
-        }
-    }
-
-    /**
-     * Restores the saved tabs into the tab list.
-     * @param saved the saved tab entities.
-     * @param prefs the app preferences.
-     */
-    private fun restoreSavedTabs(saved: List<TabEntity>, prefs: AppPreferences) {
-        val restored = restoredTabs(saved)
-        _tabs.value = restored
-        _activeTabId.value = preferredRestoredTabId(saved, restored, prefs)
-        val validNormalIds = restored.filter { !it.isIncognito }.map { it.id }.toSet()
-        cleanTabGroupsForRestoredTabs(validNormalIds)
-        loadRestoredFavicons(restored)
-    }
-
-    /**
-     * Creates the initial tab when no tabs were saved.
-     */
-    private suspend fun createInitialTabOnStartup() {
-        val cfg = repository.getSettingsSnapshot()
-        val initialId = nextTabId()
-        val initial = createInitialTab(initialId, cfg)
-        _tabs.value = listOf(initial)
-        _activeTabId.value = initialId
-        persistTabs()
-    }
-
-    private fun restoreTabsOnStartup() {
-        viewModelScope.launch {
-            val saved = repository.getSavedTabsSnapshot()
-            val prefs = repository.getAppPreferencesSnapshot()
-            if (saved.isNotEmpty()) {
-                restoreSavedTabs(saved, prefs)
-            } else {
-                createInitialTabOnStartup()
-            }
-        }
-    }
-
-    /**
-     * Creates the initial tab for the webpage homepage mode.
-     * @param id the tab id.
-     * @param cfg the current settings.
-     * @param incognito whether the tab is incognito.
-     */
-    private fun webpageInitialTab(
-        id: Long,
-        cfg: NoxSettings,
-        incognito: Boolean,
-    ): BrowserTab {
-        val url = cfg.customHomepageUrl.ifBlank { "https://developer.android.com" }
-        val dom = UrlHelper.extractDomain(url)
-        return BrowserTab(
-            id = id,
-            title = dom,
-            url = url,
-            domain = dom,
-            isHomepage = false,
-            isIncognito = incognito,
-            isDesktopSite = cfg.desktopSiteGlobal,
-        )
-    }
-
-    /**
-     * Creates the initial tab for the blank homepage mode.
-     * @param id the tab id.
-     * @param cfg the current settings.
-     * @param incognito whether the tab is incognito.
-     */
-    private fun blankInitialTab(
-        id: Long,
-        cfg: NoxSettings,
-        incognito: Boolean,
-    ): BrowserTab =
-        BrowserTab(
-            id = id,
-            title = "Blank page",
-            url = "about:blank",
-            domain = "nox.",
-            isHomepage = true,
-            isIncognito = incognito,
-            isDesktopSite = cfg.desktopSiteGlobal,
-        )
-
-    /**
-     * Creates the initial tab for the default homepage mode.
-     * @param id the tab id.
-     * @param cfg the current settings.
-     * @param incognito whether the tab is incognito.
-     */
-    private fun defaultInitialTab(
-        id: Long,
-        cfg: NoxSettings,
-        incognito: Boolean,
-    ): BrowserTab =
-        BrowserTab(
-            id = id,
-            title =
-                if (incognito) {
-                    "Tab Incognito"
-                } else {
-                    "Tab baru"
-                },
-            url = "",
-            domain = "nox.",
-            isHomepage = true,
-            isIncognito = incognito,
-            isDesktopSite = cfg.desktopSiteGlobal,
-        )
-
-    private fun createInitialTab(
-        id: Long,
-        cfg: NoxSettings,
-        incognito: Boolean = false,
-    ): BrowserTab =
-        when (cfg.homepageMode) {
-            HomepageMode.WEBPAGE -> webpageInitialTab(id, cfg, incognito)
-            HomepageMode.BLANK -> blankInitialTab(id, cfg, incognito)
-            else -> defaultInitialTab(id, cfg, incognito)
-        }
-
-    /**
-     * Converts the current tabs into entities for persistence.
-     * @param currentList the current tabs.
-     * @param activeId the active tab id.
-     */
-    private fun tabEntitiesForPersist(currentList: List<BrowserTab>, activeId: Long?): List<TabEntity> =
-        currentList.filter { !it.isIncognito }.mapIndexed { index, t ->
-            TabEntity(
-                id = t.id,
-                title = t.title,
-                url = t.url,
-                domain = t.domain,
-                isHomepage = t.isHomepage,
-                isActive = t.id == activeId,
-                isIncognito = false,
-                isDesktopSite = t.isDesktopSite,
-                position = index,
-            )
-        }
-
     private fun persistTabs() {
         viewModelScope.launch {
             tabsPersistMutex.withLock {
                 val currentList = _tabs.value
                 val activeId = _activeTabId.value
-                val entities = tabEntitiesForPersist(currentList, activeId)
+                val entities = tabInitialHandler.tabEntitiesForPersist(currentList, activeId)
                 repository.saveTabs(entities)
                 val persistedActiveId = activeId?.takeIf { id -> entities.any { it.id == id } }
                 repository.setLastActiveTabId(persistedActiveId)
@@ -2419,7 +2214,7 @@ public class BrowserViewModel(
      */
     public fun createNewTab(incognito: Boolean = false, switchToBrowser: Boolean = true) {
         val id = nextTabId()
-        val tab = createInitialTab(id, settings.value, incognito = incognito)
+        val tab = tabInitialHandler.createInitialTab(id, settings.value, incognito = incognito)
         _tabs.value = _tabs.value + tab
         _activeTabId.value = id
         _isEditingAddress.value = false
