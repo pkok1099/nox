@@ -118,7 +118,7 @@ internal class SettingsState(val dataStore: DataStore<Preferences>) {
                 settings.copy(dynamicColorEnabled = effectiveDynamic)
             }
         prefs[SettingsRepository.Keys.SCHEMA_VERSION] = CURRENT_SCHEMA_VERSION
-        prefs[SettingsRepository.Keys.SETTINGS_JSON] = json.encodeToString(normalized)
+        prefs[SettingsRepository.Keys.SETTINGS_JSON] = json.encodeToString(NoxSettings.serializer(), normalized)
         // Mirror core scalar keys for lightweight key-level inspection/observation
         mirrorScalarKeys(prefs, normalized)
         return normalized

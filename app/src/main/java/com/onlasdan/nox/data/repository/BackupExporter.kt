@@ -50,7 +50,7 @@ internal class BackupExporter(
                 customCosmeticAdSelectors = exportedCustomCosmeticSelectors(cfg, includeAdFilters),
                 adSubscriptions = exportedBackupSubscriptions(includeAdFilters),
             )
-        return json.encodeToString(payload)
+        return json.encodeToString(FullBackupPayload.serializer(), payload)
     }
 
     /** Returns the exported custom ad filters, or an empty list when excluded. */
