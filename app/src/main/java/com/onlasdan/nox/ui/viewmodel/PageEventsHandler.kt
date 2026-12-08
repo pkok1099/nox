@@ -3,6 +3,7 @@ package com.onlasdan.nox.ui.viewmodel
 import android.graphics.Bitmap
 import com.onlasdan.nox.data.local.FaviconCache
 import com.onlasdan.nox.data.repository.UrlHelper
+import com.onlasdan.nox.webview.WebViewPageCallbacks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch

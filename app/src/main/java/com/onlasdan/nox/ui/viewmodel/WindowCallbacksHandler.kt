@@ -7,6 +7,7 @@ import android.webkit.PermissionRequest
 import androidx.core.content.ContextCompat
 import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingWebPermissionRequest
+import com.onlasdan.nox.webview.WebViewWindowCallbacks
 import kotlinx.coroutines.flow.map
 
 /**

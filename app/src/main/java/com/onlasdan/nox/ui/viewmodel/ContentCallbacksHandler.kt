@@ -7,6 +7,7 @@ import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.NetworkLogEntry
 import com.onlasdan.nox.ui.state.SniffedCategory
 import com.onlasdan.nox.ui.state.SniffedResource
+import com.onlasdan.nox.webview.WebViewContentCallbacks
 
 /**
  * Handles WebView download, find, scroll and network callbacks.

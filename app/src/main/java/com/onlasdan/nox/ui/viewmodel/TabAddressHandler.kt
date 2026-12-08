@@ -1,6 +1,7 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.BrowserTab
