@@ -10,8 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.view.View
 import android.webkit.GeolocationPermissions
@@ -61,7 +59,6 @@ import com.onlasdan.nox.data.repository.BookmarkImportResult
 import com.onlasdan.nox.data.repository.LocalSyncResult
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.UrlHelper
-import com.onlasdan.nox.network.AdBlockerEngine
 import com.onlasdan.nox.network.DnsOverHttpsResolver
 import com.onlasdan.nox.network.SearchSuggestionService
 import com.onlasdan.nox.ui.state.BrowserTab
@@ -240,11 +237,6 @@ private const val PROGRESS_COMPLETE = 100
 /** Shared with the download handlers in this package. */
 internal const val HTTP_SUCCESS_MIN = 200
 internal const val HTTP_SUCCESS_MAX = 299
-private const val ONE_DAY_MILLIS = 24L * 60 * 60 * 1000
-private const val THREE_DAYS_MILLIS = 3L * 24L * 60 * 60 * 1000
-private const val ONE_WEEK_MILLIS = 7L * 24L * 60 * 60 * 1000
-private const val ONE_HOUR_MILLIS = 60L * 60 * 1000
-private const val FILTER_AUTO_UPDATE_INITIAL_DELAY_MS = 10_000L
 private const val FILTER_LIST_CONNECT_TIMEOUT_MS = 10_000
 private const val FILTER_LIST_READ_TIMEOUT_MS = 12_000
 private const val MAX_SAVED_PAGE_NAME_LENGTH = 32
@@ -587,6 +579,8 @@ public class BrowserViewModel(
     private val dnsTestHandler = DnsTestHandler(diagnosticsDohResolver, viewModelScope)
     private val webDavSyncHandler = WebDavSyncHandler(repository, viewModelScope, ::showToast)
     private val cacheHandler = CacheHandler(getApplication(), viewModelScope)
+    private val adFilterSubscriptionHandler =
+        AdFilterSubscriptionHandler(getApplication(), repository, viewModelScope, ::showToast)
 
     private val _toolbarsHidden = MutableStateFlow(false)
 
@@ -676,12 +670,10 @@ public class BrowserViewModel(
      */
     public val activeAdRuleCount: StateFlow<Int> = _activeAdRuleCount.asStateFlow()
 
-    private val _isUpdatingFilters = MutableStateFlow(false)
-
     /**
      * The current is updating filters as a flow.
      */
-    public val isUpdatingFilters: StateFlow<Boolean> = _isUpdatingFilters.asStateFlow()
+    public val isUpdatingFilters: StateFlow<Boolean> = adFilterSubscriptionHandler.isUpdatingFilters
 
     private val _isUpdatingScripts = MutableStateFlow(false)
 
@@ -711,7 +703,7 @@ public class BrowserViewModel(
         combine(
             manualLoadingMessage,
             webDavSyncHandler.isSyncingWebDav,
-            _isUpdatingFilters,
+            adFilterSubscriptionHandler.isUpdatingFilters,
             _isUpdatingScripts,
             _isRefreshingLocalData,
             dnsTestHandler.dnsTestState,
@@ -1172,7 +1164,7 @@ public class BrowserViewModel(
         restoreTabsOnStartup()
         restoreAppPreferencesOnStartup()
         cacheHandler.refreshCacheSize()
-        startPeriodicFilterAutoUpdate()
+        adFilterSubscriptionHandler.startPeriodicFilterAutoUpdate()
         viewModelScope.launch {
             combine(settings, systemDarkMode) { cfg, _ ->
                 effectiveSettings(cfg)
@@ -5247,48 +5239,12 @@ public class BrowserViewModel(
     }
 
     /**
-     * Downloads an ad filter list and saves it as a subscription.
-     * @param name the subscription name.
-     * @param url the filter list url.
-     */
-    private suspend fun downloadAdFilterSubscription(name: String, url: String) {
-        val res =
-            withContext(Dispatchers.IO) {
-                runCatching { AdBlockerEngine.downloadFilterList(url) }
-            }
-        res
-            .onSuccess { (text, count) ->
-                repository.saveAdSubscription(
-                    AdFilterSubscriptionEntity(
-                        name = name,
-                        url = url,
-                        enabled = true,
-                        ruleCount = count,
-                        rulesText = text,
-                        lastUpdatedAt = System.currentTimeMillis(),
-                    ),
-                )
-                repository.updateSettings { it.copy(adBlockingEnabled = true) }
-                showToast("$name dimuat ($count aturan).")
-            }.onFailure { err ->
-                showToast("Gagal unduh filter: ${err.message ?: "error"}")
-            }
-    }
-
-    /**
      * Inserts the ad filter subscription.
      * @param name the name.
      * @param url the url.
      */
     public fun addAdFilterSubscription(name: String, url: String) {
-        if (_isUpdatingFilters.value) {
-            return
-        }
-        _isUpdatingFilters.value = true
-        viewModelScope.launch {
-            downloadAdFilterSubscription(name, url)
-            _isUpdatingFilters.value = false
-        }
+        adFilterSubscriptionHandler.addAdFilterSubscription(name, url)
     }
 
     /**
@@ -5308,119 +5264,11 @@ public class BrowserViewModel(
         viewModelScope.launch { repository.deleteAdSubscription(id) }
     }
 
-    private fun updateIntervalMillis(label: String): Long? =
-        when (label.lowercase()) {
-            "every day" -> ONE_DAY_MILLIS
-            "every 3 days" -> THREE_DAYS_MILLIS
-            "every week" -> ONE_WEEK_MILLIS
-            else -> null
-        }
-
-    private fun isOnUnmeteredWifi(): Boolean {
-        val cm =
-            getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        val network = cm?.activeNetwork
-        val caps = network?.let { cm?.getNetworkCapabilities(it) }
-        val hasInternet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        val isUnmetered =
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
-                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
-        return hasInternet && isUnmetered
-    }
-
-    /**
-     * Refreshes the ad subscriptions that are due for an update.
-     * @param intervalMs the auto update interval in milliseconds.
-     */
-    private suspend fun refreshDueAdSubscriptions(intervalMs: Long) {
-        val prefs = repository.getAppPreferencesSnapshot()
-        val now = System.currentTimeMillis()
-        val subs = repository.getAdSubscriptionsSnapshot().filter { it.enabled && it.url.isNotBlank() }
-        val due = now - prefs.lastFilterUpdateAt >= intervalMs || subs.any { it.rulesText.isBlank() }
-        val hasDueSubscription = subs.isNotEmpty() && due
-        if (hasDueSubscription && refreshAdSubscriptions(subs)) {
-            repository.setLastFilterUpdateAt(System.currentTimeMillis())
-        }
-    }
-
-    /** Refreshes each due subscription; returns true when any of them was updated. */
-    private suspend fun refreshAdSubscriptions(subs: List<AdFilterSubscriptionEntity>): Boolean {
-        var updatedAny = false
-        subs.forEach { sub ->
-            if (refreshAdSubscription(sub)) {
-                updatedAny = true
-            }
-        }
-        return updatedAny
-    }
-
-    /**
-     * Runs one periodic ad filter auto update tick.
-     */
-    private suspend fun runPeriodicFilterUpdateTick() {
-        runCatching {
-            val cfg = repository.getSettingsSnapshot()
-            val intervalMs = updateIntervalMillis(cfg.scriptsUpdateInterval)
-            if (intervalMs != null) {
-                val shouldAutoUpdate =
-                    cfg.adBlockingEnabled && !_isUpdatingFilters.value && isOnUnmeteredWifi()
-                if (shouldAutoUpdate) {
-                    refreshDueAdSubscriptions(intervalMs)
-                }
-            }
-        }
-    }
-
-    private fun startPeriodicFilterAutoUpdate() {
-        viewModelScope.launch(Dispatchers.IO) {
-            delay(FILTER_AUTO_UPDATE_INITIAL_DELAY_MS)
-            while (isActive) {
-                runPeriodicFilterUpdateTick()
-                delay(ONE_HOUR_MILLIS)
-            }
-        }
-    }
-
-    /**
-     * Refreshes one ad subscription, true when it was updated.
-     * @param sub the subscription to refresh.
-     */
-    private suspend fun refreshAdSubscription(sub: AdFilterSubscriptionEntity): Boolean =
-        runCatching { AdBlockerEngine.downloadFilterList(sub.url) }
-            .onSuccess { (text, count) ->
-                repository.saveAdSubscription(
-                    sub.copy(
-                        ruleCount = count,
-                        rulesText = text,
-                        lastUpdatedAt = System.currentTimeMillis(),
-                    ),
-                )
-            }.isSuccess
-
     /**
      * Updates the all ad subscriptions.
      */
     public fun updateAllAdSubscriptions() {
-        if (_isUpdatingFilters.value) {
-            return
-        }
-        _isUpdatingFilters.value = true
-        viewModelScope.launch {
-            val list = repository.getAdSubscriptionsSnapshot()
-            var updatedCount = 0
-            withContext(Dispatchers.IO) {
-                list.forEach { sub ->
-                    if (refreshAdSubscription(sub)) {
-                        updatedCount++
-                    }
-                }
-            }
-            if (updatedCount > 0) {
-                repository.setLastFilterUpdateAt(System.currentTimeMillis())
-            }
-            _isUpdatingFilters.value = false
-            showToast("Filter diperbarui: $updatedCount/${list.size} daftar.")
-        }
+        adFilterSubscriptionHandler.updateAllAdSubscriptions()
     }
 
     /**
