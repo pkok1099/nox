@@ -89,11 +89,7 @@ internal fun BrowserTabStripChip(tab: BrowserTab, scope: BrowserTopZoneScope) {
  * Favicon of a tab strip chip.
  */
 @Composable
-internal fun BrowserTabStripChipFavicon(
-    tab: BrowserTab,
-    scope: BrowserTopZoneScope,
-    isActive: Boolean,
-) {
+internal fun BrowserTabStripChipFavicon(tab: BrowserTab, isActive: Boolean) {
     val stripExt = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxTabFavicon(
         letter = tab.title.firstOrNull()?.toString() ?: "N",
@@ -175,7 +171,7 @@ internal fun BrowserTabStripChipContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BrowserTabStripChipFavicon(tab, scope, isActive)
+        BrowserTabStripChipFavicon(tab, isActive)
         BrowserTabStripChipTitle(tab, colors, isActive)
         BrowserTabStripChipClose(tab, scope, isActive)
     }

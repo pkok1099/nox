@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -148,15 +147,6 @@ internal fun AddressEditOverlay(state: BrowserScreenState, actions: BrowserScree
         AddressEditSurfaceContent(editState, motionScheme, backdropStyle)
     }
 }
-
-/**
- * Keyboard actions of the address edit field: Go and Done both submit.
- */
-internal fun addressEditKeyboardActions(editState: AddressEditState): KeyboardActions =
-    KeyboardActions(
-        onGo = { editState.finishAndSubmit() },
-        onDone = { editState.finishAndSubmit() },
-    )
 
 /**
  * Placeholder of the address edit field, shown while the query is empty.

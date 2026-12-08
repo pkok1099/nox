@@ -73,51 +73,51 @@ internal data class AddressEditState(
      */
     val hasDropdownContent: Boolean
         get() = showActivePage || recentSearches.isNotEmpty() || showSuggestionsCard
+}
 
-    /**
-     * Clears focus and hides the keyboard, finishing the edit interaction.
-     */
-    fun finishEditing() {
-        focusManager.clearFocus(force = true)
-        keyboardController?.hide()
-    }
+/**
+ * Clears focus and hides the keyboard, finishing the edit interaction.
+ */
+internal fun AddressEditState.finishEditing() {
+    focusManager.clearFocus(force = true)
+    keyboardController?.hide()
+}
 
-    /**
-     * Finishes the edit and submits the address.
-     */
-    fun finishAndSubmit() {
-        finishEditing()
-        onSubmit()
-    }
+/**
+ * Finishes the edit and submits the address.
+ */
+internal fun AddressEditState.finishAndSubmit() {
+    finishEditing()
+    onSubmit()
+}
 
-    /**
-     * Finishes the edit and opens a suggestion, optionally in a new tab.
-     */
-    fun finishAndOpenSuggestion(item: SuggestionItem, openInNewTab: Boolean) {
-        finishEditing()
-        onOpenSuggestion(item, openInNewTab)
-    }
+/**
+ * Finishes the edit and opens a suggestion, optionally in a new tab.
+ */
+internal fun AddressEditState.finishAndOpenSuggestion(item: SuggestionItem, openInNewTab: Boolean) {
+    finishEditing()
+    onOpenSuggestion(item, openInNewTab)
+}
 
-    /**
-     * Fills the address field with the given URL and keeps the focus for
-     * further editing.
-     */
-    fun editUrl(url: String) {
-        textFieldValue.value = TextFieldValue(text = url, selection = TextRange(url.length))
-        onUpdateInput(url)
-        focusRequester.requestFocus()
-        keyboardController?.show()
-    }
+/**
+ * Fills the address field with the given URL and keeps the focus for
+ * further editing.
+ */
+internal fun AddressEditState.editUrl(url: String) {
+    textFieldValue.value = TextFieldValue(text = url, selection = TextRange(url.length))
+    onUpdateInput(url)
+    focusRequester.requestFocus()
+    keyboardController?.show()
+}
 
-    /**
-     * Fills the address field with a suggestion's query text.
-     */
-    fun fillQuery(item: SuggestionItem) {
-        val fillText = item.queryText ?: return
-        textFieldValue.value = TextFieldValue(text = fillText, selection = TextRange(fillText.length))
-        onUpdateInput(fillText)
-        focusRequester.requestFocus()
-    }
+/**
+ * Fills the address field with a suggestion's query text.
+ */
+internal fun AddressEditState.fillQuery(item: SuggestionItem) {
+    val fillText = item.queryText ?: return
+    textFieldValue.value = TextFieldValue(text = fillText, selection = TextRange(fillText.length))
+    onUpdateInput(fillText)
+    focusRequester.requestFocus()
 }
 
 /**

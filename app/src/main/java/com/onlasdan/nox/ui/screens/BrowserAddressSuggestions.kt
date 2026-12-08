@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -179,37 +178,6 @@ internal fun AddressSuggestionIcon(item: SuggestionItem, glassColors: NoxColors)
         NoxFaviconLetter(
             letter = item.title.firstOrNull()?.toString() ?: "S",
             highlighted = item.existingTabId != null,
-        )
-    }
-}
-
-/**
- * Title and domain of a suggestion row, with the query match highlighted.
- */
-@Composable
-internal fun RowScope.AddressSuggestionTexts(
-    item: SuggestionItem,
-    editState: AddressEditState,
-    glassColors: NoxColors,
-) {
-    Column(modifier = Modifier.weight(1f)) {
-        Text(
-            text =
-                buildHighlightedSuggestion(
-                    text = item.title,
-                    query = editState.trimmedQuery,
-                    colors = SuggestionHighlightColors(highlight = glassColors.accentLabel, normal = glassColors.ink),
-                ),
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = "${item.domain} · ${item.sourceLabel}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = glassColors.muted,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
