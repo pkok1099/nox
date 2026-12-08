@@ -1,0 +1,223 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.onlasdan.nox.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
+import com.onlasdan.nox.data.local.HistoryEntity
+import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
+import com.onlasdan.nox.ui.state.LocalExtendedFeatures
+import com.onlasdan.nox.ui.theme.LocalNoxColors
+
+/** Arguments of [HistoryScreen]. */
+internal data class HistoryScreenArgs(
+    val history: List<HistoryEntity>,
+    val onBack: () -> Unit,
+    val onOpenHistory: (String, String) -> Unit,
+    val onDeleteHistoryItem: (Long) -> Unit,
+    val onClearAllHistory: () -> Unit,
+    val inSheet: Boolean = false,
+    val onCloseSheet: (() -> Unit)? = null,
+)
+
+/** Implementation of [HistoryScreen]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HistoryScreenImpl(args: HistoryScreenArgs) {
+    val ext = LocalExtendedFeatures.current
+    val searchQuery = ext.state.historySearchQuery
+    val displayedHistory =
+        historyDisplayedHistory(args.history, searchQuery, ext.state.searchedHistory)
+    val state =
+        HistoryScreenState(
+            history = args.history,
+            searchQuery = searchQuery,
+            displayedHistory = displayedHistory,
+            groupedHistory = rememberGroupedHistory(displayedHistory),
+            onBack = args.onBack,
+            onOpenHistory = args.onOpenHistory,
+            onDeleteHistoryItem = args.onDeleteHistoryItem,
+            onClearAllHistory = args.onClearAllHistory,
+            onQueryChange = ext.actions.onUpdateHistorySearchQuery,
+            inSheet = args.inSheet,
+            onCloseSheet = args.onCloseSheet,
+        )
+    HistoryContent(state)
+}
+
+/**
+ * State shared by the history screen sections.
+ */
+internal data class HistoryScreenState(
+    val history: List<HistoryEntity>,
+    val searchQuery: String,
+    val displayedHistory: List<HistoryEntity>,
+    val groupedHistory: List<Pair<String, List<HistoryEntity>>>,
+    val onBack: () -> Unit,
+    val onOpenHistory: (String, String) -> Unit,
+    val onDeleteHistoryItem: (Long) -> Unit,
+    val onClearAllHistory: () -> Unit,
+    val onQueryChange: (String) -> Unit,
+    val inSheet: Boolean,
+    val onCloseSheet: (() -> Unit)?,
+)
+
+/**
+ * Displays the history screen content.
+ */
+@Composable
+private fun HistoryContent(state: HistoryScreenState) {
+    val colors = LocalNoxColors.current
+    if (!state.inSheet) {
+        BackHandler { state.onBack() }
+    }
+    Column(
+        modifier = dataScreenColumnModifier(state.inSheet, colors),
+    ) {
+        NoxAdaptiveHeader(
+            inSheet = state.inSheet,
+            title = stringResource(R.string.history_title),
+            onBack = state.onBack,
+            onCloseSheet = state.onCloseSheet,
+            trailing = { HistoryClearAction(state.onClearAllHistory) },
+        )
+        HistorySearchField(state.searchQuery, state.onQueryChange)
+        HistoryList(state)
+    }
+}
+
+/**
+ * Returns the history list to display for the given search query.
+ */
+private fun historyDisplayedHistory(
+    history: List<HistoryEntity>,
+    searchQuery: String,
+    searchedHistory: List<HistoryEntity>,
+): List<HistoryEntity> =
+    if (searchQuery.isBlank()) {
+        history
+    } else {
+        searchedHistory
+    }
+
+/**
+ * Returns the start of today, yesterday and last week for the given time.
+ */
+private fun historyDayStarts(now: Long): Triple<Long, Long, Long> {
+    val oneDayMs = ONE_DAY_MS
+    val cal =
+        java.util.Calendar.getInstance().apply {
+            timeInMillis = now
+            set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+    val todayStart = cal.timeInMillis
+    val yesterdayStart = todayStart - oneDayMs
+    val lastWeekStart = todayStart - (DAYS_PER_WEEK * oneDayMs)
+    return Triple(todayStart, yesterdayStart, lastWeekStart)
+}
+
+/**
+ * Returns the history bucket label for the given visit time.
+ */
+private fun historyBucketLabel(visitedAt: Long, dayStarts: Triple<Long, Long, Long>): String =
+    when {
+        visitedAt >= dayStarts.first -> "Hari ini"
+        visitedAt >= dayStarts.second -> "Kemarin"
+        visitedAt >= dayStarts.third -> "7 hari terakhir"
+        else -> "Lebih lama"
+    }
+
+/**
+ * Remembers the history grouped by time bucket.
+ */
+@Composable
+private fun rememberGroupedHistory(displayedHistory: List<HistoryEntity>): List<Pair<String, List<HistoryEntity>>> {
+    val groupedHistory =
+        remember(displayedHistory) {
+            val now = System.currentTimeMillis()
+            val dayStarts = historyDayStarts(now)
+
+            val buckets = linkedMapOf<String, MutableList<HistoryEntity>>()
+            for (item in displayedHistory) {
+                val label = historyBucketLabel(item.visitedAt, dayStarts)
+                buckets.getOrPut(label) { mutableListOf() }.add(item)
+            }
+            buckets.entries.map { it.key to it.value.toList() }
+        }
+    return groupedHistory
+}
+
+/**
+ * Displays the history clear action.
+ */
+@Composable
+private fun HistoryClearAction(onClearAllHistory: () -> Unit) {
+    val colors = LocalNoxColors.current
+    TextButton(
+        onClick = onClearAllHistory,
+        modifier = Modifier.testTag("history_clear_button"),
+    ) {
+        Text(
+            text = stringResource(R.string.action_clear),
+            color = colors.accentLabel,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+/**
+ * Displays the history search field.
+ */
+@Composable
+private fun ColumnScope.HistorySearchField(searchQuery: String, onQueryChange: (String) -> Unit) {
+    val colors = LocalNoxColors.current
+    val onClearSearch = { onQueryChange("") }
+    OutlinedTextField(
+        value = searchQuery,
+        onValueChange = onQueryChange,
+        placeholder = { Text("Cari riwayat…", color = colors.muted) },
+        leadingIcon = { HistorySearchLeadingIcon() },
+        trailingIcon =
+            if (searchQuery.isNotEmpty()) {
+                { HistorySearchClearIcon(onClearSearch) }
+            } else {
+                null
+            },
+        singleLine = true,
+        shape = RoundedCornerShape(4.dp),
+        colors = historySearchFieldColors(colors),
+        modifier = historySearchFieldModifier(),
+    )
+}
+
+/**
+ * Returns the modifier for the history search field.
+ */
+private fun ColumnScope.historySearchFieldModifier(): Modifier =
+    Modifier
+        .widthIn(max = 600.dp)
+        .align(Alignment.CenterHorizontally)
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp, vertical = 8.dp)
+        .testTag("history_search_input")
