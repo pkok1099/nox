@@ -96,7 +96,7 @@ internal fun rememberPillFreeDragController(
     val slideDismissedFiredState = remember(isMenuSheet, sheetKey) { mutableStateOf(false) }
     val isActivelyDraggingState = remember(sheetKey) { mutableStateOf(false) }
     val nonMenuDragAnim = remember(sheetKey) { Animatable(0f) }
-    val expandSpring = remember { spring<Float>(dampingRatio = 0.6f, stiffness = 220f) }
+    val expandSpring = remember { spring<Float>(dampingRatio = 1.0f, stiffness = 220f) }
     val dragState = pillMenuDragState(topOffsetAnim, isMenuSheet, geometry)
     val pads = PillSheetPads(geometry.defaultBottomPadPx, geometry.halfHeightPx)
     return PillFreeDragController(
