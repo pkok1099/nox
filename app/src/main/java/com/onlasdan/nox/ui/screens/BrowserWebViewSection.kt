@@ -2,6 +2,7 @@ package com.onlasdan.nox.ui.screens
 
 import android.webkit.WebView
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +13,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.components.FrostedBackdropState
 import com.onlasdan.nox.ui.components.captureWebViewPixelCopy
 import com.onlasdan.nox.ui.components.captureWebViewSnapshot
@@ -19,6 +22,7 @@ import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * Reports whether the WebView is currently exposed (no overlay, drawer or
