@@ -2256,7 +2256,7 @@ public class WebViewPool(
         private const val MAX_COSMETIC_SELECTORS = 250
         private const val RELOAD_DELAY_MS = 180L
         private const val CACHE_MODE_RESTORE_DELAY_MS = 400L
-        private const val MAX_PROXY_PORT = 65535
+        private const val MAX_PROXY_PORT = 65_535
         private const val THUMBNAIL_SCALE = 0.25f
         private const val MIN_THUMBNAIL_DIMENSION_PX = 48
         private const val MAX_THUMBNAIL_WIDTH_PX = 360
