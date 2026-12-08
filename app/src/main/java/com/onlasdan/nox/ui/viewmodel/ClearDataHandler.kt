@@ -27,7 +27,7 @@ internal class ClearDataHandler(private val state: BrowserState) {
             state.lastClosedTab = null
         }
         state.scope.launch {
-            if (selection.state.history) {
+            if (selection.history) {
                 state.repository.clearHistory()
             }
             state.repository.updateSettings { it.copy(clearDataSelection = selection) }

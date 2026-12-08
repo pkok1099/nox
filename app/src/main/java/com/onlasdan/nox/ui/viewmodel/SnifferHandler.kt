@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.ui.state.NetworkLogEntry
 import com.onlasdan.nox.ui.state.SniffedResource
 
 /**
@@ -26,7 +27,7 @@ internal class SnifferHandler(
             state.networkBufferHandler.sniffedBuffer.clear()
             state.networkBufferHandler.sniffedDirty = false
         }
-        state.networkBufferHandler.sniffedResourcesState.value = emptyList()
+        state.networkBufferHandler.sniffedResourcesState.value = emptyList<SniffedResource>()
     }
 
     /**
@@ -37,7 +38,7 @@ internal class SnifferHandler(
             state.networkBufferHandler.networkLogBuffer.clear()
             state.networkBufferHandler.networkDirty = false
         }
-        state.networkBufferHandler.networkLogsState.value = emptyList()
+        state.networkBufferHandler.networkLogsState.value = emptyList<NetworkLogEntry>()
     }
 
     /**
