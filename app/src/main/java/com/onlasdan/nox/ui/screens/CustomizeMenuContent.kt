@@ -109,7 +109,7 @@ private fun CustomizeMenuContent(state: CustomizeMenuScreenState) {
             title = "${stringResource(R.string.customize_menu_title)} (${state.totalCount})",
             onBack = state.onBack,
             onCloseSheet = state.onCloseSheet,
-            trailing = { CustomizeMenuResetButton(state.onReset) },
+            content = { CustomizeMenuResetButton(state.onReset) },
         )
         CustomizeMenuSearchField(state)
         CustomizeMenuList(state)

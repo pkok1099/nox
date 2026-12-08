@@ -102,6 +102,6 @@ internal fun SettingsSearchField(state: SettingsSearchState, onQueryChange: (Str
         iconTint = iconTint,
         cursorColor = colors.accent,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        trailingContent = trailingContent,
+        content = trailingContent,
     )
 }

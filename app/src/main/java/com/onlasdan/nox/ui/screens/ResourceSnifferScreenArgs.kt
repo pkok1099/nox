@@ -120,7 +120,7 @@ private fun ResourceSnifferContent(
             title = "Resource sniffer (${resources.size})",
             onBack = chrome.onBack,
             onCloseSheet = chrome.onCloseSheet,
-            trailing = { SnifferHeaderTrailing(resources.isNotEmpty(), actions.onRescan, actions.onClear) },
+            content = { SnifferHeaderTrailing(resources.isNotEmpty(), actions.onRescan, actions.onClear) },
         )
         Column(modifier = Modifier
             .widthIn(max = 600.dp)
@@ -170,7 +170,7 @@ private fun SnifferPopupToggleRow(showPopupButton: Boolean, onToggleShowPopupBut
         showChevron = false,
         onClick = onToggleShowPopupButton,
         modifier = Modifier.testTag("sniffer_popup_button_toggle"),
-        trailing = {
+        content = {
             NoxToggleSwitch(
                 checked = showPopupButton,
                 onCheckedChange = { onToggleShowPopupButton() },

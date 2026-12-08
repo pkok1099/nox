@@ -112,7 +112,7 @@ private fun AdBlockingHeader(state: AdBlockingScreenState, actions: AdBlockingSc
         title = "Ad blocking",
         onBack = actions.onBack,
         onCloseSheet = actions.onCloseSheet,
-        trailing = {
+        content = {
             IconButton(
                 onClick = actions.onUpdateAllSubscriptions,
                 enabled = !state.isUpdatingFilters && state.subscriptions.isNotEmpty(),

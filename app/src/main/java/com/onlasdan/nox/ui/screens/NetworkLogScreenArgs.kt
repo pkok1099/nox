@@ -77,7 +77,7 @@ private fun NetworkLogContent(
             title = "Network log (${entries.size})",
             onBack = chrome.onBack,
             onCloseSheet = chrome.onCloseSheet,
-            trailing = { NetworkLogHeaderTrailing(entries.isNotEmpty(), actions.onClear) },
+            content = { NetworkLogHeaderTrailing(entries.isNotEmpty(), actions.onClear) },
         )
         Column(modifier = Modifier
             .widthIn(max = 600.dp)

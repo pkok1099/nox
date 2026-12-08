@@ -97,7 +97,7 @@ private fun HistoryContent(state: HistoryScreenState) {
             title = stringResource(R.string.history_title),
             onBack = state.onBack,
             onCloseSheet = state.onCloseSheet,
-            trailing = { HistoryClearAction(state.onClearAllHistory) },
+            content = { HistoryClearAction(state.onClearAllHistory) },
         )
         HistorySearchField(state.searchQuery, state.onQueryChange)
         HistoryList(state)

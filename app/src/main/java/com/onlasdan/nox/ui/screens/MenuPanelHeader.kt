@@ -221,7 +221,7 @@ private fun MenuPanelSearchField(state: MenuPanelState) {
         iconTint = colors.accentTextOnDark.takeIf { state.isFiltering } ?: NoxPalette.GlassMutedText,
         cursorColor = colors.accent,
         modifier = Modifier.padding(bottom = 12.dp),
-        trailingContent =
+        content =
             if (state.isFiltering) {
                 { MenuSearchCountText(state.matchCount) }
             } else {

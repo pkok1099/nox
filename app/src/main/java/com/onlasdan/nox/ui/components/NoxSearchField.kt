@@ -34,7 +34,7 @@ public fun NoxAdaptiveHeader(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     onCloseSheet: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
+    content: (@Composable () -> Unit)? = null,
 ) {
     if (inSheet) {
         NoxSheetPanelHeader(
@@ -42,14 +42,14 @@ public fun NoxAdaptiveHeader(
             subtitle = subtitle,
             onBack = onBack,
             onClose = onCloseSheet,
-            trailing = trailing,
+            content = content,
         )
     } else {
         NoxScreenHeader(
             title = title,
             subtitle = subtitle,
             onBack = onBack,
-            trailing = trailing,
+            content = content,
         )
     }
 }
@@ -90,7 +90,7 @@ public fun NoxSearchField(
     mutedColor: Color = LocalNoxColors.current.muted,
     iconTint: Color = mutedColor,
     cursorColor: Color = LocalNoxColors.current.accent,
-    trailingContent: (@Composable () -> Unit)? = null,
+    content: (@Composable () -> Unit)? = null,
 ) {
     val rowModifier = Modifier.fillMaxSize().padding(start = 12.dp, end = 4.dp)
     Box(modifier = modifier.fillMaxWidth()) {
@@ -108,7 +108,7 @@ public fun NoxSearchField(
                 SearchFieldActions(
                     query = query,
                     onQueryChange = onQueryChange,
-                    trailingContent = trailingContent,
+                    content = content,
                     clearStyle = SearchFieldClearStyle(clearTestTag, clearContentDescription, mutedColor),
                 )
             }

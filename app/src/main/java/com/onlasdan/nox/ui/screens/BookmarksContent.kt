@@ -96,7 +96,7 @@ private fun BookmarksContent(state: BookmarksScreenState) {
             title = stringResource(R.string.bookmarks_title),
             onBack = state.onBack,
             onCloseSheet = state.onCloseSheet,
-            trailing = { BookmarksTrailingActions(state) },
+            content = { BookmarksTrailingActions(state) },
         )
         BookmarksTagFilterBar(state)
         BookmarksList(state)

@@ -189,7 +189,7 @@ private fun PasswordManagerHeader(chrome: ScreenChrome, showers: PasswordDialogS
         title = "Password manager",
         onBack = chrome.onBack,
         onCloseSheet = chrome.onCloseSheet,
-        trailing = { PasswordAddButton(showers.onShowAdd) },
+        content = { PasswordAddButton(showers.onShowAdd) },
     )
 }
 

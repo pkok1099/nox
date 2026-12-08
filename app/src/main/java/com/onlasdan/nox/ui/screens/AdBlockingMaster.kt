@@ -125,7 +125,7 @@ internal fun AdBlockingBuiltinRow(state: AdBlockingScreenState, actions: AdBlock
                 "(${AdBlockerEngine.BUILTIN_AD_HOSTS.size + AdBlockerEngine.BUILTIN_URL_PATTERNS.size} aturan)",
         leadingIcon = Icons.Outlined.Block,
         showChevron = false,
-        trailing = {
+        content = {
             NoxToggleSwitch(
                 checked = state.settings.adBlockBuiltinFilters,
                 onCheckedChange = { actions.onToggleBuiltin() },
