@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateEnterExit
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,31 +61,6 @@ private fun pillDockBarExit(motionScheme: MotionScheme): ExitTransition =
     fadeOut(motionScheme.fastEffectsSpec()) +
         shrinkVertically(animationSpec = motionScheme.fastSpatialSpec(), shrinkTowards = Alignment.Bottom)
 
-/**
- * Modifier of the expanded pill content column: weight, menu scroll, and enter/exit animation.
- */
-@Composable
-private fun ColumnScope.expandedPillContentModifier(
-    scope: AnimatedVisibilityScope,
-    state: PillContentState,
-): Modifier =
-    Modifier
-        .weight(1f)
-        .fillMaxWidth()
-        .then(
-            if (state.isMenuSheet) {
-                Modifier.nestedScroll(state.menuNestedScrollConnection)
-            } else {
-                Modifier
-            },
-        ).then(
-            with(scope) {
-                Modifier.animateEnterExit(
-                    enter = fadeIn(state.motionScheme.fastEffectsSpec()),
-                    exit = fadeOut(state.motionScheme.fastEffectsSpec()),
-                )
-            },
-        )
 
 /**
  * Dock bar section of the expanded pill content: divider plus dock bar, shown when enabled.
@@ -114,7 +90,23 @@ internal fun ColumnScope.ExpandedPillContentColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     NoxPillGlassTheme {
-        Column(modifier = expandedPillContentModifier(scope = scope, state = state)) {
+        Column(modifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            .then(
+                if (state.isMenuSheet) {
+                    Modifier.nestedScroll(state.menuNestedScrollConnection)
+                } else {
+                    Modifier
+                },
+            ).then(
+                with(scope) {
+                    Modifier.animateEnterExit(
+                        enter = fadeIn(state.motionScheme.fastEffectsSpec()),
+                        exit = fadeOut(state.motionScheme.fastEffectsSpec()),
+                    )
+                },
+            )) {
             content()
         }
     }

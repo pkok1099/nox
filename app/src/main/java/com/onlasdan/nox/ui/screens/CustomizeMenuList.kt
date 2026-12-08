@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,7 +38,12 @@ import com.onlasdan.nox.ui.theme.NoxColors
 @Composable
 internal fun ColumnScope.CustomizeMenuList(state: CustomizeMenuScreenState) {
     LazyColumn(
-        modifier = customizeMenuListModifier(),
+        modifier = Modifier
+            .weight(1f)
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
     ) {
         customizeMenuActiveHeader(state)
         itemsIndexed(

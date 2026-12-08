@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -147,15 +146,6 @@ private fun Modifier.scriptsOuterModifier(inSheet: Boolean): Modifier {
     }
 }
 
-/** Builds the centered scrollable content modifier of the scripts screen. */
-@Composable
-private fun ColumnScope.scriptsContentModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp)
 
 /** Renders the body of the scripts screen, including the script editor dialog. */
 @Composable
@@ -199,7 +189,12 @@ private fun ScriptsColumn(args: ScriptsColumnArgs) {
                 ScriptsHeaderTrailing(data, actions) { editor.openEditor(null) }
             },
         )
-        Column(modifier = scriptsContentModifier(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ScriptsTopRows(data, actions)
             Spacer(modifier = Modifier.height(8.dp))
             ScriptsListSection(data.scripts, actions) { editor.openEditor(it) }

@@ -106,7 +106,10 @@ private fun customizationTabRowEdgePadding(inSheet: Boolean): Dp =
 @Composable
 internal fun ColumnScope.CustomizationTabContent(state: CustomizationScreenState) {
     Column(
-        modifier = customizationTabContentModifier(),
+        modifier = Modifier
+            .weight(1f)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         when (state.selectedTab.value) {
             0 -> CustomizationLogoTab(state)
@@ -118,12 +121,3 @@ internal fun ColumnScope.CustomizationTabContent(state: CustomizationScreenState
     }
 }
 
-/**
- * Returns the modifier for the customization tab content column.
- */
-@Composable
-private fun ColumnScope.customizationTabContentModifier(): Modifier =
-    Modifier
-        .weight(1f)
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp, vertical = 12.dp)

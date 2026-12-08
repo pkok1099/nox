@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,13 +101,6 @@ internal fun Modifier.inspectorOuterModifier(inSheet: Boolean): Modifier {
     return Modifier.fillMaxSize().then(sheetModifier)
 }
 
-/** Builds the centered 600dp content modifier of an inspector screen. */
-internal fun ColumnScope.centeredContentModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .padding(horizontal = 16.dp)
 
 /** Renders the body of the resource sniffer screen. */
 @Composable
@@ -130,7 +122,11 @@ private fun ResourceSnifferContent(
             onCloseSheet = chrome.onCloseSheet,
             trailing = { SnifferHeaderTrailing(resources.isNotEmpty(), actions.onRescan, actions.onClear) },
         )
-        Column(modifier = centeredContentModifier()) {
+        Column(modifier = Modifier
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)) {
             if (chrome.onToggleShowPopupButton != null) {
                 SnifferPopupToggleRow(chrome.showPopupButton, chrome.onToggleShowPopupButton)
             }

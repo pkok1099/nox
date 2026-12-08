@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -27,30 +26,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
-/** Builds the modifier of a menu grid tile. */
-internal fun LazyGridItemScope.menuTileModifier(
-    tileState: MenuTileState,
-    state: MenuPanelState,
-    label: String,
-): Modifier =
-    Modifier
-        .fillMaxWidth()
-        .zIndex(1f.takeIf { tileState.isDragging } ?: 0f)
-        .then(Modifier.animateItem().takeIf { !tileState.isDragging } ?: Modifier)
-        .graphicsLayer {
-            if (tileState.isDragging) {
-                applyTileDragOffset(state, label)
-            }
-            scaleX = tileState.animation.dragScaleState.value
-            scaleY = tileState.animation.dragScaleState.value
-            alpha = tileState.animation.tileAlphaState.value
-        }
 
 /** Applies the drag offset of a dragged menu tile to the graphics layer. */
 private fun GraphicsLayerScope.applyTileDragOffset(state: MenuPanelState, label: String) {

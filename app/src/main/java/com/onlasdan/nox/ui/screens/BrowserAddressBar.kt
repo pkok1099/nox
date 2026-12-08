@@ -112,20 +112,6 @@ internal fun rememberAddressBarProgress(activeTab: BrowserTab, motionScheme: Mot
     return animatedProgress
 }
 
-/**
- * Modifier of the address bar pill: fills the row width and opens the
- * address editor on tap.
- */
-internal fun RowScope.addressBarPillModifier(scope: BrowserTopZoneScope): Modifier =
-    Modifier
-        .weight(1f)
-        .height(48.dp)
-        .clip(RoundedCornerShape(999.dp))
-        .testTag("address_bar_pill")
-        .clickable(
-            enabled = scope.topChromeEnabled,
-            onClick = scope.actions.onBeginEditAddress,
-        )
 
 /**
  * Address bar pill: shield button, address text, reload button and the
@@ -137,7 +123,15 @@ internal fun RowScope.BrowserAddressBarPill(scope: BrowserTopZoneScope, activeTa
     val isPageLoading = activeTab.isLoading && activeTab.progress < PROGRESS_COMPLETE
     val animatedProgress = rememberAddressBarProgress(activeTab, motionScheme)
     Surface(
-        modifier = addressBarPillModifier(scope),
+        modifier = Modifier
+            .weight(1f)
+            .height(48.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .testTag("address_bar_pill")
+            .clickable(
+                enabled = scope.topChromeEnabled,
+                onClick = scope.actions.onBeginEditAddress,
+            ),
         shape = RoundedCornerShape(999.dp),
         color = topChromeColor(scope.chrome.backdropState),
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),

@@ -81,21 +81,18 @@ private fun RowScope.SearchFieldInput(
                 innerTextField = innerTextField,
             )
         },
-        modifier = searchFieldInputModifier(inputTestTag),
+        modifier = Modifier
+            .weight(1f)
+            .then(
+                if (inputTestTag != null) {
+                    Modifier.testTag(inputTestTag)
+                } else {
+                    Modifier
+                },
+            ),
     )
 }
 
-/** The modifier of the search field input, tagging it for tests when requested. */
-private fun RowScope.searchFieldInputModifier(inputTestTag: String?): Modifier =
-    Modifier
-        .weight(1f)
-        .then(
-            if (inputTestTag != null) {
-                Modifier.testTag(inputTestTag)
-            } else {
-                Modifier
-            },
-        )
 
 /**
  * Placeholder decoration of the search field input.

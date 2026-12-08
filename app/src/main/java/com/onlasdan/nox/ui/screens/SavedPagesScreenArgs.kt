@@ -3,7 +3,6 @@ package com.onlasdan.nox.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,21 +75,18 @@ private fun SavedPagesContent(
         PullToRefreshBox(
             isRefreshing = ext.state.isRefreshingLocalData,
             onRefresh = { ext.actions.onRefreshLocalData("Halaman tersimpan") },
-            modifier = savedPagesRefreshModifier(),
+            modifier = Modifier
+                .weight(1f)
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .testTag("saved_pages_pull_refresh"),
         ) {
             SavedPagesList(savedPages = savedPages, actions = actions)
         }
     }
 }
 
-/** Builds the pull-to-refresh modifier of the saved pages screen. */
-private fun ColumnScope.savedPagesRefreshModifier(): Modifier =
-    Modifier
-        .weight(1f)
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxWidth()
-        .testTag("saved_pages_pull_refresh")
 
 /** Renders the lazy list of saved pages, or an empty state when there is none. */
 @Composable

@@ -3,14 +3,9 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Book
@@ -21,10 +16,8 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
@@ -44,15 +37,6 @@ internal fun Modifier.toolsOuterModifier(inSheet: Boolean): Modifier {
     return Modifier.fillMaxSize().then(sheetModifier)
 }
 
-/** Builds the centered scrollable content modifier of the tools screen. */
-@Composable
-internal fun ColumnScope.toolsContentModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp)
 
 /** Renders the find, translate and view-source rows of the tools screen. */
 @Composable

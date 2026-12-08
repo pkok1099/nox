@@ -7,6 +7,8 @@ package com.onlasdan.nox.ui.components
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.rememberSharedContentState
+import androidx.compose.animation.sharedElement
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.DraggableState
@@ -123,41 +125,6 @@ internal data class PillSurfaceContentState(
     val content: @Composable ColumnScope.() -> Unit,
 )
 
-/**
- * Modifier of an expanded pill surface: shared element, drag offset, graphics layer, and layout.
- *
- * K-03: translation/alpha evaluated in the Draw phase — the drag offset is read inside
- * this lambda, never in Composition. K-03: bottom padding (16dp -> 0dp on expand) MUST
- * precede graphicsLayer(Offscreen), otherwise the offscreen layer clips the top 16dp
- * (including sheet_drag_handle) in Half mode.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun SharedTransitionScope.pillSurfaceModifier(
-    scopes: MorphTransitionScopes,
-    surfaceState: ExpandedPillSurfaceState,
-): Modifier =
-    Modifier
-        .sharedElement(
-            sharedContentState =
-                rememberSharedContentState(
-                    key = PillSharedElementKey.Container,
-                ),
-            animatedVisibilityScope = scopes.animatedVisibilityScope,
-            boundsTransform = scopes.boundsTransform,
-        ).then(Modifier.pillSurfaceOffsetModifier(surfaceState.layoutInputs.dragState, surfaceState.layoutInputs.pads))
-        .then(
-            Modifier.pillSurfaceGraphicsLayerModifier(
-                surfaceState.layoutInputs.dragState,
-                surfaceState.visual.surfaceFlags,
-                surfaceState.backState,
-            ),
-        ).then(Modifier.pillSurfaceLayoutModifier(surfaceState.layoutInputs))
-        .testTag("morphing_navbar_pill")
-        .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-        ) { /* consume clicks on panel */ }
 
 /**
  * Backdrop of an expanded pill surface: frosted glass when the backdrop style asks for it.
@@ -259,7 +226,27 @@ internal fun SharedTransitionScope.ExpandedPillSurface(
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
-            modifier = pillSurfaceModifier(scopes, surfaceState),
+            modifier = Modifier
+                .sharedElement(
+                    sharedContentState =
+                        rememberSharedContentState(
+                            key = PillSharedElementKey.Container,
+                        ),
+                    animatedVisibilityScope = scopes.animatedVisibilityScope,
+                    boundsTransform = scopes.boundsTransform,
+                ).then(Modifier.pillSurfaceOffsetModifier(surfaceState.layoutInputs.dragState, surfaceState.layoutInputs.pads))
+                .then(
+                    Modifier.pillSurfaceGraphicsLayerModifier(
+                        surfaceState.layoutInputs.dragState,
+                        surfaceState.visual.surfaceFlags,
+                        surfaceState.backState,
+                    ),
+                ).then(Modifier.pillSurfaceLayoutModifier(surfaceState.layoutInputs))
+                .testTag("morphing_navbar_pill")
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { /* consume clicks on panel */ },
             shape = RoundedCornerShape(surfaceState.visual.panelCornerRadius.value),
             color = pillSurfaceColor(),
             border = BorderStroke(1.dp, NoxPalette.GlassBorder),

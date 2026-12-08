@@ -1,9 +1,5 @@
 package com.onlasdan.nox.ui.components
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -13,16 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -74,27 +66,6 @@ internal fun Modifier.sheetDragModifier(
         )
     }
 
-/**
- * Modifier of the sheet stack surface: enter/exit animation, drag offset and click sink.
- */
-@Composable
-internal fun AnimatedVisibilityScope.sheetStackSurfaceModifier(dragOffsetY: MutableFloatState): Modifier =
-    Modifier
-        .animateEnterExit(
-            enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 },
-            exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it / 2 },
-        ).graphicsLayer {
-            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-            translationY = dragOffsetY.floatValue.coerceAtLeast(0f)
-            clip = true
-        }.widthIn(max = 600.dp)
-        .fillMaxWidth()
-        .animateContentSize(
-            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        ).clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-        ) { /* consume click inside sheet */ }
 
 /**
  * Modifier of the sheet stack sheet box, painting its base color behind the content.
