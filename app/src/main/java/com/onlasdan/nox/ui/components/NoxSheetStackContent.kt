@@ -89,7 +89,7 @@ private fun ColumnScope.SheetContentBodyCall(
  * Frosted box of the displayed sheet: backdrop, drag handle and animated content.
  */
 @Composable
-private fun AnimatedVisibilityScope.SheetStackSheetBox(
+internal fun AnimatedVisibilityScope.SheetStackSheetBox(
     state: SheetStackSheetState,
     callbacks: SheetContentCallbacks,
     initialClearSelection: ClearDataSelection,

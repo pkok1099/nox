@@ -94,7 +94,7 @@ internal fun ColumnScope.ExpandedPillContentColumn(
 
 /** Sheet content of the expanded pill, inside its glass theme. */
 @Composable
-private fun ExpandedPillContentSheet(
+private fun ColumnScope.ExpandedPillContentSheet(
     scope: AnimatedVisibilityScope,
     state: PillContentState,
     content: @Composable ColumnScope.() -> Unit,
