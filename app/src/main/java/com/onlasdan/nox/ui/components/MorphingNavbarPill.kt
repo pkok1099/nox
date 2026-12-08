@@ -2091,7 +2091,6 @@ private fun MorphSheetPasswordManagerContent(state: MorphSheetContentState, acti
         offerToSave = state.settings.offerToSavePasswords,
         onBack = actions.onPopMorph,
         onToggleOfferToSave = actions.onToggleOfferToSave,
-        onToastMessage = actions.onToastMessage,
         neverSaveDomains = state.settings.neverSavePasswordDomains,
         inSheet = true,
         onCloseSheet = actions.onCollapseAll,
