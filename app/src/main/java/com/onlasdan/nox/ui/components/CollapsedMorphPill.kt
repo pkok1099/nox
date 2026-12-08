@@ -116,11 +116,7 @@ private fun BoxScope.CollapsedPillBackdrop(morphRunning: Boolean) {
  * Surface content of the collapsed morph pill: backdrop plus the navbar row.
  */
 @Composable
-private fun CollapsedMorphPillSurfaceContent(
-    scopes: MorphTransitionScopes,
-    state: CollapsedMorphPillState,
-    actions: CollapsedMorphPillActions,
-) {
+private fun CollapsedMorphPillSurfaceContent(state: CollapsedMorphPillState, actions: CollapsedMorphPillActions) {
     Box(contentAlignment = Alignment.Center) {
         CollapsedPillBackdrop(morphRunning = state.morphRunning)
         CollapsedNavbarPillRow(
@@ -152,7 +148,7 @@ internal fun CollapsedMorphPill(
                 border = BorderStroke(1.dp, NoxPalette.GlassBorder),
                 shadowElevation = 10.dp,
             ) {
-                CollapsedMorphPillSurfaceContent(scopes = scopes, state = state, actions = actions)
+                CollapsedMorphPillSurfaceContent(state = state, actions = actions)
             }
         }
     }

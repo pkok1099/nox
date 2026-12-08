@@ -112,9 +112,11 @@ private fun RowScope.ExpandedPillDockTabsChip(state: PillDockBarState, actions: 
         onClick = {
             onDockTabsClick(
                 state.bottomDockIsHistory,
-                actions.onCollapsePill,
-                dockExtActions.onOpenRightSidebarHistory,
-                dockExtActions.onOpenRightSidebar,
+                DockTabsClickActions(
+                    actions.onCollapsePill,
+                    dockExtActions.onOpenRightSidebarHistory,
+                    dockExtActions.onOpenRightSidebar,
+                ),
             )
         },
         modifier = Modifier.weight(1f).testTag("pill_dock_tabs"),

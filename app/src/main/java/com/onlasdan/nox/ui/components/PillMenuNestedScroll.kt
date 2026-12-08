@@ -32,13 +32,13 @@ internal fun rememberMenuNestedScrollConnection(
     remember(dragState.isMenuSheet, dragState.halfTopOffsetPx, dragState.availHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-                menuSheetOnPreScroll(dragState, onDragDelta, available, source)
+                menuSheetOnPreScroll(MenuSheetScrollInput(dragState, onDragDelta), available, source)
 
             override fun onPostScroll(
                 consumed: Offset,
                 available: Offset,
                 source: NestedScrollSource,
-            ): Offset = menuSheetOnPostScroll(dragState, onDragDelta, available, source)
+            ): Offset = menuSheetOnPostScroll(MenuSheetScrollInput(dragState, onDragDelta), available, source)
 
             override suspend fun onPreFling(available: Velocity): Velocity =
                 menuSheetOnPreFling(dragState, onDragRelease, available)

@@ -118,7 +118,7 @@ internal fun pillSurfaceLayoutModifier(inputs: PillSurfaceLayoutInputs): Modifie
         val widthPx = pillSurfaceWidthPx(inputs = inputs, expandFraction = expandFraction)
         val bottomPadPx = (inputs.pads.defaultBottomPadPx * (1f - expandFraction)).roundToInt()
         val heightPx =
-            pillSurfaceHeightPx(inputs = inputs, expandFraction = expandFraction, bottomPadPx = bottomPadPx)
+            pillSurfaceHeightPx(inputs = inputs, bottomPadPx = bottomPadPx)
         val placeable =
             measurable.measure(
                 constraints.copy(minWidth = widthPx, maxWidth = widthPx, minHeight = heightPx, maxHeight = heightPx),

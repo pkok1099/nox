@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+import com.onlasdan.nox.ui.theme.NoxColors
 
 /** Builds the favorite toggle action data for the active page. */
 @Composable
@@ -86,23 +88,11 @@ internal fun RowScope.DrawerToggleActionButton(data: DrawerToggleActionData) {
 /** The toggle button surface, tinted by its selected state. */
 @Composable
 private fun RowScope.DrawerToggleActionSurface(data: DrawerToggleActionData, content: @Composable () -> Unit) {
-    val colors = LocalNoxColors.current
-    val background =
-        if (data.selected) {
-            colors.accentSoft
-        } else {
-            colors.softSurface
-        }
-    val borderColor =
-        if (data.selected) {
-            colors.accentLabel
-        } else {
-            colors.hairline
-        }
+    val surfaceColors = toggleActionSurfaceColors(data.selected, LocalNoxColors.current)
     Surface(
         shape = RoundedCornerShape(4.dp),
-        color = background,
-        border = BorderStroke(1.dp, borderColor),
+        color = surfaceColors.background,
+        border = BorderStroke(1.dp, surfaceColors.borderColor),
         modifier =
             Modifier
                 .weight(1f)
@@ -114,6 +104,20 @@ private fun RowScope.DrawerToggleActionSurface(data: DrawerToggleActionData, con
         content()
     }
 }
+
+/** Colors of a toggle action surface for its selected state. */
+private data class ToggleActionSurfaceColors(
+    val background: Color,
+    val borderColor: Color,
+)
+
+/** Computes the toggle action surface colors for the selected state. */
+private fun toggleActionSurfaceColors(selected: Boolean, colors: NoxColors): ToggleActionSurfaceColors =
+    if (selected) {
+        ToggleActionSurfaceColors(background = colors.accentSoft, borderColor = colors.accentLabel)
+    } else {
+        ToggleActionSurfaceColors(background = colors.softSurface, borderColor = colors.hairline)
+    }
 
 /** Displays the drawer toggle action button content. */
 @Composable

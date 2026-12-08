@@ -68,26 +68,33 @@ internal fun dragDismissFraction(dragState: MenuSheetDragState): Float {
     ).coerceIn(0f, 1f)
 }
 
+/** The menu sheet scroll input: drag state plus the drag-delta handler. */
+internal data class MenuSheetScrollInput(
+    /** The menu sheet drag state. */
+    val dragState: MenuSheetDragState,
+    /** The drag-delta handler. */
+    val onDragDelta: (Float) -> Float,
+)
+
 /**
  * Pre-scroll handling of the menu sheet nested scroll connection.
  */
 internal fun menuSheetOnPreScroll(
-    dragState: MenuSheetDragState,
-    onDragDelta: (Float) -> Float,
+    input: MenuSheetScrollInput,
     available: Offset,
     source: NestedScrollSource,
 ): Offset {
-    if (!dragState.isMenuSheet || source != NestedScrollSource.UserInput) {
+    if (!input.dragState.isMenuSheet || source != NestedScrollSource.UserInput) {
         return Offset.Zero
     }
-    val current = dragState.topOffsetAnim.value
+    val current = input.dragState.topOffsetAnim.value
     // Only intercept upward drag (expand) or dragging back up from below half;
     // let inner list scroll back to top first on downward drag before onPostScroll pulls the sheet.
     val shouldInterceptScroll =
         (available.y < 0f && current > HALF) ||
-            (available.y > 0f && current > dragState.halfTopOffsetPx + HALF)
+            (available.y > 0f && current > input.dragState.halfTopOffsetPx + HALF)
     return if (shouldInterceptScroll) {
-        val consumedY = onDragDelta(available.y)
+        val consumedY = input.onDragDelta(available.y)
         Offset(0f, consumedY)
     } else {
         Offset.Zero
@@ -98,16 +105,15 @@ internal fun menuSheetOnPreScroll(
  * Post-scroll handling of the menu sheet nested scroll connection.
  */
 internal fun menuSheetOnPostScroll(
-    dragState: MenuSheetDragState,
-    onDragDelta: (Float) -> Float,
+    input: MenuSheetScrollInput,
     available: Offset,
     source: NestedScrollSource,
 ): Offset {
-    if (!dragState.isMenuSheet || source != NestedScrollSource.UserInput) {
+    if (!input.dragState.isMenuSheet || source != NestedScrollSource.UserInput) {
         return Offset.Zero
     }
     return if (available.y > 0f) {
-        val consumedY = onDragDelta(available.y)
+        val consumedY = input.onDragDelta(available.y)
         Offset(0f, consumedY)
     } else {
         Offset.Zero
