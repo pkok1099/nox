@@ -431,6 +431,8 @@ private data class ContextVisibilityFlags(
     val copyLinkTextVisible: Boolean,
     /** Whether the copy page url action is visible. */
     val copyPageUrlVisible: Boolean,
+    /** Whether the target link uses a special scheme (mailto/tel/geo). */
+    val isSpecialScheme: Boolean,
 )
 
 /** The context menu item filter. */
@@ -477,6 +479,7 @@ private fun contextMenuFlags(target: WebContextMenuTarget): ContextVisibilityFla
         hasPageUrl = hasPageUrl,
         copyLinkTextVisible = hasLink && hasExtraText,
         copyPageUrlVisible = isPlainPage && hasPageUrl,
+        isSpecialScheme = isSpecialScheme,
     )
 }
 

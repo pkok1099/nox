@@ -58,9 +58,11 @@ import com.onlasdan.nox.data.model.SuggestionItem
 import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.data.model.UserAgentPreset
 import com.onlasdan.nox.data.model.WebDavSyncSettings
+import com.onlasdan.nox.data.model.checkedCount
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.data.repository.AppPreferences
 import com.onlasdan.nox.data.repository.BookmarkImportResult
+import com.onlasdan.nox.data.repository.LocalSyncResult
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.network.AdBlockerEngine
