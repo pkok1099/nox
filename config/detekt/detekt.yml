@@ -187,8 +187,3 @@ naming:
 
 # Jika ktlint dijalankan terpisah, JANGAN pasang detekt-formatting
 # agar tidak ada temuan ganda.
-
-# Formatting dimiliki ktlint (dijalankan terpisah), jadi ruleset formatting
-# detekt dimatikan agar tidak ada temuan ganda.
-formatting:
-  active: false
