@@ -8,10 +8,37 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 /**
+ * Defines the contract for bookmark tag queries.
+ */
+@Dao
+public interface BookmarkTagDao {
+    /**
+     * Observes the by tag as a flow.
+     * @param tag the tag.
+     * @return a flow emitting the bookmark entity.
+     */
+    @Query(
+        "SELECT * FROM bookmarks WHERE (',' || LOWER(tags) || " +
+            "',') LIKE '%,' || LOWER(:tag) || ',%' ORDER BY createdAt DESC",
+    )
+    public fun observeByTag(tag: String): Flow<List<BookmarkEntity>>
+
+    /**
+     * Updates the tags.
+     * @param id the id.
+     * @param tags the tags.
+     */
+    @Query("UPDATE bookmarks SET tags = :tags WHERE id = :id")
+    public suspend fun updateTags(id: Long, tags: String)
+}
+
+/**
  * Defines the contract for bookmark dao.
  */
 @Dao
-public interface BookmarkDao : BaseDao<BookmarkEntity> {
+public interface BookmarkDao :
+    BaseDao<BookmarkEntity>,
+    BookmarkTagDao {
     /**
      * Observes all rows as a flow.
      * @return a flow emitting the bookmark entity.
@@ -55,25 +82,6 @@ public interface BookmarkDao : BaseDao<BookmarkEntity> {
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     public suspend fun insertAll(bookmarks: List<BookmarkEntity>)
-
-    /**
-     * Observes the by tag as a flow.
-     * @param tag the tag.
-     * @return a flow emitting the bookmark entity.
-     */
-    @Query(
-        "SELECT * FROM bookmarks WHERE (',' || LOWER(tags) || " +
-            "',') LIKE '%,' || LOWER(:tag) || ',%' ORDER BY createdAt DESC",
-    )
-    public fun observeByTag(tag: String): Flow<List<BookmarkEntity>>
-
-    /**
-     * Updates the tags.
-     * @param id the id.
-     * @param tags the tags.
-     */
-    @Query("UPDATE bookmarks SET tags = :tags WHERE id = :id")
-    public suspend fun updateTags(id: Long, tags: String)
 
     /**
      * Sets the favorite.
