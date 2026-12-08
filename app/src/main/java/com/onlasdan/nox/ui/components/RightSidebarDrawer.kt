@@ -1098,7 +1098,7 @@ private fun DrawerHistoryContent(history: List<HistoryEntity>, callbacks: Drawer
 
 /** Tab list column: top bar, search field, divider, and the lazy tab list. */
 @Composable
-private fun DrawerTabsColumn(
+private fun ColumnScope.DrawerTabsColumn(
     state: DrawerSheetState,
     tabDisplayForm: String,
     activeTabId: Long?,
@@ -1177,7 +1177,7 @@ private fun DrawerTabsSearchSection(searchQuery: String, onSearchQueryChange: (S
 
 /** Lazy tab list with collapsible groups, in list or grid form. */
 @Composable
-private fun DrawerTabLazyList(
+private fun ColumnScope.DrawerTabLazyList(
     state: DrawerSheetState,
     tabDisplayForm: String,
     activeTabId: Long?,
