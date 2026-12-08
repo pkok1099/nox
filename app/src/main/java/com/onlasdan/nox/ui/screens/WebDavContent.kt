@@ -61,7 +61,7 @@ internal fun WebDavSyncScreenImpl(args: WebDavSyncScreenArgs) {
 }
 
 /** Callbacks of the WebDAV sync screen. */
-private data class WebDavSyncActions(
+internal data class WebDavSyncActions(
     val onSaveWebDavConfig: (WebDavSyncSettings, String) -> Unit,
     val onUploadSync: (WebDavSyncSettings, String) -> Unit,
     val onDownloadSync: (WebDavSyncSettings, String) -> Unit,
@@ -77,7 +77,7 @@ internal data class WebDavSyncChrome(
 )
 
 /** Mutable credential states of the WebDAV form. */
-private data class WebDavCredentialsStates(
+internal data class WebDavCredentialsStates(
     val serverUrl: MutableState<String>,
     val username: MutableState<String>,
     val plainPassword: MutableState<String>,
@@ -85,7 +85,7 @@ private data class WebDavCredentialsStates(
 )
 
 /** Mutable sync-flag states of the WebDAV form. */
-private data class WebDavFlagStates(
+internal data class WebDavFlagStates(
     val autoSync: MutableState<Boolean>,
     val syncFavorites: MutableState<Boolean>,
     val syncBookmarks: MutableState<Boolean>,
