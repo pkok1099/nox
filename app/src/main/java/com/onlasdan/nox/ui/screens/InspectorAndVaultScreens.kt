@@ -105,12 +105,12 @@ public fun ResourceSnifferScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     var selectedCategory by remember { mutableStateOf<SniffedCategory?>(null) }
     val filtered =
         remember(resources, selectedCategory) {
-            if (selectedCategory == null) resources else resources.filter { it.category == selectedCategory }
+            if (selectedCategory == null) { resources } else { resources.filter { it.category == selectedCategory } }
         }
 
     val headerTrailing: @Composable () -> Unit = {
@@ -304,7 +304,7 @@ public fun NetworkLogScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     var filterMode by remember { mutableStateOf("ALL") }
     var search by remember { mutableStateOf("") }
@@ -487,7 +487,7 @@ public fun SavedPagesScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =
@@ -581,7 +581,7 @@ public fun FullPasswordManagerScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     var showAddDialog by remember { mutableStateOf(false) }
     var showExportWarning by remember { mutableStateOf(false) }

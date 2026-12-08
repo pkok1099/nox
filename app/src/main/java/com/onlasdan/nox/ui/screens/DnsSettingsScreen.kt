@@ -80,7 +80,7 @@ public fun DnsSettingsScreen(
     var customUrl by remember(settings.customDohUrl) { mutableStateOf(settings.customDohUrl) }
     var testDomain by remember { mutableStateOf("example.com") }
 
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val activeEndpoint = settings.dnsProvider.resolveEndpoint(settings.customDohUrl)
     val isProxyBlockingDoh = settings.proxyEnabled && settings.proxyHost.isNotBlank()

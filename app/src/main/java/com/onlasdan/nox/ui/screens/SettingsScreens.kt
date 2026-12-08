@@ -527,7 +527,7 @@ private fun SettingsPanelBody(
                 section = "Storage & privacy",
                 icon = Icons.Outlined.Block,
                 title = "Ad blocking",
-                value = if (settings.adBlockingEnabled) "${ext.state.blockedSessionCount} blocked" else "Off",
+                value = if (settings.adBlockingEnabled) { "${ext.state.blockedSessionCount} blocked" } else { "Off" },
                 keywords = "adblock iklan filter abp",
                 testTag = "setting_ad_block",
                 onClick = ext.actions.onOpenAdBlocking,
@@ -537,7 +537,7 @@ private fun SettingsPanelBody(
                 section = "Storage & privacy",
                 icon = Icons.Outlined.Build,
                 title = "Scripts",
-                value = if (settings.scriptsEnabled) "${ext.state.userScripts.count { it.enabled }} aktif" else "Off",
+                value = if (settings.scriptsEnabled) { "${ext.state.userScripts.count { it.enabled }} aktif" } else { "Off" },
                 keywords = "userscript javascript custom js",
                 testTag = "setting_scripts",
                 onClick = ext.actions.onOpenScripts,
@@ -945,7 +945,7 @@ public fun SiteConfigScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val textSizes = listOf(100, 90, 110, 125)
     val cookieModes = listOf("Allowed, except third party", "Blocked", "Allowed")
@@ -1103,7 +1103,7 @@ public fun ReaderModeScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =
@@ -1332,7 +1332,7 @@ public fun ToolbarsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =
@@ -1427,7 +1427,7 @@ public fun PrivacyScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =
@@ -1509,7 +1509,7 @@ public fun AdvancedScreen(
 ) {
     val colors = LocalNoxColors.current
     val adv = settings.advanced
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =
@@ -1608,7 +1608,7 @@ public fun FontSettingsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val fontOptions = remember { listOf("Plus Jakarta Sans", "JetBrains Mono", "System Default") }
     val uiScale = settings.uiFontScalePercent.coerceIn(85, 130)
@@ -1774,7 +1774,7 @@ public fun ThemeSettingsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =

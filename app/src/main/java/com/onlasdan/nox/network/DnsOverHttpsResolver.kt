@@ -209,9 +209,9 @@ public class DnsOverHttpsResolver {
         var minTtl = Long.MAX_VALUE
 
         repeat(anCount) {
-            if (pos >= data.size) return@repeat
+            if (pos >= data.size) { return@repeat }
             pos = skipName(data, pos)
-            if (pos + 10 > data.size) return@repeat
+            if (pos + 10 > data.size) { return@repeat }
 
             val type = u16(data, pos)
             val rrClass = u16(data, pos + 2)
@@ -219,7 +219,7 @@ public class DnsOverHttpsResolver {
             val rdLength = u16(data, pos + 8)
             pos += 10
 
-            if (pos + rdLength > data.size) return@repeat
+            if (pos + rdLength > data.size) { return@repeat }
             if (rrClass == 1 &&
                 ((type == RECORD_TYPE_A && rdLength == 4) || (type == RECORD_TYPE_AAAA && rdLength == 16))
             ) {

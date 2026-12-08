@@ -108,7 +108,7 @@ public fun BookmarksScreen(
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     var selectedFilter by remember { mutableStateOf<String?>(null) }
     var editingTagBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
@@ -560,7 +560,7 @@ public fun HistoryScreen(
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val searchQuery = ext.state.historySearchQuery
     val displayedHistory = if (searchQuery.isBlank()) { history } else { ext.state.searchedHistory }
@@ -828,7 +828,7 @@ public fun DownloadsScreen(
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
     val context = LocalContext.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val sysAction: @Composable () -> Unit = {
         TextButton(
@@ -947,7 +947,7 @@ public fun ClearDataScreen(
 ) {
     val colors = LocalNoxColors.current
     var selection by remember { mutableStateOf(initialSelection) }
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =

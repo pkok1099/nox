@@ -280,7 +280,7 @@ public fun captureWebViewSnapshot(
                     }
                 }
             }
-        if (isStrip) state.stripUseB = !state.stripUseB else state.viewportUseB = !state.viewportUseB
+        if (isStrip) { state.stripUseB = !state.stripUseB } else { state.viewportUseB = !state.viewportUseB }
         val canvas = AndroidCanvas(bmp)
         // Use exact ratio matching dstSize (w x captureH) so 1/8 rounding never shifts/jitters blur
         canvas.scale(bmpW.toFloat() / w.toFloat(), bmpH.toFloat() / captureH.toFloat())
@@ -499,7 +499,7 @@ public fun FrostedGlassBackdrop(
                             .Size(size.width * 4f, size.height * 4f),
                 )
 
-                if (backdrop == null) return@scale
+                if (backdrop == null) { return@scale }
                 val targetOrigin = targetOriginState.value
 
                 if (backdrop.useGraphicsLayer) {
