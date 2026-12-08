@@ -69,10 +69,10 @@ private data class SideDrawerData(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 public fun BoxScope.NoxSideDrawer(
-    visible: Boolean,
+    visible: Boolean = false,
     side: NoxDrawerSide,
     onDismiss: () -> Unit,
-    drawerTestTag: String,
+    drawerTestTag: String = "",
     content: @Composable () -> Unit,
 ) {
     val data =
