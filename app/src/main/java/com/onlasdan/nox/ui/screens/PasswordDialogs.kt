@@ -3,9 +3,7 @@ package com.onlasdan.nox.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.TextFieldState
-import androidx.compose.foundation.text.TextObfuscationMode
-import androidx.compose.foundation.text.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -17,19 +15,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
+import com.onlasdan.nox.ui.components.rememberSyncedTextFieldState
 
 /** Renders the add, export-warning and never-save dialogs of the password manager screen. */
 @Composable
@@ -155,28 +149,15 @@ private fun AddPasswordUsernameField(fields: AddPasswordFields, onFieldsChange: 
 /** Renders the password field of the add-password dialog. */
 @Composable
 private fun AddPasswordPasswordField(fields: AddPasswordFields, onFieldsChange: (AddPasswordFields) -> Unit) {
-    val passwordState = rememberTextFieldState(initialText = fields.password)
-    val latestFields by rememberUpdatedState(fields)
-    val latestOnFieldsChange by rememberUpdatedState(onFieldsChange)
-    LaunchedEffect(passwordState) {
-        snapshotFlow { passwordState.text.toString() }.drop(1).collectLatest {
-            latestOnFieldsChange(latestFields.copy(password = it))
-        }
-    }
-    LaunchedEffect(fields.password) {
-        if (passwordState.text.toString() != fields.password) {
-            passwordState.setTextAndPlaceCursorAtEnd(fields.password)
-        }
-    }
+    val passwordState =
+        rememberSyncedTextFieldState(
+            text = fields.password,
+            onTextChange = { onFieldsChange(fields.copy(password = it)) },
+        )
     OutlinedSecureTextField(
         state = passwordState,
         label = { Text(stringResource(R.string.vault_password_label)) },
-        textObfuscationMode =
-            if (fields.showPw) {
-                TextObfuscationMode.Visible
-            } else {
-                TextObfuscationMode.Hidden
-            },
+        textObfuscationMode = if (fields.showPw) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
         trailingIcon = {
             IconButton(onClick = { onFieldsChange(fields.copy(showPw = !fields.showPw)) }) {
                 Icon(

@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.TextFieldDecorator
-import androidx.compose.foundation.text.TextFieldLineLimits
-import androidx.compose.foundation.text.TextFieldState
-import androidx.compose.foundation.text.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -27,9 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -39,9 +35,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.components.rememberSyncedTextFieldState
 import com.onlasdan.nox.ui.theme.LocalNoxColors
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 
 /**
  * Modifier of the find bar surface: absorbs non-button taps.
@@ -77,17 +72,11 @@ internal fun BrowserFindBarDecoration(query: String, content: @Composable () -> 
 @Composable
 internal fun RowScope.BrowserFindBarField(scope: BrowserTopZoneScope) {
     val colors = LocalNoxColors.current
-    val textFieldState = rememberTextFieldState(initialText = scope.state.findQuery)
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }.drop(1).collectLatest {
-            scope.actions.onFindQueryChange(it)
-        }
-    }
-    LaunchedEffect(scope.state.findQuery) {
-        if (textFieldState.text.toString() != scope.state.findQuery) {
-            textFieldState.setTextAndPlaceCursorAtEnd(scope.state.findQuery)
-        }
-    }
+    val textFieldState =
+        rememberSyncedTextFieldState(
+            text = scope.state.findQuery,
+            onTextChange = scope.actions.onFindQueryChange,
+        )
     BasicTextField(
         state = textFieldState,
         lineLimits = TextFieldLineLimits.SingleLine,

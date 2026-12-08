@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.network.AdBlockerEngine
+import com.onlasdan.nox.runQuietly
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -128,7 +129,7 @@ internal class AdFilterSubscriptionHandler(
      * Runs one periodic ad filter auto update tick.
      */
     private suspend fun runPeriodicFilterUpdateTick() {
-        try {
+        runQuietly {
             val cfg = repository.getSettingsSnapshot()
             val intervalMs = updateIntervalByLabel[cfg.scriptsUpdateInterval.lowercase()]
             if (intervalMs != null) {
@@ -138,7 +139,6 @@ internal class AdFilterSubscriptionHandler(
                     refreshDueAdSubscriptions(intervalMs)
                 }
             }
-        } catch (_: Throwable) {
         }
     }
 

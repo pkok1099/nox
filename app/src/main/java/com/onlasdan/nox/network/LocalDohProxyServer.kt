@@ -1,5 +1,6 @@
 package com.onlasdan.nox.network
 
+import com.onlasdan.nox.runQuietly
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -281,10 +282,7 @@ private class DohProxyRequestHandler(
                 return sock
             } catch (e: IOException) {
                 lastError = e
-                try {
-                    sock.close()
-                } catch (_: Throwable) {
-                }
+                runQuietly { sock.close() }
             }
         }
         throw lastError ?: error("Tidak dapat terhubung ke $host:$port")
@@ -294,30 +292,15 @@ private class DohProxyRequestHandler(
         val clientToRemote =
             clientExecutor.submit {
                 pumpStream(client.getInputStream(), remote.getOutputStream())
-                try {
-                    remote.shutdownOutput()
-                } catch (_: Throwable) {
-                }
+                runQuietly { remote.shutdownOutput() }
             }
         try {
             pumpStream(remote.getInputStream(), client.getOutputStream())
-            try {
-                client.shutdownOutput()
-            } catch (_: Throwable) {
-            }
+            runQuietly { client.shutdownOutput() }
         } finally {
-            try {
-                clientToRemote.get()
-            } catch (_: Throwable) {
-            }
-            try {
-                remote.close()
-            } catch (_: Throwable) {
-            }
-            try {
-                client.close()
-            } catch (_: Throwable) {
-            }
+            runQuietly { clientToRemote.get() }
+            runQuietly { remote.close() }
+            runQuietly { client.close() }
         }
     }
 }

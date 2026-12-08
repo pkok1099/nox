@@ -7,6 +7,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
+import com.onlasdan.nox.runQuietly
 import com.onlasdan.nox.ui.state.BrowserTab
 
 /** Decides whether a URL loading should be overridden by the browser. */
@@ -97,16 +98,17 @@ internal class WebViewUrlLoadingHandler(
     ) {
         when (siteCfg.openAppMode) {
             "Allowed" -> {
-                try {
+                runQuietly {
                     val intent =
                         Intent(Intent.ACTION_VIEW, uri).apply {
                             addCategory(Intent.CATEGORY_BROWSABLE)
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
                     context.startActivity(intent)
-                } catch (_: Throwable) {
                 }
             }
+
+            PERMISSION_LABEL_BLOCKED -> Unit
 
             else -> {
                 callbacks.onOpenExternalAppRequested(tab.id, uri.toString())

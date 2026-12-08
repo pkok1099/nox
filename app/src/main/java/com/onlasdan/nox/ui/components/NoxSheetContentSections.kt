@@ -21,6 +21,8 @@ internal fun SheetConfirmContent(
         is NoxSheet.ClearOnExit -> {
             ClearOnExitContent(initialClearSelection = initialClearSelection, callbacks = callbacks)
         }
+
+        else -> Unit
     }
 }
 
