@@ -211,8 +211,7 @@ private fun Modifier.slimTabRowModifier(args: SlimTabRowArgs): Modifier =
                 args.reorderShiftY,
                 args.isDropTargetForGroup,
             ),
-        )
-        .slimTabGroupIndent(args.groupColorHex)
+        ).slimTabGroupIndent(args.groupColorHex)
         .testTag("tab_row_${args.tab.id}")
         .slimTabDragPointer(
             SlimTabDragPointerArgs(args.tab.id, args.onDragStart, args.onDragDelta, args.onDragEnd),
