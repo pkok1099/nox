@@ -114,7 +114,7 @@ import java.util.concurrent.atomic.AtomicLong
 private const val TOAST_OPEN_PAGE_FIRST = "Buka halaman web terlebih dahulu."
 private const val TOAST_ADDED_TO_FAVORITES = "Ditambahkan ke Favorit."
 internal const val TOAST_ENCRYPTION_FAILED = "Gagal mengenkripsi, kata sandi tidak disimpan."
-private const val CHARSET_UTF_8 = "UTF-8"
+internal const val CHARSET_UTF_8 = "UTF-8"
 
 /** Shared with the download handlers in this package. */
 internal const val HTTP_HEADER_USER_AGENT = "User-Agent"
@@ -124,23 +124,23 @@ internal const val HTTP_SCHEME_PREFIX = "http://"
 internal const val HTTPS_SCHEME_PREFIX = "https://"
 
 /** Context menu action ids shared by the menu handlers. */
-private const val MENU_ACTION_OPEN_NEW = "open_new"
-private const val MENU_ACTION_OPEN_INCOGNITO = "open_incognito"
-private const val MENU_ACTION_OPEN_BACKGROUND = "open_bg"
-private const val MENU_ACTION_OPEN_EXTERNAL = "open_external"
-private const val MENU_ACTION_COPY_LINK = "copy_link"
-private const val MENU_ACTION_COPY_LINK_TEXT = "copy_link_text"
-private const val MENU_ACTION_VIEW_IMAGE = "view_img"
-private const val MENU_ACTION_PICTURE_MODE = "pic_mode"
-private const val MENU_ACTION_SAVE_IMAGE = "save_img"
-private const val MENU_ACTION_DOWNLOAD_IMAGE = "dl_img"
-private const val MENU_ACTION_SEARCH_IMAGE = "search_img"
-private const val MENU_ACTION_COPY_IMAGE = "copy_img"
-private const val MENU_ACTION_SHARE_IMAGE = "share_img"
-private const val MENU_ACTION_MARK_AD = "mark_ad"
+internal const val MENU_ACTION_OPEN_NEW = "open_new"
+internal const val MENU_ACTION_OPEN_INCOGNITO = "open_incognito"
+internal const val MENU_ACTION_OPEN_BACKGROUND = "open_bg"
+internal const val MENU_ACTION_OPEN_EXTERNAL = "open_external"
+internal const val MENU_ACTION_COPY_LINK = "copy_link"
+internal const val MENU_ACTION_COPY_LINK_TEXT = "copy_link_text"
+internal const val MENU_ACTION_VIEW_IMAGE = "view_img"
+internal const val MENU_ACTION_PICTURE_MODE = "pic_mode"
+internal const val MENU_ACTION_SAVE_IMAGE = "save_img"
+internal const val MENU_ACTION_DOWNLOAD_IMAGE = "dl_img"
+internal const val MENU_ACTION_SEARCH_IMAGE = "search_img"
+internal const val MENU_ACTION_COPY_IMAGE = "copy_img"
+internal const val MENU_ACTION_SHARE_IMAGE = "share_img"
+internal const val MENU_ACTION_MARK_AD = "mark_ad"
 
 /** Context menu action ids grouped by the handler that serves them. */
-private val LINK_MENU_ACTIONS =
+internal val LINK_MENU_ACTIONS =
     setOf(
         MENU_ACTION_OPEN_NEW,
         MENU_ACTION_OPEN_INCOGNITO,
@@ -149,7 +149,7 @@ private val LINK_MENU_ACTIONS =
         MENU_ACTION_COPY_LINK,
         MENU_ACTION_COPY_LINK_TEXT,
     )
-private val IMAGE_MENU_ACTIONS =
+internal val IMAGE_MENU_ACTIONS =
     setOf(
         MENU_ACTION_VIEW_IMAGE,
         MENU_ACTION_PICTURE_MODE,
@@ -160,7 +160,7 @@ private val IMAGE_MENU_ACTIONS =
         MENU_ACTION_SHARE_IMAGE,
         MENU_ACTION_MARK_AD,
     )
-private val PAGE_MENU_ACTIONS =
+internal val PAGE_MENU_ACTIONS =
     setOf(
         "reload_page",
         "bookmark_page",
@@ -168,25 +168,25 @@ private val PAGE_MENU_ACTIONS =
         "page_info",
         "select_text",
     )
-private val PAGE_COPY_SHARE_MENU_ACTIONS =
+internal val PAGE_COPY_SHARE_MENU_ACTIONS =
     setOf(
         "copy_page_url",
         "copy_text",
         "share",
     )
-private val LINK_OPEN_MENU_ACTIONS =
+internal val LINK_OPEN_MENU_ACTIONS =
     setOf(
         MENU_ACTION_OPEN_NEW,
         MENU_ACTION_OPEN_INCOGNITO,
         MENU_ACTION_OPEN_BACKGROUND,
         MENU_ACTION_OPEN_EXTERNAL,
     )
-private val LINK_COPY_MENU_ACTIONS =
+internal val LINK_COPY_MENU_ACTIONS =
     setOf(
         MENU_ACTION_COPY_LINK,
         MENU_ACTION_COPY_LINK_TEXT,
     )
-private val IMAGE_OPEN_MENU_ACTIONS =
+internal val IMAGE_OPEN_MENU_ACTIONS =
     setOf(
         MENU_ACTION_VIEW_IMAGE,
         MENU_ACTION_PICTURE_MODE,
@@ -194,7 +194,7 @@ private val IMAGE_OPEN_MENU_ACTIONS =
         MENU_ACTION_SAVE_IMAGE,
         MENU_ACTION_SEARCH_IMAGE,
     )
-private val IMAGE_SHARE_MENU_ACTIONS =
+internal val IMAGE_SHARE_MENU_ACTIONS =
     setOf(
         MENU_ACTION_COPY_IMAGE,
         MENU_ACTION_SHARE_IMAGE,
@@ -661,6 +661,43 @@ public class BrowserViewModel(
             tabCloseHandler::purgeIncognitoSessionTraces,
             tabCloseUi,
             ::clearClosedTabsUiState,
+        )
+    private val contextMenuLinkHandler =
+        ContextMenuLinkHandler(
+            tabNavigationState,
+            tabNavigationWeb,
+            { url, title, forceNewTab -> tabOpenHandler.openOrSwitchToUrl(url, title, forceNewTab) },
+            ::copyTextToClipboard,
+            ::showToast,
+        )
+    private val contextMenuImageHandler =
+        ContextMenuImageHandler(
+            { url, title, forceNewTab -> tabOpenHandler.openOrSwitchToUrl(url, title, forceNewTab) },
+            ::onDownloadRequested,
+            ::addCustomAdFilter,
+            ::startMarkAsAd,
+            ::copyTextToClipboard,
+        )
+    private val contextMenuPageHandler =
+        ContextMenuPageHandler(
+            tabNavigationState,
+            tabNavigationWeb,
+            ContextMenuPageActions(
+                ::reloadActiveTab,
+                { addActiveTabToBookmarks(asFavorite = false) },
+                ::openReaderMode,
+                ::openPageInfoSheet,
+                ::copyTextToClipboard,
+            ),
+            ContextMenuDispatch(
+                { context, actionId, target ->
+                    contextMenuLinkHandler.handleLinkContextMenuAction(context, actionId, target)
+                },
+                { context, actionId, target ->
+                    contextMenuImageHandler.handleImageContextMenuAction(context, actionId, target)
+                },
+            ),
+            ::showToast,
         )
     private val tabGroupHandler =
         TabGroupHandler(
@@ -4628,276 +4665,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Opens a link in a new incognito tab.
-     * @param link the link url.
-     */
-    private fun openLinkInIncognitoTab(link: String) {
-        val dom = UrlHelper.extractDomain(link)
-        val incTab =
-            BrowserTab(
-                id = nextTabId(),
-                title = dom.ifBlank { "Tab Incognito" },
-                url = link,
-                domain = dom,
-                isHomepage = false,
-                isIncognito = true,
-                isDesktopSite = settings.value.desktopSiteGlobal,
-            )
-        _tabs.value = _tabs.value + incTab
-        _activeTabId.value = incTab.id
-        webViewPool?.loadUrl(incTab, link, effectiveSettings())
-        showToast("Dibuka di tab Incognito.")
-    }
-
-    /**
-     * Opens a link in a new background tab.
-     * @param link the link url.
-     */
-    private fun openLinkInBackgroundTab(link: String) {
-        val dom = UrlHelper.extractDomain(link)
-        val bgTab =
-            BrowserTab(
-                id = nextTabId(),
-                title = dom,
-                url = link,
-                domain = dom,
-                isHomepage = false,
-                isIncognito = activeTab.value?.isIncognito == true,
-                isDesktopSite = settings.value.desktopSiteGlobal,
-            )
-        _tabs.value = _tabs.value + bgTab
-        webViewPool?.loadUrl(bgTab, link, effectiveSettings())
-        persistTabs()
-        showToast("Dibuka di tab latar belakang.")
-    }
-
-    /**
-     * Opens a link with an external app.
-     * @param context the context for starting the activity.
-     * @param link the link url.
-     */
-    private fun openLinkExternally(context: Context, link: String) {
-        val opened =
-            runCatching {
-                val intent =
-                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).apply {
-                        addCategory(Intent.CATEGORY_BROWSABLE)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                context.startActivity(intent)
-            }.isSuccess
-        if (!opened) {
-            showToast("Tidak ada aplikasi untuk membuka tautan ini.")
-        }
-    }
-
-    /**
-     * Handles the link-opening context menu actions.
-     * @param context the context for starting external activities.
-     * @param actionId the menu action id.
-     * @param link the link url, may be blank.
-     */
-    private fun handleLinkOpenMenuAction(
-        context: Context,
-        actionId: String,
-        link: String?,
-    ) {
-        if (link.isNullOrBlank()) {
-            return
-        }
-        when (actionId) {
-            MENU_ACTION_OPEN_NEW -> openOrSwitchToUrl(link, forceNewTab = true)
-            MENU_ACTION_OPEN_INCOGNITO -> openLinkInIncognitoTab(link)
-            MENU_ACTION_OPEN_BACKGROUND -> openLinkInBackgroundTab(link)
-            MENU_ACTION_OPEN_EXTERNAL -> openLinkExternally(context, link)
-        }
-    }
-
-    /**
-     * Handles the link-copying context menu actions.
-     * @param context the context for clipboard access.
-     * @param actionId the menu action id.
-     * @param link the link url, may be blank.
-     * @param extraText the link text, may be null.
-     */
-    private fun handleLinkCopyMenuAction(
-        context: Context,
-        actionId: String,
-        link: String? = null,
-        extraText: String? = null,
-    ) {
-        when (actionId) {
-            MENU_ACTION_COPY_LINK -> {
-                if (!link.isNullOrBlank()) {
-                    copyTextToClipboard(context, "Tautan", link)
-                }
-            }
-
-            MENU_ACTION_COPY_LINK_TEXT -> {
-                copyTextToClipboard(context, "Teks tautan", extraText ?: link.orEmpty())
-            }
-        }
-    }
-
-    /**
-     * Searches the web by an image url.
-     * @param img the image url.
-     */
-    private fun searchImageByUrl(img: String) {
-        val enc = URLEncoder.encode(img, CHARSET_UTF_8)
-        openOrSwitchToUrl(
-            "https://lens.google.com/uploadbyurl?url=$enc",
-            title = "Search by image",
-            forceNewTab = true,
-        )
-    }
-
-    /**
-     * Handles the image-opening context menu actions.
-     * @param actionId the menu action id.
-     * @param img the image url, may be blank.
-     */
-    private fun handleImageOpenMenuAction(actionId: String, img: String?) {
-        if (img.isNullOrBlank()) {
-            return
-        }
-        when (actionId) {
-            MENU_ACTION_VIEW_IMAGE, MENU_ACTION_PICTURE_MODE -> {
-                openOrSwitchToUrl(img, title = "Gambar", forceNewTab = true)
-            }
-
-            MENU_ACTION_DOWNLOAD_IMAGE, MENU_ACTION_SAVE_IMAGE -> {
-                onDownloadRequested(img, "", "", "image/*")
-            }
-
-            MENU_ACTION_SEARCH_IMAGE -> {
-                searchImageByUrl(img)
-            }
-        }
-    }
-
-    /**
-     * Marks the context menu image or link host as an ad.
-     * @param img the image url, may be null.
-     * @param link the link url, may be null.
-     */
-    private fun markAdFromContextMenu(img: String?, link: String?) {
-        val adHost = UrlHelper.extractDomain(img ?: link ?: "")
-        if (adHost.isNotBlank()) {
-            addCustomAdFilter("||$adHost^")
-        } else {
-            startMarkAsAd()
-        }
-    }
-
-    /**
-     * Handles the image-sharing context menu actions.
-     * @param context the context for clipboard and share intents.
-     * @param actionId the menu action id.
-     * @param img the image url, may be null.
-     * @param link the link url, may be null.
-     */
-    private fun handleImageShareMenuAction(
-        context: Context,
-        actionId: String,
-        img: String? = null,
-        link: String? = null,
-    ) {
-        when (actionId) {
-            MENU_ACTION_COPY_IMAGE -> {
-                if (!img.isNullOrBlank()) {
-                    copyTextToClipboard(context, "URL gambar", img)
-                }
-            }
-
-            MENU_ACTION_SHARE_IMAGE -> {
-                if (!img.isNullOrBlank()) {
-                    shareRawText(context, img, "Bagikan gambar")
-                }
-            }
-
-            MENU_ACTION_MARK_AD -> {
-                markAdFromContextMenu(img, link)
-            }
-        }
-    }
-
-    /**
-     * Handles the page-level context menu actions.
-     * @param actionId the menu action id.
-     */
-    private fun handlePageMenuAction(actionId: String) {
-        when (actionId) {
-            "reload_page" -> {
-                reloadActiveTab()
-            }
-
-            "bookmark_page" -> {
-                addActiveTabToBookmarks(asFavorite = false)
-            }
-
-            "reader_mode" -> {
-                openReaderMode()
-            }
-
-            "page_info" -> {
-                openPageInfoSheet()
-            }
-
-            "select_text" -> {
-                webViewPool?.enableNextNativeTextSelection()
-                showToast("Tahan teks pada halaman sekarang untuk memilih.")
-            }
-        }
-    }
-
-    /**
-     * Resolves the text shared from a context menu target.
-     * @param target the context menu target.
-     * @param pageUrl the page url, may be null.
-     */
-    private fun contextMenuShareText(target: WebContextMenuTarget, pageUrl: String?): String =
-        target.linkUrl ?: target.imageUrl ?: pageUrl.orEmpty()
-
-    /**
-     * Handles the page copy and share context menu actions.
-     * @param context the context for clipboard and share intents.
-     * @param actionId the menu action id.
-     * @param target the context menu target.
-     * @param pageUrl the page url, may be null.
-     */
-    private fun handlePageCopyShareMenuAction(
-        context: Context,
-        actionId: String,
-        target: WebContextMenuTarget,
-        pageUrl: String? = null,
-    ) {
-        when (actionId) {
-            "copy_page_url" -> {
-                if (!pageUrl.isNullOrBlank()) {
-                    copyTextToClipboard(context, "URL halaman", pageUrl)
-                }
-            }
-
-            "copy_text" -> {
-                if (!target.extraText.isNullOrBlank()) {
-                    copyTextToClipboard(context, "Teks", target.extraText)
-                }
-            }
-
-            "share" -> {
-                shareRawText(context, contextMenuShareText(target, pageUrl), "Bagikan")
-            }
-        }
-    }
-
-    /**
-     * Resolves the page url of a context menu target.
-     * @param target the context menu target.
-     */
-    private fun contextMenuPageUrl(target: WebContextMenuTarget): String? = target.pageUrl ?: activeTab.value?.url
-
-    /**
      * Applies the context menu action.
      */
     public fun handleContextMenuAction(
@@ -4905,82 +4672,7 @@ public class BrowserViewModel(
         actionId: String,
         target: WebContextMenuTarget,
     ) {
-        val pageUrl = contextMenuPageUrl(target)
-        when (actionId) {
-            in LINK_MENU_ACTIONS -> {
-                handleLinkContextMenuAction(context, actionId, target)
-            }
-
-            in IMAGE_MENU_ACTIONS -> {
-                handleImageContextMenuAction(context, actionId, target)
-            }
-
-            in PAGE_MENU_ACTIONS -> {
-                handlePageMenuAction(actionId)
-            }
-
-            in PAGE_COPY_SHARE_MENU_ACTIONS -> {
-                handlePageCopyShareMenuAction(context, actionId, target, pageUrl)
-            }
-        }
-    }
-
-    /** Handles context-menu actions that operate on the target link. */
-    private fun handleLinkContextMenuAction(
-        context: Context,
-        actionId: String,
-        target: WebContextMenuTarget,
-    ) {
-        val link = target.linkUrl
-        when (actionId) {
-            in LINK_OPEN_MENU_ACTIONS -> {
-                handleLinkOpenMenuAction(context, actionId, link)
-            }
-
-            in LINK_COPY_MENU_ACTIONS -> {
-                handleLinkCopyMenuAction(context, actionId, link, target.extraText)
-            }
-        }
-    }
-
-    /** Handles context-menu actions that operate on the target image. */
-    private fun handleImageContextMenuAction(
-        context: Context,
-        actionId: String,
-        target: WebContextMenuTarget,
-    ) {
-        val img = target.imageUrl
-        when (actionId) {
-            in IMAGE_OPEN_MENU_ACTIONS -> {
-                handleImageOpenMenuAction(actionId, img)
-            }
-
-            in IMAGE_SHARE_MENU_ACTIONS -> {
-                handleImageShareMenuAction(context, actionId, img, target.linkUrl)
-            }
-        }
-    }
-
-    private fun shareRawText(
-        context: Context,
-        text: String,
-        title: String,
-    ) {
-        if (text.isBlank()) {
-            return
-        }
-        runCatching {
-            val i =
-                Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, text)
-                }
-            context.startActivity(
-                Intent.createChooser(i, title).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                },
-            )
-        }
+        contextMenuPageHandler.handleContextMenuAction(context, actionId, target)
     }
 
     /**
