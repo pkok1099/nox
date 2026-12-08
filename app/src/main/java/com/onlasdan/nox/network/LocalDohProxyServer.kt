@@ -91,7 +91,10 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         controlExecutor.execute {
             running.set(false)
             activeDohEndpoint = ""
-            runCatching { serverSocket?.close() }
+            try {
+                serverSocket?.close()
+            } catch (_: Throwable) {
+            }
             serverSocket = null
         }
     }
@@ -102,7 +105,10 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
     public fun shutdown() {
         running.set(false)
         activeDohEndpoint = ""
-        runCatching { serverSocket?.close() }
+        try {
+            serverSocket?.close()
+        } catch (_: Throwable) {
+        }
         serverSocket = null
         controlExecutor.shutdownNow()
         clientExecutor.shutdownNow()
@@ -117,8 +123,14 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             client.soTimeout = SOCKET_TIMEOUT_MS
             remote = requestHandler.serveRequest(client) { activeDohEndpoint }
         } catch (_: Exception) {
-            runCatching { remote?.close() }
-            runCatching { client.close() }
+            try {
+                remote?.close()
+            } catch (_: Throwable) {
+            }
+            try {
+                client.close()
+            } catch (_: Throwable) {
+            }
         }
     }
 }
@@ -269,7 +281,10 @@ private class DohProxyRequestHandler(
                 return sock
             } catch (e: IOException) {
                 lastError = e
-                runCatching { sock.close() }
+                try {
+                    sock.close()
+                } catch (_: Throwable) {
+                }
             }
         }
         throw lastError ?: error("Tidak dapat terhubung ke $host:$port")
@@ -279,15 +294,30 @@ private class DohProxyRequestHandler(
         val clientToRemote =
             clientExecutor.submit {
                 pumpStream(client.getInputStream(), remote.getOutputStream())
-                runCatching { remote.shutdownOutput() }
+                try {
+                    remote.shutdownOutput()
+                } catch (_: Throwable) {
+                }
             }
         try {
             pumpStream(remote.getInputStream(), client.getOutputStream())
-            runCatching { client.shutdownOutput() }
+            try {
+                client.shutdownOutput()
+            } catch (_: Throwable) {
+            }
         } finally {
-            runCatching { clientToRemote.get() }
-            runCatching { remote.close() }
-            runCatching { client.close() }
+            try {
+                clientToRemote.get()
+            } catch (_: Throwable) {
+            }
+            try {
+                remote.close()
+            } catch (_: Throwable) {
+            }
+            try {
+                client.close()
+            } catch (_: Throwable) {
+            }
         }
     }
 }
@@ -411,9 +441,10 @@ internal fun writeError(
     code: Int,
     message: String,
 ) {
-    runCatching {
+    try {
         out.write("HTTP/1.1 $code $message\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
         out.flush()
+    } catch (_: Throwable) {
     }
 }
 

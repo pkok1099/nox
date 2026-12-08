@@ -151,7 +151,10 @@ internal class DownloadSettingsHandler(
         val oldPath = state.settings.value.customization.backgroundImagePath
         state.scope.launch(Dispatchers.IO) {
             if (oldPath.isNotBlank()) {
-                runCatching { java.io.File(oldPath).delete() }
+                try {
+                    java.io.File(oldPath).delete()
+                } catch (_: Throwable) {
+                }
             }
             state.repository.updateSettings { cfg ->
                 cfg.copy(customization = cfg.customization.copy(backgroundImagePath = ""))

@@ -56,7 +56,10 @@ internal class InteractionCallbacksHandler(private val state: BrowserState) : We
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: WebChromeClient.FileChooserParams?,
     ): Boolean {
-        runCatching { state.pendingFilePathCallback?.onReceiveValue(null) }
+        try {
+            state.pendingFilePathCallback?.onReceiveValue(null)
+        } catch (_: Throwable) {
+        }
         state.pendingFilePathCallback = filePathCallback
         state.pendingFileChooserMutable.value =
             PendingFileChooserRequest(
@@ -73,7 +76,10 @@ internal class InteractionCallbacksHandler(private val state: BrowserState) : We
     ) {
         val prev = state.customVideoViewMutable.value
         if (prev != null && prev.view !== view) {
-            runCatching { prev.callback.onCustomViewHidden() }
+            try {
+                prev.callback.onCustomViewHidden()
+            } catch (_: Throwable) {
+            }
         }
         state.customVideoViewMutable.value = CustomVideoViewState(tabId = tabId, view = view, callback = callback)
     }
@@ -92,7 +98,10 @@ internal class InteractionCallbacksHandler(private val state: BrowserState) : We
         val cb = state.pendingFilePathCallback
         state.pendingFilePathCallback = null
         state.pendingFileChooserMutable.value = null
-        runCatching { cb?.onReceiveValue(uris) }
+        try {
+            cb?.onReceiveValue(uris)
+        } catch (_: Throwable) {
+        }
     }
 
     /**
@@ -101,7 +110,10 @@ internal class InteractionCallbacksHandler(private val state: BrowserState) : We
     public fun exitCustomVideoFullScreen() {
         val current = state.customVideoViewMutable.value ?: return
         state.customVideoViewMutable.value = null
-        runCatching { current.callback.onCustomViewHidden() }
+        try {
+            current.callback.onCustomViewHidden()
+        } catch (_: Throwable) {
+        }
     }
 
     /**

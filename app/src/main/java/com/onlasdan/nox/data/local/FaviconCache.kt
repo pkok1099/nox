@@ -91,11 +91,12 @@ public object FaviconCache {
         if (!persistToDisk) {
             return
         }
-        runCatching {
+        try {
             val file = cacheFile(context, key)
             FileOutputStream(file).use { out ->
                 scaled.compress(Bitmap.CompressFormat.PNG, PNG_COMPRESSION_QUALITY, out)
             }
+        } catch (_: Throwable) {
         }
     }
 

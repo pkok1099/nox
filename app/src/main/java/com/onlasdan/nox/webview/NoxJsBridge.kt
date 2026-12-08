@@ -55,11 +55,12 @@ internal class NoxJsBridge(
         if (!state.isValidBridgeToken(tabId, token)) {
             return
         }
-        runCatching {
+        try {
             val arr = JSONArray(jsonArrayStr)
             for (i in 0 until arr.length()) {
                 reportDomMediaItem(arr.getJSONObject(i))
             }
+        } catch (_: Throwable) {
         }
     }
 

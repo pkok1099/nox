@@ -94,12 +94,13 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
     /** Applies the service-worker cache mode for a non-incognito tab. */
     private fun configureServiceWorkerCache(tab: BrowserTab, resolvedCacheMode: Int) {
         if (!tab.isIncognito) {
-            runCatching {
+            try {
                 ServiceWorkerController.getInstance().serviceWorkerWebSettings.apply {
                     cacheMode = resolvedCacheMode
                     allowContentAccess = true
                     allowFileAccess = true
                 }
+            } catch (_: Throwable) {
             }
         }
     }

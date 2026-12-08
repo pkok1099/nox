@@ -18,7 +18,7 @@ public fun captureWebViewSnapshot(
     bottomStripOnlyPx: Int? = null,
 ) {
     val geometry = snapshotGeometry(webView, bottomStripOnlyPx, rootTopY) ?: return
-    runCatching {
+    try {
         val existing = snapshotExistingBitmap(state, geometry.isStrip)
         val pingPong =
             reusePingPongBitmap(existing, IntSize(geometry.bmpW, geometry.bmpH)) { created ->
@@ -32,6 +32,7 @@ public fun captureWebViewSnapshot(
         drawWebViewOntoBitmap(webView, bmp, geometry)
         val placement = snapshotPlacement(webView, bmp, geometry)
         publishSnapshot(state, placement)
+    } catch (_: Throwable) {
     }
 }
 

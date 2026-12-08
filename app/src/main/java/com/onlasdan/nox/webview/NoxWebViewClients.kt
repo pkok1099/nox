@@ -288,7 +288,10 @@ internal class NoxWebViewClient(
         }
         state.pageBridgeTokens.remove(tab.id)
         (view?.parent as? ViewGroup)?.removeView(view)
-        runCatching { view?.destroy() }
+        try {
+            view?.destroy()
+        } catch (_: Throwable) {
+        }
         callbacks.onRenderProcessGone(tab.id, detail?.didCrash() == true)
         return true
     }

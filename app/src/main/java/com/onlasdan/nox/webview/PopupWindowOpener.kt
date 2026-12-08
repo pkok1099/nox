@@ -49,7 +49,7 @@ internal class PopupWindowOpener(
 
             else -> {
                 transport.webView = createPopupWebView(isUserGesture, siteCfg)
-                resultMsg?.sendToTarget()
+                resultMsg.sendToTarget()
                 true
             }
         }
@@ -136,9 +136,10 @@ internal class PopupWindowOpener(
 
     /** Stops and destroys the temporary popup WebView, if any. */
     private fun destroyTempWebView() {
-        runCatching {
+        try {
             tempWebView?.stopLoading()
             tempWebView?.destroy()
+        } catch (_: Throwable) {
         }
     }
 }

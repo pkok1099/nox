@@ -46,7 +46,7 @@ internal class AdBlockingHandler(
                     !currentTab.isHomepage &&
                     currentTab.domain.equals(clean, ignoreCase = true)
             if (shouldReloadTab) {
-                currentTab?.let { state.webViewPool?.reload(it.id) }
+                currentTab.let { state.webViewPool?.reload(it.id) }
             }
         }
     }

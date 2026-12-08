@@ -109,12 +109,13 @@ private fun DownloadsSysAction() {
     val context = LocalContext.current
     TextButton(
         onClick = {
-            runCatching {
+            try {
                 val intent =
                     Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                 context.startActivity(intent)
+            } catch (_: Throwable) {
             }
         },
     ) {

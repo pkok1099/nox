@@ -645,7 +645,10 @@ internal class BrowserState(
      * Releases the file chooser callback, the custom view and the reader engine.
      */
     public fun cleanupOnCleared() {
-        runCatching { pendingFilePathCallback?.onReceiveValue(null) }
+        try {
+            pendingFilePathCallback?.onReceiveValue(null)
+        } catch (_: Throwable) {
+        }
         pendingFilePathCallback = null
         customVideoViewMutable.value = null
         readAloudEngine.shutdown()
