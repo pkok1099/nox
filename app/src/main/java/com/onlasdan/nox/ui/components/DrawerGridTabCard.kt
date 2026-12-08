@@ -71,47 +71,65 @@ private fun RowScope.GridTabCardTitle(
     )
 }
 
+/** Arguments for the header row of a grid tab card. */
+internal data class GridTabCardHeaderArgs(
+    val titleText: String,
+    val favicon: Bitmap?,
+    val isActive: Boolean,
+    val tabId: Long,
+    val colors: NoxColors,
+    val onClose: () -> Unit,
+)
+
+/** Arguments for the thumbnail area of a grid tab card. */
+internal data class GridTabCardThumbnailArgs(
+    val thumbnail: Bitmap?,
+    val titleText: String,
+    val favicon: Bitmap?,
+    val isActive: Boolean,
+    val colors: NoxColors,
+)
+
+/** Arguments for a grid tab card. */
+internal data class GridTabCardArgs(
+    val tab: BrowserTab,
+    val favicon: Bitmap?,
+    val thumbnail: Bitmap?,
+    val isActive: Boolean,
+    val groupColorHex: Long?,
+    val onSelect: () -> Unit,
+    val onLongPress: () -> Unit,
+    val onClose: () -> Unit,
+)
+
 /** Header row of a grid tab card. */
 @Composable
-private fun GridTabCardHeader(
-    titleText: String,
-    favicon: Bitmap?,
-    isActive: Boolean,
-    tabId: Long,
-    colors: NoxColors,
-    onClose: () -> Unit,
-) {
+private fun GridTabCardHeader(args: GridTabCardHeaderArgs) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         NoxTabFavicon(
-            letter = titleText.firstOrNull()?.toString() ?: "N",
-            favicon = favicon,
-            highlighted = isActive,
+            letter = args.titleText.firstOrNull()?.toString() ?: "N",
+            favicon = args.favicon,
+            highlighted = args.isActive,
             sizeDp = 20,
         )
-        GridTabCardTitle(titleText = titleText, isActive = isActive, colors = colors)
-        TabCloseButton(tabId = tabId, onClose = onClose, colors = colors)
+        GridTabCardTitle(titleText = args.titleText, isActive = args.isActive, colors = args.colors)
+        TabCloseButton(tabId = args.tabId, onClose = args.onClose, colors = args.colors)
     }
 }
 
 /** Thumbnail area of a grid tab card. */
 @Composable
-private fun ColumnScope.GridTabCardThumbnail(
-    thumbnail: Bitmap?,
-    titleText: String,
-    favicon: Bitmap?,
-    isActive: Boolean,
-    colors: NoxColors,
-) {
+private fun ColumnScope.GridTabCardThumbnail(args: GridTabCardThumbnailArgs) {
     Box(
-        modifier = Modifier.weight(1f).fillMaxWidth().background(colors.softSurface),
+        modifier = Modifier.weight(1f).fillMaxWidth().background(args.colors.softSurface),
         contentAlignment = Alignment.Center,
     ) {
-        if (thumbnail != null && !thumbnail.isRecycled) {
-            val img = remember(thumbnail) { thumbnail.asImageBitmap() }
+        if (args.thumbnail != null && !args.thumbnail.isRecycled) {
+            val img = remember(args.thumbnail) { args.thumbnail.asImageBitmap() }
             Image(
                 bitmap = img,
                 contentDescription = null,
@@ -120,9 +138,9 @@ private fun ColumnScope.GridTabCardThumbnail(
             )
         } else {
             NoxTabFavicon(
-                letter = titleText.firstOrNull()?.toString() ?: "N",
-                favicon = favicon,
-                highlighted = isActive,
+                letter = args.titleText.firstOrNull()?.toString() ?: "N",
+                favicon = args.favicon,
+                highlighted = args.isActive,
                 sizeDp = 36,
             )
         }
@@ -158,20 +176,24 @@ private fun GridTabCardBody(
     val titleText = resolveTabTitle(tab)
     Column(modifier = Modifier.fillMaxSize()) {
         GridTabCardHeader(
-            titleText = titleText,
-            favicon = favicon,
-            isActive = isActive,
-            tabId = tab.id,
-            colors = colors,
-            onClose = onClose,
+            GridTabCardHeaderArgs(
+                titleText = titleText,
+                favicon = favicon,
+                isActive = isActive,
+                tabId = tab.id,
+                colors = colors,
+                onClose = onClose,
+            ),
         )
         HorizontalDivider(thickness = 1.dp, color = colors.divider)
         GridTabCardThumbnail(
-            thumbnail = thumbnail,
-            titleText = titleText,
-            favicon = favicon,
-            isActive = isActive,
-            colors = colors,
+            GridTabCardThumbnailArgs(
+                thumbnail = thumbnail,
+                titleText = titleText,
+                favicon = favicon,
+                isActive = isActive,
+                colors = colors,
+            ),
         )
     }
 }
@@ -179,35 +201,28 @@ private fun GridTabCardBody(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun GridTabCard(
-    tab: BrowserTab,
-    favicon: Bitmap?,
-    thumbnail: Bitmap?,
-    isActive: Boolean,
-    groupColorHex: Long?,
-    onSelect: () -> Unit,
-    onLongPress: () -> Unit,
-    onClose: () -> Unit,
+    args: GridTabCardArgs,
     modifier: Modifier = Modifier,
     colors: NoxColors = LocalNoxColors.current,
 ) {
-    val borderColor = gridTabBorderColor(isActive, groupColorHex, colors)
+    val borderColor = gridTabBorderColor(args.isActive, args.groupColorHex, colors)
     Surface(
         modifier =
             modifier
                 .height(148.dp)
-                .testTag("tab_grid_card_${tab.id}")
-                .combinedClickable(onClick = onSelect, onLongClick = onLongPress),
+                .testTag("tab_grid_card_${args.tab.id}")
+                .combinedClickable(onClick = args.onSelect, onLongClick = args.onLongPress),
         shape = RoundedCornerShape(8.dp),
-        color = gridTabCardBackgroundColor(isActive, colors),
-        border = BorderStroke(width = gridTabCardBorderWidth(isActive), color = borderColor),
+        color = gridTabCardBackgroundColor(args.isActive, colors),
+        border = BorderStroke(width = gridTabCardBorderWidth(args.isActive), color = borderColor),
     ) {
         GridTabCardBody(
-            tab = tab,
-            favicon = favicon,
-            thumbnail = thumbnail,
-            isActive = isActive,
+            tab = args.tab,
+            favicon = args.favicon,
+            thumbnail = args.thumbnail,
+            isActive = args.isActive,
             colors = colors,
-            onClose = onClose,
+            onClose = args.onClose,
         )
     }
 }

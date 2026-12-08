@@ -145,52 +145,60 @@ private fun TabGroupNameColorDismissButton(onDismiss: () -> Unit) {
     ) { Text(stringResource(R.string.action_cancel_en)) }
 }
 
+/** Arguments for the text content of the group name/color dialog. */
+internal data class TabGroupNameColorContentArgs(
+    val nameDraft: String,
+    val onNameChange: (String) -> Unit,
+    val selectedColor: Long,
+    val onColorSelected: (Long) -> Unit,
+    val onCloseGroup: (() -> Unit)?,
+)
+
+/** Arguments for the name and color editor of a tab group. */
+internal data class TabGroupNameColorDialogArgs(
+    val title: String,
+    val initialName: String,
+    val initialColorHex: Long,
+    val confirmLabel: String,
+    val onConfirm: (String, Long) -> Unit,
+    val onDismiss: () -> Unit,
+    val onCloseGroup: (() -> Unit)? = null,
+)
+
 /** Text content of the group name/color dialog. */
 @Composable
-private fun TabGroupNameColorDialogContent(
-    nameDraft: String,
-    onNameChange: (String) -> Unit,
-    selectedColor: Long,
-    onColorSelected: (Long) -> Unit,
-    onCloseGroup: (() -> Unit)?,
-) {
+private fun TabGroupNameColorDialogContent(args: TabGroupNameColorContentArgs) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TabGroupNameField(nameDraft = nameDraft, onNameChange = onNameChange)
-        TabGroupColorPalette(selectedColor = selectedColor, onColorSelected = onColorSelected)
-        if (onCloseGroup != null) {
-            TabGroupCloseGroupButton(onCloseGroup = onCloseGroup)
+        TabGroupNameField(nameDraft = args.nameDraft, onNameChange = args.onNameChange)
+        TabGroupColorPalette(selectedColor = args.selectedColor, onColorSelected = args.onColorSelected)
+        if (args.onCloseGroup != null) {
+            TabGroupCloseGroupButton(onCloseGroup = args.onCloseGroup)
         }
     }
 }
 
 /** Name and color editor for a tab group. */
 @Composable
-internal fun TabGroupNameColorDialog(
-    title: String,
-    initialName: String,
-    initialColorHex: Long,
-    confirmLabel: String,
-    onConfirm: (String, Long) -> Unit,
-    onDismiss: () -> Unit,
-    onCloseGroup: (() -> Unit)? = null,
-) {
-    var nameDraft by remember(initialName) { mutableStateOf(initialName) }
-    var selectedColor by remember(initialColorHex) { mutableLongStateOf(initialColorHex) }
+internal fun TabGroupNameColorDialog(args: TabGroupNameColorDialogArgs) {
+    var nameDraft by remember(args.initialName) { mutableStateOf(args.initialName) }
+    var selectedColor by remember(args.initialColorHex) { mutableLongStateOf(args.initialColorHex) }
     AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
+        onDismissRequest = args.onDismiss,
+        title = { Text(args.title) },
         text = {
             TabGroupNameColorDialogContent(
-                nameDraft = nameDraft,
-                onNameChange = { nameDraft = it },
-                selectedColor = selectedColor,
-                onColorSelected = { selectedColor = it },
-                onCloseGroup = onCloseGroup,
+                TabGroupNameColorContentArgs(
+                    nameDraft = nameDraft,
+                    onNameChange = { nameDraft = it },
+                    selectedColor = selectedColor,
+                    onColorSelected = { selectedColor = it },
+                    onCloseGroup = args.onCloseGroup,
+                ),
             )
         },
         confirmButton = {
-            TabGroupNameColorConfirmButton(confirmLabel, { onConfirm(nameDraft, selectedColor) })
+            TabGroupNameColorConfirmButton(args.confirmLabel, { args.onConfirm(nameDraft, selectedColor) })
         },
-        dismissButton = { TabGroupNameColorDismissButton(onDismiss) },
+        dismissButton = { TabGroupNameColorDismissButton(args.onDismiss) },
     )
 }

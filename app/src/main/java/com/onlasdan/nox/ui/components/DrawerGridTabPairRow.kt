@@ -22,63 +22,75 @@ private fun gridPairRowIndent(groupColorHex: Long?): Modifier =
         Modifier
     }
 
+/** Arguments for one grid card in a pair row. */
+internal data class GridTabPairCardArgs(
+    val tab: BrowserTab,
+    val tabFavicons: Map<Long, Bitmap>,
+    val tabThumbnails: Map<Long, Bitmap>,
+    val onSelectTab: (Long) -> Unit,
+    val onLongPressTab: (BrowserTab) -> Unit,
+    val onCloseTab: (Long) -> Unit,
+    val activeTabId: Long? = null,
+    val groupColorHex: Long? = null,
+)
+
+/** Arguments for a pair row of grid tab cards. */
+internal data class GridTabPairRowArgs(
+    val rowTabs: List<BrowserTab>,
+    val tabFavicons: Map<Long, Bitmap>,
+    val tabThumbnails: Map<Long, Bitmap>,
+    val colors: NoxColors,
+    val activeTabId: Long?,
+    val groupColorHex: Long?,
+    val onSelectTab: (Long) -> Unit,
+    val onLongPressTab: (BrowserTab) -> Unit,
+    val onCloseTab: (Long) -> Unit,
+)
+
 /** One grid card in a pair row. */
 @Composable
 private fun RowScope.GridTabPairCard(
-    tab: BrowserTab,
-    tabFavicons: Map<Long, Bitmap>,
-    tabThumbnails: Map<Long, Bitmap>,
-    onSelectTab: (Long) -> Unit,
-    onLongPressTab: (BrowserTab) -> Unit,
-    onCloseTab: (Long) -> Unit,
+    args: GridTabPairCardArgs,
     colors: NoxColors = LocalNoxColors.current,
-    activeTabId: Long? = null,
-    groupColorHex: Long? = null,
 ) {
     GridTabCard(
-        tab = tab,
-        favicon = tabFavicons[tab.id],
-        thumbnail = tabThumbnails[tab.id],
+        GridTabCardArgs(
+            tab = args.tab,
+            favicon = args.tabFavicons[args.tab.id],
+            thumbnail = args.tabThumbnails[args.tab.id],
+            isActive = args.tab.id == args.activeTabId,
+            groupColorHex = args.groupColorHex,
+            onSelect = { args.onSelectTab(args.tab.id) },
+            onLongPress = { args.onLongPressTab(args.tab) },
+            onClose = { args.onCloseTab(args.tab.id) },
+        ),
         colors = colors,
-        isActive = tab.id == activeTabId,
-        groupColorHex = groupColorHex,
-        onSelect = { onSelectTab(tab.id) },
-        onLongPress = { onLongPressTab(tab) },
-        onClose = { onCloseTab(tab.id) },
         modifier = Modifier.weight(1f),
     )
 }
 
 @Composable
-internal fun GridTabPairRow(
-    rowTabs: List<BrowserTab>,
-    tabFavicons: Map<Long, Bitmap>,
-    tabThumbnails: Map<Long, Bitmap>,
-    colors: NoxColors,
-    activeTabId: Long?,
-    groupColorHex: Long?,
-    onSelectTab: (Long) -> Unit,
-    onLongPressTab: (BrowserTab) -> Unit,
-    onCloseTab: (Long) -> Unit,
-) {
+internal fun GridTabPairRow(args: GridTabPairRowArgs) {
     Row(
-        modifier = Modifier.fillMaxWidth().then(gridPairRowIndent(groupColorHex)),
+        modifier = Modifier.fillMaxWidth().then(gridPairRowIndent(args.groupColorHex)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        rowTabs.forEach { tab ->
+        args.rowTabs.forEach { tab ->
             GridTabPairCard(
-                tab = tab,
-                tabFavicons = tabFavicons,
-                tabThumbnails = tabThumbnails,
-                colors = colors,
-                activeTabId = activeTabId,
-                groupColorHex = groupColorHex,
-                onSelectTab = onSelectTab,
-                onLongPressTab = onLongPressTab,
-                onCloseTab = onCloseTab,
+                GridTabPairCardArgs(
+                    tab = tab,
+                    tabFavicons = args.tabFavicons,
+                    tabThumbnails = args.tabThumbnails,
+                    activeTabId = args.activeTabId,
+                    groupColorHex = args.groupColorHex,
+                    onSelectTab = args.onSelectTab,
+                    onLongPressTab = args.onLongPressTab,
+                    onCloseTab = args.onCloseTab,
+                ),
+                colors = args.colors,
             )
         }
-        if (rowTabs.size == 1) {
+        if (args.rowTabs.size == 1) {
             Spacer(modifier = Modifier.weight(1f))
         }
     }

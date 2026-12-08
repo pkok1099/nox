@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.ui.state.BrowserTab
+import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
 /** Title of the long-press tab menu dialog. */
@@ -39,31 +40,45 @@ private fun TabActionDialogTitle(tab: BrowserTab) {
     )
 }
 
+/** Arguments for the long-press tab menu dialog. */
+internal data class TabActionDialogArgs(
+    val tab: BrowserTab,
+    val inGroup: Boolean,
+    val hasGroups: Boolean,
+    val onDismiss: () -> Unit,
+    val onNewGroup: () -> Unit,
+    val onMoveToGroup: () -> Unit,
+    val onRemoveFromGroup: () -> Unit,
+)
+
+/** Arguments for the action buttons of the long-press tab menu dialog. */
+internal data class TabActionDialogContentArgs(
+    val hasGroups: Boolean,
+    val inGroup: Boolean,
+    val onNewGroup: () -> Unit,
+    val onMoveToGroup: () -> Unit,
+    val onRemoveFromGroup: () -> Unit,
+)
+
 /** Long-press tab menu dialog. */
 @Composable
-internal fun TabActionDialog(
-    tab: BrowserTab,
-    inGroup: Boolean,
-    hasGroups: Boolean,
-    onDismiss: () -> Unit,
-    onNewGroup: () -> Unit,
-    onMoveToGroup: () -> Unit,
-    onRemoveFromGroup: () -> Unit,
-) {
+internal fun TabActionDialog(args: TabActionDialogArgs) {
     AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { TabActionDialogTitle(tab) },
+        onDismissRequest = args.onDismiss,
+        title = { TabActionDialogTitle(args.tab) },
         text = {
             TabActionDialogContent(
-                hasGroups = hasGroups,
-                inGroup = inGroup,
-                onNewGroup = onNewGroup,
-                onMoveToGroup = onMoveToGroup,
-                onRemoveFromGroup = onRemoveFromGroup,
+                TabActionDialogContentArgs(
+                    hasGroups = args.hasGroups,
+                    inGroup = args.inGroup,
+                    onNewGroup = args.onNewGroup,
+                    onMoveToGroup = args.onMoveToGroup,
+                    onRemoveFromGroup = args.onRemoveFromGroup,
+                ),
             )
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.height(44.dp)) {
+            TextButton(onClick = args.onDismiss, modifier = Modifier.height(44.dp)) {
                 Text(stringResource(R.string.action_cancel_en))
             }
         },
@@ -83,22 +98,16 @@ private fun TabActionDialogButton(label: String, onClick: () -> Unit) {
 
 /** Action buttons of the long-press tab menu dialog. */
 @Composable
-private fun TabActionDialogContent(
-    hasGroups: Boolean,
-    inGroup: Boolean,
-    onNewGroup: () -> Unit,
-    onMoveToGroup: () -> Unit,
-    onRemoveFromGroup: () -> Unit,
-) {
+private fun TabActionDialogContent(args: TabActionDialogContentArgs) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        TabActionDialogButton(label = stringResource(R.string.sidebar_new_group), onClick = onNewGroup)
-        if (hasGroups) {
-            TabActionDialogButton(label = stringResource(R.string.sidebar_move_to_group), onClick = onMoveToGroup)
+        TabActionDialogButton(label = stringResource(R.string.sidebar_new_group), onClick = args.onNewGroup)
+        if (args.hasGroups) {
+            TabActionDialogButton(label = stringResource(R.string.sidebar_move_to_group), onClick = args.onMoveToGroup)
         }
-        if (inGroup) {
+        if (args.inGroup) {
             TabActionDialogButton(
                 label = stringResource(R.string.sidebar_remove_from_group),
-                onClick = onRemoveFromGroup,
+                onClick = args.onRemoveFromGroup,
             )
         }
     }
@@ -108,10 +117,10 @@ private fun TabActionDialogContent(
 @Composable
 internal fun MoveToGroupDialog(
     tabGroups: List<TabGroup>,
-    colors: NoxColors,
     onDismiss: () -> Unit,
     onMoveToGroup: (Long) -> Unit,
 ) {
+    val colors = LocalNoxColors.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sidebar_move_to_group)) },
