@@ -422,18 +422,19 @@ public class DnsOverHttpsResolver {
             var current = start
             var steps = 0
             var result = data.size
-            while (current < data.size && steps < MAX_COMPRESSION_STEPS) {
+            var finished = false
+            while (!finished && current < data.size && steps < MAX_COMPRESSION_STEPS) {
                 steps++
                 val len = data[current].toInt() and BYTE_MASK
                 if (len == 0) {
                     result = current + 1
-                    break
-                }
-                if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) {
+                    finished = true
+                } else if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) {
                     result = (current + 2).coerceAtMost(data.size)
-                    break
+                    finished = true
+                } else {
+                    current += 1 + len
                 }
-                current += 1 + len
             }
             return result
         }
