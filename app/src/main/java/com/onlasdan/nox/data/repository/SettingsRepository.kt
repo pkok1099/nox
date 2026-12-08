@@ -628,7 +628,7 @@ public class SettingsRepository private constructor(
 
     public companion object {
         @Volatile
-        private var INSTANCE: SettingsRepository? = null
+        private var instance: SettingsRepository? = null
 
         /**
          * Returns the instance.
@@ -636,10 +636,10 @@ public class SettingsRepository private constructor(
          * @return the instance.
          */
         public fun getInstance(context: Context): SettingsRepository =
-            INSTANCE ?: synchronized(this) {
-                INSTANCE ?: SettingsRepository(
+            instance ?: synchronized(this) {
+                instance ?: SettingsRepository(
                     dataStore = context.applicationContext.noxDataStore,
-                ).also { INSTANCE = it }
+                ).also { instance = it }
             }
     }
 }

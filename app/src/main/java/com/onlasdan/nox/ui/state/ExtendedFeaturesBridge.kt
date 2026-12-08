@@ -146,7 +146,6 @@ public data class ExtendedFeaturesState(
  * The extended features actions.
  */
 public data class ExtendedFeaturesActions(
-    // Ad blocking
     /**
      * The on open ad blocking of the extended features actions.
      */
@@ -191,7 +190,6 @@ public data class ExtendedFeaturesActions(
      * The on start mark as ad of the extended features actions.
      */
     val onStartMarkAsAd: () -> Unit = {},
-    // Scripts
     /**
      * The on open scripts of the extended features actions.
      */
@@ -220,7 +218,6 @@ public data class ExtendedFeaturesActions(
      * The on delete user script of the extended features actions.
      */
     val onDeleteUserScript: (Long) -> Unit = {},
-    // Tools Fase 2
     /**
      * The on open translate of the extended features actions.
      */
@@ -289,7 +286,6 @@ public data class ExtendedFeaturesActions(
      * The on block domain from log of the extended features actions.
      */
     val onBlockDomainFromLog: (String) -> Unit = {},
-    // Saved pages
     /**
      * The on save active page offline of the extended features actions.
      */
@@ -306,7 +302,6 @@ public data class ExtendedFeaturesActions(
      * The on delete saved page of the extended features actions.
      */
     val onDeleteSavedPage: (SavedPageEntity) -> Unit = {},
-    // Password manager
     /**
      * The on save password of the extended features actions.
      */
@@ -343,7 +338,6 @@ public data class ExtendedFeaturesActions(
      * The on dismiss pending password of the extended features actions.
      */
     val onDismissPendingPassword: () -> Unit = {},
-    // WebDAV Sync & Full Backup
     /**
      * The on open web dav sync of the extended features actions.
      */
@@ -368,7 +362,6 @@ public data class ExtendedFeaturesActions(
      * The on import full backup of the extended features actions.
      */
     val onImportFullBackup: (Uri) -> Unit = {},
-    // Misc actions
     /**
      * The on copy text of the extended features actions.
      */

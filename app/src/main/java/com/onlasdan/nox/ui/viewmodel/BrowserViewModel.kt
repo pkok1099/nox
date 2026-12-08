@@ -563,13 +563,13 @@ public class BrowserViewModel(
      */
     public val blockedSessionCount: StateFlow<Int> = _blockedSessionCount.asStateFlow()
 
-    private val _tabBlockedCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    private val tabBlockedCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
 
     /**
      * The current active tab blocked count as a flow.
      */
     public val activeTabBlockedCount: StateFlow<Int> =
-        combine(_activeTabId, _tabBlockedCounts) { activeId, map ->
+        combine(_activeTabId, tabBlockedCounts) { activeId, map ->
             if (activeId != null) {
                 map[activeId] ?: 0
             } else {
@@ -620,14 +620,14 @@ public class BrowserViewModel(
      */
     public val isRefreshingLocalData: StateFlow<Boolean> = _isRefreshingLocalData.asStateFlow()
 
-    private val _manualLoadingMessage = MutableStateFlow<String?>(null)
+    private val manualLoadingMessage = MutableStateFlow<String?>(null)
 
     /**
      * The current global loading state as a flow.
      */
     public val globalLoadingState: StateFlow<com.onlasdan.nox.ui.state.GlobalLoadingState> =
         combine(
-            _manualLoadingMessage,
+            manualLoadingMessage,
             _isSyncingWebDav,
             _isUpdatingFilters,
             _isUpdatingScripts,
@@ -702,12 +702,12 @@ public class BrowserViewModel(
         )
 
     private suspend inline fun <T> withGlobalLoading(message: String, block: () -> T): T {
-        _manualLoadingMessage.value = message
+        manualLoadingMessage.value = message
         return try {
             block()
         } finally {
-            if (_manualLoadingMessage.value == message) {
-                _manualLoadingMessage.value = null
+            if (manualLoadingMessage.value == message) {
+                manualLoadingMessage.value = null
             }
         }
     }
@@ -803,18 +803,18 @@ public class BrowserViewModel(
         if (blockedDelta > 0L) {
             _blockedSessionCount.value += blockedDelta.toInt()
             if (tabDeltas.isNotEmpty()) {
-                val updatedMap = _tabBlockedCounts.value.toMutableMap()
+                val updatedMap = tabBlockedCounts.value.toMutableMap()
                 tabDeltas.forEach { (tid, delta) ->
                     updatedMap[tid] = (updatedMap[tid] ?: 0) + delta
                 }
-                _tabBlockedCounts.value = updatedMap
+                tabBlockedCounts.value = updatedMap
             }
             viewModelScope.launch { repository.incrementAdsBlocked(blockedDelta) }
         }
     }
 
     private val diagnosticsDohResolver = DnsOverHttpsResolver()
-    private val _systemDarkMode = MutableStateFlow(false)
+    private val systemDarkMode = MutableStateFlow(false)
     private var isPillExpanded: Boolean = false
     private var routeSheetsToMorphStack: Boolean = true
 
@@ -835,7 +835,7 @@ public class BrowserViewModel(
     private fun effectiveSettings(cfg: NoxSettings = settings.value): NoxSettings {
         val effectiveDark =
             if (cfg.followSystemDarkMode) {
-                _systemDarkMode.value
+                systemDarkMode.value
             } else {
                 cfg.nightMode
             }
@@ -851,12 +851,12 @@ public class BrowserViewModel(
      * @param isSystemDark the is system dark.
      */
     public fun syncSystemDarkMode(isSystemDark: Boolean) {
-        if (_systemDarkMode.value != isSystemDark) {
-            _systemDarkMode.value = isSystemDark
+        if (systemDarkMode.value != isSystemDark) {
+            systemDarkMode.value = isSystemDark
         }
     }
 
-    private val _remoteSuggestions = MutableStateFlow<List<String>>(emptyList())
+    private val remoteSuggestions = MutableStateFlow<List<String>>(emptyList())
     private val _isLoadingSuggestions = MutableStateFlow(false)
 
     /**
@@ -876,7 +876,7 @@ public class BrowserViewModel(
             history,
             searchHistory,
             settings,
-            _remoteSuggestions,
+            remoteSuggestions,
         ) { values ->
             val query = (values[0] as String).trim()
 
@@ -1052,7 +1052,7 @@ public class BrowserViewModel(
         refreshCacheSize()
         startPeriodicFilterAutoUpdate()
         viewModelScope.launch {
-            combine(settings, _systemDarkMode) { cfg, _ ->
+            combine(settings, systemDarkMode) { cfg, _ ->
                 effectiveSettings(cfg)
             }.collect { cfg ->
                 webViewPool?.updateAllTabsSettings(_tabs.value, cfg)
@@ -1103,7 +1103,7 @@ public class BrowserViewModel(
                         }
                     }
                 }.collect { list ->
-                    _remoteSuggestions.value = list
+                    remoteSuggestions.value = list
                 }
         }
     }
@@ -2330,8 +2330,8 @@ public class BrowserViewModel(
             clearSharedStorageAndCookies = target.isIncognito && remaining.none { !it.isIncognito },
         )
         synchronized(networkLock) {
-            if (_tabBlockedCounts.value.containsKey(tabId)) {
-                _tabBlockedCounts.value = _tabBlockedCounts.value - tabId
+            if (tabBlockedCounts.value.containsKey(tabId)) {
+                tabBlockedCounts.value = tabBlockedCounts.value - tabId
             }
         }
         persistTabs()
@@ -2372,7 +2372,7 @@ public class BrowserViewModel(
         _viewSourceHtml.value = null
         _readerContent.value = null
         synchronized(networkLock) {
-            _tabBlockedCounts.value = emptyMap()
+            tabBlockedCounts.value = emptyMap()
         }
         persistTabs()
         if (hadIncognito) {
@@ -2415,7 +2415,7 @@ public class BrowserViewModel(
         _viewSourceHtml.value = null
         _readerContent.value = null
         synchronized(networkLock) {
-            _tabBlockedCounts.value = emptyMap()
+            tabBlockedCounts.value = emptyMap()
         }
         persistTabs()
         refreshCacheSize(delayMs = 150L)
@@ -2434,7 +2434,7 @@ public class BrowserViewModel(
             sniffedDirty = false
             _networkLogs.value = networkLogBuffer.toList()
             _sniffedResources.value = sniffedBuffer.toList()
-            _tabBlockedCounts.value = _tabBlockedCounts.value - tabIds
+            tabBlockedCounts.value = tabBlockedCounts.value - tabIds
         }
     }
 
@@ -3244,7 +3244,7 @@ public class BrowserViewModel(
             repository.updateSettings {
                 val currentEffectiveDark =
                     if (it.followSystemDarkMode) {
-                        _systemDarkMode.value
+                        systemDarkMode.value
                     } else {
                         it.nightMode
                     }
@@ -3265,7 +3265,7 @@ public class BrowserViewModel(
                 val nextFollow = !it.followSystemDarkMode
                 it.copy(
                     followSystemDarkMode = nextFollow,
-                    nightMode = _systemDarkMode.value,
+                    nightMode = systemDarkMode.value,
                 )
             }
         }
@@ -3396,7 +3396,7 @@ public class BrowserViewModel(
     public fun toggleSearchSuggestions() {
         val turningOff = settings.value.searchSuggestionsEnabled
         if (turningOff) {
-            _remoteSuggestions.value = emptyList()
+            remoteSuggestions.value = emptyList()
             _isLoadingSuggestions.value = false
             SearchSuggestionService.clearCache()
         }
@@ -3949,8 +3949,8 @@ public class BrowserViewModel(
     override fun onPageStarted(tabId: Long, url: String) {
         if (url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)) {
             synchronized(networkLock) {
-                if (_tabBlockedCounts.value[tabId] != 0) {
-                    _tabBlockedCounts.value = _tabBlockedCounts.value.toMutableMap().apply { put(tabId, 0) }
+                if (tabBlockedCounts.value[tabId] != 0) {
+                    tabBlockedCounts.value = tabBlockedCounts.value.toMutableMap().apply { put(tabId, 0) }
                 }
             }
         }
@@ -5732,7 +5732,7 @@ public class BrowserViewModel(
         val cfg = settings.value
         val overrideBlock = cfg.siteConfigOverrides[tab.domain.lowercase()]?.adBlocking
         val effectiveBlock = overrideBlock ?: (cfg.adBlockingEnabled || cfg.siteConfig.adBlocking)
-        val tabBlocked = _tabBlockedCounts.value[tab.id] ?: 0
+        val tabBlocked = tabBlockedCounts.value[tab.id] ?: 0
         pushSheet(
             NoxSheet.PageInfoSheet(
                 pageTitle = tab.title,
