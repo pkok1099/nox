@@ -70,11 +70,13 @@ internal fun NavGraphBuilder.noxBrowserDestinations(deps: NoxDestinationsDeps) {
     composable<NoxRoute.Tabs> {
         TabsDestination(
             viewModel = deps.viewModel,
+            navController = deps.navController,
         )
     }
     composable<NoxRoute.Menu> {
         MenuDestination(
             viewModel = deps.viewModel,
+            navController = deps.navController,
             handleMenuAction = deps.handleMenuAction,
         )
     }

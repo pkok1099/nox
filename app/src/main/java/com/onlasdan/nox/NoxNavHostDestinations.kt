@@ -1,16 +1,11 @@
 package com.onlasdan.nox
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.screens.AboutScreen
 import com.onlasdan.nox.ui.screens.AdBlockingScreenState
 import com.onlasdan.nox.ui.state.NoxRoute
@@ -124,35 +119,6 @@ internal fun NavGraphBuilder.noxThemeDestinations(deps: NoxDestinationsDeps) {
     composable<NoxRoute.About> {
         AboutDestination(navController = deps.navController)
     }
-}
-
-/**
- * Collects the settings actually applied to the UI: the stored settings with
- * the effective night mode (system or manual) and the dynamic-color flag.
- */
-@Composable
-internal fun collectEffectiveSettings(viewModel: BrowserViewModel): NoxSettings {
-    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
-    val dynamicColorEnabled by viewModel.state.dynamicColorEnabled.collectAsStateWithLifecycle()
-    val systemInDark = isSystemInDarkTheme()
-    val currentSystemInDark by rememberUpdatedState(systemInDark)
-    val effectiveNightMode by remember {
-        derivedStateOf {
-            if (settings.followSystemDarkMode) {
-                currentSystemInDark
-            } else {
-                settings.nightMode
-            }
-        }
-    }
-    return remember {
-        derivedStateOf {
-            settings.copy(
-                nightMode = effectiveNightMode,
-                dynamicColorEnabled = dynamicColorEnabled,
-            )
-        }
-    }.value
 }
 
 @Composable
