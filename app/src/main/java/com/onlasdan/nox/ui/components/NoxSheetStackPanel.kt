@@ -113,7 +113,7 @@ private fun RowScope.SheetStackTitle(
         if (!subtitle.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = subtitle!!,
+                text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted,
             )

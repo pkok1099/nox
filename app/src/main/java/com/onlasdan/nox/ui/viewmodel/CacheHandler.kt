@@ -66,7 +66,10 @@ internal class CacheHandler(
         }
         dir.listFiles()?.forEach { child ->
             if (!skipWebViewFolder || !child.name.equals("WebView", ignoreCase = true)) {
-                runCatching { child.deleteRecursively() }
+                try {
+                    child.deleteRecursively()
+                } catch (_: Throwable) {
+                }
             }
         }
     }

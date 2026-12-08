@@ -52,7 +52,10 @@ internal class SavedPageStore(private val savedPageDao: SavedPageDao) : SavedPag
         )
 
     override suspend fun deleteSavedPage(page: SavedPageEntity) {
-        runCatching { File(page.filePath).delete() }
+        try {
+            File(page.filePath).delete()
+        } catch (_: Throwable) {
+        }
         savedPageDao.deleteById(page.id)
     }
 }

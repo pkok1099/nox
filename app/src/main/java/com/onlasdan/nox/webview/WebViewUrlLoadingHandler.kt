@@ -96,18 +96,15 @@ internal class WebViewUrlLoadingHandler(
         siteCfg: SiteConfig,
     ) {
         when (siteCfg.openAppMode) {
-            PERMISSION_LABEL_BLOCKED -> {
-                Unit
-            }
-
             "Allowed" -> {
-                runCatching {
+                try {
                     val intent =
                         Intent(Intent.ACTION_VIEW, uri).apply {
                             addCategory(Intent.CATEGORY_BROWSABLE)
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
                     context.startActivity(intent)
+                } catch (_: Throwable) {
                 }
             }
 

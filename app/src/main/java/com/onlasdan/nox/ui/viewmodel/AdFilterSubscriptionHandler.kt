@@ -90,7 +90,7 @@ internal class AdFilterSubscriptionHandler(
         val cm =
             application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         val network = cm?.activeNetwork
-        val caps = network?.let { cm?.getNetworkCapabilities(it) }
+        val caps = network?.let { cm.getNetworkCapabilities(it) }
         val hasInternet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         val isUnmetered =
             caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
@@ -128,7 +128,7 @@ internal class AdFilterSubscriptionHandler(
      * Runs one periodic ad filter auto update tick.
      */
     private suspend fun runPeriodicFilterUpdateTick() {
-        runCatching {
+        try {
             val cfg = repository.getSettingsSnapshot()
             val intervalMs = updateIntervalByLabel[cfg.scriptsUpdateInterval.lowercase()]
             if (intervalMs != null) {
@@ -138,6 +138,7 @@ internal class AdFilterSubscriptionHandler(
                     refreshDueAdSubscriptions(intervalMs)
                 }
             }
+        } catch (_: Throwable) {
         }
     }
 

@@ -140,7 +140,7 @@ private fun requestPixelCopy(
     placement: PixelCopyPlacement,
 ) {
     val srcRect = android.graphics.Rect(geometry.left, geometry.top, geometry.right, geometry.bottom)
-    runCatching {
+    try {
         android.view.PixelCopy.request(
             geometry.window,
             srcRect,
@@ -148,6 +148,7 @@ private fun requestPixelCopy(
             { result -> applyPixelCopyResult(result, state, placement) },
             pixelCopyMainHandler,
         )
+    } catch (_: Throwable) {
     }
 }
 

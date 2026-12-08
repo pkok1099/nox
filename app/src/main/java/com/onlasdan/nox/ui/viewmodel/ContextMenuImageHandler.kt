@@ -14,7 +14,7 @@ internal fun shareRawText(
     if (text.isBlank()) {
         return
     }
-    runCatching {
+    try {
         val i =
             Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
@@ -25,6 +25,7 @@ internal fun shareRawText(
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             },
         )
+    } catch (_: Throwable) {
     }
 }
 

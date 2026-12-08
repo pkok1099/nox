@@ -35,7 +35,7 @@ internal class PageActionHandler(
         clipboard.setPrimaryClip(ClipData.newPlainText("Nox URL", urlToShare))
         state.showToast("Tautan disalin ke clipboard.")
 
-        runCatching {
+        try {
             val sendIntent =
                 Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -47,6 +47,7 @@ internal class PageActionHandler(
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             context.startActivity(chooser)
+        } catch (_: Throwable) {
         }
     }
 

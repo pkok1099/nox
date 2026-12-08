@@ -21,7 +21,7 @@ internal class TabDropUiHandler(
         val dragged = state.tabsMutable.value.firstOrNull { it.id == draggedTabId }
         val target = state.tabsMutable.value.firstOrNull { it.id == targetTabId }
         val isInvalidDrop =
-            dragged == null || target == null || dragged?.isIncognito == true || target?.isIncognito == true
+            dragged == null || target == null || dragged.isIncognito == true || target.isIncognito == true
         if (isInvalidDrop) {
             return
         }

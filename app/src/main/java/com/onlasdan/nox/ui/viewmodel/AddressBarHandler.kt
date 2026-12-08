@@ -18,7 +18,7 @@ internal class AddressBarHandler(private val state: BrowserState) {
         val hasEditableUrl = current != null && !current.isHomepage && current.url.isNotBlank()
         state.addressInputMutable.value =
             if (hasEditableUrl) {
-                current?.url.orEmpty()
+                current.url.orEmpty()
             } else {
                 ""
             }

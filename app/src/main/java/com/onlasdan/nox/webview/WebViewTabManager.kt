@@ -244,18 +244,19 @@ internal class WebViewFactory(
 
 /** Clears a WebView's private browsing data. */
 internal fun clearWebViewPrivacyData(wv: WebView) {
-    runCatching {
+    try {
         wv.clearMatches()
         wv.clearHistory()
         wv.clearCache(true)
         wv.clearFormData()
         wv.clearSslPreferences()
+    } catch (_: Throwable) {
     }
 }
 
 /** Clears shared cookies and storage when destroying a tab. */
 internal fun clearSharedPrivacyData(clearSharedStorageAndCookies: Boolean) {
-    runCatching {
+    try {
         val cm = CookieManager.getInstance()
         if (clearSharedStorageAndCookies) {
             cm.removeAllCookies(null)
@@ -264,5 +265,6 @@ internal fun clearSharedPrivacyData(clearSharedStorageAndCookies: Boolean) {
             cm.removeSessionCookies(null)
         }
         cm.flush()
+    } catch (_: Throwable) {
     }
 }

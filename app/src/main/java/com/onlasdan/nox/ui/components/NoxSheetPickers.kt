@@ -140,11 +140,12 @@ private fun handleDownloadFolderPicked(
     ext: ExtendedFeaturesBundle,
 ) {
     if (uri != null) {
-        runCatching {
+        try {
             context.contentResolver.takePersistableUriPermission(
                 uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
+        } catch (_: Throwable) {
         }
         ext.actions.onSelectCustomDownloadFolder(uri)
     }

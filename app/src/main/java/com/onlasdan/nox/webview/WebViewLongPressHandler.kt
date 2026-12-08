@@ -183,7 +183,7 @@ internal object LongPressTargetResolver {
         val hasMedia =
             !parsed?.optString("media").isNullOrBlank() &&
                 baseTarget.linkUrl == null &&
-                parsed?.optString("href").isNullOrBlank()
+                parsed.optString("href").isNullOrBlank()
         val label = longPressLabel(resolvedLink, resolvedImg, hasMedia)
         return baseTarget.copy(
             linkUrl = resolvedLink,

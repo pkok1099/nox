@@ -96,7 +96,7 @@ public class ReadAloudEngine(private val context: Context) {
                     val preferred = Locale.getDefault()
                     val res = engine?.setLanguage(preferred)
                     if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        engine?.setLanguage(Locale.US)
+                        engine.setLanguage(Locale.US)
                     }
                     engine?.setOnUtteranceProgressListener(TtsProgressListener())
                     pendingStart?.let { (title, list) ->

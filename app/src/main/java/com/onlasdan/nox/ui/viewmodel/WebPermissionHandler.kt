@@ -103,9 +103,15 @@ internal class WebPermissionHandler(
     ) {
         val finalGranted = grantedResources.filter { res -> isWebResourceGranted(ctx, res) }
         if (finalGranted.isNotEmpty()) {
-            runCatching { request.grant(finalGranted.toTypedArray()) }
+            try {
+                request.grant(finalGranted.toTypedArray())
+            } catch (_: Throwable) {
+            }
         } else {
-            runCatching { request.deny() }
+            try {
+                request.deny()
+            } catch (_: Throwable) {
+            }
         }
     }
 }
