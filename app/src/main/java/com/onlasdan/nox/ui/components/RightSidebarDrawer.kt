@@ -1225,7 +1225,6 @@ private fun DrawerGridThumbnailPrefetch(listState: LazyListState, displayedTabMa
 }
 
 /** Empty state item, or the grouped and ungrouped tab items. */
-@Composable
 private fun LazyListScope.drawerTabItems(
     state: DrawerSheetState,
     tabDisplayForm: String,
