@@ -141,7 +141,7 @@ internal class PopupWindowOpener(
     }
 
     /** Stops and destroys the temporary popup WebView, if any. */
-    private fun destroyTempWebView() {
+    internal fun destroyTempWebView(): Unit {
         try {
             tempWebView?.stopLoading()
             tempWebView?.destroy()
