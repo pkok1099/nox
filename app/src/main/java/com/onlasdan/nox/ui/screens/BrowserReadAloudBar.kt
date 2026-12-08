@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.ui.components.ReadAloudActions
 import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
 
 /**
@@ -33,11 +34,14 @@ internal fun BoxScope.BrowserReadAloudBar(state: BrowserScreenState, ext: Extend
     if (ext.state.readAloudState.isActive && !state.morphStack.isNotEmpty()) {
         com.onlasdan.nox.ui.components.ReadAloudFloatingBar(
             state = ext.state.readAloudState,
-            onPrev = ext.actions.onReadAloudPrev,
-            onTogglePlayPause = ext.actions.onReadAloudTogglePause,
-            onNext = ext.actions.onReadAloudNext,
-            onCycleRate = ext.actions.onReadAloudCycleRate,
-            onStop = ext.actions.onReadAloudStop,
+            actions =
+                ReadAloudActions(
+                    onPrev = ext.actions.onReadAloudPrev,
+                    onTogglePlayPause = ext.actions.onReadAloudTogglePause,
+                    onNext = ext.actions.onReadAloudNext,
+                    onStop = ext.actions.onReadAloudStop,
+                    onCycleRate = ext.actions.onReadAloudCycleRate,
+                ),
             modifier = readAloudBarModifier(state.isFullScreen),
         )
     }
