@@ -42,7 +42,7 @@ import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -214,7 +214,7 @@ public fun ReaderModeOverlay(
                             .testTag("reader_read_aloud_button"),
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.VolumeUp,
+                        imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
                         contentDescription = stringResource(R.string.reader_read_aloud),
                         tint = fg,
                     )

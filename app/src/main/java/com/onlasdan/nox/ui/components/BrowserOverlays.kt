@@ -47,7 +47,7 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Public
@@ -56,7 +56,7 @@ import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Tab
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -125,7 +125,7 @@ public fun ReadAloudFloatingBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Outlined.VolumeUp,
+                imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
                 contentDescription = null,
                 tint = LocalNoxColors.current.accentTextOnDark,
                 modifier = Modifier.size(18.dp),
@@ -570,7 +570,7 @@ public fun WebContextMenuDialog(
 private fun iconForContextAction(id: String): ImageVector =
     when (id) {
         "open_bg" -> Icons.Outlined.Tab
-        "open_new" -> Icons.Outlined.OpenInNew
+        "open_new" -> Icons.AutoMirrored.Outlined.OpenInNew
         "open_incognito" -> Icons.Outlined.VisibilityOff
         "open_external" -> Icons.Outlined.OpenInBrowser
         "view_img", "pic_mode" -> Icons.Outlined.Image

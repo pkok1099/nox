@@ -107,7 +107,7 @@ kotlin {
     compilerOptions {
         allWarningsAsErrors.set(true)
         freeCompilerArgs.add("-Xexplicit-api=strict")
-        freeCompilerArgs.add("-Xprogressive")
+        freeCompilerArgs.add("-progressive")
     }
 }
 

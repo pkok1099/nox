@@ -1966,7 +1966,7 @@ private fun AddressEditOverlay(
                                     .heightIn(max = 420.dp)
                                     .verticalScroll(rememberScrollState()),
                         ) {
-                            if (showActivePage && activeTab != null) {
+                            if (activeTab != null && !activeTab.isHomepage && activeTab.url.isNotBlank()) {
                                 HorizontalDivider(thickness = 1.dp, color = glassColors.divider)
                                 Box(
                                     modifier =

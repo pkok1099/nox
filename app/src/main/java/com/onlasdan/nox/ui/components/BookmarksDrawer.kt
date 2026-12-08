@@ -168,7 +168,7 @@ public fun NoxBookmarksDrawerSheet(
                     .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (hasWebPage && activeTab != null) {
+            if (activeTab != null && !activeTab.isHomepage && activeUrl.isNotBlank()) {
                 Surface(
                     shape = RoundedCornerShape(4.dp),
                     color = colors.surface,
