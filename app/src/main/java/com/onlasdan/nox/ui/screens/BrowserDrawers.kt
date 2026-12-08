@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.onlasdan.nox.ui.components.NoxBookmarksDrawerSheet
 import com.onlasdan.nox.ui.components.NoxDrawerSide
 import com.onlasdan.nox.ui.components.NoxRightSidebarDrawerSheet
