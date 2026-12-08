@@ -100,7 +100,10 @@
     <string name="action_clear_all">Hapus semua</string>
     <string name="action_clear_search">Hapus pencarian</string>
     <string name="clear_on_exit_confirm">OK &amp; Keluar</string>
-    <string name="padam_confirm_message">Menutup %1$d tab dan menghapus data browsing sesi ini.</string>
+    <plurals name="padam_confirm_message">
+        <item quantity="one">Menutup %1$d tab dan menghapus data browsing sesi ini.</item>
+        <item quantity="other">Menutup %1$d tab dan menghapus data browsing sesi ini.</item>
+    </plurals>
     <string name="search_engine_add_custom">Tambah mesin kustom…</string>
     <string name="search_engine_name_label">Nama mesin (mis. Ecosia)</string>
     <string name="search_engine_url_label" formatted="false">URL pencarian (%s = kueri)</string>

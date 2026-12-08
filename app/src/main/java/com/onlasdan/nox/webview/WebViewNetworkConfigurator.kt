@@ -60,7 +60,9 @@ internal class WebViewNetworkConfigurator(private val state: WebViewPoolState) {
             }
         } else {
             state.dohProxyServer.stop()
-            ProxyController.getInstance().clearProxyOverride(state.mainExecutor) {}
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+                ProxyController.getInstance().clearProxyOverride(state.mainExecutor) {}
+            }
         }
     }
 
