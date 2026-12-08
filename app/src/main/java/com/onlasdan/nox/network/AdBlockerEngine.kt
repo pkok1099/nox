@@ -742,7 +742,7 @@ public class AdBlockerEngine {
             try {
                 val code = conn.responseCode
                 if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                    throw IllegalStateException("HTTP $code saat mengunduh filter.")
+                    error("HTTP $code saat mengunduh filter.")
                 }
                 val text =
                     conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->

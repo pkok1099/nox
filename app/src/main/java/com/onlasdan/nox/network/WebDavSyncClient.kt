@@ -61,7 +61,7 @@ public object WebDavSyncClient {
             conn.outputStream.use { it.write(bytes) }
             val code = conn.responseCode
             if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                throw IllegalStateException("WebDAV PUT gagal (HTTP $code)")
+                error("WebDAV PUT gagal (HTTP $code)")
             }
             return code
         } finally {
@@ -92,7 +92,7 @@ public object WebDavSyncClient {
         try {
             val code = conn.responseCode
             if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                throw IllegalStateException("WebDAV GET gagal (HTTP $code)")
+                error("WebDAV GET gagal (HTTP $code)")
             }
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {

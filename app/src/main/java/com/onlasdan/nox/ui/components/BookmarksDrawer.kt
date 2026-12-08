@@ -95,7 +95,6 @@ public fun NoxBookmarksDrawerSheet(
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
-    val focusManager = LocalFocusManager.current
 
     var selectedFilter by remember { mutableStateOf(DrawerBookmarkFilter.FAVORITES) }
     var searchQuery by remember { mutableStateOf("") }

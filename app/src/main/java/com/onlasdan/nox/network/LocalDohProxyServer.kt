@@ -252,7 +252,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
                 runCatching { sock.close() }
             }
         }
-        throw lastError ?: IllegalStateException("Tidak dapat terhubung ke $host:$port")
+        throw lastError ?: error("Tidak dapat terhubung ke $host:$port")
     }
 
     private fun relayFullDuplex(client: Socket, remote: Socket) {
