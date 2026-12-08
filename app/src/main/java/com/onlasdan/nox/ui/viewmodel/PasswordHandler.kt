@@ -5,9 +5,7 @@ import kotlinx.coroutines.launch
 /**
  * Saves and deletes passwords and never-save domains.
  */
-internal class PasswordHandler(
-    private val state: BrowserState,
-) {
+internal class PasswordHandler(private val state: BrowserState) {
     /**
      * Updates the password entry.
      */
