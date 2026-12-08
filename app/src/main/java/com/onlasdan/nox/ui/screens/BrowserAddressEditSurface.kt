@@ -181,8 +181,7 @@ internal fun AddressEditTextFieldDecoration(text: String, content: @Composable (
 internal fun RowScope.AddressEditTextField(editState: AddressEditState, glassColors: NoxColors) {
     val textFieldState =
         rememberSyncedTextFieldValueState(value = editState.textFieldValue.value) { updated ->
-            editState.textFieldValue.value = updated
-            editState.onUpdateInput(updated.text)
+            editState.textFieldValue.value = updated.also { editState.onUpdateInput(it.text) }
         }
     BasicTextField(
         state = textFieldState,
