@@ -79,8 +79,7 @@ internal fun BrowserWebViewErrorContent(errorMessage: String, onReload: () -> Un
 @Composable
 internal fun Modifier.errorCardBoxModifier(): Modifier {
     val colors = LocalNoxColors.current
-    return Modifier
-        .fillMaxSize()
+    return fillMaxSize()
         .background(colors.background)
         .clickable(
             interactionSource = remember { MutableInteractionSource() },

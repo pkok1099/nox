@@ -142,14 +142,10 @@ private fun DnsSectionLabel(text: String, modifier: Modifier = Modifier) {
  * Builds the DNS settings outer column modifier.
  */
 private fun Modifier.dnsSettingsColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
-    Modifier
-        .fillMaxSize()
-        .then(
-            if (inSheet) {
-                Modifier
-            } else {
-                Modifier
-                    .background(colors.background)
-                    .navigationBarsPadding()
-            },
-        )
+    if (inSheet) {
+        fillMaxSize()
+    } else {
+        fillMaxSize()
+            .background(colors.background)
+            .navigationBarsPadding()
+    }

@@ -113,7 +113,7 @@ internal data class PillSurfaceLayoutInputs(
  * Layout modifier of the pill surface: exact panel size enforced in the Layout phase.
  */
 internal fun Modifier.pillSurfaceLayoutModifier(inputs: PillSurfaceLayoutInputs): Modifier =
-    Modifier.layout { measurable, constraints ->
+    layout { measurable, constraints ->
         val expandFraction = dragExpandFraction(inputs.dragState)
         val widthPx = pillSurfaceWidthPx(inputs = inputs, expandFraction = expandFraction)
         val bottomPadPx = (inputs.pads.defaultBottomPadPx * (1f - expandFraction)).roundToInt()

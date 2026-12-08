@@ -49,7 +49,7 @@ internal fun rememberSheetStackMemory(sheets: List<NoxSheet>): SheetStackMemoryS
     SideEffect {
         if (topSheet != null) {
             lastNonNullSheet.value = topSheet
-            lastDepth.value = sheets.size
+            lastDepth.intValue = sheets.size
         }
         if (sheets.isNotEmpty() && lastSheetSize[0] != sheets.size) {
             focusManager.clearFocus()
@@ -112,7 +112,7 @@ internal fun Modifier.sheetInputBlockModifier(
     sheetAcceptsInput: Boolean,
 ): Modifier =
     if (!sheetAcceptsInput) {
-        Modifier.pointerInput(sheetGuardKey) {
+        pointerInput(sheetGuardKey) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -121,5 +121,5 @@ internal fun Modifier.sheetInputBlockModifier(
             }
         }
     } else {
-        Modifier
+        this
     }

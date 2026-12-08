@@ -63,10 +63,9 @@ internal data class AdBlockingPreset(
 private fun Modifier.adBlockingOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
     return if (inSheet) {
-        Modifier.fillMaxSize()
+        fillMaxSize()
     } else {
-        Modifier
-            .fillMaxSize()
+        fillMaxSize()
             .background(colors.background)
             .navigationBarsPadding()
     }

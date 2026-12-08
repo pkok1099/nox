@@ -129,7 +129,7 @@ private fun GraphicsLayerScope.slimTabDragTransform(
 
 /** Applies drag scale and reorder-shift animation to a tab row. */
 @Composable
-internal fun Modifier.slimTabAnimatedModifier(args: SlimTabAnimatedArgs): Modifier {
+internal fun slimTabAnimatedModifier(args: SlimTabAnimatedArgs): Modifier {
     val (shiftTarget, scaleTarget) =
         slimTabAnimatedTargets(args.isDragging, args.reorderShiftY, args.isDropTargetForGroup)
     val shift = slimTabAnimatedFloat(targetValue = shiftTarget, label = "tab_reorder_shift")

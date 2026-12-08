@@ -109,16 +109,17 @@ internal fun updateNoxSwipeRefreshLayout(
  * Sizes the swipe-refresh layout fullscreen, or inset below the status bar
  * with clipped bounds when the top chrome is shown.
  */
-internal fun Modifier.webViewSwipeRefreshModifier(isFullScreen: Boolean): Modifier =
-    Modifier
-        .fillMaxSize()
-        .then(
-            if (isFullScreen) {
-                Modifier
-            } else {
-                Modifier.statusBarsPadding().clipToBounds()
-            },
-        ).testTag("webview_swipe_refresh")
+internal fun Modifier.webViewSwipeRefreshModifier(isFullScreen: Boolean): Modifier {
+    val base =
+        if (isFullScreen) {
+            fillMaxSize()
+        } else {
+            fillMaxSize()
+                .statusBarsPadding()
+                .clipToBounds()
+        }
+    return base.testTag("webview_swipe_refresh")
+}
 
 /**
  * Factory of the AndroidView hosting the WebView: creates the swipe-refresh

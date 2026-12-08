@@ -71,8 +71,7 @@ internal fun HomepageContentImpl(args: HomepageContentArgs) {
  */
 @Composable
 private fun Modifier.homeContentColumnModifier(): Modifier =
-    Modifier
-        .fillMaxSize()
+    fillMaxSize()
         .statusBarsPadding()
         .verticalScroll(rememberScrollState())
 
@@ -80,8 +79,7 @@ private fun Modifier.homeContentColumnModifier(): Modifier =
  * Builds the modifier for the homepage width-constrained content column.
  */
 private fun Modifier.homeContentWidthModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
+    widthIn(max = 600.dp)
         .fillMaxWidth()
         .padding(horizontal = 16.dp)
         .padding(bottom = 140.dp)

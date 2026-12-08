@@ -80,8 +80,7 @@ private fun ReaderAppearancePanel(state: ReaderModeOverlayState, panel: ReaderPa
  */
 @Composable
 private fun Modifier.readerAppearancePanelModifier(): Modifier =
-    Modifier
-        .widthIn(max = 540.dp)
+    widthIn(max = 540.dp)
         .fillMaxWidth()
         .testTag("reader_appearance_panel")
         .clickable(
@@ -172,8 +171,7 @@ private fun ReaderPopoverSettingsRow(state: ReaderModeOverlayState) {
  */
 @Composable
 private fun Modifier.readerPopoverSettingsRowModifier(state: ReaderModeOverlayState): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .heightIn(min = 44.dp)
         .clip(RoundedCornerShape(4.dp))
         .testTag("reader_open_settings_button")

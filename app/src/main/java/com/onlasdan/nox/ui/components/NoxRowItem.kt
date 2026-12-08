@@ -70,9 +70,9 @@ public fun NoxRowItem(
  */
 private fun Modifier.rowItemClickModifier(onClick: (() -> Unit)?, enabled: Boolean): Modifier =
     if (onClick != null) {
-        Modifier.clickable(enabled = enabled, onClick = onClick)
+        clickable(enabled = enabled, onClick = onClick)
     } else {
-        Modifier
+        this
     }
 
 /**

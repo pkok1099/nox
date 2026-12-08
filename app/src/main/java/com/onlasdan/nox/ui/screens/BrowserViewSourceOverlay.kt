@@ -46,7 +46,7 @@ import com.onlasdan.nox.ui.theme.NoxPalette
  */
 internal fun Modifier.viewSourceInputGateModifier(sourceAcceptsInput: Boolean): Modifier =
     if (!sourceAcceptsInput) {
-        Modifier.pointerInput(Unit) {
+        pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -55,7 +55,7 @@ internal fun Modifier.viewSourceInputGateModifier(sourceAcceptsInput: Boolean): 
             }
         }
     } else {
-        Modifier
+        this
     }
 
 /**
@@ -64,8 +64,7 @@ internal fun Modifier.viewSourceInputGateModifier(sourceAcceptsInput: Boolean): 
  */
 @Composable
 internal fun Modifier.viewSourceBoxModifier(sourceAcceptsInput: Boolean): Modifier =
-    Modifier
-        .fillMaxSize()
+    fillMaxSize()
         .background(NoxPalette.NightBg)
         .then(Modifier.viewSourceInputGateModifier(sourceAcceptsInput))
         .clickable(

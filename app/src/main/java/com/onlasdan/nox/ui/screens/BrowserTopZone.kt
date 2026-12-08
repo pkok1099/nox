@@ -74,8 +74,7 @@ internal fun topZoneExitTransition(motionScheme: MotionScheme): ExitTransition =
  * WebView top offset, and sits below the status bar with padding.
  */
 internal fun Modifier.browserTopZoneColumnModifier(scope: BrowserTopZoneScope): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .onSizeChanged { size ->
             if (size.height > 0) {
                 scope.chrome.topFloatingZoneHeightPx.intValue = size.height

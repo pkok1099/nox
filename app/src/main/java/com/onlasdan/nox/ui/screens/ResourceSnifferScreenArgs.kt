@@ -85,13 +85,13 @@ internal fun ResourceSnifferScreenImpl(args: ResourceSnifferScreenArgs) {
 @Composable
 internal fun Modifier.inspectorOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
-    val sheetModifier =
-        if (inSheet) {
-            Modifier
-        } else {
-            Modifier.background(colors.background).navigationBarsPadding()
-        }
-    return Modifier.fillMaxSize().then(sheetModifier)
+    return if (inSheet) {
+        fillMaxSize()
+    } else {
+        fillMaxSize()
+            .background(colors.background)
+            .navigationBarsPadding()
+    }
 }
 
 /** Renders the body of the resource sniffer screen. */

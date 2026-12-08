@@ -20,17 +20,13 @@ import com.onlasdan.nox.ui.theme.NoxColors
  * Returns the outer column modifier for a customization screen.
  */
 internal fun Modifier.customizationColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
-    Modifier
-        .fillMaxSize()
-        .then(
-            if (inSheet) {
-                Modifier
-            } else {
-                Modifier
-                    .background(colors.background)
-                    .navigationBarsPadding()
-            },
-        )
+    if (inSheet) {
+        fillMaxSize()
+    } else {
+        fillMaxSize()
+            .background(colors.background)
+            .navigationBarsPadding()
+    }
 
 /**
  * Holds the customization screen state.

@@ -182,8 +182,7 @@ internal fun RowScope.BrowserAddressBarPillText(scope: BrowserTopZoneScope, acti
  * Modifier of the address bar pill content row.
  */
 internal fun Modifier.addressBarPillContentRowModifier(): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .height(48.dp)
         .padding(start = 8.dp, end = 4.dp)
 

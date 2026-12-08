@@ -104,8 +104,7 @@ private fun bookmarkSplitChevronRotation(expanded: Boolean): Float {
  * Builds the bookmark split menu button modifier.
  */
 private fun Modifier.bookmarkSplitMenuButtonModifier(expanded: Boolean): Modifier =
-    Modifier
-        .semantics {
+    semantics {
             stateDescription =
                 if (expanded) {
                     "Expanded"

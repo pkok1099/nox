@@ -138,10 +138,9 @@ internal class ScriptEditorState {
 private fun Modifier.scriptsOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
     return if (inSheet) {
-        Modifier.fillMaxSize()
+        fillMaxSize()
     } else {
-        Modifier
-            .fillMaxSize()
+        fillMaxSize()
             .background(colors.background)
             .navigationBarsPadding()
     }
