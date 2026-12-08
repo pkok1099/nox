@@ -5,7 +5,6 @@ import com.onlasdan.nox.data.local.BookmarkEntity
 import com.onlasdan.nox.data.local.encodeBookmarkTags
 import com.onlasdan.nox.data.local.normalizeBookmarkTags
 import com.onlasdan.nox.data.local.tagList
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** The bookmark backup export/import operations of [NoxRepository]. */
