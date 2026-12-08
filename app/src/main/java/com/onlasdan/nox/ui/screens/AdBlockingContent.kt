@@ -71,6 +71,14 @@ private fun Modifier.adBlockingOuterModifier(inSheet: Boolean): Modifier {
     }
 }
 
+/** Arguments of [AdBlockingContentColumn]. */
+private data class AdBlockingContentColumnArgs(
+    val state: AdBlockingScreenState,
+    val actions: AdBlockingScreenActions,
+    val filterInput: AdBlockingFilterInput,
+    val onShowAddSubDialog: () -> Unit,
+)
+
 /** Renders the body of the ad blocking screen. */
 @Composable
 internal fun AdBlockingContent(
@@ -82,27 +90,33 @@ internal fun AdBlockingContent(
     val filterInput = AdBlockingFilterInput(newFilterRule, { newFilterRule = it })
     Column(modifier = Modifier.adBlockingOuterModifier(state.inSheet)) {
         AdBlockingHeader(state, actions)
-        Column(
-            modifier =
-                Modifier
-                    .widthIn(max = 600.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            AdBlockingMasterCard(state, actions)
-            AdBlockingBuiltinRow(state, actions)
-            AdBlockingMarkAsAdRow(actions)
-            Spacer(modifier = Modifier.height(4.dp))
-            AdBlockingCustomFiltersSection(state, actions, filterInput)
-            HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
-            AdBlockingSubscriptionsHeader(state, onShowAddSubDialog)
-            AdBlockingPresetFlowRow(state, actions)
-            AdBlockingSubscriptionsList(state, actions)
-            Spacer(modifier = Modifier.height(24.dp))
-        }
+        AdBlockingContentColumn(AdBlockingContentColumnArgs(state, actions, filterInput, onShowAddSubDialog))
+    }
+}
+
+/** Renders the scrollable column of the ad blocking screen. */
+@Composable
+private fun AdBlockingContentColumn(args: AdBlockingContentColumnArgs) {
+    Column(
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AdBlockingMasterCard(args.state, args.actions)
+        AdBlockingBuiltinRow(args.state, args.actions)
+        AdBlockingMarkAsAdRow(args.actions)
+        Spacer(modifier = Modifier.height(4.dp))
+        AdBlockingCustomFiltersSection(args.state, args.actions, args.filterInput)
+        HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
+        AdBlockingSubscriptionsHeader(args.state, args.onShowAddSubDialog)
+        AdBlockingPresetFlowRow(args.state, args.actions)
+        AdBlockingSubscriptionsList(args.state, args.actions)
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 

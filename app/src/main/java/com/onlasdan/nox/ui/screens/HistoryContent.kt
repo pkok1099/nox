@@ -197,12 +197,7 @@ private fun ColumnScope.HistorySearchField(searchQuery: String, onQueryChange: (
         onValueChange = onQueryChange,
         placeholder = { Text("Cari riwayat…", color = colors.muted) },
         leadingIcon = { HistorySearchLeadingIcon() },
-        trailingIcon =
-            if (searchQuery.isNotEmpty()) {
-                { HistorySearchClearIcon { onQueryChange("") } }
-            } else {
-                null
-            },
+        trailingIcon = historySearchTrailingIcon(searchQuery, onQueryChange),
         singleLine = true,
         shape = RoundedCornerShape(4.dp),
         colors = historySearchFieldColors(colors),
@@ -215,3 +210,16 @@ private fun ColumnScope.HistorySearchField(searchQuery: String, onQueryChange: (
                 .testTag("history_search_input"),
     )
 }
+
+/**
+ * Returns the clear icon of the history search field, or null when the query is empty.
+ */
+private fun historySearchTrailingIcon(
+    searchQuery: String,
+    onQueryChange: (String) -> Unit,
+): (@Composable () -> Unit)? =
+    if (searchQuery.isNotEmpty()) {
+        { HistorySearchClearIcon { onQueryChange("") } }
+    } else {
+        null
+    }

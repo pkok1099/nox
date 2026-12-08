@@ -16,8 +16,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,10 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.components.NoxRowItem
-import com.onlasdan.nox.ui.theme.NoxColors
 
 /**
  * Displays the customize menu list.
@@ -153,60 +149,6 @@ private fun CustomizeMenuActiveItemRow(
         ) {
             Icon(Icons.Default.Remove, contentDescription = "Keluarkan", tint = state.colors.accentLabel)
         }
-    }
-}
-
-/**
- * Returns the tint for a menu move button.
- */
-private fun customizeMenuMoveTint(canMove: Boolean, colors: NoxColors): Color =
-    if (canMove) {
-        colors.ink
-    } else {
-        colors.muted.copy(alpha = 0.35f)
-    }
-
-/**
- * Displays the menu move up button.
- */
-@Composable
-private fun CustomizeMenuMoveUpButton(
-    item: String,
-    actualIndex: Int,
-    state: CustomizeMenuScreenState,
-) {
-    IconButton(
-        onClick = { state.onMoveItem(item, true) },
-        enabled = actualIndex > 0,
-        modifier = Modifier.size(48.dp),
-    ) {
-        Icon(
-            Icons.Default.ArrowUpward,
-            contentDescription = "Naik",
-            tint = customizeMenuMoveTint(actualIndex > 0, state.colors),
-        )
-    }
-}
-
-/**
- * Displays the menu move down button.
- */
-@Composable
-private fun CustomizeMenuMoveDownButton(
-    item: String,
-    actualIndex: Int,
-    state: CustomizeMenuScreenState,
-) {
-    IconButton(
-        onClick = { state.onMoveItem(item, false) },
-        enabled = actualIndex in 0 until state.activeItems.lastIndex,
-        modifier = Modifier.size(48.dp),
-    ) {
-        Icon(
-            Icons.Default.ArrowDownward,
-            contentDescription = "Turun",
-            tint = customizeMenuMoveTint(actualIndex in 0 until state.activeItems.lastIndex, state.colors),
-        )
     }
 }
 

@@ -223,21 +223,25 @@ internal fun SharedTransitionScope.ExpandedPillSurface(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        ExpandedPillSurfacePanel(scopes, surfaceState, contentState, interactionSource)
+        ExpandedPillSurfacePanel(ExpandedPillSurfacePanelArgs(scopes, surfaceState, contentState, interactionSource))
     }
 }
+
+/** Arguments of [ExpandedPillSurfacePanel]. */
+private data class ExpandedPillSurfacePanelArgs(
+    val scopes: MorphTransitionScopes,
+    val surfaceState: ExpandedPillSurfaceState,
+    val contentState: PillSurfaceContentState,
+    val interactionSource: MutableInteractionSource,
+)
 
 /**
  * Sheet panel of an expanded pill surface: shared element, drag, size, and surface state.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun SharedTransitionScope.ExpandedPillSurfacePanel(
-    scopes: MorphTransitionScopes,
-    surfaceState: ExpandedPillSurfaceState,
-    contentState: PillSurfaceContentState,
-    interactionSource: MutableInteractionSource,
-) {
+private fun SharedTransitionScope.ExpandedPillSurfacePanel(args: ExpandedPillSurfacePanelArgs) {
+    val (scopes, surfaceState, contentState, interactionSource) = args
     val inputs = surfaceState.layoutInputs
     val visual = surfaceState.visual
     val backState = surfaceState.backState
@@ -257,7 +261,5 @@ private fun SharedTransitionScope.ExpandedPillSurfacePanel(
         color = pillSurfaceColor(),
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
         shadowElevation = pillSurfaceShadowElevation(visual.showShadow),
-    ) {
-        ExpandedPillSurfaceContent(scopes, surfaceState, contentState)
-    }
+    ) { ExpandedPillSurfaceContent(scopes, surfaceState, contentState) }
 }

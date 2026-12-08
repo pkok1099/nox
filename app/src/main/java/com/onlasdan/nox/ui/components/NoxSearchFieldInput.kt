@@ -73,7 +73,7 @@ private fun RowScope.SearchFieldInput(
         cursorBrush = SolidColor(cursorColor),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-        decorationBox = { SearchFieldInputDecoration(query, placeholder, mutedColor, it) },
+        decorationBox = { SearchFieldDecoration(query, placeholder, mutedColor, it) },
         modifier =
             Modifier
                 .weight(1f)
@@ -84,24 +84,6 @@ private fun RowScope.SearchFieldInput(
                         Modifier
                     },
                 ),
-    )
-}
-
-/**
- * Decoration box of the search field input.
- */
-@Composable
-private fun SearchFieldInputDecoration(
-    query: String,
-    placeholder: String,
-    mutedColor: Color,
-    innerTextField: @Composable () -> Unit,
-) {
-    SearchFieldDecoration(
-        query = query,
-        placeholder = placeholder,
-        mutedColor = mutedColor,
-        content = innerTextField,
     )
 }
 

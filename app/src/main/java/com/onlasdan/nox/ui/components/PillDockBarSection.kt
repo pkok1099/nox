@@ -87,6 +87,20 @@ internal fun ColumnScope.ExpandedPillContentColumn(
     state: PillContentState,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    ExpandedPillContentSheet(scope, state, content)
+
+    ExpandedPillDockBarSection(state = state)
+}
+
+/** Sheet content of the expanded pill, inside its glass theme. */
+@Composable
+private fun ExpandedPillContentSheet(
+    scope: AnimatedVisibilityScope,
+    state: PillContentState,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val enter = fadeIn(state.motionScheme.fastEffectsSpec())
+    val exit = fadeOut(state.motionScheme.fastEffectsSpec())
     NoxPillGlassTheme {
         Column(
             modifier =
@@ -100,17 +114,10 @@ internal fun ColumnScope.ExpandedPillContentColumn(
                             Modifier
                         },
                     ).then(
-                        with(scope) {
-                            Modifier.animateEnterExit(
-                                enter = fadeIn(state.motionScheme.fastEffectsSpec()),
-                                exit = fadeOut(state.motionScheme.fastEffectsSpec()),
-                            )
-                        },
+                        with(scope) { Modifier.animateEnterExit(enter = enter, exit = exit) },
                     ),
         ) {
             content()
         }
     }
-
-    ExpandedPillDockBarSection(state = state)
 }

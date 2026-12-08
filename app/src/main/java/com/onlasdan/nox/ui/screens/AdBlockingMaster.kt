@@ -63,24 +63,18 @@ internal fun AdBlockingMasterHeader(state: AdBlockingScreenState, actions: AdBlo
 @Composable
 private fun RowScope.AdBlockingMasterTitles(state: AdBlockingScreenState) {
     val colors = LocalNoxColors.current
+    val titleRes =
+        R.string.blocker_active_title.takeIf { state.settings.adBlockingEnabled } ?: R.string.blocker_inactive_title
+    val count = state.activeRuleCount
     Column(modifier = Modifier.weight(1f)) {
         Text(
-            text =
-                stringResource(
-                    R.string.blocker_active_title.takeIf { state.settings.adBlockingEnabled }
-                        ?: R.string.blocker_inactive_title,
-                ),
+            text = stringResource(titleRes),
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             color = colors.ink,
         )
         Text(
-            text =
-                pluralStringResource(
-                    R.plurals.blocker_interception_subtitle,
-                    state.activeRuleCount,
-                    state.activeRuleCount,
-                ),
+            text = pluralStringResource(R.plurals.blocker_interception_subtitle, count, count),
             fontSize = 12.sp,
             color = colors.muted,
         )

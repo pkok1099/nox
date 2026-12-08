@@ -27,14 +27,7 @@ internal fun BoxScope.BrowserReadAloudBar(state: BrowserScreenState, ext: Extend
 private fun BoxScope.ReadAloudFloatingBarContent(state: BrowserScreenState, ext: ExtendedFeaturesBundle) {
     com.onlasdan.nox.ui.components.ReadAloudFloatingBar(
         state = ext.state.readAloudState,
-        actions =
-            ReadAloudActions(
-                onPrev = ext.actions.onReadAloudPrev,
-                onTogglePlayPause = ext.actions.onReadAloudTogglePause,
-                onNext = ext.actions.onReadAloudNext,
-                onStop = ext.actions.onReadAloudStop,
-                onCycleRate = ext.actions.onReadAloudCycleRate,
-            ),
+        actions = readAloudActions(ext),
         modifier =
             Modifier
                 .align(Alignment.BottomCenter)
@@ -49,3 +42,13 @@ private fun BoxScope.ReadAloudFloatingBarContent(state: BrowserScreenState, ext:
                 ),
     )
 }
+
+/** Builds the playback actions of the floating read-aloud bar. */
+private fun readAloudActions(ext: ExtendedFeaturesBundle): ReadAloudActions =
+    ReadAloudActions(
+        onPrev = ext.actions.onReadAloudPrev,
+        onTogglePlayPause = ext.actions.onReadAloudTogglePause,
+        onNext = ext.actions.onReadAloudNext,
+        onStop = ext.actions.onReadAloudStop,
+        onCycleRate = ext.actions.onReadAloudCycleRate,
+    )

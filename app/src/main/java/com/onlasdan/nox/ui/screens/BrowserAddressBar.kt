@@ -137,20 +137,24 @@ internal fun RowScope.BrowserAddressBarPill(scope: BrowserTopZoneScope, activeTa
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
         shadowElevation = 8.dp,
     ) {
-        BrowserAddressBarPillBox(scope, activeTab, animatedProgress, isPageLoading)
+        BrowserAddressBarPillBox(BrowserAddressBarPillBoxArgs(scope, activeTab, animatedProgress, isPageLoading))
     }
 }
+
+/** Arguments of [BrowserAddressBarPillBox]. */
+private data class BrowserAddressBarPillBoxArgs(
+    val scope: BrowserTopZoneScope,
+    val activeTab: BrowserTab,
+    val animatedProgress: Float,
+    val isPageLoading: Boolean,
+)
 
 /**
  * Content box of the address bar pill: backdrop, content row and loading progress.
  */
 @Composable
-private fun BrowserAddressBarPillBox(
-    scope: BrowserTopZoneScope,
-    activeTab: BrowserTab,
-    animatedProgress: Float,
-    isPageLoading: Boolean,
-) {
+private fun BrowserAddressBarPillBox(args: BrowserAddressBarPillBoxArgs) {
+    val (scope, activeTab, animatedProgress, isPageLoading) = args
     Box(modifier = Modifier.fillMaxWidth()) {
         GlassMenuBackdrop()
         BrowserAddressBarPillContent(scope, activeTab)
