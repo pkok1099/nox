@@ -10,9 +10,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -412,7 +414,7 @@ private fun AdBlockingMasterHeader(state: AdBlockingScreenState, actions: AdBloc
 
 /** Renders the title and subtitle of the ad blocking master card. */
 @Composable
-private fun AdBlockingMasterTitles(state: AdBlockingScreenState) {
+private fun RowScope.AdBlockingMasterTitles(state: AdBlockingScreenState) {
     val colors = LocalNoxColors.current
     Column(modifier = Modifier.weight(1f)) {
         Text(
@@ -458,7 +460,7 @@ private fun AdBlockingStatsRow(state: AdBlockingScreenState) {
 
 /** Renders the total blocked count chip of the ad blocking screen. */
 @Composable
-private fun AdBlockingTotalChip(state: AdBlockingScreenState) {
+private fun RowScope.AdBlockingTotalChip(state: AdBlockingScreenState) {
     BlockerStatChip(
         label = stringResource(R.string.blocker_stat_total),
         value = state.totalAdsBlocked.toString(),
@@ -514,7 +516,7 @@ private fun AdBlockingAddRuleRow(filterInput: AdBlockingFilterInput, actions: Ad
 
 /** Renders the custom-filter input of the ad blocking screen. */
 @Composable
-private fun AdBlockingRuleInput(filterInput: AdBlockingFilterInput) {
+private fun RowScope.AdBlockingRuleInput(filterInput: AdBlockingFilterInput) {
     val colors = LocalNoxColors.current
     OutlinedTextField(
         value = filterInput.rule,
@@ -791,7 +793,7 @@ private fun AdBlockingSubscriptionCard(sub: AdFilterSubscriptionEntity, actions:
 
 /** Renders the name and rule count of a filter subscription card. */
 @Composable
-private fun AdBlockingSubscriptionTexts(sub: AdFilterSubscriptionEntity) {
+private fun RowScope.AdBlockingSubscriptionTexts(sub: AdFilterSubscriptionEntity) {
     val colors = LocalNoxColors.current
     Column(modifier = Modifier.weight(1f)) {
         Text(sub.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink)
@@ -1134,7 +1136,7 @@ private fun ScriptCard(script: UserScriptEntity, actions: ScriptCardActions) {
 
 /** Renders the name and match pattern of a userscript card. */
 @Composable
-private fun ScriptCardTexts(script: UserScriptEntity) {
+private fun RowScope.ScriptCardTexts(script: UserScriptEntity) {
     val colors = LocalNoxColors.current
     Column(modifier = Modifier.weight(1f)) {
         Text(
@@ -1592,7 +1594,7 @@ private fun WebDavStatusText(cfg: WebDavSyncSettings) {
 
 /** Renders the WebDAV upload button. */
 @Composable
-private fun WebDavUploadButton(form: WebDavForm, ops: WebDavSyncOps) {
+private fun RowScope.WebDavUploadButton(form: WebDavForm, ops: WebDavSyncOps) {
     val colors = LocalNoxColors.current
     Button(
         onClick = { ops.actions.onUploadSync(form.currentDraft(ops.cfg), form.credentials.plainPassword.value) },
@@ -1622,7 +1624,7 @@ private fun WebDavUploadButton(form: WebDavForm, ops: WebDavSyncOps) {
 
 /** Renders the WebDAV download button. */
 @Composable
-private fun WebDavDownloadButton(form: WebDavForm, ops: WebDavSyncOps) {
+private fun RowScope.WebDavDownloadButton(form: WebDavForm, ops: WebDavSyncOps) {
     val colors = LocalNoxColors.current
     OutlinedButton(
         onClick = { ops.actions.onDownloadSync(form.currentDraft(ops.cfg), form.credentials.plainPassword.value) },

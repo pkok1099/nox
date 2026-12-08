@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -29,10 +30,12 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -718,7 +721,7 @@ private fun ToastCard(
  * Message text of the toast card.
  */
 @Composable
-private fun ToastMessage(message: String) {
+private fun RowScope.ToastMessage(message: String) {
     Text(
         text = message,
         style = MaterialTheme.typography.bodyMedium,
@@ -1023,7 +1026,7 @@ private fun sheetStackContentColumnModifier(): Modifier =
  * Frosted backdrop of the sheet stack.
  */
 @Composable
-private fun SheetStackBackdrop(
+private fun BoxScope.SheetStackBackdrop(
     isDraggingSheet: Boolean,
     transitionRunning: Boolean,
     colors: NoxColors = LocalNoxColors.current,
@@ -1079,7 +1082,7 @@ private fun SheetDragHandleBar(colors: NoxColors = LocalNoxColors.current) {
  * Title and optional subtitle of the sheet stack header.
  */
 @Composable
-private fun SheetStackTitle(
+private fun RowScope.SheetStackTitle(
     title: String,
     subtitle: String?,
     colors: NoxColors = LocalNoxColors.current,
@@ -1238,6 +1241,7 @@ private fun ColumnScope.SheetContentBodyCall(
 /**
  * Surface and content of the displayed sheet.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AnimatedVisibilityScope.SheetStackPanel(
     state: SheetStackSheetState,
@@ -1396,7 +1400,6 @@ public fun NoxBottomSheetStack(
  * Displays the column scope.
  */
 @Composable
-@Composable
 public fun ColumnScope.NoxSheetContentBody(
     sheet: NoxSheet,
     initialClearSelection: ClearDataSelection,
@@ -1546,6 +1549,7 @@ private fun PadamConfirmContent(sheet: NoxSheet.PadamConfirm, callbacks: SheetCo
             onClick = callbacks.onConfirmPadam,
             label = stringResource(R.string.padam_label),
             testTag = "padam_confirm_button",
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -1569,6 +1573,7 @@ private fun ClearOnExitContent(initialClearSelection: ClearDataSelection, callba
         SheetPrimaryButton(
             onClick = { callbacks.onConfirmClearOnExit(selection) },
             label = stringResource(R.string.clear_on_exit_confirm),
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -1583,6 +1588,7 @@ private fun SheetPrimaryButton(
     testTag: String? = null,
     fillWidth: Boolean = false,
     colors: NoxColors = LocalNoxColors.current,
+    modifier: Modifier = Modifier,
 ) {
     Button(
         onClick = onClick,
@@ -1592,8 +1598,7 @@ private fun SheetPrimaryButton(
             if (fillWidth) {
                 Modifier.fillMaxWidth().height(48.dp)
             } else {
-                Modifier
-                    .weight(1f)
+                modifier
                     .height(48.dp)
                     .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
             },
@@ -1606,7 +1611,7 @@ private fun SheetPrimaryButton(
  * Cancel button of a sheet action row.
  */
 @Composable
-private fun SheetCancelButton(
+private fun RowScope.SheetCancelButton(
     onClick: () -> Unit,
     label: String,
     testTag: String? = null,
@@ -2395,7 +2400,7 @@ private fun SearchFieldLeadingIcon(iconTint: Color) {
  * Text input area of the search field.
  */
 @Composable
-private fun SearchFieldInputArea(
+private fun RowScope.SearchFieldInputArea(
     query: String,
     onQueryChange: (String) -> Unit,
     style: SearchFieldInputStyle,
@@ -2417,7 +2422,7 @@ private fun SearchFieldInputArea(
  * Text input of the search field.
  */
 @Composable
-private fun SearchFieldInput(
+private fun RowScope.SearchFieldInput(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholder: String,

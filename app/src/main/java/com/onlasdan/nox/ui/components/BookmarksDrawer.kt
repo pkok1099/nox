@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.BookmarkEntity
+import com.onlasdan.nox.data.local.tagList
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -514,7 +516,7 @@ private fun bookmarkToggleActionData(state: DrawerSheetState): DrawerToggleActio
 
 /** Displays a drawer toggle action button. */
 @Composable
-private fun DrawerToggleActionButton(data: DrawerToggleActionData) {
+private fun RowScope.DrawerToggleActionButton(data: DrawerToggleActionData) {
     val colors = LocalNoxColors.current
     Surface(
         shape = RoundedCornerShape(4.dp),
@@ -645,7 +647,7 @@ private fun allFilterChipData(state: DrawerSheetState): DrawerFilterChipData =
 
 /** Displays the drawer bookmark list. */
 @Composable
-private fun DrawerBookmarkList(state: DrawerSheetState) {
+private fun ColumnScope.DrawerBookmarkList(state: DrawerSheetState) {
     LazyColumn(
         modifier = Modifier.weight(1f).fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -927,7 +929,7 @@ private fun rememberCleanBookmarkUrl(url: String): String =
 
 /** Displays the drawer bookmark row texts. */
 @Composable
-private fun DrawerBookmarkRowText(
+private fun RowScope.DrawerBookmarkRowText(
     bookmark: BookmarkEntity,
     cleanUrl: String,
     itemTags: List<String>,

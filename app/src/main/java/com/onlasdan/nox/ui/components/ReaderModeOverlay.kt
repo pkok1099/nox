@@ -632,8 +632,8 @@ private fun ReaderArticleStatsChip(state: ReaderModeOverlayState, theme: ReaderT
                         state.readerContent.estimatedReadMinutes,
                         state.readerContent.wordCount,
                     ),
-                theme.bg = theme.cardSurface,
-                theme.fg = theme.muted,
+                bg = theme.cardSurface,
+                fg = theme.muted,
                 border = theme.muted.copy(alpha = 0.22f),
             ),
         )
@@ -649,8 +649,8 @@ private fun ReaderArticlePublishedChip(state: ReaderModeOverlayState, theme: Rea
         ReaderInfoChip(
             ReaderInfoChipArgs(
                 text = state.readerContent.publishedTime,
-                theme.bg = theme.cardSurface,
-                theme.fg = theme.muted,
+                bg = theme.cardSurface,
+                fg = theme.muted,
                 border = theme.muted.copy(alpha = 0.22f),
             ),
         )
@@ -669,8 +669,8 @@ private fun ReaderArticleClutterChip(state: ReaderModeOverlayState, theme: Reade
                     R.string.reader_clutter_removed,
                     state.readerContent.strippedClutterCount,
                 ),
-            theme.bg = readerClutterChipBg(theme.isDarkReader, state.colors),
-            theme.fg = readerClutterChipFg(theme.isDarkReader, state.colors),
+            bg = readerClutterChipBg(theme.isDarkReader, state.colors),
+            fg = readerClutterChipFg(theme.isDarkReader, state.colors),
             border = state.colors.accent.copy(alpha = 0.30f),
             leadingIcon = Icons.Outlined.AutoFixHigh,
         ),

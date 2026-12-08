@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -469,7 +470,7 @@ private fun CustomizationPreviewContent(state: CustomizationScreenState) {
  * Displays the dim overlay over the preview background image.
  */
 @Composable
-private fun CustomizationPreviewOverlay(state: CustomizationScreenState) {
+private fun BoxScope.CustomizationPreviewOverlay(state: CustomizationScreenState) {
     val overlayAlpha = customizationPreviewOverlayAlpha(state.customization)
     if (overlayAlpha > 0f) {
         Box(
@@ -511,7 +512,7 @@ private fun customizationPreviewSurfaceColor(previewIsDark: Boolean, previewColo
  * Displays the preview background image.
  */
 @Composable
-private fun CustomizationPreviewBackgroundImage(bitmap: ImageBitmap) {
+private fun BoxScope.CustomizationPreviewBackgroundImage(bitmap: ImageBitmap) {
     Image(
         bitmap = bitmap,
         contentDescription = null,

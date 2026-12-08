@@ -11,7 +11,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -759,7 +761,7 @@ private fun NetworkLogEntryCard(
 
 /** Renders the method, type, time and URL texts of a network log entry card. */
 @Composable
-private fun NetworkLogEntryCardTexts(entry: NetworkLogEntry, timeFmt: SimpleDateFormat) {
+private fun RowScope.NetworkLogEntryCardTexts(entry: NetworkLogEntry, timeFmt: SimpleDateFormat) {
     val colors = LocalNoxColors.current
     Column(
         modifier = Modifier.weight(1f),
@@ -1154,7 +1156,7 @@ private fun PasswordEntryCardHeader(
 
 /** Renders the title and username texts of a saved password entry card. */
 @Composable
-private fun PasswordEntryCardTitles(entry: SavedPasswordEntity) {
+private fun RowScope.PasswordEntryCardTitles(entry: SavedPasswordEntity) {
     val colors = LocalNoxColors.current
     Column(
         modifier = Modifier.weight(1f).padding(start = 12.dp),

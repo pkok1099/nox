@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -539,7 +540,7 @@ private fun searchBarBorder(custom: CustomizationSettings, colors: NoxColors): B
  * Displays the homepage search bar row content.
  */
 @Composable
-private fun HomeSearchBarRow() {
+private fun ColumnScope.HomeSearchBarRow() {
     val homeColors = LocalNoxColors.current
     Row(
         modifier =
@@ -740,7 +741,7 @@ private fun HomeFavoritesDrawerLink(state: HomepageContentState) {
  * Displays the homepage favorite chips row.
  */
 @Composable
-private fun HomeFavoriteChips(state: HomepageContentState) {
+private fun RowScope.HomeFavoriteChips(state: HomepageContentState) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

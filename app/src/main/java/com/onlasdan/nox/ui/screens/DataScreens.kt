@@ -87,6 +87,7 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.BookmarkEntity
 import com.onlasdan.nox.data.local.DownloadEntity
 import com.onlasdan.nox.data.local.HistoryEntity
+import com.onlasdan.nox.data.local.tagList
 import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.repository.UrlHelper
