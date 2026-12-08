@@ -1,0 +1,151 @@
+package com.onlasdan.nox.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
+import com.onlasdan.nox.data.local.UserScriptEntity
+import com.onlasdan.nox.ui.components.NoxToggleSwitch
+import com.onlasdan.nox.ui.theme.JetBrainsMono
+import com.onlasdan.nox.ui.theme.LocalNoxColors
+
+/** Renders the script list of the scripts screen, or an empty state when there is none. */
+@Composable
+internal fun ScriptsListSection(
+    scripts: List<UserScriptEntity>,
+    actions: ScriptsScreenActions,
+    onEditScript: (UserScriptEntity) -> Unit,
+) {
+    if (scripts.isEmpty()) {
+        ScriptsEmptyState()
+    } else {
+        scripts.forEach { script ->
+            ScriptCard(
+                script = script,
+                actions =
+                    ScriptCardActions(
+                        { actions.onToggleScript(script.id, it) },
+                        { actions.onDeleteScript(script.id) },
+                        { onEditScript(script) },
+                    ),
+            )
+        }
+    }
+}
+
+/** Renders the empty state of the scripts screen. */
+@Composable
+private fun ScriptsEmptyState() {
+    val colors = LocalNoxColors.current
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = colors.softSurface,
+        border = BorderStroke(1.dp, colors.hairline),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                Icons.Outlined.Code,
+                contentDescription = null,
+                tint = colors.muted,
+                modifier = Modifier.size(24.dp),
+            )
+            ScriptsEmptyTexts()
+        }
+    }
+}
+
+/** Renders the title and hint of the scripts empty state. */
+@Composable
+private fun ScriptsEmptyTexts() {
+    val colors = LocalNoxColors.current
+    Text(
+        stringResource(R.string.scripts_empty_title),
+        fontWeight = FontWeight.SemiBold,
+        color = colors.ink,
+        textAlign = TextAlign.Center,
+    )
+    Text(
+        stringResource(R.string.scripts_empty_hint),
+        fontSize = 12.sp,
+        color = colors.muted,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** Renders one userscript card. */
+@Composable
+private fun ScriptCard(script: UserScriptEntity, actions: ScriptCardActions) {
+    val colors = LocalNoxColors.current
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = colors.softSurface,
+        border = BorderStroke(1.dp, colors.hairline),
+        modifier = Modifier.clickable { actions.onEditScript() },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ScriptCardTexts(script)
+            NoxToggleSwitch(
+                checked = script.enabled,
+                onCheckedChange = actions.onToggleScript,
+            )
+            DeleteIconButton(description = "Hapus script", onClick = actions.onDeleteScript)
+        }
+    }
+}
+
+/** Renders the name and match pattern of a userscript card. */
+@Composable
+private fun RowScope.ScriptCardTexts(script: UserScriptEntity) {
+    val colors = LocalNoxColors.current
+    Column(modifier = Modifier.weight(1f)) {
+        Text(
+            script.name,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            color = colors.ink,
+        )
+        Text(
+            text = "@match ${script.matchPattern}",
+            fontFamily = JetBrainsMono,
+            fontSize = 12.sp,
+            color = colors.muted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Returns the title resource of the script editor dialog. */
+internal fun scriptEditorTitleRes(editingScript: UserScriptEntity?): Int =
+    R.string.scripts_editor_add_title.takeIf { editingScript == null }
+        ?: R.string.scripts_editor_edit_title

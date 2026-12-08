@@ -1,0 +1,259 @@
+package com.onlasdan.nox.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
+import com.onlasdan.nox.data.local.UserScriptEntity
+import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
+import com.onlasdan.nox.ui.components.NoxRowItem
+import com.onlasdan.nox.ui.components.NoxToggleSwitch
+import com.onlasdan.nox.ui.theme.LocalNoxColors
+
+/** Arguments of [ScriptsScreen]. */
+internal data class ScriptsScreenArgs(
+    val settings: NoxSettings,
+    val scripts: List<UserScriptEntity>,
+    val isUpdatingScripts: Boolean,
+    val onBack: () -> Unit,
+    val onToggleScriptsEnabled: () -> Unit,
+    val onCycleUpdateInterval: () -> Unit,
+    val onUpdateAllScripts: () -> Unit,
+    val onSaveScript: (UserScriptEntity) -> Unit,
+    val onToggleScript: (Long, Boolean) -> Unit,
+    val onDeleteScript: (Long) -> Unit,
+    val inSheet: Boolean = false,
+    val onCloseSheet: (() -> Unit)? = null,
+)
+
+/** Implementation of [ScriptsScreen]. */
+@Composable
+internal fun ScriptsScreenImpl(args: ScriptsScreenArgs) {
+    ScriptsContent(
+        data = ScriptsScreenData(args.settings, args.scripts, args.isUpdatingScripts),
+        actions =
+            ScriptsScreenActions(
+                onToggleScriptsEnabled = args.onToggleScriptsEnabled,
+                onCycleUpdateInterval = args.onCycleUpdateInterval,
+                onUpdateAllScripts = args.onUpdateAllScripts,
+                onSaveScript = args.onSaveScript,
+                onToggleScript = args.onToggleScript,
+                onDeleteScript = args.onDeleteScript,
+            ),
+        chrome = ScriptsScreenChrome(args.inSheet, args.onBack, args.onCloseSheet),
+    )
+}
+
+/** Data of the scripts screen. */
+private data class ScriptsScreenData(
+    val settings: NoxSettings,
+    val scripts: List<UserScriptEntity>,
+    val isUpdatingScripts: Boolean,
+)
+
+/** Callbacks of the scripts screen. */
+internal data class ScriptsScreenActions(
+    val onToggleScriptsEnabled: () -> Unit,
+    val onCycleUpdateInterval: () -> Unit,
+    val onUpdateAllScripts: () -> Unit,
+    val onSaveScript: (UserScriptEntity) -> Unit,
+    val onToggleScript: (Long, Boolean) -> Unit,
+    val onDeleteScript: (Long) -> Unit,
+)
+
+/** Sheet chrome of the scripts screen. */
+private data class ScriptsScreenChrome(
+    val inSheet: Boolean,
+    val onBack: () -> Unit,
+    val onCloseSheet: (() -> Unit)?,
+)
+
+/** Callbacks of one userscript card. */
+internal data class ScriptCardActions(
+    val onToggleScript: (Boolean) -> Unit,
+    val onDeleteScript: () -> Unit,
+    val onEditScript: () -> Unit,
+)
+
+/** Editor field values of the script editor dialog. */
+internal data class ScriptEditorFields(
+    val name: String,
+    val match: String,
+    val sourceUrl: String,
+    val code: String,
+    val editingScript: UserScriptEntity?,
+)
+
+/** Editor state of the scripts screen. */
+private class ScriptEditorState {
+    var editingScript by mutableStateOf<UserScriptEntity?>(null)
+    var isEditorOpen by mutableStateOf(false)
+
+    /** Opens the editor for a script, or for a new script when null. */
+    fun openEditor(script: UserScriptEntity?) {
+        editingScript = script
+        isEditorOpen = true
+    }
+
+    /** Closes the editor. */
+    fun closeEditor() {
+        isEditorOpen = false
+    }
+}
+
+/** Builds the outer modifier of the scripts screen. */
+@Composable
+private fun scriptsOuterModifier(inSheet: Boolean): Modifier {
+    val colors = LocalNoxColors.current
+    return if (inSheet) {
+        Modifier.fillMaxSize()
+    } else {
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .navigationBarsPadding()
+    }
+}
+
+/** Builds the centered scrollable content modifier of the scripts screen. */
+@Composable
+private fun ColumnScope.scriptsContentModifier(): Modifier =
+    Modifier
+        .widthIn(max = 600.dp)
+        .align(Alignment.CenterHorizontally)
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 16.dp)
+
+/** Renders the body of the scripts screen, including the script editor dialog. */
+@Composable
+private fun ScriptsContent(
+    data: ScriptsScreenData,
+    actions: ScriptsScreenActions,
+    chrome: ScriptsScreenChrome,
+) {
+    if (!chrome.inSheet) {
+        BackHandler { chrome.onBack() }
+    }
+    val editor = remember { ScriptEditorState() }
+    ScriptsColumn(ScriptsColumnArgs(data, actions, chrome, editor))
+    if (editor.isEditorOpen) {
+        ScriptEditorDialog(editor.editingScript, { editor.closeEditor() }, actions.onSaveScript)
+    }
+}
+
+/** Arguments of [ScriptsColumn]. */
+internal data class ScriptsColumnArgs(
+    val data: ScriptsScreenData,
+    val actions: ScriptsScreenActions,
+    val chrome: ScriptsScreenChrome,
+    val editor: ScriptEditorState,
+)
+
+/** Renders the column of the scripts screen. */
+@Composable
+private fun ScriptsColumn(args: ScriptsColumnArgs) {
+    val (data, actions, chrome, editor) = args
+    Column(modifier = scriptsOuterModifier(chrome.inSheet)) {
+        NoxAdaptiveHeader(
+            inSheet = chrome.inSheet,
+            title = "Scripts",
+            onBack = chrome.onBack,
+            onCloseSheet = chrome.onCloseSheet,
+            trailing = {
+                ScriptsHeaderTrailing(data, actions) { editor.openEditor(null) }
+            },
+        )
+        Column(modifier = scriptsContentModifier(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScriptsTopRows(data, actions)
+            Spacer(modifier = Modifier.height(8.dp))
+            ScriptsListSection(data.scripts, actions) { editor.openEditor(it) }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+/** Renders the update and add buttons of the scripts header. */
+@Composable
+private fun ScriptsHeaderTrailing(
+    data: ScriptsScreenData,
+    actions: ScriptsScreenActions,
+    onAddScript: () -> Unit,
+) {
+    val colors = LocalNoxColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(
+            onClick = actions.onUpdateAllScripts,
+            enabled = !data.isUpdatingScripts,
+            modifier = Modifier.testTag("scripts_update_button"),
+        ) {
+            Text(
+                text = "…".takeIf { data.isUpdatingScripts } ?: "UPDATE",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.accentLabel,
+            )
+        }
+        IconButton(
+            onClick = onAddScript,
+            modifier = Modifier.testTag("scripts_add_button"),
+        ) {
+            Icon(Icons.Outlined.Add, contentDescription = "Tambah userscript", tint = colors.ink)
+        }
+    }
+}
+
+/** Renders the enable and update-interval rows of the scripts screen. */
+@Composable
+private fun ScriptsTopRows(data: ScriptsScreenData, actions: ScriptsScreenActions) {
+    NoxRowItem(
+        title = "Enable scripts",
+        subtitle = "Jalankan userscript JavaScript yang cocok di setiap halaman",
+        leadingIcon = Icons.Outlined.Code,
+        showChevron = false,
+        trailing = {
+            NoxToggleSwitch(
+                checked = data.settings.scriptsEnabled,
+                onCheckedChange = { actions.onToggleScriptsEnabled() },
+                modifier = Modifier.testTag("scripts_master_toggle"),
+            )
+        },
+    )
+    NoxRowItem(
+        title = stringResource(R.string.scripts_update_interval),
+        value = data.settings.scriptsUpdateInterval,
+        leadingIcon = Icons.Outlined.Refresh,
+        onClick = actions.onCycleUpdateInterval,
+        modifier = Modifier.testTag("scripts_interval_row"),
+    )
+}
