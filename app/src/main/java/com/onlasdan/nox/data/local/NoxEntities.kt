@@ -37,12 +37,13 @@ public data class BookmarkEntity(
      */
     val createdAt: Long = System.currentTimeMillis(),
 ) {
-    /**
-     * Returns the tag list.
-     * @return the list.
-     */
-    public fun tagList(): List<String> = normalizeBookmarkTags(tags.split(','))
 }
+
+/**
+ * Returns the tag list.
+ * @return the list.
+ */
+public fun BookmarkEntity.tagList(): List<String> = normalizeBookmarkTags(tags.split(','))
 
 /**
  * Returns the normalize bookmark tags.
