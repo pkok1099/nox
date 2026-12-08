@@ -56,8 +56,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
                 activeDohEndpoint = cleanEndpoint
             }
             val existing = serverSocket
-            val alreadyRunning = existing != null && !existing.isClosed && running.get()
-            if (alreadyRunning && existing != null) {
+            if (existing != null && !existing.isClosed && running.get()) {
                 onReady(existing.localPort)
                 return@execute
             }
