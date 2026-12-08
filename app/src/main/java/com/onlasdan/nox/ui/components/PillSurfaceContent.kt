@@ -260,5 +260,11 @@ private fun SharedTransitionScope.ExpandedPillSurfacePanel(args: ExpandedPillSur
         color = pillSurfaceColor(),
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
         shadowElevation = pillSurfaceShadowElevation(visual.showShadow),
-    ) { ExpandedPillSurfaceContent(args.scopes, args.surfaceState, args.contentState) }
+    ) {
+        ExpandedPillSurfaceContent(
+            args.scopes,
+            args.surfaceState,
+            args.contentState,
+        )
+    }
 }
