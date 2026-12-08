@@ -105,14 +105,14 @@ private fun bookmarkSplitChevronRotation(expanded: Boolean): Float {
  */
 private fun Modifier.bookmarkSplitMenuButtonModifier(expanded: Boolean): Modifier =
     semantics {
-            stateDescription =
-                if (expanded) {
-                    "Expanded"
-                } else {
-                    "Collapsed"
-                }
-            contentDescription = "Opsi bookmark lainnya"
-        }.testTag("bookmarks_split_menu_button")
+        stateDescription =
+            if (expanded) {
+                "Expanded"
+            } else {
+                "Collapsed"
+            }
+        contentDescription = "Opsi bookmark lainnya"
+    }.testTag("bookmarks_split_menu_button")
 
 /**
  * Displays the bookmark split menu.
