@@ -126,7 +126,7 @@ private fun connectedOptionButtonShapes(index: Int, lastIndex: Int): ToggleButto
  */
 @Composable
 private fun connectedOptionButtonColors(colors: NoxColors): ToggleButtonColors =
-    ToggleButtonDefaults.toggleButtonColors(
+    ToggleButtonDefaults.colors(
         containerColor = colors.surface,
         contentColor = colors.ink,
         checkedContainerColor = colors.accentDeep,

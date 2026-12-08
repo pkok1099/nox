@@ -84,6 +84,7 @@ private fun ReaderExtractionLoadingRow(colors: NoxColors) {
 /**
  * Displays the reader extraction loading indicator.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ReaderExtractionLoadingIndicator(colors: NoxColors) {
     LoadingIndicator(

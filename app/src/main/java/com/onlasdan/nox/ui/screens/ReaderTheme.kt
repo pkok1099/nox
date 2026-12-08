@@ -86,7 +86,7 @@ private fun RowScope.ReaderThemeButton(
         onCheckedChange = { onSelectTheme(config.theme) },
         shapes = readerThemeButtonShapes(index = config.index, lastIndex = config.lastIndex),
         colors =
-            ToggleButtonDefaults.toggleButtonColors(
+            ToggleButtonDefaults.colors(
                 containerColor = colors.surface,
                 contentColor = colors.ink,
                 checkedContainerColor = colors.accentDeep,
