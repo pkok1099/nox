@@ -139,31 +139,6 @@ internal data class AddBookmarkFormData(
     val onFavoriteChange: (Boolean) -> Unit,
 )
 
-/**
- * Displays the nox bookmarks drawer sheet.
- */
-@Composable
-public fun NoxBookmarksDrawerSheet(
-    activeTab: BrowserTab?,
-    favorites: List<BookmarkEntity>,
-    bookmarks: List<BookmarkEntity>,
-    onOpenUrl: (String, String) -> Unit,
-    onOpenAllBookmarks: () -> Unit,
-    onCloseDrawer: () -> Unit,
-) {
-    NoxBookmarksDrawerSheet(
-        inputs =
-            DrawerSheetInputs(
-                activeTab = activeTab,
-                favorites = favorites,
-                bookmarks = bookmarks,
-                onOpenUrl = onOpenUrl,
-                onOpenAllBookmarks = onOpenAllBookmarks,
-                onCloseDrawer = onCloseDrawer,
-            ),
-    )
-}
-
 /** Displays the nox bookmarks drawer sheet with grouped inputs. */
 @Composable
 internal fun NoxBookmarksDrawerSheet(inputs: DrawerSheetInputs) {
