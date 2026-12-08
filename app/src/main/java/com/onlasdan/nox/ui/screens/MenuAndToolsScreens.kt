@@ -269,7 +269,10 @@ internal class MenuPanelState(
 
     /** Swaps the dragged item with the item under the pointer, if any. */
     fun trySwapAtPosition(position: MenuSwapPosition) {
-        val (pointerPos, itemKey, offsetInItem, itemSize) = position
+        val pointerPos = position.pointerPos
+        val itemKey = position.itemKey
+        val offsetInItem = position.offsetInItem
+        val itemSize = position.itemSize
         val center = (pointerPos - offsetInItem) + Offset(itemSize.width / 2f, itemSize.height / 2f)
         val targetInfo = findSwapTarget(center, itemKey) ?: return
         val targetKey = targetInfo.key as? String ?: return
@@ -334,7 +337,10 @@ internal class MenuPanelState(
 
     /** Handles a drag movement: consumes it and updates the finger and auto-scroll velocity. */
     fun onDrag(input: MenuDragInput) {
-        val (change, dragAmount, viewportHeight, density) = input
+        val change = input.change
+        val dragAmount = input.dragAmount
+        val viewportHeight = input.viewportHeight
+        val density = input.density
         val activeKey = draggedItemKey ?: return
         change.consume()
         longPressBlockUntilMs[0] = SystemClock.uptimeMillis() + LONG_PRESS_BLOCK_MS

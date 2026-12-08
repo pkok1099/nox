@@ -185,7 +185,10 @@ internal data class ScriptsColumnArgs(
 /** Renders the column of the scripts screen. */
 @Composable
 private fun ScriptsColumn(args: ScriptsColumnArgs) {
-    val (data, actions, chrome, editor) = args
+    val data = args.data
+    val actions = args.actions
+    val chrome = args.chrome
+    val editor = args.editor
     Column(modifier = scriptsOuterModifier(chrome.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,

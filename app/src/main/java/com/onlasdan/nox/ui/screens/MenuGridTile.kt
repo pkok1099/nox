@@ -32,7 +32,10 @@ internal data class MenuTileInput(
 /** Builds the visual state of a menu grid tile. */
 @Composable
 private fun menuTileState(input: MenuTileInput): MenuTileState {
-    val (state, status, label, motion) = input
+    val state = input.state
+    val status = input.status
+    val label = input.label
+    val motion = input.motion
     val isStatusActive = toggleStatusActive(status, label)
     val trimmedQuery = state.searchQuery.trim()
     val isSearchMatch = state.isFiltering && label.contains(trimmedQuery, ignoreCase = true)
