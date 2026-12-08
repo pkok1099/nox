@@ -62,7 +62,6 @@ import com.onlasdan.nox.data.repository.LocalSyncResult
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.network.AdBlockerEngine
-import com.onlasdan.nox.network.DnsDiagnosticsResult
 import com.onlasdan.nox.network.DnsOverHttpsResolver
 import com.onlasdan.nox.network.SearchSuggestionService
 import com.onlasdan.nox.network.WebDavSyncClient
@@ -124,8 +123,10 @@ private const val CHARSET_UTF_8 = "UTF-8"
 
 /** Shared with the download handlers in this package. */
 internal const val HTTP_HEADER_USER_AGENT = "User-Agent"
-private const val HTTP_SCHEME_PREFIX = "http://"
-private const val HTTPS_SCHEME_PREFIX = "https://"
+
+/** Shared with the handlers in this package. */
+internal const val HTTP_SCHEME_PREFIX = "http://"
+internal const val HTTPS_SCHEME_PREFIX = "https://"
 
 /** Context menu action ids shared by the menu handlers. */
 private const val MENU_ACTION_OPEN_NEW = "open_new"
@@ -586,6 +587,7 @@ public class BrowserViewModel(
 
     private val treeDownloadHandler = TreeDownloadHandler(getApplication(), repository, viewModelScope, ::showToast)
     private val systemDownloadHandler = SystemDownloadHandler(repository, viewModelScope, ::showToast)
+    private val dnsTestHandler = DnsTestHandler(diagnosticsDohResolver, viewModelScope)
 
     private val _toolbarsHidden = MutableStateFlow(false)
 
@@ -622,12 +624,10 @@ public class BrowserViewModel(
      */
     public val cacheSizeMb: StateFlow<Double> = _cacheSizeMb.asStateFlow()
 
-    private val _dnsTestState = MutableStateFlow(DnsTestState())
-
     /**
      * The current dns test state as a flow.
      */
-    public val dnsTestState: StateFlow<DnsTestState> = _dnsTestState.asStateFlow()
+    public val dnsTestState: StateFlow<DnsTestState> = dnsTestHandler.dnsTestState
 
     private val _networkLogs = MutableStateFlow<List<NetworkLogEntry>>(emptyList())
 
@@ -719,7 +719,7 @@ public class BrowserViewModel(
             _isUpdatingFilters,
             _isUpdatingScripts,
             _isRefreshingLocalData,
-            _dnsTestState,
+            dnsTestHandler.dnsTestState,
         ) { values ->
             val manual = values[0] as String?
             val syncingWebDav = values[1] as Boolean
@@ -4449,95 +4449,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Builds the DNS test state for a successful lookup.
-     * @param res the DNS lookup result.
-     * @param domain the tested domain.
-     * @param provider the DNS provider mode.
-     */
-    private fun dnsSuccessState(
-        res: DnsDiagnosticsResult,
-        domain: String,
-        provider: DnsProviderMode,
-    ): DnsTestState =
-        DnsTestState(
-            isLoading = false,
-            domain = domain,
-            addresses = res.addresses,
-            latencyMs = res.latencyMs,
-            endpointLabel = provider.displayName,
-        )
-
-    /**
-     * Builds the DNS test state for a failed lookup.
-     * @param err the lookup error.
-     * @param domain the tested domain.
-     * @param provider the DNS provider mode.
-     */
-    private fun dnsFailureState(
-        err: Throwable,
-        domain: String,
-        provider: DnsProviderMode,
-    ): DnsTestState =
-        DnsTestState(
-            isLoading = false,
-            domain = domain,
-            endpointLabel = provider.displayName,
-            error = err.message ?: "Gagal melakukan resolusi DNS.",
-        )
-
-    private fun applyDnsTestResult(
-        result: Result<DnsDiagnosticsResult>,
-        domain: String,
-        provider: DnsProviderMode,
-    ) {
-        result
-            .onSuccess { res ->
-                _dnsTestState.value = dnsSuccessState(res, domain, provider)
-            }.onFailure { err ->
-                _dnsTestState.value = dnsFailureState(err, domain, provider)
-            }
-    }
-
-    /**
-     * Runs a DNS test for a domain and reports its result.
-     * @param domain the domain to test.
-     * @param provider the DNS provider mode.
-     * @param endpoint the DoH endpoint.
-     */
-    private fun runDnsTest(
-        domain: String,
-        provider: DnsProviderMode,
-        endpoint: String,
-    ) {
-        _dnsTestState.value =
-            DnsTestState(
-                isLoading = true,
-                domain = domain,
-                endpointLabel = provider.displayName,
-            )
-        viewModelScope.launch {
-            val result =
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        diagnosticsDohResolver.lookupForDiagnostics(domain, endpoint)
-                    }
-                }
-            applyDnsTestResult(result, domain, provider)
-        }
-    }
-
-    /**
-     * Normalizes a domain input for a DNS test.
-     * @param domainInput the raw domain input.
-     */
-    private fun normalizedDnsDomain(domainInput: String): String =
-        domainInput
-            .trim()
-            .removePrefix(HTTPS_SCHEME_PREFIX)
-            .removePrefix(HTTP_SCHEME_PREFIX)
-            .substringBefore("/")
-
-    /**
      * Performs the test dns resolution operation.
      */
     public fun testDnsResolution(
@@ -4545,21 +4456,7 @@ public class BrowserViewModel(
         provider: DnsProviderMode,
         customUrl: String,
     ) {
-        val domain = normalizedDnsDomain(domainInput)
-        if (domain.isEmpty()) {
-            _dnsTestState.value = DnsTestState(error = "Masukkan nama domain untuk diuji.")
-            return
-        }
-        val endpoint = provider.resolveEndpoint(customUrl)
-        if (provider == DnsProviderMode.CUSTOM && !endpoint.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)) {
-            _dnsTestState.value =
-                DnsTestState(
-                    domain = domain,
-                    error = "URL DoH kustom harus diawali https://",
-                )
-            return
-        }
-        runDnsTest(domain, provider, endpoint)
+        dnsTestHandler.testDnsResolution(domainInput, provider, customUrl)
     }
 
     /**
