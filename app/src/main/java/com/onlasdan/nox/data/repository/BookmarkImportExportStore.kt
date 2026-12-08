@@ -59,7 +59,7 @@ internal class BookmarkImportExportStore(
                 count = items.size,
                 bookmarks = items,
             )
-        return json.encodeToString(payload)
+        return json.encodeToString(BookmarkBackupPayload.serializer(), payload)
     }
 
     override suspend fun importBookmarksJson(raw: String): BookmarkImportResult {
