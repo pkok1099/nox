@@ -11,9 +11,22 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * Tests [ReaderExtractor]: parsing the JSON produced by the extraction
+ * script into structured article blocks and metadata, the fallback path
+ * when extraction yields nothing usable, and the script contents itself.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ReaderExtractorTest {
+    private companion object {
+        private const val EXPECTED_STRIPPED_CLUTTER_COUNT = 12
+        private const val EXPECTED_BLOCK_COUNT = 5
+        private const val QUOTE_BLOCK_INDEX = 3
+        private const val CODE_BLOCK_INDEX = 4
+        private const val MINIMUM_WORD_COUNT = 10
+    }
+
     /** Builds the five sample article blocks of different types. */
     private fun buildArticleBlocks(): org.json.JSONArray =
         org.json.JSONArray().apply {
@@ -36,7 +49,7 @@ class ReaderExtractorTest {
                 put("byline", "Tim Nox")
                 put("siteName", "nox.dev")
                 put("publishedTime", "2026-12-06")
-                put("strippedCount", 12)
+                put("strippedCount", EXPECTED_STRIPPED_CLUTTER_COUNT)
                 put("extracted", true)
                 put("blocks", buildArticleBlocks())
             }.toString()
@@ -48,17 +61,21 @@ class ReaderExtractorTest {
         assertEquals("Tim Nox", result.byline)
         assertEquals("nox.dev", result.siteName)
         assertEquals("2026-12-06", result.publishedTime)
-        assertEquals(12, result.strippedClutterCount)
-        assertEquals(5, result.blocks.size)
+        assertEquals(EXPECTED_STRIPPED_CLUTTER_COUNT, result.strippedClutterCount)
+        assertEquals(EXPECTED_BLOCK_COUNT, result.blocks.size)
         assertEquals(ReaderBlockType.HEADING, result.blocks[0].type)
         assertEquals(ReaderBlockType.PARAGRAPH, result.blocks[1].type)
         assertEquals(ReaderBlockType.QUOTE, result.blocks[2].type)
-        assertEquals(ReaderBlockType.LIST_ITEM, result.blocks[3].type)
-        assertEquals(ReaderBlockType.CODE, result.blocks[4].type)
-        assertTrue(result.wordCount > 10)
+        assertEquals(ReaderBlockType.LIST_ITEM, result.blocks[QUOTE_BLOCK_INDEX].type)
+        assertEquals(ReaderBlockType.CODE, result.blocks[CODE_BLOCK_INDEX].type)
+        assertTrue(result.wordCount > MINIMUM_WORD_COUNT)
         assertTrue(result.estimatedReadMinutes >= 1)
     }
 
+    /**
+     * Verifies a wrapped eval result parses into the five sample blocks
+     * with their metadata, word count and read-time estimate.
+     */
     @Test
     fun `parseResult extracts structured article blocks and metadata`() {
         // WebView.evaluateJavascript wraps string results in JSON string quotes
@@ -74,6 +91,10 @@ class ReaderExtractorTest {
         assertArticleResult(result)
     }
 
+    /**
+     * Verifies a null eval result falls back to a non-extracted article
+     * using the supplied title and the page host as the site name.
+     */
     @Test
     fun `parseResult returns fallback when eval result is null or empty`() {
         val result =
@@ -89,6 +110,10 @@ class ReaderExtractorTest {
         assertEquals(1, result.paragraphs.size)
     }
 
+    /**
+     * Verifies malformed JSON does not crash parsing: the fallback title
+     * and page host are used instead.
+     */
     @Test
     fun `parseResult handles malformed JSON gracefully`() {
         val result =
@@ -103,6 +128,10 @@ class ReaderExtractorTest {
         assertEquals("portal.example.org", result.siteName)
     }
 
+    /**
+     * Verifies the extraction script still contains the clutter-filter
+     * regex and serialises its result as JSON.
+     */
     @Test
     fun `extractionScript contains core clutter filtering logic`() {
         assertTrue(ReaderExtractor.extractionScript.contains("clutterRe"))
