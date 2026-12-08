@@ -96,6 +96,7 @@ import com.onlasdan.nox.data.local.HistoryEntity
 import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.ui.screens.HistoryScreen
 import com.onlasdan.nox.ui.state.BrowserTab
+import com.onlasdan.nox.ui.state.ExtendedFeaturesActions
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
@@ -1185,6 +1186,7 @@ private fun ColumnScope.DrawerTabLazyList(
 ) {
     val listState = rememberLazyListState()
     val isGrid = tabDisplayForm == "Grid"
+    val extActions = LocalExtendedFeatures.current.actions
     if (isGrid) {
         DrawerGridThumbnailPrefetch(listState, state.lists.displayedTabMap)
     }
@@ -1199,6 +1201,7 @@ private fun ColumnScope.DrawerTabLazyList(
             tabDisplayForm = tabDisplayForm,
             activeTabId = activeTabId,
             isIncognitoMode = isIncognitoMode,
+            actions = extActions,
         )
     }
 }
@@ -1230,6 +1233,7 @@ private fun LazyListScope.drawerTabItems(
     tabDisplayForm: String,
     activeTabId: Long?,
     isIncognitoMode: Boolean,
+    actions: ExtendedFeaturesActions,
 ) {
     if (state.lists.displayedTabs.isEmpty() && state.lists.activeGroups.isEmpty()) {
         item(key = "right_sidebar_tabs_empty") {
@@ -1245,6 +1249,7 @@ private fun LazyListScope.drawerTabItems(
             state = state,
             tabDisplayForm = tabDisplayForm,
             activeTabId = activeTabId,
+            actions = actions,
         )
         drawerUngroupedTabItems(
             state = state,
@@ -1255,15 +1260,15 @@ private fun LazyListScope.drawerTabItems(
 }
 
 /** Group headers and their member rows. */
-@Composable
 private fun LazyListScope.drawerGroupedTabItems(
     state: DrawerSheetState,
     tabDisplayForm: String,
     activeTabId: Long?,
+    actions: ExtendedFeaturesActions,
 ) {
     val isGrid = tabDisplayForm == "Grid"
     state.lists.activeGroups.forEach { (group, members) ->
-        drawerGroupHeaderItem(group, members.size, state.dialogs)
+        drawerGroupHeaderItem(group, members.size, state.dialogs, actions)
         if (!group.isCollapsed) {
             if (isGrid) {
                 drawerGroupGridItems(
@@ -1283,13 +1288,12 @@ private fun LazyListScope.drawerGroupedTabItems(
 }
 
 /** Header row for one tab group. */
-@Composable
 private fun LazyListScope.drawerGroupHeaderItem(
     group: TabGroup,
     tabCount: Int,
     dialogs: DrawerDialogState,
+    actions: ExtendedFeaturesActions,
 ) {
-    val actions = LocalExtendedFeatures.current.actions
     item(key = "group_header_${group.id}", contentType = "group_header") {
         TabGroupHeaderRow(
             group = group,
