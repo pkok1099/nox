@@ -241,25 +241,24 @@ private data class ExpandedPillSurfacePanelArgs(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SharedTransitionScope.ExpandedPillSurfacePanel(args: ExpandedPillSurfacePanelArgs) {
-    val (scopes, surfaceState, contentState, interactionSource) = args
-    val inputs = surfaceState.layoutInputs
-    val visual = surfaceState.visual
-    val backState = surfaceState.backState
+    val inputs = args.surfaceState.layoutInputs
+    val visual = args.surfaceState.visual
+    val backState = args.surfaceState.backState
     Surface(
         modifier =
             Modifier
                 .sharedElement(
                     sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
-                    animatedVisibilityScope = scopes.animatedVisibilityScope,
-                    boundsTransform = scopes.boundsTransform,
+                    animatedVisibilityScope = args.scopes.animatedVisibilityScope,
+                    boundsTransform = args.scopes.boundsTransform,
                 ).then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
                 .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
                 .then(Modifier.pillSurfaceLayoutModifier(inputs))
                 .testTag("morphing_navbar_pill")
-                .clickable(interactionSource = interactionSource, indication = null) { /* consume clicks on panel */ },
+                .clickable(interactionSource = args.interactionSource, indication = null) { /* consume clicks on panel */ },
         shape = RoundedCornerShape(visual.panelCornerRadius.value),
         color = pillSurfaceColor(),
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
         shadowElevation = pillSurfaceShadowElevation(visual.showShadow),
-    ) { ExpandedPillSurfaceContent(scopes, surfaceState, contentState) }
+    ) { ExpandedPillSurfaceContent(args.scopes, args.surfaceState, args.contentState) }
 }

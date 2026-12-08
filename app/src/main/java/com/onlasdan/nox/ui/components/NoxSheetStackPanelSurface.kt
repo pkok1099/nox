@@ -87,14 +87,13 @@ private data class SheetStackPanelSurfaceArgs(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AnimatedVisibilityScope.SheetStackPanelSurface(args: SheetStackPanelSurfaceArgs) {
-    val (state, callbacks, initialClearSelection, panelColors) = args
     Surface(
         modifier =
             Modifier
                 .animateEnterExit(enter = sheetStackEnterTransition(), exit = sheetStackExitTransition())
                 .graphicsLayer {
                     compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-                    translationY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
+                    translationY = args.state.dragOffsetY.floatValue.coerceAtLeast(0f)
                     clip = true
                 }.widthIn(max = 600.dp)
                 .fillMaxWidth()
@@ -104,10 +103,10 @@ private fun AnimatedVisibilityScope.SheetStackPanelSurface(args: SheetStackPanel
                     indication = null,
                 ) { /* consume click inside sheet */ },
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
-        color = panelColors.sheetBaseColor,
-        contentColor = panelColors.colors.ink,
-        border = sheetStackPanelBorder(panelColors.colors),
-    ) { SheetStackPanelTheme(state = state, callbacks = callbacks, initialClearSelection = initialClearSelection) }
+        color = args.panelColors.sheetBaseColor,
+        contentColor = args.panelColors.colors.ink,
+        border = sheetStackPanelBorder(args.panelColors.colors),
+    ) { SheetStackPanelTheme(state = args.state, callbacks = args.callbacks, initialClearSelection = args.initialClearSelection) }
 }
 
 /** The expressive theme wrapper of the displayed sheet panel. */
