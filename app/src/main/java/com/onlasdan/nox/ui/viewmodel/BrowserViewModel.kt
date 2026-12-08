@@ -4385,7 +4385,7 @@ public class BrowserViewModel(
             repository.updateSettings { cfg ->
                 val map = cfg.customCosmeticAdSelectors.toMutableMap()
                 val nextList = map[domain].orEmpty().filterNot { it == selector }
-                if (nextList.isEmpty()) { map.remove(domain) } else { map }[domain] = nextList
+                if (nextList.isEmpty()) { map.remove(domain) } else { map[domain] = nextList }
                 cfg.copy(customCosmeticAdSelectors = map)
             }
         }

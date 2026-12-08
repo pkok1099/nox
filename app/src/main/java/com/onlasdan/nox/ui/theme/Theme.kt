@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
+private const val OUTLINE_VARIANT_ARGB: Long = 0x1AFFFFFF
+private const val ON_ERROR_ARGB: Long = 0xFF2D0D04
 private const val DISPLAY_LARGE_LETTER_SPACING_SP = -1.5
 private const val DISPLAY_SMALL_LETTER_SPACING_SP = -0.8
 private const val HEADLINE_LARGE_LETTER_SPACING_SP = -0.5
@@ -451,7 +453,6 @@ public val NoxDarkColorScheme: ColorScheme =
         outlineVariant = NoxPalette.NightHair,
         scrim = Color.Black,
         error = NoxPalette.AccentSoftTextDark,
-        private const val ON_ERROR_ARGB: Long = 0xFF2D0D04
         onError = Color(ON_ERROR_ARGB),
         errorContainer = NoxPalette.AccentSoftDark,
         onErrorContainer = NoxPalette.AccentSoftTextDark,
@@ -491,12 +492,10 @@ public val PillGlassColorScheme: ColorScheme =
         inverseOnSurface = NoxPalette.Ink,
         inversePrimary = NoxPalette.AccentDeep,
         outline = NoxPalette.GlassBorder,
-        private const val OUTLINE_VARIANT_ARGB: Long = 0x1AFFFFFF
         outlineVariant = Color(OUTLINE_VARIANT_ARGB),
         scrim = Color.Black,
         error = NoxPalette.AccentSoftTextDark,
-        private const val ON_ERROR_ARGB_2: Long = 0xFF2D0D04
-        onError = Color(ON_ERROR_ARGB_2),
+        onError = Color(ON_ERROR_ARGB),
         errorContainer = NoxPalette.AccentSoftDark,
         onErrorContainer = NoxPalette.AccentSoftTextDark,
     )

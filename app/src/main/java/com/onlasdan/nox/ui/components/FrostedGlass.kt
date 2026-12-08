@@ -52,6 +52,8 @@ import kotlin.random.Random
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader as AndroidShader
+private const val OPAQUE_BACKING_COLOR_ARGB: Long = 0xFF0A0B0D
+private const val COLOR_ARGB: Long = 0x800B0C0E
 private const val SNAPSHOT_SCALE = 0.125f
 private const val MIN_SNAPSHOT_WIDTH_PX = 16
 private const val MIN_SNAPSHOT_HEIGHT_PX = 8
@@ -404,7 +406,6 @@ public fun rememberHardwareBlurRenderEffect(blurRadius: Dp): RenderEffect? {
  *    offscreen FBO allocations during morph animations).
  */
 @Composable
-private const val COLOR_ARGB: Long = 0x800B0C0E
 public fun FrostedGlassBackdrop(
     tintColor: Color = Color(COLOR_ARGB),
     modifier: Modifier = Modifier,
@@ -420,7 +421,6 @@ public fun FrostedGlassBackdrop(
 ) {
     val backdrop = LocalFrostedBackdropState.current
     val style = backdrop?.backdropStyle ?: "Solid"
-    private const val OPAQUE_BACKING_COLOR_ARGB: Long = 0xFF0A0B0D
     val opaqueBackingColor =
         remember(tintColor) {
             Color(OPAQUE_BACKING_COLOR_ARGB)

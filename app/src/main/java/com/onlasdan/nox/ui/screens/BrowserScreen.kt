@@ -449,7 +449,7 @@ public fun BrowserScreen(
                 .background(colors.background)
                 .onPlaced { coords ->
                     rootWindowTopY[0] = coords.localToWindow(Offset.Zero).y
-                    if (coords.size.width > 0) { rootWidthPx }[0] = coords.size.width.toFloat()
+                    if (coords.size.width > 0) { rootWidthPx[0] = coords.size.width.toFloat() }
                 },
     ) {
         val topChromeEnabled =

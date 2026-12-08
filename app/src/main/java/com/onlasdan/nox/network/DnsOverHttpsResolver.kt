@@ -245,7 +245,7 @@ public class DnsOverHttpsResolver {
             steps++
             val len = data[pos].toInt() and BYTE_MASK
             if (len == 0) { return pos + 1 }
-            if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) { return (pos + 2) }.coerceAtMost(data.size)
+            if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) { return (pos + 2).coerceAtMost(data.size) }
             pos += 1 + len
         }
         return data.size
