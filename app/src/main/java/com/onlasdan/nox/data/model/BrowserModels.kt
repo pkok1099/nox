@@ -124,9 +124,21 @@ public enum class ReaderTheme(
  * The search engine.
  */
 public data class SearchEngine(
+    /**
+     * The name of the search.
+     */
     val name: String,
+    /**
+     * The shortcut of the search.
+     */
     val shortcut: String,
+    /**
+     * The search url template.
+     */
     val searchUrlTemplate: String,
+    /**
+     * Whether it is custom.
+     */
     val isCustom: Boolean = false,
 )
 
@@ -135,8 +147,17 @@ public data class SearchEngine(
  * The user agent preset.
  */
 public data class UserAgentPreset(
+    /**
+     * The name of the user agent preset.
+     */
     val name: String,
+    /**
+     * The user agent string of the user agent preset.
+     */
     val userAgentString: String,
+    /**
+     * Whether it is custom.
+     */
     val isCustom: Boolean = false,
 )
 
@@ -145,21 +166,69 @@ public data class UserAgentPreset(
  * The site config.
  */
 public data class SiteConfig(
+    /**
+     * The text size percent of the site.
+     */
     val textSizePercent: Int = 100,
+    /**
+     * The user agent name of the site.
+     */
     val userAgentName: String = "Default",
+    /**
+     * Whether it has desktop site.
+     */
     val desktopSite: Boolean = false,
+    /**
+     * Whether it has images allowed.
+     */
     val imagesAllowed: Boolean = true,
+    /**
+     * Whether it has javascript allowed.
+     */
     val javascriptAllowed: Boolean = true,
+    /**
+     * The cookies mode of the site.
+     */
     val cookiesMode: String = "Allowed, except third party",
+    /**
+     * The popups mode of the site.
+     */
     val popupsMode: String = "Ask first",
+    /**
+     * Whether it has ad blocking.
+     */
     val adBlocking: Boolean = true,
+    /**
+     * Whether it has clipboard allowed.
+     */
     val clipboardAllowed: Boolean = true,
+    /**
+     * The open app mode of the site.
+     */
     val openAppMode: String = "Ask first",
+    /**
+     * Whether it has location allowed.
+     */
     val locationAllowed: Boolean = false,
+    /**
+     * Whether it has camera allowed.
+     */
     val cameraAllowed: Boolean = false,
+    /**
+     * Whether it has microphone allowed.
+     */
     val microphoneAllowed: Boolean = false,
+    /**
+     * The page redirection mode of the site.
+     */
     val pageRedirectionMode: String = "Ask first",
+    /**
+     * Whether it has vibrate allowed.
+     */
     val vibrateAllowed: Boolean = false,
+    /**
+     * Whether it has go back without reloading.
+     */
     val goBackWithoutReloading: Boolean = true,
 )
 
@@ -168,8 +237,17 @@ public data class SiteConfig(
  * The privacy settings.
  */
 public data class PrivacySettings(
+    /**
+     * Whether it has do not track.
+     */
     val doNotTrack: Boolean = true,
+    /**
+     * Whether it has disable web rtc.
+     */
     val disableWebRtc: Boolean = true,
+    /**
+     * Whether it has do not sell or share data.
+     */
     val doNotSellOrShareData: Boolean = true,
 )
 
@@ -178,12 +256,33 @@ public data class PrivacySettings(
  * The advanced settings.
  */
 public data class AdvancedSettings(
+    /**
+     * Whether it has save data.
+     */
     val saveData: Boolean = true,
+    /**
+     * Whether it has show sniffer button.
+     */
     val showSnifferButton: Boolean = true,
+    /**
+     * Whether it has enable webpage debugging.
+     */
     val enableWebpageDebugging: Boolean = false,
+    /**
+     * Whether it has disable predictive back gesture.
+     */
     val disablePredictiveBackGesture: Boolean = true,
+    /**
+     * Whether it has disable custom tabs.
+     */
     val disableCustomTabs: Boolean = false,
+    /**
+     * Whether it has disable safe browsing.
+     */
     val disableSafeBrowsing: Boolean = false,
+    /**
+     * Whether it has ignore ssl warnings.
+     */
     val ignoreSslWarnings: Boolean = false,
 )
 
@@ -192,12 +291,33 @@ public data class AdvancedSettings(
  * Holds the data for a clear data selection.
  */
 public data class ClearDataSelection(
+    /**
+     * Whether it has cache.
+     */
     val cache: Boolean = true,
+    /**
+     * Whether it has form data.
+     */
     val formData: Boolean = false,
+    /**
+     * Whether it has history.
+     */
     val history: Boolean = false,
+    /**
+     * Whether it has closed tabs.
+     */
     val closedTabs: Boolean = false,
+    /**
+     * Whether it has web storage.
+     */
     val webStorage: Boolean = true,
+    /**
+     * Whether it has cookies.
+     */
     val cookies: Boolean = false,
+    /**
+     * Whether it has app cache.
+     */
     val appCache: Boolean = true,
 ) {
     /**
@@ -221,26 +341,89 @@ public data class ClearDataSelection(
  * The customization settings.
  */
 public data class CustomizationSettings(
+    /**
+     * The logo width mode of the customization.
+     */
     val logoWidthMode: String = "Adaptive",
+    /**
+     * The logo height px of the customization.
+     */
     val logoHeightPx: Int = 127,
+    /**
+     * The logo corner radius percent of the customization.
+     */
     val logoCornerRadiusPercent: Int = 0,
+    /**
+     * The search corner radius percent of the customization.
+     */
     val searchCornerRadiusPercent: Int = 100,
+    /**
+     * The search opacity percent of the customization.
+     */
     val searchOpacityPercent: Int = 0,
+    /**
+     * The search border width px of the customization.
+     */
     val searchBorderWidthPx: Int = 3,
+    /**
+     * The search border opacity percent of the customization.
+     */
     val searchBorderOpacityPercent: Int = 25,
+    /**
+     * The search bar style of the customization.
+     */
     val searchBarStyle: String = "Line",
+    /**
+     * The background theme color of the customization.
+     */
     val backgroundThemeColor: String = "Light",
+    /**
+     * The background opacity percent of the customization.
+     */
     val backgroundOpacityPercent: Int = 0,
+    /**
+     * The background image path of the customization.
+     */
     val backgroundImagePath: String = "",
+    /**
+     * The favorite width px of the customization.
+     */
     val favoriteWidthPx: Int = 36,
+    /**
+     * The favorite height mode of the customization.
+     */
     val favoriteHeightMode: String = "Adaptive",
+    /**
+     * The favorite corner radius percent of the customization.
+     */
     val favoriteCornerRadiusPercent: Int = 40,
+    /**
+     * The favorite icon style of the customization.
+     */
     val favoriteIconStyle: String = "Text",
+    /**
+     * The favorite icon color of the customization.
+     */
     val favoriteIconColor: String = "Transparent",
+    /**
+     * The search location of the customization.
+     */
     val searchLocation: String = "Top",
+    /**
+     * The bar effect of the customization.
+     */
     val barEffect: String = "Transparent",
+    /**
+     * The backdrop style of the customization.
+     */
     val backdropStyle: String = "Solid",
+    /**
+     * Whether it has search part show.
+     */
     val searchPartShow: Boolean = true,
+    /**
+     * The custom css of the customization.
+     */
     val customCss: String = "",
 )
 
@@ -249,8 +432,17 @@ public data class CustomizationSettings(
  * The context menu item.
  */
 public data class ContextMenuItem(
+    /**
+     * The unique id.
+     */
     val id: String,
+    /**
+     * The label of the context menu.
+     */
     val label: String,
+    /**
+     * Whether it has enabled.
+     */
     val enabled: Boolean,
 )
 
@@ -259,14 +451,41 @@ public data class ContextMenuItem(
  * The web dav sync settings.
  */
 public data class WebDavSyncSettings(
+    /**
+     * The server url of the web dav sync.
+     */
     val serverUrl: String = "",
+    /**
+     * The username of the web dav sync.
+     */
     val username: String = "",
+    /**
+     * The encrypted password of the web dav sync.
+     */
     val encryptedPassword: String = "",
+    /**
+     * Whether it has auto sync.
+     */
     val autoSync: Boolean = true,
+    /**
+     * Whether it has sync favorites.
+     */
     val syncFavorites: Boolean = true,
+    /**
+     * Whether it has sync bookmarks.
+     */
     val syncBookmarks: Boolean = true,
+    /**
+     * Whether it has sync settings.
+     */
     val syncSettings: Boolean = true,
+    /**
+     * The last sync at of the web dav sync.
+     */
     val lastSyncAt: Long = 0L,
+    /**
+     * The last sync status of the web dav sync.
+     */
     val lastSyncStatus: String = "Belum pernah sinkron",
 )
 
@@ -275,10 +494,25 @@ public data class WebDavSyncSettings(
  * The tab group.
  */
 public data class TabGroup(
+    /**
+     * The unique id.
+     */
     val id: Long,
+    /**
+     * The name of the tab group.
+     */
     val name: String,
+    /**
+     * The color hex of the tab group.
+     */
     val colorHex: Long = 0xFFE4572E,
+    /**
+     * The list of member tab ids.
+     */
     val memberTabIds: List<Long> = emptyList(),
+    /**
+     * Whether it is collapsed.
+     */
     val isCollapsed: Boolean = false,
 )
 
@@ -287,67 +521,253 @@ public data class TabGroup(
  * The nox settings.
  */
 public data class NoxSettings(
+    /**
+     * Whether it has follow system dark mode.
+     */
     val followSystemDarkMode: Boolean = true,
+    /**
+     * Whether it has night mode.
+     */
     val nightMode: Boolean = false,
+    /**
+     * Whether it has dynamic color enabled.
+     */
     val dynamicColorEnabled: Boolean = false,
+    /**
+     * Whether it has force dark web.
+     */
     val forceDarkWeb: Boolean = true,
+    /**
+     * Whether it has show images.
+     */
     val showImages: Boolean = true,
+    /**
+     * The user agent name of the nox.
+     */
     val userAgentName: String = "Default",
+    /**
+     * Whether it has user agent reduction.
+     */
     val userAgentReduction: Boolean = true,
+    /**
+     * Whether it has desktop site global.
+     */
     val desktopSiteGlobal: Boolean = false,
+    /**
+     * The list of custom user agents.
+     */
     val customUserAgents: List<UserAgentPreset> = emptyList(),
+    /**
+     * The search engine name of the nox.
+     */
     val searchEngineName: String = "DuckDuckGo",
+    /**
+     * The list of custom search engines.
+     */
     val customSearchEngines: List<SearchEngine> = emptyList(),
+    /**
+     * Whether it has search suggestions enabled.
+     */
     val searchSuggestionsEnabled: Boolean = true,
+    /**
+     * Whether it has search toolbar enabled.
+     */
     val searchToolbarEnabled: Boolean = true,
+    /**
+     * The homepage mode of the nox.
+     */
     val homepageMode: HomepageMode = HomepageMode.DEFAULT,
+    /**
+     * The custom homepage url of the nox.
+     */
     val customHomepageUrl: String = "https://developer.android.com",
+    /**
+     * The download manager of the nox.
+     */
     val downloadManager: String = "Bawaan",
+    /**
+     * The download location of the nox.
+     */
     val downloadLocation: String = "Default location",
+    /**
+     * The download location tree uri of the nox.
+     */
     val downloadLocationTreeUri: String = "",
+    /**
+     * The external video player of the nox.
+     */
     val externalVideoPlayer: String = "Berbagi sistem",
+    /**
+     * Whether it has reader require confirmation.
+     */
     val readerRequireConfirmation: Boolean = false,
+    /**
+     * The reader theme of the nox.
+     */
     val readerTheme: ReaderTheme = ReaderTheme.TERANG,
+    /**
+     * The reader text size sp of the nox.
+     */
     val readerTextSizeSp: Int = 17,
+    /**
+     * Whether it has reader use serif.
+     */
     val readerUseSerif: Boolean = false,
+    /**
+     * The reader custom css of the nox.
+     */
     val readerCustomCss: String = "",
+    /**
+     * The toolbar ui mode of the nox.
+     */
     val toolbarUiMode: String = "Sandwich",
+    /**
+     * Whether it has auto hide toolbars.
+     */
     val autoHideToolbars: Boolean = true,
+    /**
+     * Whether it has enable tab bar.
+     */
     val enableTabBar: Boolean = false,
+    /**
+     * The url field content of the nox.
+     */
     val urlFieldContent: UrlFieldContent = UrlFieldContent.DOMAIN,
+    /**
+     * Whether it has color mode auto adjust.
+     */
     val colorModeAutoAdjust: Boolean = true,
+    /**
+     * Whether it has show undo close tab toast.
+     */
     val showUndoCloseTabToast: Boolean = true,
+    /**
+     * Whether it has clear data on exit enabled.
+     */
     val clearDataOnExitEnabled: Boolean = false,
+    /**
+     * The clear data selection of the nox.
+     */
     val clearDataSelection: ClearDataSelection = ClearDataSelection(),
+    /**
+     * Whether it has offer to save passwords.
+     */
     val offerToSavePasswords: Boolean = true,
+    /**
+     * The list of never save password domains.
+     */
     val neverSavePasswordDomains: List<String> = emptyList(),
+    /**
+     * Whether it has ad blocking enabled.
+     */
     val adBlockingEnabled: Boolean = true,
+    /**
+     * Whether it has ad block builtin filters.
+     */
     val adBlockBuiltinFilters: Boolean = true,
+    /**
+     * The list of custom ad filters.
+     */
     val customAdFilters: List<String> = emptyList(),
+    /**
+     * The custom cosmetic ad selectors of the nox.
+     */
     val customCosmeticAdSelectors: Map<String, List<String>> = emptyMap(),
+    /**
+     * Whether it has scripts enabled.
+     */
     val scriptsEnabled: Boolean = true,
+    /**
+     * The scripts update interval of the nox.
+     */
     val scriptsUpdateInterval: String = "Every day",
+    /**
+     * The web dav sync of the nox.
+     */
     val webDavSync: WebDavSyncSettings = WebDavSyncSettings(),
+    /**
+     * The translate target lang of the nox.
+     */
     val translateTargetLang: String = "id",
+    /**
+     * The privacy of the nox.
+     */
     val privacy: PrivacySettings = PrivacySettings(),
+    /**
+     * The advanced of the nox.
+     */
     val advanced: AdvancedSettings = AdvancedSettings(),
+    /**
+     * The site config of the nox.
+     */
     val siteConfig: SiteConfig = SiteConfig(),
+    /**
+     * The site config overrides of the nox.
+     */
     val siteConfigOverrides: Map<String, SiteConfig> = emptyMap(),
+    /**
+     * The customization of the nox.
+     */
     val customization: CustomizationSettings = CustomizationSettings(),
+    /**
+     * The list of active menu items.
+     */
     val activeMenuItems: List<String> = DEFAULT_MVP_MENU_ITEMS,
+    /**
+     * The list of context menu items.
+     */
     val contextMenuItems: List<ContextMenuItem> = DEFAULT_CONTEXT_MENU_ITEMS,
+    /**
+     * Whether it has proxy enabled.
+     */
     val proxyEnabled: Boolean = false,
+    /**
+     * The proxy host of the nox.
+     */
     val proxyHost: String = "",
+    /**
+     * The proxy port of the nox.
+     */
     val proxyPort: Int = 8080,
+    /**
+     * The dns provider of the nox.
+     */
     val dnsProvider: DnsProviderMode = DnsProviderMode.SYSTEM,
+    /**
+     * The custom doh url of the nox.
+     */
     val customDohUrl: String = "",
+    /**
+     * The language of the nox.
+     */
     val language: String = "English",
+    /**
+     * The orientation of the nox.
+     */
     val orientation: String = "System",
+    /**
+     * The font choice of the nox.
+     */
     val fontChoice: String = "Plus Jakarta Sans",
+    /**
+     * The ui font scale percent of the nox.
+     */
     val uiFontScalePercent: Int = 100,
+    /**
+     * The right sidebar content of the nox.
+     */
     val rightSidebarContent: String = "Tab Switcher",
+    /**
+     * The address bar button of the nox.
+     */
     val addressBarButton: String = "Tab",
+    /**
+     * The list of tab groups.
+     */
     val tabGroups: List<TabGroup> = emptyList(),
+    /**
+     * The tab display form of the nox.
+     */
     val tabDisplayForm: String = "List",
 ) {
     /**
@@ -527,13 +947,40 @@ public val DEFAULT_CONTEXT_MENU_ITEMS: List<ContextMenuItem> =
  * The suggestion item.
  */
 public data class SuggestionItem(
+    /**
+     * The unique id.
+     */
     val id: String,
+    /**
+     * The title of the suggestion.
+     */
     val title: String,
+    /**
+     * The URL of the suggestion.
+     */
     val url: String,
+    /**
+     * The domain of the suggestion.
+     */
     val domain: String,
+    /**
+     * The source label of the suggestion.
+     */
     val sourceLabel: String,
+    /**
+     * The existing tab id of the suggestion.
+     */
     val existingTabId: Long? = null,
+    /**
+     * Whether it is search query.
+     */
     val isSearchQuery: Boolean = false,
+    /**
+     * The query text of the suggestion.
+     */
     val queryText: String? = null,
+    /**
+     * Whether it is remote suggestion.
+     */
     val isRemoteSuggestion: Boolean = false,
 )

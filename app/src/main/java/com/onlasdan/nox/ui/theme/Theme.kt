@@ -160,22 +160,73 @@ public object NoxPalette {
  * The nox colors.
  */
 public data class NoxColors(
+    /**
+     * Whether it is night.
+     */
     val isNight: Boolean,
+    /**
+     * The background of the nox colors.
+     */
     val background: Color,
+    /**
+     * The surface of the nox colors.
+     */
     val surface: Color,
+    /**
+     * The soft surface of the nox colors.
+     */
     val softSurface: Color,
+    /**
+     * The hairline of the nox colors.
+     */
     val hairline: Color,
+    /**
+     * The divider of the nox colors.
+     */
     val divider: Color,
+    /**
+     * The ink of the nox colors.
+     */
     val ink: Color,
+    /**
+     * The muted of the nox colors.
+     */
     val muted: Color,
+    /**
+     * The accent of the nox colors.
+     */
     val accent: Color,
+    /**
+     * The accent deep of the nox colors.
+     */
     val accentDeep: Color,
+    /**
+     * The accent label of the nox colors.
+     */
     val accentLabel: Color,
+    /**
+     * The accent soft of the nox colors.
+     */
     val accentSoft: Color,
+    /**
+     * The accent text on dark of the nox colors.
+     */
     val accentTextOnDark: Color,
+    /**
+     * The glass of the nox colors.
+     */
     val glass: Color,
+    /**
+     * The glass border of the nox colors.
+     */
     val glassBorder: Color,
+    /**
+     * The glass soft of the nox colors.
+     */
     val glassSoft: Color,
+    /**
+     * The menu surface of the nox colors.
+     */
     val menuSurface: Color,
 )
 

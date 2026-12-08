@@ -341,17 +341,53 @@ public sealed interface NoxRoute {
  * The browser tab.
  */
 public data class BrowserTab(
+    /**
+     * The unique id.
+     */
     val id: Long,
+    /**
+     * The title of the browser tab.
+     */
     val title: String,
+    /**
+     * The URL of the browser tab.
+     */
     val url: String,
+    /**
+     * The domain of the browser tab.
+     */
     val domain: String,
+    /**
+     * Whether it is homepage.
+     */
     val isHomepage: Boolean = true,
+    /**
+     * Whether it is incognito.
+     */
     val isIncognito: Boolean = false,
+    /**
+     * Whether it is desktop site.
+     */
     val isDesktopSite: Boolean = false,
+    /**
+     * Whether it has can go back.
+     */
     val canGoBack: Boolean = false,
+    /**
+     * Whether it has can go forward.
+     */
     val canGoForward: Boolean = false,
+    /**
+     * The progress of the browser tab.
+     */
     val progress: Int = 100,
+    /**
+     * Whether it is loading.
+     */
     val isLoading: Boolean = false,
+    /**
+     * The error message of the browser tab.
+     */
     val errorMessage: String? = null,
 )
 
@@ -359,7 +395,13 @@ public data class BrowserTab(
  * The closed tab snapshot.
  */
 public data class ClosedTabSnapshot(
+    /**
+     * The tab of the closed tab snapshot.
+     */
     val tab: BrowserTab,
+    /**
+     * The index of the closed tab snapshot.
+     */
     val index: Int,
 )
 
@@ -377,12 +419,33 @@ public enum class SniffedCategory(public val label: String) {
  * The sniffed resource.
  */
 public data class SniffedResource(
+    /**
+     * The unique id.
+     */
     val id: String,
+    /**
+     * The tab id of the sniffed resource.
+     */
     val tabId: Long,
+    /**
+     * The URL of the sniffed resource.
+     */
     val url: String,
+    /**
+     * The title of the sniffed resource.
+     */
     val title: String,
+    /**
+     * The category of the sniffed resource.
+     */
     val category: SniffedCategory,
+    /**
+     * The mime hint of the sniffed resource.
+     */
     val mimeHint: String = "",
+    /**
+     * The detected at of the sniffed resource.
+     */
     val detectedAt: Long = System.currentTimeMillis(),
 )
 
@@ -390,13 +453,37 @@ public data class SniffedResource(
  * The network log entry.
  */
 public data class NetworkLogEntry(
+    /**
+     * The unique id.
+     */
     val id: Long,
+    /**
+     * The tab id of the network log entry.
+     */
     val tabId: Long,
+    /**
+     * The method of the network log entry.
+     */
     val method: String,
+    /**
+     * The URL of the network log entry.
+     */
     val url: String,
+    /**
+     * The domain of the network log entry.
+     */
     val domain: String,
+    /**
+     * The resource type of the network log entry.
+     */
     val resourceType: String,
+    /**
+     * Whether it has blocked.
+     */
     val blocked: Boolean,
+    /**
+     * The timestamp of the network log entry.
+     */
     val timestamp: Long = System.currentTimeMillis(),
 )
 
@@ -404,12 +491,33 @@ public data class NetworkLogEntry(
  * The read aloud state.
  */
 public data class ReadAloudState(
+    /**
+     * Whether it is active.
+     */
     val isActive: Boolean = false,
+    /**
+     * Whether it is speaking.
+     */
     val isSpeaking: Boolean = false,
+    /**
+     * Whether it is paused.
+     */
     val isPaused: Boolean = false,
+    /**
+     * The title of the read aloud.
+     */
     val title: String = "",
+    /**
+     * The current chunk of the read aloud.
+     */
     val currentChunk: Int = 0,
+    /**
+     * The total chunks of the read aloud.
+     */
     val totalChunks: Int = 0,
+    /**
+     * The speech rate of the read aloud.
+     */
     val speechRate: Float = 1.0f,
 )
 
@@ -417,11 +525,29 @@ public data class ReadAloudState(
  * The web context menu target.
  */
 public data class WebContextMenuTarget(
+    /**
+     * The link url of the web context menu target.
+     */
     val linkUrl: String? = null,
+    /**
+     * The image url of the web context menu target.
+     */
     val imageUrl: String? = null,
+    /**
+     * The extra text of the web context menu target.
+     */
     val extraText: String? = null,
+    /**
+     * The hit type label of the web context menu target.
+     */
     val hitTypeLabel: String = "Halaman",
+    /**
+     * The page url of the web context menu target.
+     */
     val pageUrl: String? = null,
+    /**
+     * The page title of the web context menu target.
+     */
     val pageTitle: String? = null,
 )
 
@@ -429,9 +555,21 @@ public data class WebContextMenuTarget(
  * The pending password save.
  */
 public data class PendingPasswordSave(
+    /**
+     * The domain of the pending password save.
+     */
     val domain: String,
+    /**
+     * The URL of the pending password save.
+     */
     val url: String,
+    /**
+     * The username of the pending password save.
+     */
     val username: String,
+    /**
+     * The password of the pending password save.
+     */
     val password: String,
 )
 
@@ -452,6 +590,9 @@ public sealed interface NoxSheet {
      * The padam confirm.
      */
     public data class PadamConfirm(
+        /**
+         * The tab count of the padam confirm.
+         */
         val tabCount: Int,
         override val title: String = "Padam sesi?",
         override val subtitle: String? = null,
@@ -469,7 +610,13 @@ public sealed interface NoxSheet {
      * The user agent picker.
      */
     public data class UserAgentPicker(
+        /**
+         * The current of the user agent picker.
+         */
         val current: String,
+        /**
+         * The list of options.
+         */
         val options: List<String>,
         override val title: String = "User-agent",
         override val subtitle: String? = null,
@@ -487,7 +634,13 @@ public sealed interface NoxSheet {
      * The search engine picker.
      */
     public data class SearchEnginePicker(
+        /**
+         * The current of the search engine picker.
+         */
         val current: String,
+        /**
+         * The list of options.
+         */
         val options: List<String>,
         override val title: String = "Search settings",
         override val subtitle: String? = "Keyword shortcut per mesin (gg, bd, bn, yh, sp, dd, yx)",
@@ -505,7 +658,13 @@ public sealed interface NoxSheet {
      * The homepage picker.
      */
     public data class HomepagePicker(
+        /**
+         * The current of the homepage picker.
+         */
         val current: String,
+        /**
+         * The list of options.
+         */
         val options: List<String>,
         override val title: String = "Homepage",
         override val subtitle: String? = null,
@@ -515,6 +674,9 @@ public sealed interface NoxSheet {
      * The custom homepage url input.
      */
     public data class CustomHomepageUrlInput(
+        /**
+         * The current url of the custom homepage url input.
+         */
         val currentUrl: String,
         override val title: String = "URL Homepage",
         override val subtitle: String? = "Masukkan alamat web yang dibuka sebagai Homepage.",
@@ -524,6 +686,9 @@ public sealed interface NoxSheet {
      * The download manager picker.
      */
     public data class DownloadManagerPicker(
+        /**
+         * The current of the download manager picker.
+         */
         val current: String,
         override val title: String = "Download manager",
         override val subtitle: String? = null,
@@ -533,6 +698,9 @@ public sealed interface NoxSheet {
      * The download location picker.
      */
     public data class DownloadLocationPicker(
+        /**
+         * The current of the download location picker.
+         */
         val current: String,
         override val title: String = "Download location",
         override val subtitle: String? = null,
@@ -542,6 +710,9 @@ public sealed interface NoxSheet {
      * The right sidebar picker.
      */
     public data class RightSidebarPicker(
+        /**
+         * The current of the right sidebar picker.
+         */
         val current: String,
         override val title: String = "Right sidebar",
         override val subtitle: String? = null,
@@ -551,6 +722,9 @@ public sealed interface NoxSheet {
      * The address bar button picker.
      */
     public data class AddressBarButtonPicker(
+        /**
+         * The current of the address bar button picker.
+         */
         val current: String,
         override val title: String = "Address bar button",
         override val subtitle: String? = null,
@@ -560,6 +734,9 @@ public sealed interface NoxSheet {
      * The tab display form picker.
      */
     public data class TabDisplayFormPicker(
+        /**
+         * The current of the tab display form picker.
+         */
         val current: String,
         override val title: String = "Tab display",
         override val subtitle: String? = null,
@@ -569,6 +746,9 @@ public sealed interface NoxSheet {
      * The video player picker.
      */
     public data class VideoPlayerPicker(
+        /**
+         * The current of the video player picker.
+         */
         val current: String,
         override val title: String = "External video player",
         override val subtitle: String? = null,
@@ -586,6 +766,9 @@ public sealed interface NoxSheet {
      * The text size quick picker.
      */
     public data class TextSizeQuickPicker(
+        /**
+         * The current percent of the text size quick picker.
+         */
         val currentPercent: Int,
         override val title: String = "Text size",
         override val subtitle: String? = "Ukuran teks halaman web",
@@ -595,6 +778,9 @@ public sealed interface NoxSheet {
      * The orientation picker.
      */
     public data class OrientationPicker(
+        /**
+         * The current of the orientation picker.
+         */
         val current: String,
         override val title: String = "Orientation",
         override val subtitle: String? = null,
@@ -604,6 +790,9 @@ public sealed interface NoxSheet {
      * The language picker.
      */
     public data class LanguagePicker(
+        /**
+         * The current of the language picker.
+         */
         val current: String,
         override val title: String = "Language",
         override val subtitle: String? = null,
@@ -613,6 +802,9 @@ public sealed interface NoxSheet {
      * The font picker.
      */
     public data class FontPicker(
+        /**
+         * The current of the font picker.
+         */
         val current: String,
         override val title: String = "Font",
         override val subtitle: String? = null,
@@ -622,6 +814,9 @@ public sealed interface NoxSheet {
      * The translate picker.
      */
     public data class TranslatePicker(
+        /**
+         * The current lang of the translate picker.
+         */
         val currentLang: String,
         override val title: String = "Translate halaman",
         override val subtitle: String? = "Pilih bahasa tujuan terjemahan",
@@ -631,7 +826,13 @@ public sealed interface NoxSheet {
      * The report abuse sheet.
      */
     public data class ReportAbuseSheet(
+        /**
+         * The URL of the report abuse sheet.
+         */
         val url: String,
+        /**
+         * The domain of the report abuse sheet.
+         */
         val domain: String,
         override val title: String = "Report abuse",
         override val subtitle: String? = "Laporkan situs berbahaya atau blokir domain",
@@ -641,12 +842,33 @@ public sealed interface NoxSheet {
      * The page info sheet.
      */
     public data class PageInfoSheet(
+        /**
+         * The page title of the page info sheet.
+         */
         val pageTitle: String,
+        /**
+         * The URL of the page info sheet.
+         */
         val url: String,
+        /**
+         * The domain of the page info sheet.
+         */
         val domain: String,
+        /**
+         * Whether it is https.
+         */
         val isHttps: Boolean,
+        /**
+         * The blocked count of the page info sheet.
+         */
         val blockedCount: Int,
+        /**
+         * The session blocked count of the page info sheet.
+         */
         val sessionBlockedCount: Int = 0,
+        /**
+         * Whether it is ad block active.
+         */
         val isAdBlockActive: Boolean = true,
         override val title: String = "Page info",
         override val subtitle: String? = null,
@@ -657,8 +879,17 @@ public sealed interface NoxSheet {
  * The nox toast state.
  */
 public data class NoxToastState(
+    /**
+     * The unique id.
+     */
     val id: Long = 0L,
+    /**
+     * The message of the nox toast.
+     */
     val message: String,
+    /**
+     * Whether it has can undo.
+     */
     val canUndo: Boolean = false,
 )
 
@@ -678,7 +909,13 @@ public enum class ReaderBlockType {
  * The reader block.
  */
 public data class ReaderBlock(
+    /**
+     * The type of the reader block.
+     */
     val type: ReaderBlockType,
+    /**
+     * The text of the reader block.
+     */
     val text: String,
 )
 
@@ -686,15 +923,45 @@ public data class ReaderBlock(
  * The reader content.
  */
 public data class ReaderContent(
+    /**
+     * The title of the reader content.
+     */
     val title: String,
+    /**
+     * The byline of the reader content.
+     */
     val byline: String,
+    /**
+     * The list of paragraphs.
+     */
     val paragraphs: List<String>,
+    /**
+     * The list of blocks.
+     */
     val blocks: List<ReaderBlock> = paragraphs.map { ReaderBlock(ReaderBlockType.PARAGRAPH, it) },
+    /**
+     * The site name of the reader content.
+     */
     val siteName: String = "",
+    /**
+     * The published time of the reader content.
+     */
     val publishedTime: String = "",
+    /**
+     * The word count of the reader content.
+     */
     val wordCount: Int = 0,
+    /**
+     * The estimated read minutes of the reader content.
+     */
     val estimatedReadMinutes: Int = 1,
+    /**
+     * The stripped clutter count of the reader content.
+     */
     val strippedClutterCount: Int = 0,
+    /**
+     * Whether it is article extracted.
+     */
     val isArticleExtracted: Boolean = true,
 )
 
@@ -702,11 +969,29 @@ public data class ReaderContent(
  * The dns test state.
  */
 public data class DnsTestState(
+    /**
+     * Whether it is loading.
+     */
     val isLoading: Boolean = false,
+    /**
+     * The domain of the dns test.
+     */
     val domain: String = "",
+    /**
+     * The list of addresses.
+     */
     val addresses: List<String> = emptyList(),
+    /**
+     * The latency ms of the dns test.
+     */
     val latencyMs: Long = 0L,
+    /**
+     * The endpoint label of the dns test.
+     */
     val endpointLabel: String = "",
+    /**
+     * The error of the dns test.
+     */
     val error: String? = null,
 )
 
@@ -714,8 +999,17 @@ public data class DnsTestState(
  * The global loading state.
  */
 public data class GlobalLoadingState(
+    /**
+     * Whether it is loading.
+     */
     val isLoading: Boolean = false,
+    /**
+     * The message of the global loading.
+     */
     val message: String = "",
+    /**
+     * Whether it has blocks input.
+     */
     val blocksInput: Boolean = true,
 )
 
@@ -723,8 +1017,17 @@ public data class GlobalLoadingState(
  * The custom video view state.
  */
 public data class CustomVideoViewState(
+    /**
+     * The tab id of the custom video view.
+     */
     val tabId: Long,
+    /**
+     * The view of the custom video view.
+     */
     val view: android.view.View,
+    /**
+     * The callback of the custom video view.
+     */
     val callback: android.webkit.WebChromeClient.CustomViewCallback,
 )
 
@@ -732,7 +1035,13 @@ public data class CustomVideoViewState(
  * The pending file chooser request.
  */
 public data class PendingFileChooserRequest(
+    /**
+     * The unique id.
+     */
     val id: Long,
+    /**
+     * The params of the pending file chooser request.
+     */
     val params: android.webkit.WebChromeClient.FileChooserParams?,
 )
 
@@ -740,8 +1049,17 @@ public data class PendingFileChooserRequest(
  * The pending popup request.
  */
 public data class PendingPopupRequest(
+    /**
+     * The source tab id of the pending popup request.
+     */
     val sourceTabId: Long,
+    /**
+     * Whether it is incognito.
+     */
     val isIncognito: Boolean,
+    /**
+     * The URL of the pending popup request.
+     */
     val url: String,
 )
 
@@ -749,8 +1067,17 @@ public data class PendingPopupRequest(
  * The pending web permission request.
  */
 public data class PendingWebPermissionRequest(
+    /**
+     * The unique id.
+     */
     val id: Long,
+    /**
+     * The list of android permissions.
+     */
     val androidPermissions: List<String>,
+    /**
+     * The on result of the pending web permission request.
+     */
     val onResult: (Map<String, Boolean>) -> Unit,
 )
 
@@ -758,6 +1085,12 @@ public data class PendingWebPermissionRequest(
  * The pending external app request.
  */
 public data class PendingExternalAppRequest(
+    /**
+     * The tab id of the pending external app request.
+     */
     val tabId: Long,
+    /**
+     * The URL of the pending external app request.
+     */
     val url: String,
 )

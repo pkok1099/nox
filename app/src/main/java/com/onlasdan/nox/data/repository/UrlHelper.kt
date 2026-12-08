@@ -16,8 +16,17 @@ import java.util.Locale
  * The resolved input.
  */
 public data class ResolvedInput(
+    /**
+     * The URL of the resolved input.
+     */
     val url: String,
+    /**
+     * Whether it is search.
+     */
     val isSearch: Boolean,
+    /**
+     * The search query of the resolved input.
+     */
     val searchQuery: String? = null,
 )
 
@@ -25,8 +34,17 @@ public data class ResolvedInput(
  * The suggestion query target.
  */
 public data class SuggestionQueryTarget(
+    /**
+     * The engine of the suggestion query target.
+     */
     val engine: SearchEngine,
+    /**
+     * The query of the suggestion query target.
+     */
     val query: String,
+    /**
+     * The shortcut prefix of the suggestion query target.
+     */
     val shortcutPrefix: String = "",
 )
 
