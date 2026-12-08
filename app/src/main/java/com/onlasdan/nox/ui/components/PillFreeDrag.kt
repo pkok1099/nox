@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 /**
  * Drag geometry of an expanded pill sheet in px.
  */
-private data class PillDragGeometry(
+internal data class PillDragGeometry(
     val availHeightPx: Float,
     val defaultBottomPadPx: Float,
     val halfHeightPx: Float,

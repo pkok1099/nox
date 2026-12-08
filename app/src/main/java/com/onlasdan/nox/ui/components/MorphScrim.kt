@@ -20,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,7 +33,7 @@ import kotlinx.coroutines.delay
 /**
  * Dismiss progress provider of the morphing pill: a settable lambda provider.
  */
-private class MorphDismissProgress(private val state: MutableState<() -> Float>) {
+internal class MorphDismissProgress(private val state: MutableState<() -> Float>) {
     /** Current dismiss progress. */
     operator fun invoke(): Float = state.value()
 

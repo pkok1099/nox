@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -18,7 +19,7 @@ import kotlin.math.roundToInt
 /**
  * Flags that decide the visual state of an expanded pill surface.
  */
-private data class PillSurfaceVisualFlags(
+internal data class PillSurfaceVisualFlags(
     val isCollapsing: Boolean,
     val morphSettled: Boolean,
     val isImeOpen: Boolean,

@@ -18,7 +18,7 @@ import kotlin.math.roundToInt
 /**
  * Panel widths of an expanded pill sheet in px.
  */
-private data class PillPanelWidths(
+internal data class PillPanelWidths(
     val panelWidthPx: Int,
     val collapsedWidthPx: Int,
     val fullScreenWidthPx: Int,
