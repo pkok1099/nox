@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Menu
@@ -41,7 +42,7 @@ internal data class MorphGeometry(
  * Status bar height in px, 0 when unknown.
  */
 @Composable
-private fun morphTopInsetPx(): Int = WindowInsets.systemBars.getTop(LocalDensity.current)
+private fun morphTopInsetPx(): Int = WindowInsets.statusBars.getTop(LocalDensity.current)
 
 /**
  * Layout geometry of the morphing navbar pill overlay.
