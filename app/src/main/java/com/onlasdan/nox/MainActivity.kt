@@ -9,6 +9,8 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import com.onlasdan.nox.data.local.AppDatabase
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.data.repository.NoxRepositoryContent
+import com.onlasdan.nox.data.repository.NoxRepositoryCore
 import com.onlasdan.nox.data.repository.SettingsRepository
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
@@ -33,16 +35,22 @@ public class MainActivity : ComponentActivity() {
         val settingsRepo = SettingsRepository.getInstance(applicationContext)
         val repo =
             NoxRepository(
-                settingsRepository = settingsRepo,
-                bookmarkDao = db.bookmarkDao(),
-                historyDao = db.historyDao(),
-                downloadDao = db.downloadDao(),
-                tabDao = db.tabDao(),
-                searchHistoryDao = db.searchHistoryDao(),
-                savedPasswordDao = db.savedPasswordDao(),
-                userScriptDao = db.userScriptDao(),
-                savedPageDao = db.savedPageDao(),
-                adFilterSubscriptionDao = db.adFilterSubscriptionDao(),
+                core =
+                    NoxRepositoryCore(
+                        settingsRepository = settingsRepo,
+                        bookmarkDao = db.bookmarkDao(),
+                        historyDao = db.historyDao(),
+                        downloadDao = db.downloadDao(),
+                        tabDao = db.tabDao(),
+                    ),
+                content =
+                    NoxRepositoryContent(
+                        searchHistoryDao = db.searchHistoryDao(),
+                        savedPasswordDao = db.savedPasswordDao(),
+                        userScriptDao = db.userScriptDao(),
+                        savedPageDao = db.savedPageDao(),
+                        adFilterSubscriptionDao = db.adFilterSubscriptionDao(),
+                    ),
             )
         NoxViewModelFactory(application, repo)
     }

@@ -179,6 +179,40 @@ public data class FullBackupPayload(
 )
 
 /**
+ * The core stores of [NoxRepository]: settings plus the bookmark, history,
+ * download and tab tables.
+ */
+public data class NoxRepositoryCore(
+    /** The settings repository. */
+    val settingsRepository: SettingsRepository,
+    /** The bookmark dao. */
+    val bookmarkDao: BookmarkDao,
+    /** The history dao. */
+    val historyDao: HistoryDao,
+    /** The download dao. */
+    val downloadDao: DownloadDao,
+    /** The tab dao. */
+    val tabDao: TabDao,
+)
+
+/**
+ * The content stores of [NoxRepository]: search history, saved passwords,
+ * user scripts, saved pages and ad-filter subscriptions.
+ */
+public data class NoxRepositoryContent(
+    /** The search history dao. */
+    val searchHistoryDao: SearchHistoryDao,
+    /** The saved password dao. */
+    val savedPasswordDao: SavedPasswordDao,
+    /** The user script dao. */
+    val userScriptDao: UserScriptDao,
+    /** The saved page dao. */
+    val savedPageDao: SavedPageDao,
+    /** The ad filter subscription dao. */
+    val adFilterSubscriptionDao: AdFilterSubscriptionDao,
+)
+
+/**
  * The repository for nox.
  *
  * A thin facade over the domain stores: settings live in [SettingsStore],
@@ -191,58 +225,50 @@ public data class FullBackupPayload(
  * still lives here because it spans every table.
  */
 public class NoxRepository(
-    private val settingsRepository: SettingsRepository,
-    private val bookmarkDao: BookmarkDao,
-    private val historyDao: HistoryDao,
-    private val downloadDao: DownloadDao,
-    private val tabDao: TabDao,
-    private val searchHistoryDao: SearchHistoryDao,
-    private val savedPasswordDao: SavedPasswordDao,
-    private val userScriptDao: UserScriptDao,
-    private val savedPageDao: SavedPageDao,
-    private val adFilterSubscriptionDao: AdFilterSubscriptionDao,
-) : SettingsOperations by SettingsStore(settingsRepository),
-    AppPreferencesOperations by settingsRepository,
-    TabOperations by TabStore(tabDao),
-    BookmarkCrudOperations by BookmarkStore(bookmarkDao),
-    ManualBookmarkOperations by ManualBookmarkStore(bookmarkDao),
-    BookmarkTagOperations by BookmarkTagStore(bookmarkDao),
-    BookmarkImportExportOperations by BookmarkImportExportStore(bookmarkDao, repositoryJson),
+    private val core: NoxRepositoryCore,
+    private val content: NoxRepositoryContent,
+) : SettingsOperations by SettingsStore(core.settingsRepository),
+    AppPreferencesOperations by core.settingsRepository,
+    TabOperations by TabStore(core.tabDao),
+    BookmarkCrudOperations by BookmarkStore(core.bookmarkDao),
+    ManualBookmarkOperations by ManualBookmarkStore(core.bookmarkDao),
+    BookmarkTagOperations by BookmarkTagStore(core.bookmarkDao),
+    BookmarkImportExportOperations by BookmarkImportExportStore(core.bookmarkDao, repositoryJson),
     BackupExportOperations by BackupExporter(
-        bookmarkDao,
-        userScriptDao,
-        adFilterSubscriptionDao,
-        settingsRepository,
+        core.bookmarkDao,
+        content.userScriptDao,
+        content.adFilterSubscriptionDao,
+        core.settingsRepository,
         repositoryJson,
     ),
     BackupImportOperations by BackupImporter(
-        bookmarkDao,
-        userScriptDao,
-        adFilterSubscriptionDao,
+        core.bookmarkDao,
+        content.userScriptDao,
+        content.adFilterSubscriptionDao,
         repositoryJson,
-        BackupSettingsImporter(settingsRepository),
+        BackupSettingsImporter(core.settingsRepository),
     ),
-    HistoryOperations by HistoryStore(historyDao, searchHistoryDao),
-    DownloadOperations by DownloadStore(downloadDao),
-    PasswordOperations by PasswordStore(savedPasswordDao),
-    PasswordCsvOperations by PasswordCsvImporter(savedPasswordDao),
-    UserScriptOperations by UserScriptStore(userScriptDao),
-    SavedPageOperations by SavedPageStore(savedPageDao),
-    AdSubscriptionOperations by AdSubscriptionStore(adFilterSubscriptionDao) {
+    HistoryOperations by HistoryStore(core.historyDao, content.searchHistoryDao),
+    DownloadOperations by DownloadStore(core.downloadDao),
+    PasswordOperations by PasswordStore(content.savedPasswordDao),
+    PasswordCsvOperations by PasswordCsvImporter(content.savedPasswordDao),
+    UserScriptOperations by UserScriptStore(content.userScriptDao),
+    SavedPageOperations by SavedPageStore(content.savedPageDao),
+    AdSubscriptionOperations by AdSubscriptionStore(content.adFilterSubscriptionDao) {
     /**
      * Triggers a fresh snapshot pass across local Room tables and prunes saved-page records
      * whose offline archive file no longer exists on disk.
      */
     public suspend fun syncLocalEntities(): LocalSyncResult {
-        val bookmarkCount = bookmarkDao.getAllSnapshot().size
-        val passwordCount = savedPasswordDao.getAllSnapshot().size
-        val scriptCount = userScriptDao.getAllSnapshot().size
-        val adSubCount = adFilterSubscriptionDao.getAllSnapshot().size
-        val savedPages = savedPageDao.getAllSnapshot()
+        val bookmarkCount = core.bookmarkDao.getAllSnapshot().size
+        val passwordCount = content.savedPasswordDao.getAllSnapshot().size
+        val scriptCount = content.userScriptDao.getAllSnapshot().size
+        val adSubCount = content.adFilterSubscriptionDao.getAllSnapshot().size
+        val savedPages = content.savedPageDao.getAllSnapshot()
         var prunedSavedPages = 0
         savedPages.forEach { page ->
             if (page.filePath.isNotBlank() && !File(page.filePath).exists()) {
-                savedPageDao.deleteById(page.id)
+                content.savedPageDao.deleteById(page.id)
                 prunedSavedPages++
             }
         }
