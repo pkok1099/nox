@@ -236,8 +236,6 @@ private const val PROGRESS_COMPLETE = 100
 /** Shared with the download handlers in this package. */
 internal const val HTTP_SUCCESS_MIN = 200
 internal const val HTTP_SUCCESS_MAX = 299
-private const val FILTER_LIST_CONNECT_TIMEOUT_MS = 10_000
-private const val FILTER_LIST_READ_TIMEOUT_MS = 12_000
 private const val MAX_SAVED_PAGE_NAME_LENGTH = 32
 private const val MAX_SHORTCUT_LABEL_LENGTH = 24
 private const val MIN_REFRESH_DURATION_MS = 300L
@@ -617,6 +615,8 @@ public class BrowserViewModel(
             { _tabs.value = it },
             ::persistTabs,
         )
+    private val bookmarksJsonHandler = BookmarksJsonHandler(repository, ::showToast)
+    private val userScriptHandler = UserScriptHandler(repository, viewModelScope, ::showToast)
 
     private val _toolbarsHidden = MutableStateFlow(false)
 
@@ -711,12 +711,10 @@ public class BrowserViewModel(
      */
     public val isUpdatingFilters: StateFlow<Boolean> = adFilterSubscriptionHandler.isUpdatingFilters
 
-    private val _isUpdatingScripts = MutableStateFlow(false)
-
     /**
      * The current is updating scripts as a flow.
      */
-    public val isUpdatingScripts: StateFlow<Boolean> = _isUpdatingScripts.asStateFlow()
+    public val isUpdatingScripts: StateFlow<Boolean> = userScriptHandler.isUpdatingScripts
 
     /**
      * The current is syncing web dav as a flow.
@@ -740,7 +738,7 @@ public class BrowserViewModel(
             manualLoadingMessage,
             webDavSyncHandler.isSyncingWebDav,
             adFilterSubscriptionHandler.isUpdatingFilters,
-            _isUpdatingScripts,
+            userScriptHandler.isUpdatingScripts,
             _isRefreshingLocalData,
             dnsTestHandler.dnsTestState,
         ) { values ->
@@ -2837,27 +2835,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Writes the bookmarks snapshot json to a uri, or null on failure.
-     * @param context the context for the content resolver.
-     * @param uri the destination uri.
-     */
-    private suspend fun writeBookmarksJson(context: Context, uri: Uri): Int? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val (data, count) = repository.exportBookmarksSnapshotJson()
-                val stream =
-                    checkNotNull(context.contentResolver.openOutputStream(uri)) {
-                        "Tidak dapat membuka file tujuan."
-                    }
-                stream.use { out ->
-                    out.write(data.toByteArray(Charsets.UTF_8))
-                    out.flush()
-                }
-                count
-            }.getOrNull()
-        }
-
-    /**
      * Performs the export bookmarks to uri operation.
      * @param context the context.
      * @param uri the uri.
@@ -2866,70 +2843,12 @@ public class BrowserViewModel(
         viewModelScope.launch {
             val exportedCount =
                 withGlobalLoading("Mengekspor bookmark…") {
-                    writeBookmarksJson(context, uri)
+                    bookmarksJsonHandler.writeBookmarksJson(context, uri)
                 }
             when {
                 exportedCount == null -> showToast("Gagal mengekspor bookmark.")
                 exportedCount == 0 -> showToast("File cadangan dibuat (0 bookmark).")
                 else -> showToast("Berhasil mengekspor $exportedCount bookmark ke JSON.")
-            }
-        }
-    }
-
-    /**
-     * Reads bookmark json text from a uri, or null when it cannot be read.
-     * @param context the context for the content resolver.
-     * @param uri the source uri.
-     */
-    private suspend fun readBookmarksJson(context: Context, uri: Uri): String? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                context.contentResolver
-                    .openInputStream(uri)
-                    ?.bufferedReader()
-                    ?.use { it.readText() }
-            }.getOrNull()
-        }
-
-    /**
-     * Imports bookmark json text, or null when the text is blank.
-     * @param raw the bookmark json text.
-     */
-    private suspend fun importBookmarksJsonText(raw: String?): BookmarkImportResult? {
-        if (raw.isNullOrBlank()) {
-            return null
-        }
-        return withContext(Dispatchers.IO) {
-            repository.importBookmarksJson(raw)
-        }
-    }
-
-    /**
-     * Shows the toast for a bookmark import result.
-     * @param result the import result, may be null.
-     */
-    private fun showBookmarkImportResult(result: BookmarkImportResult?) {
-        when {
-            result == null -> {
-                showToast("File JSON tidak dapat dibaca.")
-            }
-
-            result.invalidFormat -> {
-                showToast("Format file JSON bookmark tidak valid.")
-            }
-
-            else -> {
-                val parts =
-                    buildList {
-                        add("${result.added} ditambah")
-                        if (result.updatedTags > 0) {
-                            add("${result.updatedTags} tag diperbarui")
-                        }
-                        if (result.skippedDuplicates > 0) {
-                            add("${result.skippedDuplicates} duplikat dilewati")
-                        }
-                    }
-                showToast("Import selesai: ${parts.joinToString(", ")}.")
             }
         }
     }
@@ -2943,9 +2862,11 @@ public class BrowserViewModel(
         viewModelScope.launch {
             val result =
                 withGlobalLoading("Mengimpor bookmark…") {
-                    importBookmarksJsonText(readBookmarksJson(context, uri))
+                    bookmarksJsonHandler.importBookmarksJsonText(
+                        bookmarksJsonHandler.readBookmarksJson(context, uri),
+                    )
                 }
-            showBookmarkImportResult(result)
+            bookmarksJsonHandler.showBookmarkImportResult(result)
         }
     }
 
@@ -4822,22 +4743,7 @@ public class BrowserViewModel(
      * @param script the script.
      */
     public fun saveUserScript(script: UserScriptEntity) {
-        viewModelScope.launch {
-            if (script.code.isBlank() && script.sourceUrl.startsWith("http")) {
-                _isUpdatingScripts.value = true
-                val fetched = withContext(Dispatchers.IO) { fetchPlainText(script.sourceUrl) }
-                _isUpdatingScripts.value = false
-                if (fetched != null) {
-                    repository.saveUserScript(script.copy(code = fetched, updatedAt = System.currentTimeMillis()))
-                    showToast("Script \"${script.name}\" diunduh & disimpan.")
-                } else {
-                    showToast("Gagal mengunduh script dari URL.")
-                }
-            } else {
-                repository.saveUserScript(script)
-                showToast("Script \"${script.name}\" disimpan.")
-            }
-        }
+        userScriptHandler.saveUserScript(script)
     }
 
     /**
@@ -4846,7 +4752,7 @@ public class BrowserViewModel(
      * @param enabled the enabled.
      */
     public fun toggleUserScript(id: Long, enabled: Boolean) {
-        viewModelScope.launch { repository.setUserScriptEnabled(id, enabled) }
+        userScriptHandler.toggleUserScript(id, enabled)
     }
 
     /**
@@ -4854,76 +4760,8 @@ public class BrowserViewModel(
      * @param id the id.
      */
     public fun deleteUserScript(id: Long) {
-        viewModelScope.launch { repository.deleteUserScript(id) }
+        userScriptHandler.deleteUserScript(id)
     }
-
-    /**
-     * Refreshes one user script from its source url, true when it was updated.
-     * @param s the user script to refresh.
-     */
-    private suspend fun refreshUserScript(s: UserScriptEntity): Boolean {
-        val fetched = fetchPlainText(s.sourceUrl)
-        if (fetched.isNullOrBlank()) {
-            return false
-        }
-        repository.saveUserScript(s.copy(code = fetched, updatedAt = System.currentTimeMillis()))
-        return true
-    }
-
-    /**
-     * Updates the all user scripts.
-     */
-    public fun updateAllUserScripts() {
-        if (_isUpdatingScripts.value) {
-            return
-        }
-        _isUpdatingScripts.value = true
-        viewModelScope.launch {
-            val all = repository.getUserScriptsSnapshot().filter { it.sourceUrl.startsWith("http") }
-            val ok = withContext(Dispatchers.IO) { refreshUserScripts(all) }
-            if (ok > 0) {
-                repository.setLastScriptUpdateAt(System.currentTimeMillis())
-            }
-            _isUpdatingScripts.value = false
-            showToast(
-                if (all.isEmpty()) {
-                    "Tidak ada script dengan URL sumber."
-                } else {
-                    "Script diperbarui: $ok/${all.size}."
-                },
-            )
-        }
-    }
-
-    /** Refreshes each script from its source URL; returns how many were updated. */
-    private suspend fun refreshUserScripts(all: List<UserScriptEntity>): Int {
-        var ok = 0
-        all.forEach { s ->
-            if (refreshUserScript(s)) {
-                ok++
-            }
-        }
-        return ok
-    }
-
-    private fun fetchPlainText(urlStr: String): String? =
-        runCatching {
-            val conn =
-                (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = FILTER_LIST_CONNECT_TIMEOUT_MS
-                    readTimeout = FILTER_LIST_READ_TIMEOUT_MS
-                    setRequestProperty(HTTP_HEADER_USER_AGENT, "NoxBrowser/1.0")
-                }
-            try {
-                if (conn.responseCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                } else {
-                    null
-                }
-            } finally {
-                conn.disconnect()
-            }
-        }.getOrNull()
 
     // --- Translate & Read Aloud ---
 
