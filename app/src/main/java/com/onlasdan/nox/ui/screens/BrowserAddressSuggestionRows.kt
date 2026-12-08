@@ -94,7 +94,7 @@ internal fun AddressSuggestionNewTabButton(
 /**
  * Modifier of a suggestion row: opens the suggestion on tap.
  */
-internal fun suggestionRowModifier(
+internal fun Modifier.suggestionRowModifier(
     editState: AddressEditState,
     item: SuggestionItem,
     idx: Int,
@@ -118,7 +118,7 @@ internal fun AddressSuggestionRow(
     val item = indexedItem.value
     val idx = indexedItem.index
     Row(
-        modifier = suggestionRowModifier(editState, item, idx),
+        modifier = Modifier.suggestionRowModifier(editState, item, idx),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -138,7 +138,7 @@ internal fun AddressSuggestionRow(
 @Composable
 internal fun AddressSuggestionsCard(editState: AddressEditState, glassColors: NoxColors) {
     HorizontalDivider(thickness = 1.dp, color = glassColors.divider)
-    Box(modifier = addressCardBoxModifier("address_suggestions_card")) {
+    Box(modifier = Modifier.addressCardBoxModifier("address_suggestions_card")) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (editState.trimmedQuery.isNotEmpty()) {
                 AddressSuggestionsHeader(editState, glassColors)

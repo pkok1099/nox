@@ -200,13 +200,13 @@ private fun SlimTabRowSurface(
 
 /** Modifier chain of a slim tab row, with drag animation, indent, and gestures. */
 @Composable
-private fun slimTabRowModifier(args: SlimTabRowArgs): Modifier =
+private fun Modifier.slimTabRowModifier(args: SlimTabRowArgs): Modifier =
     Modifier
         .fillMaxWidth()
         .zIndex(slimTabDraggingZIndex(args.isDragging))
         .slimTabBoundsReporter(args.onBoundsChanged)
         .let {
-            slimTabAnimatedModifier(
+            Modifier.slimTabAnimatedModifier(
                 SlimTabAnimatedArgs(
                     it,
                     args.isDragging,
@@ -225,7 +225,7 @@ private fun slimTabRowModifier(args: SlimTabRowArgs): Modifier =
 @Composable
 internal fun SlimTabRow(args: SlimTabRowArgs, colors: NoxColors = LocalNoxColors.current) {
     SlimTabRowSurface(
-        modifier = slimTabRowModifier(args),
+        modifier = Modifier.slimTabRowModifier(args),
         tab = args.tab,
         favicon = args.favicon,
         isActive = args.isActive,

@@ -31,7 +31,7 @@ import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 /**
  * Outer modifier of a settings screen: full size, with background only outside a sheet.
  */
-private fun settingsScreenOuterModifier(inSheet: Boolean, background: Color): Modifier =
+private fun Modifier.settingsScreenOuterModifier(inSheet: Boolean, background: Color): Modifier =
     Modifier
         .fillMaxSize()
         .then(
@@ -71,7 +71,7 @@ internal fun SettingsScreenScaffold(
     if (!inSheet) {
         BackHandler { onBack() }
     }
-    Column(modifier = settingsScreenOuterModifier(inSheet, colors.background)) {
+    Column(modifier = Modifier.settingsScreenOuterModifier(inSheet, colors.background)) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
             title = title,

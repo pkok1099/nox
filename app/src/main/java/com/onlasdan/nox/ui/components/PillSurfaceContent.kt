@@ -145,14 +145,14 @@ private fun SharedTransitionScope.pillSurfaceModifier(
                 ),
             animatedVisibilityScope = scopes.animatedVisibilityScope,
             boundsTransform = scopes.boundsTransform,
-        ).then(pillSurfaceOffsetModifier(surfaceState.layoutInputs.dragState, surfaceState.layoutInputs.pads))
+        ).then(Modifier.pillSurfaceOffsetModifier(surfaceState.layoutInputs.dragState, surfaceState.layoutInputs.pads))
         .then(
-            pillSurfaceGraphicsLayerModifier(
+            Modifier.pillSurfaceGraphicsLayerModifier(
                 surfaceState.layoutInputs.dragState,
                 surfaceState.visual.surfaceFlags,
                 surfaceState.backState,
             ),
-        ).then(pillSurfaceLayoutModifier(surfaceState.layoutInputs))
+        ).then(Modifier.pillSurfaceLayoutModifier(surfaceState.layoutInputs))
         .testTag("morphing_navbar_pill")
         .clickable(
             interactionSource = remember { MutableInteractionSource() },
@@ -184,7 +184,7 @@ private fun BoxScope.ExpandedPillSurfaceBackdrop(blurEnabled: Boolean) {
 /**
  * Modifier of the content column of an expanded pill surface: free drag for menu sheets.
  */
-private fun pillSurfaceColumnModifier(
+private fun Modifier.pillSurfaceColumnModifier(
     isMenuSheet: Boolean,
     freeDraggableState: DraggableState,
     onDragRelease: (Float) -> Unit,
@@ -202,12 +202,12 @@ private fun pillSurfaceColumnModifier(
 /**
  * Modifier of the content column of an expanded pill surface: glass stack and free drag.
  */
-private fun pillSurfaceContentColumnModifier(contentState: PillSurfaceContentState): Modifier =
+private fun Modifier.pillSurfaceContentColumnModifier(contentState: PillSurfaceContentState): Modifier =
     Modifier
         .zIndex(2f)
         .fillMaxSize()
         .then(
-            pillSurfaceColumnModifier(
+            Modifier.pillSurfaceColumnModifier(
                 isMenuSheet = contentState.columnState.pillContentState.isMenuSheet,
                 freeDraggableState = contentState.columnState.freeDraggableState,
                 onDragRelease = contentState.dragHandleBundle.actions.onDragRelease,
@@ -229,7 +229,7 @@ private fun ExpandedPillSurfaceContent(
     ) {
         ExpandedPillSurfaceBackdrop(blurEnabled = surfaceState.visual.blurEnabled)
         Column(
-            modifier = pillSurfaceContentColumnModifier(contentState),
+            modifier = Modifier.pillSurfaceContentColumnModifier(contentState),
         ) {
             ExpandedPillDragHandle(
                 state = contentState.dragHandleBundle.state,

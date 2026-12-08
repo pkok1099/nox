@@ -77,7 +77,7 @@ internal fun BrowserWebViewErrorContent(errorMessage: String, onReload: () -> Un
  * reach the WebView beneath it.
  */
 @Composable
-internal fun errorCardBoxModifier(): Modifier {
+internal fun Modifier.errorCardBoxModifier(): Modifier {
     val colors = LocalNoxColors.current
     return Modifier
         .fillMaxSize()
@@ -98,7 +98,7 @@ internal fun BrowserWebViewErrorCard(scope: BrowserWebViewScope, actions: Browse
     val colors = LocalNoxColors.current
     val errorMessage = scope.activeTab.errorMessage ?: return
     Box(
-        modifier = errorCardBoxModifier(),
+        modifier = Modifier.errorCardBoxModifier(),
         contentAlignment = Alignment.Center,
     ) {
         Surface(

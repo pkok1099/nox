@@ -156,7 +156,7 @@ internal data class PageInfoSheetScope(
  * Modifier of the page info sheet surface: consumes clicks.
  */
 @Composable
-internal fun pageInfoSheetSurfaceModifier(): Modifier =
+internal fun Modifier.pageInfoSheetSurfaceModifier(): Modifier =
     Modifier
         .widthIn(max = 540.dp)
         .fillMaxWidth()
@@ -196,7 +196,7 @@ internal fun BrowserPageInfoSheetContent(scope: PageInfoSheetScope, isTransition
             color = NoxPalette.Glass,
             border = BorderStroke(1.dp, NoxPalette.GlassBorder),
             shadowElevation = 16.dp,
-            modifier = pageInfoSheetSurfaceModifier(),
+            modifier = Modifier.pageInfoSheetSurfaceModifier(),
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 PageInfoSheetBackdrop(isTransitionRunning)

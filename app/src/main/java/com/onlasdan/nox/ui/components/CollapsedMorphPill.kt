@@ -68,7 +68,7 @@ internal data class CollapsedMorphPillActions(
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun collapsedPillSurfaceModifier(scopes: MorphTransitionScopes, state: CollapsedMorphPillState): Modifier =
+private fun Modifier.collapsedPillSurfaceModifier(scopes: MorphTransitionScopes, state: CollapsedMorphPillState): Modifier =
     with(scopes.sharedTransitionScope) {
         Modifier
             .sharedElement(
@@ -142,7 +142,7 @@ internal fun CollapsedMorphPill(
     Box(modifier = Modifier.fillMaxSize().padding(bottom = 16.dp), contentAlignment = Alignment.BottomCenter) {
         with(scopes.sharedTransitionScope) {
             Surface(
-                modifier = collapsedPillSurfaceModifier(scopes = scopes, state = state),
+                modifier = Modifier.collapsedPillSurfaceModifier(scopes = scopes, state = state),
                 shape = RoundedCornerShape(999.dp),
                 color = collapsedPillSurfaceColor(),
                 border = BorderStroke(1.dp, NoxPalette.GlassBorder),

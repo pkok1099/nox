@@ -70,7 +70,7 @@ internal fun HomepageContentImpl(args: HomepageContentArgs) {
  * Builds the modifier for the homepage scrollable content column.
  */
 @Composable
-private fun homeContentColumnModifier(): Modifier =
+private fun Modifier.homeContentColumnModifier(): Modifier =
     Modifier
         .fillMaxSize()
         .statusBarsPadding()
@@ -79,7 +79,7 @@ private fun homeContentColumnModifier(): Modifier =
 /**
  * Builds the modifier for the homepage width-constrained content column.
  */
-private fun homeContentWidthModifier(): Modifier =
+private fun Modifier.homeContentWidthModifier(): Modifier =
     Modifier
         .widthIn(max = 600.dp)
         .fillMaxWidth()
@@ -131,11 +131,11 @@ private fun HomeBackgroundScaffold(
     ) {
         HomeBackgroundImage(bitmap = bitmap, custom = state.settings.customization)
         Column(
-            modifier = homeContentColumnModifier(),
+            modifier = Modifier.homeContentColumnModifier(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(
-                modifier = homeContentWidthModifier(),
+                modifier = Modifier.homeContentWidthModifier(),
             ) {
                 content()
             }

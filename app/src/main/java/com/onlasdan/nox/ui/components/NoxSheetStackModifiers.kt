@@ -32,7 +32,7 @@ import com.onlasdan.nox.ui.state.NoxSheet
  * Modifier of the sheet stack scrim: dims the background and dismisses on tap.
  */
 @Composable
-internal fun sheetStackScrimModifier(
+internal fun Modifier.sheetStackScrimModifier(
     guardKey: Pair<NoxSheet, Int>,
     sheetAcceptsInput: Boolean,
     onDismissTop: () -> Unit,
@@ -41,7 +41,7 @@ internal fun sheetStackScrimModifier(
         .fillMaxSize()
         .background(Color.Black.copy(alpha = 0.45f))
         .imePadding()
-        .then(sheetInputBlockModifier(sheetGuardKey = guardKey, sheetAcceptsInput = sheetAcceptsInput))
+        .then(Modifier.sheetInputBlockModifier(sheetGuardKey = guardKey, sheetAcceptsInput = sheetAcceptsInput))
         .clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
@@ -54,7 +54,7 @@ internal fun sheetStackScrimModifier(
 /**
  * Modifier that drags the sheet vertically and dismisses it past the threshold.
  */
-internal fun sheetDragModifier(
+internal fun Modifier.sheetDragModifier(
     guardKey: Pair<NoxSheet, Int>,
     dragOffsetY: MutableFloatState,
     onDismissTop: () -> Unit,
@@ -99,7 +99,7 @@ internal fun AnimatedVisibilityScope.sheetStackSurfaceModifier(dragOffsetY: Muta
 /**
  * Modifier of the sheet stack sheet box, painting its base color behind the content.
  */
-internal fun sheetStackSheetBoxModifier(sheetBaseColor: Color): Modifier =
+internal fun Modifier.sheetStackSheetBoxModifier(sheetBaseColor: Color): Modifier =
     Modifier
         .fillMaxWidth()
         .drawBehind {
@@ -111,7 +111,7 @@ internal fun sheetStackSheetBoxModifier(sheetBaseColor: Color): Modifier =
 /**
  * Modifier of the sheet stack content column.
  */
-internal fun sheetStackContentColumnModifier(): Modifier =
+internal fun Modifier.sheetStackContentColumnModifier(): Modifier =
     Modifier
         .zIndex(2f)
         .fillMaxWidth()

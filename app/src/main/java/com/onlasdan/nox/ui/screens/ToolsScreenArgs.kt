@@ -45,7 +45,7 @@ internal fun ToolsScreenImpl(args: ToolsScreenArgs) {
     if (!args.inSheet) {
         BackHandler { args.onBack() }
     }
-    Column(modifier = toolsOuterModifier(args.inSheet)) {
+    Column(modifier = Modifier.toolsOuterModifier(args.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = args.inSheet,
             title = stringResource(R.string.tools_title),

@@ -86,7 +86,7 @@ internal fun rememberAddressMorphCornerRadius(hasDropdownContent: Boolean, motio
  * address morph container.
  */
 @Composable
-internal fun addressEditSurfaceModifier(motionScheme: MotionScheme): Modifier =
+internal fun Modifier.addressEditSurfaceModifier(motionScheme: MotionScheme): Modifier =
     Modifier
         .fillMaxWidth()
         .imePadding()
@@ -139,7 +139,7 @@ internal fun AddressEditOverlay(state: BrowserScreenState, actions: BrowserScree
     val glassContainerColor = addressEditContainerColor(backdropStyle)
     val morphCornerRadius = rememberAddressMorphCornerRadius(editState.hasDropdownContent, motionScheme)
     Surface(
-        modifier = addressEditSurfaceModifier(motionScheme),
+        modifier = Modifier.addressEditSurfaceModifier(motionScheme),
         shape = RoundedCornerShape(morphCornerRadius),
         color = glassContainerColor,
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),

@@ -42,7 +42,7 @@ internal fun pillSurfaceShadowElevation(showShadow: Boolean): Dp =
 /**
  * Offset modifier of the pill surface: bottom padding shrinks to zero on expand.
  */
-internal fun pillSurfaceOffsetModifier(dragState: MenuSheetDragState, pads: PillSheetPads): Modifier =
+internal fun Modifier.pillSurfaceOffsetModifier(dragState: MenuSheetDragState, pads: PillSheetPads): Modifier =
     Modifier.offset {
         val bottomPadPx = (pads.defaultBottomPadPx * (1f - dragExpandFraction(dragState))).roundToInt()
         IntOffset(0, -bottomPadPx)
@@ -93,7 +93,7 @@ private fun pillSurfaceCompositingStrategy(targetAlpha: Float): CompositingStrat
 /**
  * Graphics-layer modifier of the pill surface: drag alpha, scale and translation.
  */
-internal fun pillSurfaceGraphicsLayerModifier(
+internal fun Modifier.pillSurfaceGraphicsLayerModifier(
     dragState: MenuSheetDragState,
     flags: PillSurfaceFlags,
     backState: PillBackState,

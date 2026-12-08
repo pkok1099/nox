@@ -89,7 +89,7 @@ private fun BookmarksContent(state: BookmarksScreenState) {
         BackHandler { state.onBack() }
     }
     Column(
-        modifier = dataScreenColumnModifier(state.inSheet, colors),
+        modifier = Modifier.dataScreenColumnModifier(state.inSheet, colors),
     ) {
         NoxAdaptiveHeader(
             inSheet = state.inSheet,

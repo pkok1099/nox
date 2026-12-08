@@ -33,7 +33,7 @@ import kotlinx.coroutines.isActive
 
 /** Builds the outer modifier of the tools screen from its sheet state. */
 @Composable
-internal fun toolsOuterModifier(inSheet: Boolean): Modifier {
+internal fun Modifier.toolsOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
     val sheetModifier =
         if (inSheet) {

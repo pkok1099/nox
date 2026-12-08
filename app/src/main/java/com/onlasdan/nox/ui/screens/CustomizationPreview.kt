@@ -50,7 +50,7 @@ internal fun CustomizationContent(state: CustomizationScreenState) {
         BackHandler { state.onBack() }
     }
     Column(
-        modifier = customizationColumnModifier(state.inSheet, colors),
+        modifier = Modifier.customizationColumnModifier(state.inSheet, colors),
     ) {
         NoxAdaptiveHeader(
             inSheet = state.inSheet,

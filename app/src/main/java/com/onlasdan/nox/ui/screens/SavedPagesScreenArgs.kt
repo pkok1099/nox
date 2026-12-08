@@ -65,7 +65,7 @@ private fun SavedPagesContent(
     actions: SavedPageActions,
     chrome: ScreenChrome,
 ) {
-    Column(modifier = inspectorOuterModifier(chrome.inSheet)) {
+    Column(modifier = Modifier.inspectorOuterModifier(chrome.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,
             title = "Saved pages",

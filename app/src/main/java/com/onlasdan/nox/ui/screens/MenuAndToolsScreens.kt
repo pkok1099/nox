@@ -107,7 +107,7 @@ public fun MenuScreen(
 }
 
 /** Builds the outer modifier of the menu screen. */
-internal fun menuOuterModifier(): Modifier =
+internal fun Modifier.menuOuterModifier(): Modifier =
     Modifier
         .fillMaxSize()
         .background(NoxPalette.GlassMenu)

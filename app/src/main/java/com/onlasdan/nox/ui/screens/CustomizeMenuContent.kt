@@ -102,7 +102,7 @@ private fun CustomizeMenuContent(state: CustomizeMenuScreenState) {
         BackHandler { state.onBack() }
     }
     Column(
-        modifier = customizationColumnModifier(state.inSheet, colors),
+        modifier = Modifier.customizationColumnModifier(state.inSheet, colors),
     ) {
         NoxAdaptiveHeader(
             inSheet = state.inSheet,

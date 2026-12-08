@@ -172,7 +172,7 @@ private fun rememberWebDavLaunchers(
 
 /** Builds the outer modifier of the WebDAV sync screen. */
 @Composable
-private fun webDavOuterModifier(inSheet: Boolean): Modifier {
+private fun Modifier.webDavOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
     return if (inSheet) {
         Modifier.fillMaxSize()
@@ -222,7 +222,7 @@ private fun WebDavSyncContent(args: WebDavSyncContentArgs) {
             exportLauncher = launchers.exportLauncher,
             importLauncher = launchers.importLauncher,
         )
-    Column(modifier = webDavOuterModifier(chrome.inSheet)) {
+    Column(modifier = Modifier.webDavOuterModifier(chrome.inSheet)) {
         WebDavSyncHeader(chrome)
         WebDavSyncColumn(form, ops)
     }

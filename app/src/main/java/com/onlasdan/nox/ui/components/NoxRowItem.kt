@@ -47,7 +47,7 @@ public fun NoxRowItem(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .then(rowItemClickModifier(onClick = onClick, enabled = enabled))
+                    .then(Modifier.rowItemClickModifier(onClick = onClick, enabled = enabled))
                     .padding(horizontal = 4.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -68,7 +68,7 @@ public fun NoxRowItem(
 /**
  * Clickable modifier of a row item, active only when an onClick handler is set.
  */
-private fun rowItemClickModifier(onClick: (() -> Unit)?, enabled: Boolean): Modifier =
+private fun Modifier.rowItemClickModifier(onClick: (() -> Unit)?, enabled: Boolean): Modifier =
     if (onClick != null) {
         Modifier.clickable(enabled = enabled, onClick = onClick)
     } else {

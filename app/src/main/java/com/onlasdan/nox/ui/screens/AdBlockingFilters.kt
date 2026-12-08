@@ -79,7 +79,7 @@ private fun AdBlockingCosmeticFiltersList(
 
 /** Builds the shared modifier of a custom filter row. */
 @Composable
-private fun customFilterRowModifier(): Modifier {
+private fun Modifier.customFilterRowModifier(): Modifier {
     val colors = LocalNoxColors.current
     return Modifier
         .fillMaxWidth()
@@ -92,7 +92,7 @@ private fun customFilterRowModifier(): Modifier {
 private fun AdBlockingCustomFilterRow(rule: String, onRemove: (String) -> Unit) {
     val colors = LocalNoxColors.current
     Row(
-        modifier = customFilterRowModifier(),
+        modifier = Modifier.customFilterRowModifier(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -117,7 +117,7 @@ private fun AdBlockingCosmeticFilterRow(
 ) {
     val colors = LocalNoxColors.current
     Row(
-        modifier = customFilterRowModifier(),
+        modifier = Modifier.customFilterRowModifier(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

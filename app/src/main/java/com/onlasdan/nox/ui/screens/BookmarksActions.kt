@@ -68,7 +68,7 @@ private fun BookmarksSplitMenuTrailingButton(state: BookmarksScreenState) {
     SplitButtonDefaults.TonalTrailingButton(
         checked = state.splitMenuExpanded.value,
         onCheckedChange = { state.splitMenuExpanded.value = it },
-        modifier = bookmarkSplitMenuButtonModifier(state.splitMenuExpanded.value),
+        modifier = Modifier.bookmarkSplitMenuButtonModifier(state.splitMenuExpanded.value),
     ) {
         val rotation = bookmarkSplitChevronRotation(state.splitMenuExpanded.value)
         Icon(
@@ -103,7 +103,7 @@ private fun bookmarkSplitChevronRotation(expanded: Boolean): Float {
 /**
  * Builds the bookmark split menu button modifier.
  */
-private fun bookmarkSplitMenuButtonModifier(expanded: Boolean): Modifier =
+private fun Modifier.bookmarkSplitMenuButtonModifier(expanded: Boolean): Modifier =
     Modifier
         .semantics {
             stateDescription =

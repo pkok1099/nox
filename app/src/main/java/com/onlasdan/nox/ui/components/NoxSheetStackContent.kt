@@ -156,9 +156,9 @@ private fun AnimatedVisibilityScope.SheetStackSheetBox(
     val isDraggingSheet by remember(sheetGuardKey) {
         derivedStateOf { state.dragOffsetY.floatValue > SHEET_DRAG_EPSILON }
     }
-    Box(modifier = sheetStackSheetBoxModifier(sheetBaseColor = sheetBaseColor)) {
+    Box(modifier = Modifier.sheetStackSheetBoxModifier(sheetBaseColor = sheetBaseColor)) {
         SheetStackBackdrop(isDraggingSheet = isDraggingSheet, transitionRunning = transition.isRunning)
-        Column(modifier = sheetStackContentColumnModifier()) {
+        Column(modifier = Modifier.sheetStackContentColumnModifier()) {
             SheetStackDragHandle(
                 guardKey = sheetGuardKey,
                 dragOffsetY = state.dragOffsetY,
@@ -195,7 +195,7 @@ internal fun AnimatedVisibilityScope.SheetStackContent(
     val sheetState = SheetStackSheetState(sheet = displayedSheet, depth = displayDepth, dragOffsetY = dragOffsetY)
     Box(
         modifier =
-            sheetStackScrimModifier(
+            Modifier.sheetStackScrimModifier(
                 guardKey = sheetGuardKey,
                 sheetAcceptsInput = sheetAcceptsInput,
                 onDismissTop = callbacks.confirm.onDismissTop,
