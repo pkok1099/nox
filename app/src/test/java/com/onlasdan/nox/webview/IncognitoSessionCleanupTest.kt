@@ -1,18 +1,10 @@
 package com.onlasdan.nox.webview
 
 import android.content.Context
-import android.net.Uri
-import android.view.View
-import android.webkit.GeolocationPermissions
-import android.webkit.PermissionRequest
-import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import androidx.test.core.app.ApplicationProvider
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.state.BrowserTab
-import com.onlasdan.nox.ui.state.SniffedCategory
-import com.onlasdan.nox.ui.state.WebContextMenuTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,109 +12,48 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
 
+/**
+ * Builds a [WebViewCallbacks] that ignores every callback. It is the
+ * delegate of [RecordingCallbacks], so only the callbacks the tests actually
+ * observe need an explicit override.
+ */
+private fun noOpWebViewCallbacks(): WebViewCallbacks {
+    val handler =
+        InvocationHandler { _, method, _ ->
+            if (method.returnType == Boolean::class.javaPrimitiveType) {
+                false
+            } else {
+                null
+            }
+        }
+    return Proxy.newProxyInstance(
+        WebViewCallbacks::class.java.classLoader,
+        arrayOf(WebViewCallbacks::class.java),
+        handler,
+    ) as WebViewCallbacks
+}
+
+/**
+ * Tests that [WebViewPool] applies incognito storage and cache settings to
+ * incognito tabs, enables persistent storage for normal tabs, and removes
+ * every view on destroy so no incognito state survives the session.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class IncognitoSessionCleanupTest {
-    private class RecordingCallbacks : WebViewCallbacks {
+    /**
+     * Records only the custom-view callbacks the cleanup tests assert on
+     * and ignores the rest via [noOpWebViewCallbacks].
+     */
+    private class RecordingCallbacks : WebViewCallbacks by noOpWebViewCallbacks() {
         var hideCustomViewCalls = 0
-
-        override fun onPageStarted(tabId: Long, url: String) = Unit
-
-        override fun onPageFinished(
-            tabId: Long,
-            url: String,
-            title: String,
-            canGoBack: Boolean,
-            canGoForward: Boolean,
-        ) = Unit
-
-        override fun onProgressChanged(tabId: Long, progress: Int) = Unit
-
-        override fun onTitleChanged(tabId: Long, title: String) = Unit
-
-        override fun onPageError(tabId: Long, description: String) = Unit
-
-        override fun onDownloadRequested(
-            url: String,
-            userAgent: String,
-            contentDisposition: String,
-            mimeType: String,
-        ) = Unit
-
-        override fun onFindResult(
-            tabId: Long,
-            activeIndex: Int,
-            totalMatches: Int,
-        ) = Unit
-
-        override fun onScrollDirectionChanged(scrollingDown: Boolean) = Unit
-
-        override fun onNetworkRequest(
-            tabId: Long,
-            method: String,
-            url: String,
-            resourceType: String,
-            blocked: Boolean,
-        ) = Unit
-
-        override fun onResourceSniffed(
-            tabId: Long,
-            url: String,
-            title: String,
-            category: SniffedCategory,
-            mimeHint: String,
-        ) = Unit
-
-        override fun onAdElementMarked(domain: String, cssSelector: String) = Unit
-
-        override fun onPasswordFormSubmitted(
-            domain: String,
-            url: String,
-            username: String,
-            password: String,
-        ) = Unit
-
-        override fun onWebLongPress(tabId: Long, target: WebContextMenuTarget) = Unit
-
-        override fun onShowFileChooser(
-            filePathCallback: ValueCallback<Array<Uri>>,
-            fileChooserParams: WebChromeClient.FileChooserParams?,
-        ): Boolean = false
-
-        override fun onShowCustomView(
-            tabId: Long,
-            view: View,
-            callback: WebChromeClient.CustomViewCallback,
-        ) = Unit
 
         override fun onHideCustomView(tabId: Long) {
             hideCustomViewCalls++
         }
-
-        override fun onCreateWindowRequested(
-            sourceTabId: Long,
-            isIncognito: Boolean,
-            url: String,
-            isUserGesture: Boolean,
-            popupsMode: String,
-        ) = Unit
-
-        override fun onGeolocationPermissionRequested(
-            origin: String,
-            isIncognito: Boolean,
-            callback: GeolocationPermissions.Callback,
-        ) = Unit
-
-        override fun onWebPermissionRequested(
-            request: PermissionRequest,
-            requiredAndroidPermissions: List<String>,
-            grantedResources: List<String>,
-        ) = Unit
-
-        override fun onOpenExternalAppRequested(tabId: Long, url: String) = Unit
-
-        override fun onRenderProcessGone(tabId: Long, didCrash: Boolean) = Unit
     }
 
     /** Builds the incognito tab used by the incognito tests. */
@@ -136,6 +67,11 @@ class IncognitoSessionCleanupTest {
             isIncognito = true,
         )
 
+    /**
+     * Verifies an incognito tab gets DOM and database storage disabled and
+     * no-cache mode, and that destroying it removes its view and hides its
+     * custom view.
+     */
     @Test
     fun `incognito tab disables persistent storage and uses no-cache mode`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -160,6 +96,10 @@ class IncognitoSessionCleanupTest {
         assertEquals(1, callbacks.hideCustomViewCalls)
     }
 
+    /**
+     * Verifies a normal tab gets DOM and database storage enabled, and
+     * that destroying all views leaves no active view behind.
+     */
     @Test
     fun `normal tab enables DOM storage and cleans up cleanly on destroyAll`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
