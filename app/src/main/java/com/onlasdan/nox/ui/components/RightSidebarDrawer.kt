@@ -13,17 +13,13 @@ import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.ui.screens.HistoryScreen
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
-import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /** Sheet body: history view or the tab list. */
 @Composable
 private fun DrawerSheetBody(
     showHistory: Boolean,
     history: List<HistoryEntity>,
-    state: DrawerSheetState,
-    tabDisplayForm: String,
-    activeTabId: Long?,
-    isIncognitoMode: Boolean,
+    args: DrawerTabListArgs,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -32,15 +28,10 @@ private fun DrawerSheetBody(
         if (showHistory) {
             DrawerHistoryContent(
                 history = history,
-                callbacks = state.callbacks,
+                callbacks = args.state.callbacks,
             )
         } else {
-            DrawerTabsColumn(
-                state = state,
-                tabDisplayForm = tabDisplayForm,
-                activeTabId = activeTabId,
-                isIncognitoMode = isIncognitoMode,
-            )
+            DrawerTabsColumn(args)
         }
     }
 }
@@ -92,26 +83,27 @@ private fun DrawerTabActionDialogSection(
     groupedTabIds: Set<Long>,
     hasGroups: Boolean,
 ) {
-    val actions = LocalExtendedFeatures.current.actions
     val actionTab = dialogs.tabActionTarget ?: return
     TabActionDialog(
-        tab = actionTab,
-        inGroup = actionTab.id in groupedTabIds,
-        hasGroups = hasGroups,
-        onDismiss = { dialogs.tabActionTarget = null },
-        onNewGroup = {
-            dialogs.tabActionTarget = null
-            dialogs.newGroupTargetTabId = actionTab.id
-            dialogs.showNewGroupDialog = true
-        },
-        onMoveToGroup = {
-            dialogs.tabActionTarget = null
-            dialogs.moveTargetTab = actionTab
-        },
-        onRemoveFromGroup = {
-            dialogs.tabActionTarget = null
-            actions.onRemoveTabFromGroup(actionTab.id)
-        },
+        TabActionDialogArgs(
+            tab = actionTab,
+            inGroup = actionTab.id in groupedTabIds,
+            hasGroups = hasGroups,
+            onDismiss = { dialogs.tabActionTarget = null },
+            onNewGroup = {
+                dialogs.tabActionTarget = null
+                dialogs.newGroupTargetTabId = actionTab.id
+                dialogs.showNewGroupDialog = true
+            },
+            onMoveToGroup = {
+                dialogs.tabActionTarget = null
+                dialogs.moveTargetTab = actionTab
+            },
+            onRemoveFromGroup = {
+                dialogs.tabActionTarget = null
+                LocalExtendedFeatures.current.actions.onRemoveTabFromGroup(actionTab.id)
+            },
+        ),
     )
 }
 
@@ -122,7 +114,6 @@ private fun DrawerMoveToGroupDialogSection(dialogs: DrawerDialogState, tabGroups
     val moveTab = dialogs.moveTargetTab ?: return
     MoveToGroupDialog(
         tabGroups = tabGroups,
-        colors = LocalNoxColors.current,
         onDismiss = { dialogs.moveTargetTab = null },
         onMoveToGroup = { groupId ->
             actions.onMoveTabToGroup(moveTab.id, groupId)
@@ -139,19 +130,21 @@ private fun DrawerNewGroupDialogSection(dialogs: DrawerDialogState, tabGroups: L
         return
     }
     TabGroupNameColorDialog(
-        title = stringResource(R.string.sidebar_new_group),
-        initialName = stringResource(R.string.sidebar_new_group_default, tabGroups.size + 1),
-        initialColorHex = TAB_GROUP_PALETTE.first(),
-        confirmLabel = stringResource(R.string.sidebar_create_group),
-        onConfirm = { name, colorHex ->
-            actions.onCreateTabGroup(dialogs.newGroupTargetTabId, name, colorHex)
-            dialogs.showNewGroupDialog = false
-            dialogs.newGroupTargetTabId = null
-        },
-        onDismiss = {
-            dialogs.showNewGroupDialog = false
-            dialogs.newGroupTargetTabId = null
-        },
+        TabGroupNameColorDialogArgs(
+            title = stringResource(R.string.sidebar_new_group),
+            initialName = stringResource(R.string.sidebar_new_group_default, tabGroups.size + 1),
+            initialColorHex = TAB_GROUP_PALETTE.first(),
+            confirmLabel = stringResource(R.string.sidebar_create_group),
+            onConfirm = { name, colorHex ->
+                actions.onCreateTabGroup(dialogs.newGroupTargetTabId, name, colorHex)
+                dialogs.showNewGroupDialog = false
+                dialogs.newGroupTargetTabId = null
+            },
+            onDismiss = {
+                dialogs.showNewGroupDialog = false
+                dialogs.newGroupTargetTabId = null
+            },
+        ),
     )
 }
 
@@ -161,19 +154,21 @@ private fun DrawerEditGroupDialogSection(dialogs: DrawerDialogState) {
     val actions = LocalExtendedFeatures.current.actions
     val group = dialogs.editingGroup ?: return
     TabGroupNameColorDialog(
-        title = stringResource(R.string.sidebar_edit_group),
-        initialName = group.name,
-        initialColorHex = group.colorHex,
-        confirmLabel = stringResource(R.string.sidebar_save_group),
-        onConfirm = { name, colorHex ->
-            actions.onUpdateTabGroup(group.id, name, colorHex)
-            dialogs.editingGroup = null
-        },
-        onDismiss = { dialogs.editingGroup = null },
-        onCloseGroup = {
-            actions.onCloseTabGroup(group.id)
-            dialogs.editingGroup = null
-        },
+        TabGroupNameColorDialogArgs(
+            title = stringResource(R.string.sidebar_edit_group),
+            initialName = group.name,
+            initialColorHex = group.colorHex,
+            confirmLabel = stringResource(R.string.sidebar_save_group),
+            onConfirm = { name, colorHex ->
+                actions.onUpdateTabGroup(group.id, name, colorHex)
+                dialogs.editingGroup = null
+            },
+            onDismiss = { dialogs.editingGroup = null },
+            onCloseGroup = {
+                actions.onCloseTabGroup(group.id)
+                dialogs.editingGroup = null
+            },
+        ),
     )
 }
 
@@ -201,25 +196,22 @@ public fun NoxRightSidebarDrawerSheet(
 ) {
     val state =
         rememberDrawerSheetState(
-            tabs = tabs,
-            tabGroups = tabGroups,
-            isIncognitoMode = isIncognitoMode,
-            onSelectTab = onSelectTab,
-            onCloseTab = onCloseTab,
-            onNewTab = onNewTab,
-            onToggleIncognitoMode = onToggleIncognitoMode,
-            onOpenHistoryUrl = onOpenHistoryUrl,
-            onDeleteHistoryItem = onDeleteHistoryItem,
-            onClearAllHistory = onClearAllHistory,
-            onCloseDrawer = onCloseDrawer,
+            DrawerSheetStateInput(tabs, tabGroups, isIncognitoMode),
+            DrawerSheetCallbacks(
+                onSelectTab = onSelectTab,
+                onCloseTab = onCloseTab,
+                onNewTab = onNewTab,
+                onToggleIncognitoMode = onToggleIncognitoMode,
+                onOpenHistoryUrl = onOpenHistoryUrl,
+                onDeleteHistoryItem = onDeleteHistoryItem,
+                onClearAllHistory = onClearAllHistory,
+                onCloseDrawer = onCloseDrawer,
+            ),
         )
     DrawerSheetBody(
         showHistory = showHistory,
         history = history,
-        state = state,
-        tabDisplayForm = tabDisplayForm,
-        activeTabId = activeTabId,
-        isIncognitoMode = isIncognitoMode,
+        args = DrawerTabListArgs(state, tabDisplayForm, activeTabId, isIncognitoMode),
         modifier = modifier,
     )
     DrawerSheetDialogs(state.dialogs, state.lists, tabGroups)

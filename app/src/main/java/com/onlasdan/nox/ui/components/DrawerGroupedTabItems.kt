@@ -5,59 +5,59 @@ import androidx.compose.foundation.lazy.items
 import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ExtendedFeaturesActions
-import com.onlasdan.nox.ui.theme.LocalNoxColors
+
+/** Arguments for the header row of one tab group. */
+internal data class GroupHeaderItemArgs(
+    val group: TabGroup,
+    val tabCount: Int,
+    val dialogs: DrawerDialogState,
+    val actions: ExtendedFeaturesActions,
+)
 
 /** Group headers and their member rows. */
-internal fun LazyListScope.drawerGroupedTabItems(
-    state: DrawerSheetState,
-    tabDisplayForm: String,
-    activeTabId: Long?,
-    actions: ExtendedFeaturesActions,
-) {
-    val isGrid = tabDisplayForm == "Grid"
-    state.lists.activeGroups.forEach { (group, members) ->
-        drawerGroupHeaderItem(group, members.size, state.dialogs, actions)
+internal fun LazyListScope.drawerGroupedTabItems(args: DrawerTabListArgs, actions: ExtendedFeaturesActions) {
+    val isGrid = args.tabDisplayForm == "Grid"
+    args.state.lists.activeGroups.forEach { (group, members) ->
+        drawerGroupHeaderItem(
+            GroupHeaderItemArgs(group, members.size, args.state.dialogs, actions),
+        )
         if (!group.isCollapsed) {
-            if (isGrid) {
-                drawerGroupGridItems(
-                    state = state,
-                    groupMembers = group to members,
-                    activeTabId = activeTabId,
-                )
-            } else {
-                drawerGroupListItems(
-                    state = state,
-                    groupMembers = group to members,
-                    activeTabId = activeTabId,
-                )
-            }
+            drawerGroupMemberItems(args, group to members, isGrid)
         }
     }
 }
 
-/** Header row for one tab group. */
-private fun LazyListScope.drawerGroupHeaderItem(
-    group: TabGroup,
-    tabCount: Int,
-    dialogs: DrawerDialogState,
-    actions: ExtendedFeaturesActions,
+/** Member rows of one group, in grid or list form. */
+private fun LazyListScope.drawerGroupMemberItems(
+    args: DrawerTabListArgs,
+    groupMembers: Pair<TabGroup, List<BrowserTab>>,
+    isGrid: Boolean,
 ) {
-    item(key = "group_header_${group.id}", contentType = "group_header") {
+    if (isGrid) {
+        drawerGroupGridItems(args, groupMembers)
+    } else {
+        drawerGroupListItems(args, groupMembers)
+    }
+}
+
+/** Header row for one tab group. */
+private fun LazyListScope.drawerGroupHeaderItem(args: GroupHeaderItemArgs) {
+    item(key = "group_header_${args.group.id}", contentType = "group_header") {
         TabGroupHeaderRow(
-            group = group,
-            tabCount = tabCount,
-            colors = LocalNoxColors.current,
-            onToggleCollapse = { actions.onToggleTabGroupCollapsed(group.id) },
-            onLongPress = { dialogs.editingGroup = group },
+            TabGroupHeaderRowArgs(
+                group = args.group,
+                tabCount = args.tabCount,
+                onToggleCollapse = { args.actions.onToggleTabGroupCollapsed(args.group.id) },
+                onLongPress = { args.dialogs.editingGroup = args.group },
+            ),
         )
     }
 }
 
 /** Grid rows for the members of one group. */
 private fun LazyListScope.drawerGroupGridItems(
-    state: DrawerSheetState,
+    args: DrawerTabListArgs,
     groupMembers: Pair<TabGroup, List<BrowserTab>>,
-    activeTabId: Long?,
 ) {
     val (group, members) = groupMembers
     val memberRows = members.chunked(2)
@@ -65,19 +65,17 @@ private fun LazyListScope.drawerGroupGridItems(
         "grp_${group.id}_grid_${row.joinToString("+") { it.id.toString() }}"
     }, contentType = { "tab_grid_row" }) { rowTabs ->
         drawerGridTabRow(
-            state = state,
+            args = args,
             rowTabs = rowTabs,
             groupColorHex = group.colorHex,
-            activeTabId = activeTabId,
         )
     }
 }
 
 /** List rows for the members of one group. */
 private fun LazyListScope.drawerGroupListItems(
-    state: DrawerSheetState,
+    args: DrawerTabListArgs,
     groupMembers: Pair<TabGroup, List<BrowserTab>>,
-    activeTabId: Long?,
 ) {
     val (group, members) = groupMembers
     items(
@@ -85,51 +83,46 @@ private fun LazyListScope.drawerGroupListItems(
         key = { "grp_${group.id}_tab_${it.id}" },
         contentType = { "tab_row" },
     ) { tab ->
-        drawerSlimTabItem(
-            state = state,
+        drawerSlimTabRow(
+            args = args,
             tab = tab,
             groupColorHex = group.colorHex,
-            activeTabId = activeTabId,
         )
     }
 }
 
 /** Rows for tabs that belong to no group. */
-internal fun LazyListScope.drawerUngroupedTabItems(
-    state: DrawerSheetState,
-    tabDisplayForm: String,
-    activeTabId: Long?,
-) {
-    if (tabDisplayForm == "Grid") {
-        drawerUngroupedGridItems(state, activeTabId)
+internal fun LazyListScope.drawerUngroupedTabItems(args: DrawerTabListArgs) {
+    if (args.tabDisplayForm == "Grid") {
+        drawerUngroupedGridItems(args)
     } else {
-        drawerUngroupedListItems(state, activeTabId)
+        drawerUngroupedListItems(args)
     }
 }
 
 /** Grid rows for tabs that belong to no group. */
-private fun LazyListScope.drawerUngroupedGridItems(state: DrawerSheetState, activeTabId: Long?) {
-    val ungroupedRows = state.lists.ungroupedTabs.chunked(2)
+private fun LazyListScope.drawerUngroupedGridItems(args: DrawerTabListArgs) {
+    val ungroupedRows =
+        args.state.lists.ungroupedTabs
+            .chunked(2)
     items(ungroupedRows, key = { row ->
         "grid_${row.joinToString("+") { it.id.toString() }}"
     }, contentType = { "tab_grid_row" }) { rowTabs ->
         drawerGridTabRow(
-            state = state,
+            args = args,
             rowTabs = rowTabs,
             groupColorHex = null,
-            activeTabId = activeTabId,
         )
     }
 }
 
 /** List rows for tabs that belong to no group. */
-private fun LazyListScope.drawerUngroupedListItems(state: DrawerSheetState, activeTabId: Long?) {
-    items(state.lists.ungroupedTabs, key = { it.id }, contentType = { "tab_row" }) { tab ->
-        drawerSlimTabItem(
-            state = state,
+private fun LazyListScope.drawerUngroupedListItems(args: DrawerTabListArgs) {
+    items(args.state.lists.ungroupedTabs, key = { it.id }, contentType = { "tab_row" }) { tab ->
+        drawerSlimTabRow(
+            args = args,
             tab = tab,
             groupColorHex = null,
-            activeTabId = activeTabId,
         )
     }
 }

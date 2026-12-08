@@ -28,61 +28,39 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Tab list column: top bar, search field, divider, and the lazy tab list. */
 @Composable
-internal fun ColumnScope.DrawerTabsColumn(
-    state: DrawerSheetState,
-    tabDisplayForm: String,
-    activeTabId: Long?,
-    isIncognitoMode: Boolean,
-) {
-    DrawerTabsTopBar(
-        tabCount = state.lists.modeTabs.size,
-        tabDisplayForm = tabDisplayForm,
-        isIncognitoMode = isIncognitoMode,
-        dialogs = state.dialogs,
-        activeTabId = activeTabId,
-        modeTabs = state.lists.modeTabs,
-        callbacks = state.callbacks,
-    )
+internal fun ColumnScope.DrawerTabsColumn(args: DrawerTabListArgs) {
+    DrawerTabsTopBar(args)
     DrawerTabsSearchSection(
-        searchQuery = state.searchQuery.value,
-        onSearchQueryChange = { state.searchQuery.value = it },
+        searchQuery = args.state.searchQuery.value,
+        onSearchQueryChange = { args.state.searchQuery.value = it },
     )
-    DrawerTabLazyList(
-        state = state,
-        tabDisplayForm = tabDisplayForm,
-        activeTabId = activeTabId,
-        isIncognitoMode = isIncognitoMode,
-    )
+    DrawerTabLazyList(args)
 }
 
 /** Top bar of the drawer tab list. */
 @Composable
-private fun DrawerTabsTopBar(
-    tabCount: Int,
-    tabDisplayForm: String,
-    isIncognitoMode: Boolean,
-    dialogs: DrawerDialogState,
-    activeTabId: Long?,
-    modeTabs: List<BrowserTab>,
-    callbacks: DrawerSheetCallbacks,
-) {
+private fun DrawerTabsTopBar(args: DrawerTabListArgs) {
+    val dialogs = args.state.dialogs
+    val modeTabs = args.state.lists.modeTabs
     DrawerTopBar(
-        tabCount = tabCount,
-        tabDisplayForm = tabDisplayForm,
-        isIncognitoMode = isIncognitoMode,
-        colors = LocalNoxColors.current,
-        actions =
-            DrawerTopBarActions(
-                onNewTab = callbacks.onNewTab,
-                onNewGroup = {
-                    dialogs.newGroupTargetTabId =
-                        activeTabId?.takeIf { id -> modeTabs.any { it.id == id } }
-                    dialogs.showNewGroupDialog = true
-                },
-                onToggleTabDisplayForm = LocalExtendedFeatures.current.actions.onToggleTabDisplayForm,
-                onToggleIncognitoMode = callbacks.onToggleIncognitoMode,
-                onCloseDrawer = callbacks.onCloseDrawer,
-            ),
+        DrawerTopBarArgs(
+            tabCount = modeTabs.size,
+            tabDisplayForm = args.tabDisplayForm,
+            isIncognitoMode = args.isIncognitoMode,
+            colors = LocalNoxColors.current,
+            actions =
+                DrawerTopBarActions(
+                    onNewTab = args.state.callbacks.onNewTab,
+                    onNewGroup = {
+                        dialogs.newGroupTargetTabId =
+                            args.activeTabId?.takeIf { id -> modeTabs.any { it.id == id } }
+                        dialogs.showNewGroupDialog = true
+                    },
+                    onToggleTabDisplayForm = LocalExtendedFeatures.current.actions.onToggleTabDisplayForm,
+                    onToggleIncognitoMode = args.state.callbacks.onToggleIncognitoMode,
+                    onCloseDrawer = args.state.callbacks.onCloseDrawer,
+                ),
+        ),
     )
 }
 
@@ -107,17 +85,12 @@ private fun DrawerTabsSearchSection(searchQuery: String, onSearchQueryChange: (S
 
 /** Lazy tab list with collapsible groups, in list or grid form. */
 @Composable
-private fun ColumnScope.DrawerTabLazyList(
-    state: DrawerSheetState,
-    tabDisplayForm: String,
-    activeTabId: Long?,
-    isIncognitoMode: Boolean,
-) {
+private fun ColumnScope.DrawerTabLazyList(args: DrawerTabListArgs) {
     val listState = rememberLazyListState()
-    val isGrid = tabDisplayForm == "Grid"
+    val isGrid = args.tabDisplayForm == "Grid"
     val extActions = LocalExtendedFeatures.current.actions
     if (isGrid) {
-        DrawerGridThumbnailPrefetch(listState, state.lists.displayedTabMap)
+        DrawerGridThumbnailPrefetch(listState, args.state.lists.displayedTabMap)
     }
     LazyColumn(
         state = listState,
@@ -126,10 +99,7 @@ private fun ColumnScope.DrawerTabLazyList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         drawerTabItems(
-            state = state,
-            tabDisplayForm = tabDisplayForm,
-            activeTabId = activeTabId,
-            isIncognitoMode = isIncognitoMode,
+            args = args,
             actions = extActions,
         )
     }
@@ -147,43 +117,36 @@ private fun DrawerGridThumbnailPrefetch(listState: LazyListState, displayedTabMa
             .distinctUntilChanged()
             .collect { visibleKeys ->
                 requestVisibleGridThumbnails(
-                    visibleKeys,
-                    latestDisplayedTabMap,
-                    latestThumbnails,
-                    latestOnRequestThumbnail,
+                    GridThumbnailRequest(
+                        visibleKeys,
+                        latestDisplayedTabMap,
+                        latestThumbnails,
+                        latestOnRequestThumbnail,
+                    ),
                 )
             }
     }
 }
 
 /** Empty state item, or the grouped and ungrouped tab items. */
-private fun LazyListScope.drawerTabItems(
-    state: DrawerSheetState,
-    tabDisplayForm: String,
-    activeTabId: Long?,
-    isIncognitoMode: Boolean,
-    actions: ExtendedFeaturesActions,
-) {
-    if (state.lists.displayedTabs.isEmpty() && state.lists.activeGroups.isEmpty()) {
+private fun LazyListScope.drawerTabItems(args: DrawerTabListArgs, actions: ExtendedFeaturesActions) {
+    if (args.state.lists.displayedTabs
+            .isEmpty() &&
+        args.state.lists.activeGroups
+            .isEmpty()
+    ) {
         item(key = "right_sidebar_tabs_empty") {
             DrawerEmptyState(
-                isIncognitoMode = isIncognitoMode,
-                searchQuery = state.searchQuery.value,
-                onNewTab = state.callbacks.onNewTab,
-                colors = LocalNoxColors.current,
+                isIncognitoMode = args.isIncognitoMode,
+                searchQuery = args.state.searchQuery.value,
+                onNewTab = args.state.callbacks.onNewTab,
             )
         }
     } else {
         drawerGroupedTabItems(
-            state = state,
-            tabDisplayForm = tabDisplayForm,
-            activeTabId = activeTabId,
+            args = args,
             actions = actions,
         )
-        drawerUngroupedTabItems(
-            state = state,
-            tabDisplayForm = tabDisplayForm,
-            activeTabId = activeTabId,
-        )
+        drawerUngroupedTabItems(args)
     }
 }
