@@ -891,7 +891,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                             modifier = Modifier.matchParentSize(),
                                         )
                                         val addressExt = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-                                        val tabBlockedCount = addressExt.activeTabBlockedCount
+                                        val tabBlockedCount = addressExt.state.activeTabBlockedCount
                                         val showShieldBadge =
                                             !activeTab.isHomepage &&
                                                 state.settings.adBlockingEnabled &&

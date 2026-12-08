@@ -583,9 +583,14 @@ private fun SniffedResourceCardActions(item: SniffedResource, actions: SnifferRe
         SniffedPlainActionButton(
             Icons.Outlined.ContentCopy,
             "Salin URL",
+            onClick = { actions.onCopyUrl(item.url) },
             iconSize = 18.dp,
-        ) { actions.onCopyUrl(item.url) }
-        SniffedPlainActionButton(Icons.Outlined.Download, "Unduh") { actions.onDownloadResource(item) }
+        )
+        SniffedPlainActionButton(
+            Icons.Outlined.Download,
+            "Unduh",
+            onClick = { actions.onDownloadResource(item) },
+        )
     }
 }
 

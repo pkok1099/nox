@@ -113,7 +113,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.draw.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -718,7 +718,7 @@ private fun MenuSearchCountText(matchCount: Int) {
 
 /** Renders the menu icon grid with its motion specs and status flags. */
 @Composable
-private fun MenuPanelGrid(state: MenuPanelState, status: MenuGridStatus) {
+private fun ColumnScope.MenuPanelGrid(state: MenuPanelState, status: MenuGridStatus) {
     NoxStandardMotionTheme {
         @OptIn(ExperimentalMaterial3ExpressiveApi::class)
         val fastEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
@@ -738,7 +738,7 @@ private fun MenuPanelGrid(state: MenuPanelState, status: MenuGridStatus) {
 
 /** Renders the menu icon grid and its drag tooltip. */
 @Composable
-private fun RowScope.MenuGridLazyGrid(
+private fun ColumnScope.MenuGridLazyGrid(
     state: MenuPanelState,
     status: MenuGridStatus,
     motion: MenuTileMotion,

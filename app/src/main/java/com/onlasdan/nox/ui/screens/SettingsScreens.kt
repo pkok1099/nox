@@ -1186,7 +1186,7 @@ private fun SettingsToggleEntryRow(
  * Navigation row of the settings entries list.
  */
 @Composable
-private fun ColumnScope.SettingsNavEntryRow(entry: SettingEntry) {
+private fun SettingsNavEntryRow(entry: SettingEntry) {
     val focusManager = LocalFocusManager.current
     NoxRowItem(
         title = entry.title,

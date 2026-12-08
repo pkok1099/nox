@@ -27,10 +27,8 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.rememberSharedContentState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.sharedElement
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -165,6 +163,8 @@ import com.onlasdan.nox.ui.screens.ResourceSnifferScreen
 import com.onlasdan.nox.ui.screens.SavedPagesScreen
 import com.onlasdan.nox.ui.screens.ScriptsScreen
 import com.onlasdan.nox.ui.screens.SettingsPanelContent
+import com.onlasdan.nox.ui.screens.SettingsScreenActions
+import com.onlasdan.nox.ui.screens.SettingsScreenState
 import com.onlasdan.nox.ui.screens.SiteConfigScreen
 import com.onlasdan.nox.ui.screens.TabSwitcherPanelContent
 import com.onlasdan.nox.ui.screens.ThemeSettingsScreen
@@ -1198,7 +1198,7 @@ private fun MorphScrimAlphaEffect(
     scrimAlphaAnim: Animatable<Float, AnimationVector1D>,
     dismissProgress: MorphDismissProgress,
 ) {
-    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     LaunchedEffect(isExpanded) {
         if (isExpanded) {
             scrimAlphaAnim.animateTo(SCRIM_ALPHA, effectsSpec)
@@ -1427,21 +1427,23 @@ private data class CollapsedMorphPillActions(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun collapsedPillSurfaceModifier(scopes: MorphTransitionScopes, state: CollapsedMorphPillState): Modifier =
-    Modifier
-        .sharedElement(
-            sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
-            animatedVisibilityScope = scopes.animatedVisibilityScope,
-            boundsTransform = scopes.boundsTransform,
-        ).graphicsLayer {
-            compositingStrategy = CompositingStrategy.Auto
-        }.width(state.collapsedWidth)
-        .height(64.dp)
-        .clip(RoundedCornerShape(999.dp))
-        .testTag("morphing_navbar_pill")
-        .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-        ) { /* consume clicks on pill */ }
+    with(scopes.sharedTransitionScope) {
+        Modifier
+            .sharedElement(
+                sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
+                animatedVisibilityScope = scopes.animatedVisibilityScope,
+                boundsTransform = scopes.boundsTransform,
+            ).graphicsLayer {
+                compositingStrategy = CompositingStrategy.Auto
+            }.width(state.collapsedWidth)
+            .height(64.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .testTag("morphing_navbar_pill")
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { /* consume clicks on pill */ }
+    }
 
 /**
  * Background color of the collapsed morph pill.
@@ -2235,7 +2237,7 @@ private fun MorphSheetPickerHeader(
  * Body of a picker sheet.
  */
 @Composable
-private fun MorphSheetPickerBody(
+private fun ColumnScope.MorphSheetPickerBody(
     sheet: NoxSheet,
     state: MorphSheetContentState,
     actions: MorphSheetContentActions,

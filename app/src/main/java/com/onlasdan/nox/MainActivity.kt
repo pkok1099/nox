@@ -60,6 +60,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.onlasdan.nox.data.local.AppDatabase
 import com.onlasdan.nox.data.model.AdvancedSettings
+import com.onlasdan.nox.data.model.BrowserTab
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.ReaderTheme
@@ -1950,6 +1951,7 @@ private fun collectBrowserScreenStatePartA(viewModel: BrowserViewModel, webViewP
         settings = effectiveSettings,
         dnsTestState = dnsTestState,
         cacheSizeMb = cacheSizeMb,
+        webViewPool = webViewPool,
     )
 }
 
@@ -2340,8 +2342,9 @@ private fun BrowserScreenActions.withDataBBActions(viewModel: BrowserViewModel):
     )
 
 @Composable
-private fun BrowserScreenActions.withNetworkToastActions(viewModel: BrowserViewModel): BrowserScreenActions =
-    copy(
+private fun BrowserScreenActions.withNetworkToastActions(viewModel: BrowserViewModel): BrowserScreenActions {
+    val context = LocalContext.current
+    return copy(
         onApplyProxy = viewModel::applyProxySettings,
         onApplyDns = viewModel::applyDnsSettings,
         onTestDns = viewModel::testDnsResolution,
@@ -2350,9 +2353,10 @@ private fun BrowserScreenActions.withNetworkToastActions(viewModel: BrowserViewM
         onConfirmClearOnExit = { sel ->
             viewModel.executeClearData(sel)
             viewModel.clearSheets()
-            finish()
+            (context as? Activity)?.finish()
         },
     )
+}
 
 @Composable
 private fun BrowserScreenActions.withPickersAActions(viewModel: BrowserViewModel): BrowserScreenActions =
