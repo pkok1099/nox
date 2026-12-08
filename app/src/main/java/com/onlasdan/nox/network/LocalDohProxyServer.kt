@@ -11,6 +11,7 @@ import java.net.URI
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+
 private const val SERVER_BACKLOG = 64
 private const val SOCKET_TIMEOUT_MS = 30_000
 private const val MIN_REQUEST_PARTS = 3
@@ -21,7 +22,6 @@ private const val BUFFER_SIZE_KB = 16
 private const val BYTES_PER_KB = 1024
 private const val INITIAL_OUTPUT_BUFFER_SIZE = 128
 private const val MAX_RESPONSE_BUFFER_SIZE = 8192
-
 
 /**
  * The local doh proxy server.
@@ -122,7 +122,9 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             val headers = mutableListOf<String>()
             while (true) {
                 val line = readLineRaw(clientIn) ?: break
-                if (line.isEmpty()) { break }
+                if (line.isEmpty()) {
+                    break
+                }
                 headers.add(line)
             }
 
@@ -164,7 +166,12 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
                 val rawHostPort =
                     if (!uri?.host.isNullOrBlank()) {
                         val h = uri!!.host
-                        val p = if (uri.port > 0) { uri.port } else { DEFAULT_HTTP_PORT }
+                        val p =
+                            if (uri.port > 0) {
+                                uri.port
+                            } else {
+                                DEFAULT_HTTP_PORT
+                            }
                         "$h:$p"
                     } else {
                         hostHeader
@@ -189,7 +196,11 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
                             }
                         }
                     } else if (uri != null) {
-                        if (!uri.rawQuery.isNullOrEmpty()) { "/?${uri.rawQuery}" } else { "/" }
+                        if (!uri.rawQuery.isNullOrEmpty()) {
+                            "/?${uri.rawQuery}"
+                        } else {
+                            "/"
+                        }
                     } else {
                         target
                     }
@@ -258,7 +269,9 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         try {
             while (true) {
                 val read = input.read(buffer)
-                if (read < 0) { break }
+                if (read < 0) {
+                    break
+                }
                 output.write(buffer, 0, read)
                 output.flush()
             }
@@ -273,23 +286,36 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         while (true) {
             val b = input.read()
             if (b == -1) {
-                return if (buf.size() == 0) { null } else { buf.toString(Charsets.ISO_8859_1.name()) }
+                return if (buf.size() == 0) {
+                    null
+                } else {
+                    buf.toString(Charsets.ISO_8859_1.name())
+                }
             }
             if (b == '\n'.code) {
                 val raw = buf.toByteArray()
-                val end = if (prev == '\r'.code && raw.isNotEmpty()) { raw.size - 1 } else { raw.size }
+                val end =
+                    if (prev == '\r'.code && raw.isNotEmpty()) {
+                        raw.size - 1
+                    } else {
+                        raw.size
+                    }
                 return String(raw, 0, end, Charsets.ISO_8859_1)
             }
             buf.write(b)
             prev = b
-            if (buf.size() > MAX_RESPONSE_BUFFER_SIZE) { break }
+            if (buf.size() > MAX_RESPONSE_BUFFER_SIZE) {
+                break
+            }
         }
         return buf.toString(Charsets.ISO_8859_1.name())
     }
 
     private fun parseHostPort(hostPort: String, defaultPort: Int): Pair<String, Int> {
         val trimmed = hostPort.trim()
-        if (trimmed.isEmpty()) { return "" to defaultPort }
+        if (trimmed.isEmpty()) {
+            return "" to defaultPort
+        }
         return if (trimmed.startsWith("[")) {
             val closeIdx = trimmed.indexOf(']')
             if (closeIdx > 1) {

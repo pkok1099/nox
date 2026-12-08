@@ -12,6 +12,7 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.Locale
+
 private const val CACHE_LOAD_FACTOR = 0.75f
 private const val DEFAULT_SUGGESTION_LIMIT = 6
 private const val CONNECT_TIMEOUT_MS = 2500
@@ -19,7 +20,6 @@ private const val READ_TIMEOUT_MS = 2500
 private const val HTTP_SUCCESS_MIN = 200
 private const val HTTP_SUCCESS_MAX = 299
 private const val MAX_PROXY_PORT = 65535
-
 
 /**
  * The search suggestion service singleton.
@@ -58,7 +58,9 @@ public object SearchSuggestionService {
         limit: Int = DEFAULT_SUGGESTION_LIMIT,
     ): List<String> {
         val cleanQuery = query.trim()
-        if (cleanQuery.isEmpty()) { return emptyList() }
+        if (cleanQuery.isEmpty()) {
+            return emptyList()
+        }
 
         val cacheKey = "${engine.name.lowercase(Locale.ROOT)}|${cleanQuery.lowercase(Locale.ROOT)}"
         val now = System.currentTimeMillis()
@@ -114,7 +116,9 @@ public object SearchSuggestionService {
 
     internal fun parseOpenSearchResponse(rawBody: String, limit: Int = DEFAULT_SUGGESTION_LIMIT): List<String> {
         val trimmed = rawBody.trim()
-        if (trimmed.isEmpty()) { return emptyList() }
+        if (trimmed.isEmpty()) {
+            return emptyList()
+        }
 
         val collected = LinkedHashSet<String>()
         if (trimmed.startsWith("[")) {
@@ -127,7 +131,9 @@ public object SearchSuggestionService {
                     if (value.isNotEmpty()) {
                         collected.add(value)
                     }
-                    if (collected.size >= limit) { break }
+                    if (collected.size >= limit) {
+                        break
+                    }
                 }
             } else {
                 // Object list fallback (e.g. [{"phrase": "..."}])
@@ -142,7 +148,9 @@ public object SearchSuggestionService {
                     if (value.isNotEmpty()) {
                         collected.add(value)
                     }
-                    if (collected.size >= limit) { break }
+                    if (collected.size >= limit) {
+                        break
+                    }
                 }
             }
         }

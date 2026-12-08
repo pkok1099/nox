@@ -28,6 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -47,7 +49,6 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Public
@@ -56,7 +57,6 @@ import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Tab
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -108,7 +108,9 @@ public fun ReadAloudFloatingBar(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!state.isActive) { return }
+    if (!state.isActive) {
+        return
+    }
     Surface(
         modifier =
             modifier
@@ -181,8 +183,17 @@ public fun ReadAloudFloatingBar(
             }
             IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(44.dp)) {
                 Icon(
-                    if (state.isPaused) { Icons.Default.PlayArrow } else { Icons.Default.Pause },
-                    contentDescription = if (state.isPaused) { "Lanjutkan" } else { "Jeda" },
+                    if (state.isPaused) {
+                        Icons.Default.PlayArrow
+                    } else {
+                        Icons.Default.Pause
+                    },
+                    contentDescription =
+                        if (state.isPaused) {
+                            "Lanjutkan"
+                        } else {
+                            "Jeda"
+                        },
                     tint = LocalNoxColors.current.accentTextOnDark,
                 )
             }
@@ -205,7 +216,9 @@ public fun SnifferFloatingBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (mediaCount <= 0) { return }
+    if (mediaCount <= 0) {
+        return
+    }
     Surface(
         modifier =
             modifier
@@ -359,15 +372,23 @@ public fun WebContextMenuDialog(
                 }
 
                 contextItems.forEach { item ->
-                    if (item.id !in enabledIds) { return@forEach }
+                    if (item.id !in enabledIds) {
+                        return@forEach
+                    }
                     val visible =
                         when (item.id) {
                             "open_bg", "open_new", "open_incognito", "copy_link" -> hasLink
+
                             "copy_link_text" -> hasLink && !target.extraText.isNullOrBlank()
+
                             "view_img", "dl_img", "copy_img", "share_img", "search_img", "save_img",
-                            "pic_mode" -> hasImage
+                            "pic_mode",
+                            -> hasImage
+
                             "copy_page_url" -> isPlainPage && !target.pageUrl.isNullOrBlank()
+
                             "reload_page", "bookmark_page", "reader_mode" -> isPlainPage
+
                             else -> true
                         }
                     if (visible) {
@@ -389,7 +410,11 @@ public fun WebContextMenuDialog(
         }
     val previewTitle =
         target.extraText?.takeIf { it.isNotBlank() }
-            ?: if (isPlainPage) { target.pageTitle } else { null }
+            ?: if (isPlainPage) {
+                target.pageTitle
+            } else {
+                null
+            }
     val previewUrl = target.linkUrl ?: target.imageUrl ?: target.pageUrl ?: ""
     val quickCopyActionId =
         when {
@@ -608,7 +633,10 @@ private fun iconForContextAction(id: String): ImageVector =
  * @param state the state.
  * @param modifier the modifier.
  */
-public fun GlobalLoadingOverlay(state: GlobalLoadingState, modifier: Modifier = Modifier) {
+public fun GlobalLoadingOverlay(
+    state: GlobalLoadingState,
+    modifier: Modifier = Modifier,
+) {
     val label = state.message.ifBlank { "Memproses…" }
     val motionScheme = MaterialTheme.motionScheme
     AnimatedVisibility(

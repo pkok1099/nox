@@ -52,7 +52,9 @@ public class DnsOverHttpsResolver {
      */
     public fun resolve(hostname: String, dohEndpoint: String): List<InetAddress> {
         val cleanHost = hostname.trim().trimEnd('.')
-        if (cleanHost.isEmpty()) { return emptyList() }
+        if (cleanHost.isEmpty()) {
+            return emptyList()
+        }
 
         if (isIpLiteral(cleanHost)) {
             return listOf(InetAddress.getByName(cleanHost))
@@ -178,7 +180,9 @@ public class DnsOverHttpsResolver {
         out.write(0x00)
 
         for (label in asciiHost.split('.')) {
-            if (label.isEmpty()) { continue }
+            if (label.isEmpty()) {
+                continue
+            }
             val bytes = label.toByteArray(Charsets.US_ASCII)
             val len = bytes.size.coerceAtMost(MAX_LABEL_LENGTH)
             out.write(len)
@@ -193,7 +197,9 @@ public class DnsOverHttpsResolver {
     }
 
     private fun parseDnsResponse(hostname: String, data: ByteArray): Pair<List<InetAddress>, Long> {
-        if (data.size < DNS_HEADER_SIZE) { return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS }
+        if (data.size < DNS_HEADER_SIZE) {
+            return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS
+        }
 
         val qdCount = u16(data, DNS_QDCOUNT_OFFSET)
         val anCount = u16(data, DNS_ANCOUNT_OFFSET)
@@ -201,7 +207,9 @@ public class DnsOverHttpsResolver {
 
         repeat(qdCount) {
             pos = skipName(data, pos)
-            if (pos + DNS_TYPE_CLASS_SIZE > data.size) { return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS }
+            if (pos + DNS_TYPE_CLASS_SIZE > data.size) {
+                return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS
+            }
             pos += DNS_TYPE_CLASS_SIZE // QTYPE + QCLASS
         }
 
@@ -209,9 +217,13 @@ public class DnsOverHttpsResolver {
         var minTtl = Long.MAX_VALUE
 
         repeat(anCount) {
-            if (pos >= data.size) { return@repeat }
+            if (pos >= data.size) {
+                return@repeat
+            }
             pos = skipName(data, pos)
-            if (pos + DNS_RECORD_HEADER_SIZE > data.size) { return@repeat }
+            if (pos + DNS_RECORD_HEADER_SIZE > data.size) {
+                return@repeat
+            }
 
             val type = u16(data, pos)
             val rrClass = u16(data, pos + 2)
@@ -219,22 +231,34 @@ public class DnsOverHttpsResolver {
             val rdLength = u16(data, pos + DNS_RDLENGTH_OFFSET)
             pos += DNS_RECORD_HEADER_SIZE
 
-            if (pos + rdLength > data.size) { return@repeat }
+            if (pos + rdLength > data.size) {
+                return@repeat
+            }
             if (rrClass == 1 &&
-                ((type == RECORD_TYPE_A && rdLength == IPV4_ADDRESS_LENGTH) || (type == RECORD_TYPE_AAAA && rdLength == IPV6_ADDRESS_LENGTH))
+                (
+                    (type == RECORD_TYPE_A && rdLength == IPV4_ADDRESS_LENGTH) ||
+                        (type == RECORD_TYPE_AAAA && rdLength == IPV6_ADDRESS_LENGTH)
+                )
             ) {
                 val rawIp = data.copyOfRange(pos, pos + rdLength)
                 runCatching {
                     InetAddress.getByAddress(hostname, rawIp)
                 }.getOrNull()?.let { addr ->
                     addresses.add(addr)
-                    if (ttl in 1 until minTtl) { minTtl = ttl }
+                    if (ttl in 1 until minTtl) {
+                        minTtl = ttl
+                    }
                 }
             }
             pos += rdLength
         }
 
-        val effectiveTtl = if (minTtl == Long.MAX_VALUE) { FALLBACK_TTL_SECONDS } else { minTtl }
+        val effectiveTtl =
+            if (minTtl == Long.MAX_VALUE) {
+                FALLBACK_TTL_SECONDS
+            } else {
+                minTtl
+            }
         return addresses to effectiveTtl
     }
 
@@ -244,8 +268,12 @@ public class DnsOverHttpsResolver {
         while (pos < data.size && steps < MAX_COMPRESSION_STEPS) {
             steps++
             val len = data[pos].toInt() and BYTE_MASK
-            if (len == 0) { return pos + 1 }
-            if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) { return (pos + 2).coerceAtMost(data.size) }
+            if (len == 0) {
+                return pos + 1
+            }
+            if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) {
+                return (pos + 2).coerceAtMost(data.size)
+            }
             pos += 1 + len
         }
         return data.size

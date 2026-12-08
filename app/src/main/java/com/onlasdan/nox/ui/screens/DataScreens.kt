@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Star
@@ -38,7 +39,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Upload
@@ -90,10 +90,10 @@ import com.onlasdan.nox.ui.components.NoxAddBookmarkDialog
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+
 private const val EXPANDED_CHEVRON_ROTATION = 180f
 private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
 private const val DAYS_PER_WEEK = 7L
-
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -112,7 +112,9 @@ public fun BookmarksScreen(
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     var selectedFilter by remember { mutableStateOf<String?>(null) }
     var editingTagBookmark by remember { mutableStateOf<BookmarkEntity?>(null) }
@@ -149,13 +151,17 @@ public fun BookmarksScreen(
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument(),
         ) { uri ->
-            if (uri != null) { onImportUri(uri) }
+            if (uri != null) {
+                onImportUri(uri)
+            }
         }
     val exportLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument("application/json"),
         ) { uri ->
-            if (uri != null) { onExportUri(uri) }
+            if (uri != null) {
+                onExportUri(uri)
+            }
         }
 
     var splitMenuExpanded by remember { mutableStateOf(false) }
@@ -188,12 +194,22 @@ public fun BookmarksScreen(
                         modifier =
                             Modifier
                                 .semantics {
-                                    stateDescription = if (splitMenuExpanded) { "Expanded" } else { "Collapsed" }
+                                    stateDescription =
+                                        if (splitMenuExpanded) {
+                                            "Expanded"
+                                        } else {
+                                            "Collapsed"
+                                        }
                                     contentDescription = "Opsi bookmark lainnya"
                                 }.testTag("bookmarks_split_menu_button"),
                     ) {
                         val rotation by animateFloatAsState(
-                            targetValue = if (splitMenuExpanded) { EXPANDED_CHEVRON_ROTATION } else { 0f },
+                            targetValue =
+                                if (splitMenuExpanded) {
+                                    EXPANDED_CHEVRON_ROTATION
+                                } else {
+                                    0f
+                                },
                             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                             label = "bookmark_split_chevron",
                         )
@@ -289,7 +305,11 @@ public fun BookmarksScreen(
                             selected = selectedFilter == "__favorites__",
                             onClick = {
                                 selectedFilter =
-                                    if (selectedFilter == "__favorites__") { null } else { "__favorites__" }
+                                    if (selectedFilter == "__favorites__") {
+                                        null
+                                    } else {
+                                        "__favorites__"
+                                    }
                             },
                             label = { Text("Favorit ($favoriteCount)") },
                             modifier = Modifier.testTag("bookmark_filter_favorites"),
@@ -300,7 +320,14 @@ public fun BookmarksScreen(
                     val isSelected = selectedFilter?.equals(tag, ignoreCase = true) == true
                     FilterChip(
                         selected = isSelected,
-                        onClick = { selectedFilter = if (isSelected) { null } else { tag }},
+                        onClick = {
+                            selectedFilter =
+                                if (isSelected) {
+                                    null
+                                } else {
+                                    tag
+                                }
+                        },
                         label = { Text("#$tag ($count)") },
                         modifier = Modifier.testTag("bookmark_filter_tag_${tag.lowercase()}"),
                     )
@@ -310,7 +337,12 @@ public fun BookmarksScreen(
                         FilterChip(
                             selected = selectedFilter == "__untagged__",
                             onClick = {
-                                selectedFilter = if (selectedFilter == "__untagged__") { null } else { "__untagged__" }
+                                selectedFilter =
+                                    if (selectedFilter == "__untagged__") {
+                                        null
+                                    } else {
+                                        "__untagged__"
+                                    }
                             },
                             label = { Text("Tanpa tag ($untaggedCount)") },
                             modifier = Modifier.testTag("bookmark_filter_untagged"),
@@ -348,11 +380,12 @@ public fun BookmarksScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = if (bookmarks.isEmpty()) {
-                                    "Belum ada bookmark"
-                                } else {
-                                    "Tidak ada bookmark di filter ini"
-                                },
+                                text =
+                                    if (bookmarks.isEmpty()) {
+                                        "Belum ada bookmark"
+                                    } else {
+                                        "Tidak ada bookmark di filter ini"
+                                    },
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.ink,
                             )
@@ -400,17 +433,24 @@ public fun BookmarksScreen(
                                                     .testTag("bookmark_favorite_toggle_${bookmark.id}"),
                                         ) {
                                             Icon(
-                                                imageVector = if (bookmark.isFavorite) {
-                                                    Icons.Filled.Star
-                                                } else {
-                                                    Icons.Outlined.StarOutline
-                                                },
-                                                contentDescription = if (bookmark.isFavorite) {
-                                                    "Hapus dari favorit"
-                                                } else {
-                                                    "Jadikan favorit"
-                                                },
-                                                tint = if (bookmark.isFavorite) { colors.accent } else { colors.muted },
+                                                imageVector =
+                                                    if (bookmark.isFavorite) {
+                                                        Icons.Filled.Star
+                                                    } else {
+                                                        Icons.Outlined.StarOutline
+                                                    },
+                                                contentDescription =
+                                                    if (bookmark.isFavorite) {
+                                                        "Hapus dari favorit"
+                                                    } else {
+                                                        "Jadikan favorit"
+                                                    },
+                                                tint =
+                                                    if (bookmark.isFavorite) {
+                                                        colors.accent
+                                                    } else {
+                                                        colors.muted
+                                                    },
                                                 modifier = Modifier.size(20.dp),
                                             )
                                         }
@@ -424,11 +464,12 @@ public fun BookmarksScreen(
                                             Icon(
                                                 imageVector = Icons.AutoMirrored.Outlined.Label,
                                                 contentDescription = "Edit tag bookmark",
-                                                tint = if (itemTags.isNotEmpty()) {
-                                                    colors.accentLabel
-                                                } else {
-                                                    colors.muted
-                                                },
+                                                tint =
+                                                    if (itemTags.isNotEmpty()) {
+                                                        colors.accentLabel
+                                                    } else {
+                                                        colors.muted
+                                                    },
                                                 modifier = Modifier.size(20.dp),
                                             )
                                         }
@@ -581,10 +622,17 @@ public fun HistoryScreen(
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     val searchQuery = ext.state.historySearchQuery
-    val displayedHistory = if (searchQuery.isBlank()) { history } else { ext.state.searchedHistory }
+    val displayedHistory =
+        if (searchQuery.isBlank()) {
+            history
+        } else {
+            ext.state.searchedHistory
+        }
 
     val groupedHistory =
         remember(displayedHistory) {
@@ -849,7 +897,9 @@ public fun DownloadsScreen(
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
     val context = LocalContext.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     val sysAction: @Composable () -> Unit = {
         TextButton(
@@ -968,7 +1018,9 @@ public fun ClearDataScreen(
 ) {
     val colors = LocalNoxColors.current
     var selection by remember { mutableStateOf(initialSelection) }
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =

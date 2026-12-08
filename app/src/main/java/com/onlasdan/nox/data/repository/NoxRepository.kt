@@ -27,10 +27,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+
 private const val MIN_CSV_COLUMNS_WITH_PASSWORD = 4
 private const val CSV_PASSWORD_COLUMN_INDEX = 3
 private const val CSV_COLUMNS_WITHOUT_PASSWORD = 3
-
 
 @Serializable
 /**
@@ -223,50 +223,62 @@ public class NoxRepository(
      * The current settings as a flow.
      */
     public val settings: StateFlow<NoxSettings> = settingsRepository.settings
+
     /**
      * The current dynamic color enabled as a flow.
      */
     public val dynamicColorEnabled: StateFlow<Boolean> = settingsRepository.dynamicColorEnabled
+
     /**
      * The current app preferences as a flow.
      */
     public val appPreferences: StateFlow<AppPreferences> = settingsRepository.appPreferences
+
     /**
      * The bookmarks as a flow.
      */
     public val bookmarks: Flow<List<BookmarkEntity>> = bookmarkDao.observeAll()
+
     /**
      * The favorites as a flow.
      */
     public val favorites: Flow<List<BookmarkEntity>> = bookmarkDao.observeFavorites()
+
     /**
      * The history as a flow.
      */
     public val history: Flow<List<HistoryEntity>> = historyDao.observeRecent()
+
     /**
      * The downloads as a flow.
      */
     public val downloads: Flow<List<DownloadEntity>> = downloadDao.observeAll()
+
     /**
      * The tabs as a flow.
      */
     public val tabs: Flow<List<TabEntity>> = tabDao.observeAll()
+
     /**
      * The search history as a flow.
      */
     public val searchHistory: Flow<List<SearchHistoryEntity>> = searchHistoryDao.observeRecent()
+
     /**
      * The saved passwords as a flow.
      */
     public val savedPasswords: Flow<List<SavedPasswordEntity>> = savedPasswordDao.observeAll()
+
     /**
      * The user scripts as a flow.
      */
     public val userScripts: Flow<List<UserScriptEntity>> = userScriptDao.observeAll()
+
     /**
      * The saved pages as a flow.
      */
     public val savedPages: Flow<List<SavedPageEntity>> = savedPageDao.observeAll()
+
     /**
      * The ad filter subscriptions as a flow.
      */
@@ -408,7 +420,9 @@ public class NoxRepository(
         domain: String,
     ): Boolean {
         val cleanUrl = url.trim()
-        if (cleanUrl.isEmpty()) { return false }
+        if (cleanUrl.isEmpty()) {
+            return false
+        }
         val existing = bookmarkDao.findByUrl(cleanUrl)
         return if (existing != null) {
             bookmarkDao.deleteById(existing.id)
@@ -445,7 +459,9 @@ public class NoxRepository(
         domain: String,
     ): Boolean {
         val cleanUrl = url.trim()
-        if (cleanUrl.isEmpty()) { return false }
+        if (cleanUrl.isEmpty()) {
+            return false
+        }
         val existing = bookmarkDao.findByUrl(cleanUrl)
         return if (existing != null) {
             val nextFav = !existing.isFavorite
@@ -475,7 +491,9 @@ public class NoxRepository(
         isFavorite: Boolean,
     ): Boolean {
         val trimmed = rawUrl.trim()
-        if (trimmed.isEmpty()) { return false }
+        if (trimmed.isEmpty()) {
+            return false
+        }
         val normalizedUrl =
             if (
                 trimmed.startsWith("http://", ignoreCase = true) ||
@@ -570,7 +588,9 @@ public class NoxRepository(
      */
     public suspend fun importBookmarksJson(raw: String): BookmarkImportResult {
         val trimmed = raw.trim()
-        if (trimmed.isEmpty()) { return BookmarkImportResult(invalidFormat = true) }
+        if (trimmed.isEmpty()) {
+            return BookmarkImportResult(invalidFormat = true)
+        }
         val parsed: List<ExportedBookmark> =
             when {
                 trimmed.startsWith("[") -> {
@@ -597,7 +617,9 @@ public class NoxRepository(
         var skipped = 0
         parsed.forEach { item ->
             val cleanUrl = item.url.trim()
-            if (cleanUrl.isBlank()) { return@forEach }
+            if (cleanUrl.isBlank()) {
+                return@forEach
+            }
             val existing = bookmarkDao.findByUrl(cleanUrl)
             if (existing == null) {
                 bookmarkDao.insert(
@@ -609,7 +631,12 @@ public class NoxRepository(
                         tags =
                             com.onlasdan.nox.data.local
                                 .encodeBookmarkTags(item.tags),
-                        createdAt = if (item.createdAt > 0L) { item.createdAt } else { System.currentTimeMillis() },
+                        createdAt =
+                            if (item.createdAt > 0L) {
+                                item.createdAt
+                            } else {
+                                System.currentTimeMillis()
+                            },
                     ),
                 )
                 added++
@@ -635,6 +662,7 @@ public class NoxRepository(
     }
 
     // Full data export / import (bookmarks, settings, scripts, ad filters)
+
     /**
      * Performs the export full backup json operation.
      */
@@ -684,8 +712,18 @@ public class NoxRepository(
                 bookmarks = allBookmarks,
                 settings = safeSettings,
                 scripts = scripts,
-                customAdFilters = if (includeAdFilters) { cfg.customAdFilters } else { emptyList() },
-                customCosmeticAdSelectors = if (includeAdFilters) { cfg.customCosmeticAdSelectors } else { emptyMap() },
+                customAdFilters =
+                    if (includeAdFilters) {
+                        cfg.customAdFilters
+                    } else {
+                        emptyList()
+                    },
+                customCosmeticAdSelectors =
+                    if (includeAdFilters) {
+                        cfg.customCosmeticAdSelectors
+                    } else {
+                        emptyMap()
+                    },
                 adSubscriptions = subs,
             )
         return json.encodeToString(payload)
@@ -716,7 +754,12 @@ public class NoxRepository(
                         tags =
                             com.onlasdan.nox.data.local
                                 .encodeBookmarkTags(b.tags),
-                        createdAt = if (b.createdAt > 0L) { b.createdAt } else { System.currentTimeMillis() },
+                        createdAt =
+                            if (b.createdAt > 0L) {
+                                b.createdAt
+                            } else {
+                                System.currentTimeMillis()
+                            },
                     ),
                 )
                 addedBookmarks++
@@ -804,6 +847,7 @@ public class NoxRepository(
     }
 
     // History
+
     /**
      * Performs the record history operation.
      */
@@ -812,7 +856,9 @@ public class NoxRepository(
         url: String,
         domain: String,
     ) {
-        if (url.isBlank() || url.startsWith("about:") || url.startsWith("file:")) { return }
+        if (url.isBlank() || url.startsWith("about:") || url.startsWith("file:")) {
+            return
+        }
         val resolvedTitle = title.trim().ifBlank { domain }
         val now = System.currentTimeMillis()
         val updated =
@@ -884,6 +930,7 @@ public class NoxRepository(
     }
 
     // Downloads
+
     /**
      * Performs the record download operation.
      */
@@ -923,6 +970,7 @@ public class NoxRepository(
     }
 
     // Password Manager
+
     /**
      * Updates the password.
      */
@@ -934,9 +982,19 @@ public class NoxRepository(
         plainPassword: String,
     ): Result<Unit> {
         val encrypted = PasswordCrypto.encrypt(plainPassword).getOrElse { return Result.failure(it) }
-        val normalizedUrl = if (url.startsWith("http://") || url.startsWith("https://")) { url } else { "https://$url" }
+        val normalizedUrl =
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                url
+            } else {
+                "https://$url"
+            }
         val domain = UrlHelper.extractDomain(normalizedUrl).lowercase()
-        val existing = if (id > 0) { null } else { savedPasswordDao.findByDomainAndUsername(domain, username) }
+        val existing =
+            if (id > 0) {
+                null
+            } else {
+                savedPasswordDao.findByDomainAndUsername(domain, username)
+            }
         val now = System.currentTimeMillis()
         savedPasswordDao.upsert(
             SavedPasswordEntity(
@@ -986,7 +1044,9 @@ public class NoxRepository(
      */
     public suspend fun importPasswordsCsv(rawCsv: String): Int {
         val lines = rawCsv.lines().filter { it.isNotBlank() }
-        if (lines.isEmpty()) { return 0 }
+        if (lines.isEmpty()) {
+            return 0
+        }
         var startIdx = 0
         val header = lines.first().lowercase()
         if (header.contains("url") && header.contains("username") && header.contains("password")) {
@@ -1071,6 +1131,7 @@ public class NoxRepository(
     }
 
     // Userscripts
+
     /**
      * Updates the user script.
      * @param script the script.
@@ -1098,6 +1159,7 @@ public class NoxRepository(
     public suspend fun getUserScriptsSnapshot(): List<UserScriptEntity> = userScriptDao.getAllSnapshot()
 
     // Saved Pages
+
     /**
      * Performs the record saved page operation.
      */
@@ -1128,6 +1190,7 @@ public class NoxRepository(
     }
 
     // Ad Filter Subscriptions
+
     /**
      * Updates the ad subscription.
      * @param sub the sub.

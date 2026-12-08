@@ -68,6 +68,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+
 private const val PERCENT_MAX = 100
 private const val PERCENT_MAX_FLOAT = 100f
 private const val SEARCH_CORNER_RADIUS_FACTOR = 0.28f
@@ -80,7 +81,6 @@ private const val MAX_RECENT_SEARCHES = 5
 private const val MAX_HOME_FAVORITES = 4
 private const val MIN_FAVORITE_WIDTH_PX = 32
 private const val MAX_FAVORITE_WIDTH_PX = 44
-
 
 @Composable
 /**
@@ -106,7 +106,12 @@ public fun HomepageContent(
 
     val custom = settings.customization
     val isDarkHome = custom.backgroundThemeColor == "Dark" && !colors.isNight
-    val effectiveColors = if (isDarkHome) { com.onlasdan.nox.ui.theme.NightNoxColors } else { colors }
+    val effectiveColors =
+        if (isDarkHome) {
+            com.onlasdan.nox.ui.theme.NightNoxColors
+        } else {
+            colors
+        }
 
     if (settings.homepageMode == HomepageMode.BLANK) {
         Box(
@@ -166,8 +171,13 @@ public fun HomepageContent(
                             Modifier
                                 .fillMaxSize()
                                 .background(
-                                    (if (homeColors.isNight) { Color.Black } else { Color.White })
-                                        .copy(alpha = overlayAlpha),
+                                    (
+                                        if (homeColors.isNight) {
+                                            Color.Black
+                                        } else {
+                                            Color.White
+                                        }
+                                    ).copy(alpha = overlayAlpha),
                                 ),
                     )
                 }
@@ -282,7 +292,12 @@ public fun HomepageContent(
                             color = searchSurface,
                             border =
                                 BorderStroke(
-                                    width = custom.searchBorderWidthPx.coerceIn(MIN_BORDER_WIDTH_PX, MAX_BORDER_WIDTH_PX).dp,
+                                    width =
+                                        custom.searchBorderWidthPx
+                                            .coerceIn(
+                                                MIN_BORDER_WIDTH_PX,
+                                                MAX_BORDER_WIDTH_PX,
+                                            ).dp,
                                     color = homeColors.hairline,
                                 ),
                             shadowElevation = 2.dp,
@@ -428,7 +443,11 @@ public fun HomepageContent(
                                                 fav.title.firstOrNull()?.toString()
                                                     ?: fav.domain.firstOrNull()?.toString()
                                                     ?: "N",
-                                            sizeDp = custom.favoriteWidthPx.coerceIn(MIN_FAVORITE_WIDTH_PX, MAX_FAVORITE_WIDTH_PX),
+                                            sizeDp =
+                                                custom.favoriteWidthPx.coerceIn(
+                                                    MIN_FAVORITE_WIDTH_PX,
+                                                    MAX_FAVORITE_WIDTH_PX,
+                                                ),
                                         )
                                         Text(
                                             text = fav.title,
@@ -520,15 +539,21 @@ internal suspend fun decodeSampledImageBitmap(
     reqHeight: Int,
 ): ImageBitmap? =
     withContext(Dispatchers.IO) {
-        if (path.isBlank()) { return@withContext null }
+        if (path.isBlank()) {
+            return@withContext null
+        }
         runCatching {
             val file = File(path)
-            if (!file.exists()) { return@withContext null }
+            if (!file.exists()) {
+                return@withContext null
+            }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(path, bounds)
             val rawW = bounds.outWidth
             val rawH = bounds.outHeight
-            if (rawW <= 0 || rawH <= 0) { return@withContext null }
+            if (rawW <= 0 || rawH <= 0) {
+                return@withContext null
+            }
             var sampleSize = 1
             if (rawH > reqHeight || rawW > reqWidth) {
                 val halfH = rawH / 2

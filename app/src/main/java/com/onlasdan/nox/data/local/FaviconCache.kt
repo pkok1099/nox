@@ -6,10 +6,10 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import java.io.File
 import java.io.FileOutputStream
+
 private const val MEMORY_CACHE_MAX_ENTRIES = 96
 private const val PNG_COMPRESSION_QUALITY = 90
 private const val MAX_FAVICON_SIDE_PX = 64
-
 
 /**
  * The favicon cache singleton.
@@ -20,7 +20,12 @@ public object FaviconCache {
     private fun normalizeDomain(domain: String): String = domain.trim().lowercase().removePrefix("www.")
 
     private fun cacheFile(context: Context, domain: String): File {
-        val dir = File(context.cacheDir, "favicons").apply { if (!exists()) { mkdirs() }}
+        val dir =
+            File(context.cacheDir, "favicons").apply {
+                if (!exists()) {
+                    mkdirs()
+                }
+            }
         val safeName = normalizeDomain(domain).replace(Regex("[^a-z0-9._-]"), "_")
         return File(dir, "$safeName.png")
     }
@@ -32,7 +37,9 @@ public object FaviconCache {
      */
     public fun getMemory(domain: String): Bitmap? {
         val key = normalizeDomain(domain)
-        if (key.isEmpty()) { return null }
+        if (key.isEmpty()) {
+            return null
+        }
         return memoryCache.get(key)
     }
 
@@ -44,10 +51,14 @@ public object FaviconCache {
      */
     public fun loadOrNull(context: Context, domain: String): Bitmap? {
         val key = normalizeDomain(domain)
-        if (key.isEmpty()) { return null }
+        if (key.isEmpty()) {
+            return null
+        }
         memoryCache.get(key)?.let { return it }
         val file = cacheFile(context, key)
-        if (!file.exists()) { return null }
+        if (!file.exists()) {
+            return null
+        }
         val bmp = runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull() ?: return null
         memoryCache.put(key, bmp)
         return bmp
@@ -63,10 +74,14 @@ public object FaviconCache {
         persistToDisk: Boolean,
     ) {
         val key = normalizeDomain(domain)
-        if (key.isEmpty() || bitmap.isRecycled) { return }
+        if (key.isEmpty() || bitmap.isRecycled) {
+            return
+        }
         val scaled = scaleForFavicon(bitmap)
         memoryCache.put(key, scaled)
-        if (!persistToDisk) { return }
+        if (!persistToDisk) {
+            return
+        }
         runCatching {
             val file = cacheFile(context, key)
             FileOutputStream(file).use { out ->

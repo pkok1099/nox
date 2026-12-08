@@ -80,7 +80,9 @@ public fun DnsSettingsScreen(
     var customUrl by remember(settings.customDohUrl) { mutableStateOf(settings.customDohUrl) }
     var testDomain by remember { mutableStateOf("example.com") }
 
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     val activeEndpoint = settings.dnsProvider.resolveEndpoint(settings.customDohUrl)
     val isProxyBlockingDoh = settings.proxyEnabled && settings.proxyHost.isNotBlank()
@@ -174,11 +176,19 @@ public fun DnsSettingsScreen(
                         Text(
                             text =
                                 when {
-                                    isProxyBlockingDoh -> "Matikan In-app proxy agar " +
-                                        "tunnel DNS-over-HTTPS WebView dapat mengambil alih trafik."
-                                    settings.dnsProvider == DnsProviderMode.SYSTEM -> "Resolusi nama " +
-                                        "domain mengikuti DNS jaringan atau Private DNS OS."
-                                    else -> activeEndpoint.ifBlank { "Menunggu URL DoH kustom…" }
+                                    isProxyBlockingDoh -> {
+                                        "Matikan In-app proxy agar " +
+                                            "tunnel DNS-over-HTTPS WebView dapat mengambil alih trafik."
+                                    }
+
+                                    settings.dnsProvider == DnsProviderMode.SYSTEM -> {
+                                        "Resolusi nama " +
+                                            "domain mengikuti DNS jaringan atau Private DNS OS."
+                                    }
+
+                                    else -> {
+                                        activeEndpoint.ifBlank { "Menunggu URL DoH kustom…" }
+                                    }
                                 },
                             style = MaterialTheme.typography.bodyMedium,
                             fontSize = 12.sp,
@@ -212,11 +222,20 @@ public fun DnsSettingsScreen(
                                 }
                             }.testTag("dns_provider_${mode.id}"),
                     shape = RoundedCornerShape(4.dp),
-                    color = if (isSelected) { colors.accentSoft } else { colors.surface },
+                    color =
+                        if (isSelected) {
+                            colors.accentSoft
+                        } else {
+                            colors.surface
+                        },
                     border =
                         BorderStroke(
                             1.dp,
-                            if (isSelected) { colors.accent } else { colors.hairline },
+                            if (isSelected) {
+                                colors.accent
+                            } else {
+                                colors.hairline
+                            },
                         ),
                 ) {
                     Row(
@@ -240,7 +259,12 @@ public fun DnsSettingsScreen(
                             Text(
                                 text = mode.displayName,
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) { FontWeight.SemiBold } else { FontWeight.Medium },
+                                fontWeight =
+                                    if (isSelected) {
+                                        FontWeight.SemiBold
+                                    } else {
+                                        FontWeight.Medium
+                                    },
                                 color = colors.ink,
                             )
                             Text(
@@ -400,8 +424,9 @@ public fun DnsSettingsScreen(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = "${dnsTestState.domain} · " +
-                                        "${dnsTestState.endpointLabel} (${dnsTestState.latencyMs} ms)",
+                                    text =
+                                        "${dnsTestState.domain} · " +
+                                            "${dnsTestState.endpointLabel} (${dnsTestState.latencyMs} ms)",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontSize = 13.sp,
                                     color = colors.ink,

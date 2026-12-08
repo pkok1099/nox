@@ -36,13 +36,13 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -90,6 +90,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+
 private const val READER_INPUT_DELAY_MS = 150L
 private const val ACCENT_BG_ALPHA_DARK = 0.18f
 private const val ACCENT_BG_ALPHA_LIGHT = 0.10f
@@ -110,7 +111,6 @@ private const val PARAGRAPH_LINE_HEIGHT_FACTOR = 1.68f
 private const val SLIDE_DIVISOR = 4
 private const val MIN_READER_TEXT_SIZE_SP = 12
 private const val MAX_READER_TEXT_SIZE_SP = 24
-
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -133,8 +133,18 @@ public fun ReaderModeOverlay(
     val fg = Color(rTheme.fgHex)
     val muted = Color(rTheme.mutedHex)
     val isDarkReader = rTheme == ReaderTheme.GELAP || rTheme == ReaderTheme.ARANG
-    val cardSurface = if (isDarkReader) { NoxPalette.NightElevated } else { fg.copy(alpha = 0.05f) }
-    val articleFont = if (settings.readerUseSerif) { FontFamily.Serif } else { FontFamily.SansSerif }
+    val cardSurface =
+        if (isDarkReader) {
+            NoxPalette.NightElevated
+        } else {
+            fg.copy(alpha = 0.05f)
+        }
+    val articleFont =
+        if (settings.readerUseSerif) {
+            FontFamily.Serif
+        } else {
+            FontFamily.SansSerif
+        }
 
     val scrollState = rememberScrollState()
     val readingProgress by remember {
@@ -182,7 +192,9 @@ public fun ReaderModeOverlay(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) {
-                    if (appearanceOpen) { appearanceOpen = false }
+                    if (appearanceOpen) {
+                        appearanceOpen = false
+                    }
                 }.statusBarsPadding()
                 .navigationBarsPadding(),
     ) {
@@ -252,9 +264,23 @@ public fun ReaderModeOverlay(
                 ) {
                     Icon(
                         imageVector =
-                            if (isBookmarked) { Icons.Filled.Bookmark } else { Icons.Outlined.BookmarkBorder },
-                        contentDescription = if (isBookmarked) { "Hapus bookmark" } else { "Simpan bookmark" },
-                        tint = if (isBookmarked) { colors.accent } else { fg },
+                            if (isBookmarked) {
+                                Icons.Filled.Bookmark
+                            } else {
+                                Icons.Outlined.BookmarkBorder
+                            },
+                        contentDescription =
+                            if (isBookmarked) {
+                                "Hapus bookmark"
+                            } else {
+                                "Simpan bookmark"
+                            },
+                        tint =
+                            if (isBookmarked) {
+                                colors.accent
+                            } else {
+                                fg
+                            },
                     )
                 }
                 Surface(
@@ -265,11 +291,20 @@ public fun ReaderModeOverlay(
                             .testTag("reader_appearance_button")
                             .clickable { appearanceOpen = !appearanceOpen },
                     shape = RoundedCornerShape(999.dp),
-                    color = if (appearanceOpen) { colors.accentDeep } else { cardSurface },
+                    color =
+                        if (appearanceOpen) {
+                            colors.accentDeep
+                        } else {
+                            cardSurface
+                        },
                     border =
                         BorderStroke(
                             1.dp,
-                            if (appearanceOpen) { colors.accent } else { muted.copy(alpha = 0.25f) },
+                            if (appearanceOpen) {
+                                colors.accent
+                            } else {
+                                muted.copy(alpha = 0.25f)
+                            },
                         ),
                 ) {
                     Box(
@@ -278,7 +313,12 @@ public fun ReaderModeOverlay(
                     ) {
                         Text(
                             text = "Aa",
-                            color = if (appearanceOpen) { Color.White } else { fg },
+                            color =
+                                if (appearanceOpen) {
+                                    Color.White
+                                } else {
+                                    fg
+                                },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = articleFont,
@@ -349,8 +389,21 @@ public fun ReaderModeOverlay(
                                         R.string.reader_clutter_removed,
                                         readerContent.strippedClutterCount,
                                     ),
-                                bg = colors.accent.copy(alpha = if (isDarkReader) { ACCENT_BG_ALPHA_DARK } else { ACCENT_BG_ALPHA_LIGHT }),
-                                fg = if (isDarkReader) { colors.accentTextOnDark } else { colors.accentLabel },
+                                bg =
+                                    colors.accent.copy(
+                                        alpha =
+                                            if (isDarkReader) {
+                                                ACCENT_BG_ALPHA_DARK
+                                            } else {
+                                                ACCENT_BG_ALPHA_LIGHT
+                                            },
+                                    ),
+                                fg =
+                                    if (isDarkReader) {
+                                        colors.accentTextOnDark
+                                    } else {
+                                        colors.accentLabel
+                                    },
                                 border = colors.accent.copy(alpha = 0.30f),
                                 leadingIcon = Icons.Outlined.AutoFixHigh,
                             )
@@ -372,7 +425,11 @@ public fun ReaderModeOverlay(
                     if (readerContent.byline.isNotBlank()) {
                         Text(
                             text = readerContent.byline,
-                            fontSize = (settings.readerTextSizeSp - SUBTITLE_FONT_SIZE_DELTA_SP).coerceAtLeast(MIN_FONT_SIZE_SP).sp,
+                            fontSize =
+                                (settings.readerTextSizeSp - SUBTITLE_FONT_SIZE_DELTA_SP)
+                                    .coerceAtLeast(
+                                        MIN_FONT_SIZE_SP,
+                                    ).sp,
                             fontWeight = FontWeight.Medium,
                             color = muted,
                             fontFamily = FontFamily.SansSerif,
@@ -478,8 +535,18 @@ public fun ReaderModeOverlay(
                                         ) {
                                             Text(
                                                 text = block.text,
-                                                fontSize = (baseSize - CODE_FONT_SIZE_DELTA_SP).coerceAtLeast(MIN_FONT_SIZE_SP).sp,
-                                                lineHeight = ((baseSize - CODE_FONT_SIZE_DELTA_SP).coerceAtLeast(MIN_FONT_SIZE_SP) * CODE_LINE_HEIGHT_FACTOR).sp,
+                                                fontSize =
+                                                    (baseSize - CODE_FONT_SIZE_DELTA_SP)
+                                                        .coerceAtLeast(
+                                                            MIN_FONT_SIZE_SP,
+                                                        ).sp,
+                                                lineHeight =
+                                                    (
+                                                        (baseSize - CODE_FONT_SIZE_DELTA_SP).coerceAtLeast(
+                                                            MIN_FONT_SIZE_SP,
+                                                        ) *
+                                                            CODE_LINE_HEIGHT_FACTOR
+                                                    ).sp,
                                                 fontFamily = FontFamily.Monospace,
                                                 color = fg,
                                                 modifier = Modifier.padding(16.dp),
@@ -548,9 +615,24 @@ public fun ReaderModeOverlay(
                     .align(Alignment.TopCenter)
                     .padding(top = 60.dp, start = 16.dp, end = 16.dp),
         ) {
-            val panelBg = if (isDarkReader) { NoxPalette.NightSurface } else { NoxPalette.Paper }
-            val panelFg = if (isDarkReader) { NoxPalette.NightInk } else { NoxPalette.Ink }
-            val panelMuted = if (isDarkReader) { NoxPalette.NightMuted } else { NoxPalette.MutedLight }
+            val panelBg =
+                if (isDarkReader) {
+                    NoxPalette.NightSurface
+                } else {
+                    NoxPalette.Paper
+                }
+            val panelFg =
+                if (isDarkReader) {
+                    NoxPalette.NightInk
+                } else {
+                    NoxPalette.Ink
+                }
+            val panelMuted =
+                if (isDarkReader) {
+                    NoxPalette.NightMuted
+                } else {
+                    NoxPalette.MutedLight
+                }
 
             Surface(
                 modifier =
@@ -610,12 +692,18 @@ public fun ReaderModeOverlay(
                                         color = Color.Transparent,
                                         border =
                                             BorderStroke(
-                                                width = if (selected) { 2.5.dp } else { 1.dp },
-                                                color = if (selected) {
-                                                    colors.accent
-                                                } else {
-                                                    panelMuted.copy(alpha = 0.4f)
-                                                },
+                                                width =
+                                                    if (selected) {
+                                                        2.5.dp
+                                                    } else {
+                                                        1.dp
+                                                    },
+                                                color =
+                                                    if (selected) {
+                                                        colors.accent
+                                                    } else {
+                                                        panelMuted.copy(alpha = 0.4f)
+                                                    },
                                             ),
                                     ) {}
                                     if (selected) {
@@ -637,8 +725,18 @@ public fun ReaderModeOverlay(
                                 Text(
                                     text = theme.displayName,
                                     fontSize = 11.sp,
-                                    fontWeight = if (selected) { FontWeight.Bold } else { FontWeight.Medium },
-                                    color = if (selected) { colors.accentLabel } else { panelMuted },
+                                    fontWeight =
+                                        if (selected) {
+                                            FontWeight.Bold
+                                        } else {
+                                            FontWeight.Medium
+                                        },
+                                    color =
+                                        if (selected) {
+                                            colors.accentLabel
+                                        } else {
+                                            panelMuted
+                                        },
                                     maxLines = 1,
                                 )
                             }
@@ -655,7 +753,11 @@ public fun ReaderModeOverlay(
                             label = "Sans",
                             fontFamily = FontFamily.SansSerif,
                             selected = !settings.readerUseSerif,
-                            onClick = { if (settings.readerUseSerif) { ext.actions.onToggleReaderSerif() }},
+                            onClick = {
+                                if (settings.readerUseSerif) {
+                                    ext.actions.onToggleReaderSerif()
+                                }
+                            },
                             panelFg = panelFg,
                             panelMuted = panelMuted,
                             modifier =
@@ -667,7 +769,11 @@ public fun ReaderModeOverlay(
                             label = "Serif",
                             fontFamily = FontFamily.Serif,
                             selected = settings.readerUseSerif,
-                            onClick = { if (!settings.readerUseSerif) { ext.actions.onToggleReaderSerif() }},
+                            onClick = {
+                                if (!settings.readerUseSerif) {
+                                    ext.actions.onToggleReaderSerif()
+                                }
+                            },
                             panelFg = panelFg,
                             panelMuted = panelMuted,
                             modifier =
@@ -696,7 +802,9 @@ public fun ReaderModeOverlay(
                             ) {
                                 OutlinedButton(
                                     onClick = {
-                                        onReaderTextSizeChange((settings.readerTextSizeSp - 1).coerceAtLeast(MIN_READER_TEXT_SIZE_SP))
+                                        onReaderTextSizeChange(
+                                            (settings.readerTextSizeSp - 1).coerceAtLeast(MIN_READER_TEXT_SIZE_SP),
+                                        )
                                     },
                                     enabled = settings.readerTextSizeSp > MIN_READER_TEXT_SIZE_SP,
                                     shape = RoundedCornerShape(4.dp),
@@ -716,7 +824,9 @@ public fun ReaderModeOverlay(
                                 )
                                 OutlinedButton(
                                     onClick = {
-                                        onReaderTextSizeChange((settings.readerTextSizeSp + 1).coerceAtMost(MAX_READER_TEXT_SIZE_SP))
+                                        onReaderTextSizeChange(
+                                            (settings.readerTextSizeSp + 1).coerceAtMost(MAX_READER_TEXT_SIZE_SP),
+                                        )
                                     },
                                     enabled = settings.readerTextSizeSp < MAX_READER_TEXT_SIZE_SP,
                                     shape = RoundedCornerShape(4.dp),
@@ -833,11 +943,21 @@ private fun ReaderFontChoicePill(
                 .clip(RoundedCornerShape(4.dp))
                 .clickable(onClick = onClick),
         shape = RoundedCornerShape(4.dp),
-        color = if (selected) { colors.accentDeep } else { panelMuted.copy(alpha = 0.12f) },
+        color =
+            if (selected) {
+                colors.accentDeep
+            } else {
+                panelMuted.copy(alpha = 0.12f)
+            },
         border =
             BorderStroke(
                 width = 1.dp,
-                color = if (selected) { colors.accent } else { panelMuted.copy(alpha = 0.25f) },
+                color =
+                    if (selected) {
+                        colors.accent
+                    } else {
+                        panelMuted.copy(alpha = 0.25f)
+                    },
             ),
     ) {
         Box(
@@ -848,8 +968,18 @@ private fun ReaderFontChoicePill(
                 text = label,
                 fontFamily = fontFamily,
                 fontSize = 14.sp,
-                fontWeight = if (selected) { FontWeight.Bold } else { FontWeight.Medium },
-                color = if (selected) { Color.White } else { panelFg },
+                fontWeight =
+                    if (selected) {
+                        FontWeight.Bold
+                    } else {
+                        FontWeight.Medium
+                    },
+                color =
+                    if (selected) {
+                        Color.White
+                    } else {
+                        panelFg
+                    },
             )
         }
     }
@@ -861,7 +991,9 @@ private fun ReaderFontChoicePill(
  * Displays the reader extraction loading overlay.
  * @param modifier the modifier.
  */
-public fun ReaderExtractionLoadingOverlay(modifier: Modifier = Modifier) {
+public fun ReaderExtractionLoadingOverlay(
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalNoxColors.current
     Box(
         modifier =

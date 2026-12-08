@@ -15,7 +15,9 @@ public interface BaseDao<T> {
      * @param entity the entity.
      * @return the entity.
      */
-    public suspend fun insertEntity(entity: T): Long
+    public suspend fun insertEntity(
+        entity: T,
+    ): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     /**
@@ -23,26 +25,34 @@ public interface BaseDao<T> {
      * @param entities the entities.
      * @return the entities.
      */
-    public suspend fun insertEntities(entities: List<T>): List<Long>
+    public suspend fun insertEntities(
+        entities: List<T>,
+    ): List<Long>
 
     @Update
     /**
      * Updates the entity.
      * @param entity the entity.
      */
-    public suspend fun updateEntity(entity: T)
+    public suspend fun updateEntity(
+        entity: T,
+    )
 
     @Delete
     /**
      * Deletes the entity.
      * @param entity the entity.
      */
-    public suspend fun deleteEntity(entity: T)
+    public suspend fun deleteEntity(
+        entity: T,
+    )
 
     @Delete
     /**
      * Deletes the entities.
      * @param entities the entities.
      */
-    public suspend fun deleteEntities(entities: List<T>)
+    public suspend fun deleteEntities(
+        entities: List<T>,
+    )
 }

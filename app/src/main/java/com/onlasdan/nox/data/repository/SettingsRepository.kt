@@ -32,9 +32,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.IOException
+
 private const val MIN_SPEECH_RATE = 0.5f
 private const val MAX_SPEECH_RATE = 2.5f
-
 
 private const val DATASTORE_NAME = "nox_settings"
 private const val CURRENT_SCHEMA_VERSION = 2
@@ -94,86 +94,106 @@ public class SettingsRepository private constructor(
          * The schema version.
          */
         public val SCHEMA_VERSION: Preferences.Key<Int> = intPreferencesKey("schema_version")
+
         /**
          * The settings json.
          */
         public val SETTINGS_JSON: Preferences.Key<String> = stringPreferencesKey("nox_settings_json")
 
         // Mirrored typed keys for core user settings (lightweight direct observation)
+
         /**
          * The follow system dark mode.
          */
         public val FOLLOW_SYSTEM_DARK_MODE: Preferences.Key<Boolean> = booleanPreferencesKey("follow_system_dark_mode")
+
         /**
          * The night mode.
          */
         public val NIGHT_MODE: Preferences.Key<Boolean> = booleanPreferencesKey("night_mode")
+
         /**
          * The dynamic color enabled.
          */
         public val DYNAMIC_COLOR_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("dynamic_color_enabled")
+
         /**
          * The dynamic color user set.
          */
         public val DYNAMIC_COLOR_USER_SET: Preferences.Key<Boolean> = booleanPreferencesKey("dynamic_color_user_set")
+
         /**
          * The ad blocking enabled.
          */
         public val AD_BLOCKING_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("ad_blocking_enabled")
+
         /**
          * The scripts enabled.
          */
         public val SCRIPTS_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("scripts_enabled")
+
         /**
          * Whether show images.
          */
         public val SHOW_IMAGES: Preferences.Key<Boolean> = booleanPreferencesKey("show_images")
+
         /**
          * The desktop site global.
          */
         public val DESKTOP_SITE_GLOBAL: Preferences.Key<Boolean> = booleanPreferencesKey("desktop_site_global")
+
         /**
          * The search engine name.
          */
         public val SEARCH_ENGINE_NAME: Preferences.Key<String> = stringPreferencesKey("search_engine_name")
+
         /**
          * The language.
          */
         public val LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language")
+
         /**
          * The font choice.
          */
         public val FONT_CHOICE: Preferences.Key<String> = stringPreferencesKey("font_choice")
+
         /**
          * The translate target lang.
          */
         public val TRANSLATE_TARGET_LANG: Preferences.Key<String> = stringPreferencesKey("translate_target_lang")
+
         /**
          * The dns provider.
          */
         public val DNS_PROVIDER: Preferences.Key<String> = stringPreferencesKey("dns_provider")
 
         // Simple key-value runtime/session preferences
+
         /**
          * The read aloud speech rate.
          */
         public val READ_ALOUD_SPEECH_RATE: Preferences.Key<Float> = floatPreferencesKey("read_aloud_speech_rate")
+
         /**
          * The game mode enabled.
          */
         public val GAME_MODE_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("game_mode_enabled")
+
         /**
          * The last active tab id.
          */
         public val LAST_ACTIVE_TAB_ID: Preferences.Key<Long> = longPreferencesKey("last_active_tab_id")
+
         /**
          * The total ads blocked.
          */
         public val TOTAL_ADS_BLOCKED: Preferences.Key<Long> = longPreferencesKey("total_ads_blocked")
+
         /**
          * The last filter update at.
          */
         public val LAST_FILTER_UPDATE_AT: Preferences.Key<Long> = longPreferencesKey("last_filter_update_at")
+
         /**
          * The last script update at.
          */
@@ -199,24 +219,28 @@ public class SettingsRepository private constructor(
             }
 
     private val _settings = MutableStateFlow(NoxSettings())
+
     /**
      * The current settings as a flow.
      */
     public val settings: StateFlow<NoxSettings> = _settings.asStateFlow()
 
     private val _dynamicColorEnabled = MutableStateFlow(false)
+
     /**
      * The current dynamic color enabled as a flow.
      */
     public val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
     private val _appPreferences = MutableStateFlow(AppPreferences())
+
     /**
      * The current app preferences as a flow.
      */
     public val appPreferences: StateFlow<AppPreferences> = _appPreferences.asStateFlow()
 
     private val _isLoaded = MutableStateFlow(false)
+
     /**
      * The current is loaded as a flow.
      */
@@ -375,7 +399,9 @@ public class SettingsRepository private constructor(
      * @param delta the delta.
      */
     public suspend fun incrementAdsBlocked(delta: Long = 1L) {
-        if (delta <= 0L) { return }
+        if (delta <= 0L) {
+            return
+        }
         writeMutex.withLock {
             val resultingPrefs =
                 dataStore.edit { prefs ->
@@ -522,7 +548,9 @@ public class SettingsRepository private constructor(
     }
 
     private fun resolveDynamicColor(prefs: Preferences): Boolean {
-        if (prefs[Keys.DYNAMIC_COLOR_USER_SET] != true) { return false }
+        if (prefs[Keys.DYNAMIC_COLOR_USER_SET] != true) {
+            return false
+        }
         return prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false
     }
 
@@ -586,7 +614,11 @@ public class SettingsRepository private constructor(
 
     private fun decodeAppPreferences(prefs: Preferences): AppPreferences =
         AppPreferences(
-            readAloudSpeechRate = (prefs[Keys.READ_ALOUD_SPEECH_RATE] ?: 1.0f).coerceIn(MIN_SPEECH_RATE, MAX_SPEECH_RATE),
+            readAloudSpeechRate =
+                (prefs[Keys.READ_ALOUD_SPEECH_RATE] ?: 1.0f).coerceIn(
+                    MIN_SPEECH_RATE,
+                    MAX_SPEECH_RATE,
+                ),
             gameModeEnabled = prefs[Keys.GAME_MODE_ENABLED] ?: false,
             lastActiveTabId = prefs[Keys.LAST_ACTIVE_TAB_ID],
             totalAdsBlocked = prefs[Keys.TOTAL_ADS_BLOCKED] ?: 0L,

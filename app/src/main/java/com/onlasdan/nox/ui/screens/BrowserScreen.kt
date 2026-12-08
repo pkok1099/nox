@@ -167,6 +167,7 @@ import com.onlasdan.nox.webview.WebViewPool
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.ContentCopy as OutlinedContentCopy
+
 private const val POST_EDIT_COOLDOWN_MS = 150L
 private const val SOURCE_INPUT_DELAY_MS = 150L
 private const val DEFAULT_ROOT_WIDTH_PX = 1080f
@@ -185,7 +186,6 @@ private const val AMPLITUDE_RANGE_END = 0.96f
 private const val AMPLITUDE_VALUE = 0.55f
 private const val TRANSFORM_ORIGIN_CENTER_X = 0.5f
 private const val MAX_RECENT_SEARCHES = 8
-
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -352,8 +352,12 @@ public fun BrowserScreen(
 
     LaunchedEffect(isEditingAddress, isPillExpanded, isFullScreen) {
         if (isEditingAddress || isPillExpanded || isFullScreen) {
-            if (isLeftDrawerOpen) { isLeftDrawerOpen = false }
-            if (isRightDrawerOpen) { rightExt.actions.onCloseRightSidebar() }
+            if (isLeftDrawerOpen) {
+                isLeftDrawerOpen = false
+            }
+            if (isRightDrawerOpen) {
+                rightExt.actions.onCloseRightSidebar()
+            }
         }
     }
 
@@ -449,7 +453,9 @@ public fun BrowserScreen(
                 .background(colors.background)
                 .onPlaced { coords ->
                     rootWindowTopY[0] = coords.localToWindow(Offset.Zero).y
-                    if (coords.size.width > 0) { rootWidthPx[0] = coords.size.width.toFloat() }
+                    if (coords.size.width > 0) {
+                        rootWidthPx[0] = coords.size.width.toFloat()
+                    }
                 },
     ) {
         val topChromeEnabled =
@@ -525,7 +531,9 @@ public fun BrowserScreen(
                 settings.nightMode,
                 backdropState.isBlurEnabled,
             ) {
-                if (!backdropState.isBlurEnabled || activeTab.isLoading) { return@LaunchedEffect }
+                if (!backdropState.isBlurEnabled || activeTab.isLoading) {
+                    return@LaunchedEffect
+                }
                 kotlinx.coroutines.delay(BACKDROP_CAPTURE_DELAY_MS)
                 if (currentWebViewExposed) {
                     captureWebViewPixelCopy(webView, backdropState, rootWindowTopY[0])
@@ -554,11 +562,15 @@ public fun BrowserScreen(
                 var lastScrollX = webView.scrollX
                 var lastScrollY = webView.scrollY
                 webViewPool.setScrollObserver(activeTab.id) { sx, sy ->
-                    if (sx == lastScrollX && sy == lastScrollY) { return@setScrollObserver }
+                    if (sx == lastScrollX && sy == lastScrollY) {
+                        return@setScrollObserver
+                    }
                     lastScrollX = sx
                     lastScrollY = sy
                     webViewScrollYPx.intValue = sy.coerceAtLeast(0)
-                    if (!backdropState.isBlurEnabled || !currentWebViewExposed) { return@setScrollObserver }
+                    if (!backdropState.isBlurEnabled || !currentWebViewExposed) {
+                        return@setScrollObserver
+                    }
                     pendingJob?.cancel()
                     pendingJob =
                         scrollRefreshScope.launch {
@@ -686,8 +698,13 @@ public fun BrowserScreen(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .then(if (isFullScreen) { Modifier } else { Modifier.statusBarsPadding().clipToBounds() })
-                            .testTag("webview_swipe_refresh"),
+                            .then(
+                                if (isFullScreen) {
+                                    Modifier
+                                } else {
+                                    Modifier.statusBarsPadding().clipToBounds()
+                                },
+                            ).testTag("webview_swipe_refresh"),
                 )
             }
 
@@ -754,7 +771,8 @@ public fun BrowserScreen(
                 exit =
                     fadeOut(
                         motionScheme.fastEffectsSpec(),
-                    ) + slideOutVertically(motionScheme.fastSpatialSpec()) { -it },
+                    ) +
+                        slideOutVertically(motionScheme.fastSpatialSpec()) { -it },
             ) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalFrostedBackdropState provides backdropState,
@@ -764,7 +782,9 @@ public fun BrowserScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .onSizeChanged { size ->
-                                    if (size.height > 0) { topFloatingZoneHeightPx = size.height }
+                                    if (size.height > 0) {
+                                        topFloatingZoneHeightPx = size.height
+                                    }
                                 }.statusBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
@@ -836,7 +856,10 @@ public fun BrowserScreen(
                                 ) {
                                     val isPageLoading = activeTab.isLoading && activeTab.progress < PROGRESS_COMPLETE
                                     val animatedProgress by animateFloatAsState(
-                                        targetValue = (activeTab.progress.coerceIn(0, PROGRESS_COMPLETE) / PERCENT_MAX_FLOAT),
+                                        targetValue = (
+                                            activeTab.progress.coerceIn(0, PROGRESS_COMPLETE) /
+                                                PERCENT_MAX_FLOAT
+                                        ),
                                         animationSpec = motionScheme.fastEffectsSpec(),
                                         label = "address_bar_loading_progress",
                                     )
@@ -874,7 +897,10 @@ public fun BrowserScreen(
                                                             if (shieldCenterX > 0f && rootWidthPx[0] > 0f) {
                                                                 shieldPivotX =
                                                                     (shieldCenterX / rootWidthPx[0])
-                                                                        .coerceIn(MIN_SHIELD_PIVOT_X, MAX_SHIELD_PIVOT_X)
+                                                                        .coerceIn(
+                                                                            MIN_SHIELD_PIVOT_X,
+                                                                            MAX_SHIELD_PIVOT_X,
+                                                                        )
                                                             }
                                                             addressExt.actions.onOpenPageInfo()
                                                         },
@@ -974,7 +1000,15 @@ public fun BrowserScreen(
                                                 trackColor = Color.White.copy(alpha = 0.14f),
                                                 gapSize = 0.dp,
                                                 stopSize = 0.dp,
-                                                amplitude = { p -> if (p in AMPLITUDE_RANGE_START..AMPLITUDE_RANGE_END) { AMPLITUDE_VALUE } else { 0f } },
+                                                amplitude = { p ->
+                                                    if (p in
+                                                        AMPLITUDE_RANGE_START..AMPLITUDE_RANGE_END
+                                                    ) {
+                                                        AMPLITUDE_VALUE
+                                                    } else {
+                                                        0f
+                                                    }
+                                                },
                                                 modifier =
                                                     Modifier
                                                         .fillMaxWidth()
@@ -1050,11 +1084,20 @@ public fun BrowserScreen(
                                                 .testTag("tab_strip_chip_${tab.id}")
                                                 .clickable(enabled = topChromeEnabled) { onSelectTabChip(tab.id) },
                                         shape = RoundedCornerShape(999.dp),
-                                        color = if (isActive) { colors.accentSoft } else { colors.softSurface },
+                                        color =
+                                            if (isActive) {
+                                                colors.accentSoft
+                                            } else {
+                                                colors.softSurface
+                                            },
                                         border =
                                             BorderStroke(
                                                 1.dp,
-                                                if (isActive) { colors.accentLabel } else { colors.hairline },
+                                                if (isActive) {
+                                                    colors.accentLabel
+                                                } else {
+                                                    colors.hairline
+                                                },
                                             ),
                                     ) {
                                         Row(
@@ -1073,7 +1116,12 @@ public fun BrowserScreen(
                                                 text = tab.title,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = if (isActive) { colors.accentLabel } else { colors.ink },
+                                                color =
+                                                    if (isActive) {
+                                                        colors.accentLabel
+                                                    } else {
+                                                        colors.ink
+                                                    },
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f, fill = false),
@@ -1089,7 +1137,12 @@ public fun BrowserScreen(
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
                                                     contentDescription = "Tutup tab ${tab.title}",
-                                                    tint = if (isActive) { colors.accentLabel } else { colors.muted },
+                                                    tint =
+                                                        if (isActive) {
+                                                            colors.accentLabel
+                                                        } else {
+                                                            colors.muted
+                                                        },
                                                     modifier = Modifier.size(14.dp),
                                                 )
                                             }
@@ -1642,11 +1695,15 @@ public fun BrowserScreen(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
-                        .padding(end = 16.dp, bottom = if (ext.state.readAloudState.isActive) {
-                            152.dp
-                        } else {
-                            88.dp
-                        }),
+                        .padding(
+                            end = 16.dp,
+                            bottom =
+                                if (ext.state.readAloudState.isActive) {
+                                    152.dp
+                                } else {
+                                    88.dp
+                                },
+                        ),
             )
         }
 
@@ -1662,7 +1719,14 @@ public fun BrowserScreen(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = if (isFullScreen) { 18.dp } else { 84.dp }),
+                        .padding(
+                            bottom =
+                                if (isFullScreen) {
+                                    18.dp
+                                } else {
+                                    84.dp
+                                },
+                        ),
             )
         }
 
@@ -1821,7 +1885,11 @@ private fun AddressEditOverlay(
     val trimmedQuery = addressInput.trim()
     val recentSearches =
         remember(ext.state.searchHistory, trimmedQuery) {
-            if (trimmedQuery.isEmpty()) { ext.state.searchHistory.take(MAX_RECENT_SEARCHES) } else { emptyList() }
+            if (trimmedQuery.isEmpty()) {
+                ext.state.searchHistory.take(MAX_RECENT_SEARCHES)
+            } else {
+                emptyList()
+            }
         }
     val showActivePage = activeTab != null && !activeTab.isHomepage && activeTab.url.isNotBlank()
     val showSuggestionsCard = suggestions.isNotEmpty() || (trimmedQuery.isNotEmpty() && ext.state.isLoadingSuggestions)
@@ -1830,9 +1898,19 @@ private fun AddressEditOverlay(
     val motionScheme = MaterialTheme.motionScheme
     val frostedBackdrop = LocalFrostedBackdropState.current
     val backdropStyle = frostedBackdrop?.backdropStyle ?: "Solid"
-    val glassContainerColor = if (backdropStyle == "Transparan") { Color.Transparent } else { NoxPalette.Glass }
+    val glassContainerColor =
+        if (backdropStyle == "Transparan") {
+            Color.Transparent
+        } else {
+            NoxPalette.Glass
+        }
     val morphCornerRadius by animateDpAsState(
-        targetValue = if (hasDropdownContent) { 8.dp } else { 24.dp },
+        targetValue =
+            if (hasDropdownContent) {
+                8.dp
+            } else {
+                24.dp
+            },
         animationSpec = motionScheme.fastSpatialSpec(),
         label = "address_morph_corner_radius",
     )
@@ -2332,11 +2410,12 @@ private fun AddressEditOverlay(
                                                                     Icons.Default.Search
                                                                 },
                                                             contentDescription = null,
-                                                            tint = if (item.isRemoteSuggestion) {
-                                                                glassColors.accentLabel
-                                                            } else {
-                                                                glassColors.muted
-                                                            },
+                                                            tint =
+                                                                if (item.isRemoteSuggestion) {
+                                                                    glassColors.accentLabel
+                                                                } else {
+                                                                    glassColors.muted
+                                                                },
                                                             modifier = Modifier.size(18.dp),
                                                         )
                                                     }
@@ -2490,7 +2569,12 @@ private class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) :
         fullScreen: Boolean,
         webScrollY: Int,
     ) {
-        val safeMin = if (fullScreen) { 0f } else { minOffsetPx.coerceAtLeast(0f) }
+        val safeMin =
+            if (fullScreen) {
+                0f
+            } else {
+                minOffsetPx.coerceAtLeast(0f)
+            }
         val safeMax = maxOffsetPx.coerceAtLeast(safeMin)
         minTopOffsetPx = safeMin
         maxTopOffsetPx = safeMax
