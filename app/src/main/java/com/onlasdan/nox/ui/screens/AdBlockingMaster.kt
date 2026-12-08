@@ -75,7 +75,12 @@ private fun RowScope.AdBlockingMasterTitles(state: AdBlockingScreenState) {
             color = colors.ink,
         )
         Text(
-            text = pluralStringResource(R.plurals.blocker_interception_subtitle, state.activeRuleCount, state.activeRuleCount),
+            text =
+                pluralStringResource(
+                    R.plurals.blocker_interception_subtitle,
+                    state.activeRuleCount,
+                    state.activeRuleCount,
+                ),
             fontSize = 12.sp,
             color = colors.muted,
         )

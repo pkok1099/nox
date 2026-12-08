@@ -4,6 +4,7 @@ package com.onlasdan.nox.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -58,20 +59,26 @@ internal fun ToolsScreenImpl(args: ToolsScreenArgs) {
             onBack = args.onBack,
             onCloseSheet = args.onCloseSheet,
         )
-        Column(modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)) {
-            ToolsRowsA(args.settings, args.onFindInPage, args.onViewSource)
-            ToolsRowsB(args.settings, args.onReaderMode, args.onToggleShowImages)
-            ToolsRowsC()
-            ToolsRowsD(args.settings)
-            ToolsRowsE()
-            ToolsRowsF(args.settings, args.onOpenUserAgent, args.onOpenSiteConfig)
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+        ToolsBodyColumn(args)
+    }
+}
+
+/** Renders the scrollable body column of the tools screen. */
+@Composable
+private fun ColumnScope.ToolsBodyColumn(args: ToolsScreenArgs) {
+    Column(modifier = Modifier
+        .widthIn(max = 600.dp)
+        .align(Alignment.CenterHorizontally)
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 16.dp)) {
+        ToolsRowsA(args.settings, args.onFindInPage, args.onViewSource)
+        ToolsRowsB(args.settings, args.onReaderMode, args.onToggleShowImages)
+        ToolsRowsC()
+        ToolsRowsD(args.settings)
+        ToolsRowsE()
+        ToolsRowsF(args.settings, args.onOpenUserAgent, args.onOpenSiteConfig)
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 

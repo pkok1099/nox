@@ -45,24 +45,37 @@ internal fun ColumnScope.CustomizeMenuList(state: CustomizeMenuScreenState) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
     ) {
-        customizeMenuActiveHeader(state)
-        itemsIndexed(
-            state.filteredActive,
-            key = { _, item -> "active_$item" },
-            contentType = { _, _ -> "active_menu_item" },
-        ) { _, item ->
-            val actualIndex = state.activeIndexByItem[item] ?: -1
-            CustomizeMenuActiveItem(item, actualIndex, state)
-        }
+        customizeMenuActiveSection(state)
+        customizeMenuAvailableSection(state)
+    }
+}
 
-        customizeMenuAvailableHeader(state)
-        itemsIndexed(
-            state.filteredAvailable,
-            key = { _, item -> "avail_$item" },
-            contentType = { _, _ -> "avail_menu_item" },
-        ) { _, item ->
-            CustomizeMenuAvailableItem(item, state)
-        }
+/**
+ * Displays the active menu section of the customize menu list.
+ */
+private fun LazyListScope.customizeMenuActiveSection(state: CustomizeMenuScreenState) {
+    customizeMenuActiveHeader(state)
+    itemsIndexed(
+        state.filteredActive,
+        key = { _, item -> "active_$item" },
+        contentType = { _, _ -> "active_menu_item" },
+    ) { _, item ->
+        val actualIndex = state.activeIndexByItem[item] ?: -1
+        CustomizeMenuActiveItem(item, actualIndex, state)
+    }
+}
+
+/**
+ * Displays the available menu section of the customize menu list.
+ */
+private fun LazyListScope.customizeMenuAvailableSection(state: CustomizeMenuScreenState) {
+    customizeMenuAvailableHeader(state)
+    itemsIndexed(
+        state.filteredAvailable,
+        key = { _, item -> "avail_$item" },
+        contentType = { _, _ -> "avail_menu_item" },
+    ) { _, item ->
+        CustomizeMenuAvailableItem(item, state)
     }
 }
 

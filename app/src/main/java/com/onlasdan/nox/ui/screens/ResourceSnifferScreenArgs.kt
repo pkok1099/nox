@@ -110,10 +110,7 @@ private fun ResourceSnifferContent(
     chrome: SnifferChrome,
 ) {
     var selectedCategory by remember { mutableStateOf<SniffedCategory?>(null) }
-    val filtered =
-        remember(resources, selectedCategory) {
-            resources.filter { selectedCategory == null || it.category == selectedCategory }
-        }
+    val filtered = rememberFilteredResources(resources, selectedCategory)
     Column(modifier = Modifier.inspectorOuterModifier(chrome.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,
@@ -135,6 +132,16 @@ private fun ResourceSnifferContent(
         }
     }
 }
+
+/** Remembers the resources filtered by the selected category. */
+@Composable
+private fun rememberFilteredResources(
+    resources: List<SniffedResource>,
+    selectedCategory: SniffedCategory?,
+): List<SniffedResource> =
+    remember(resources, selectedCategory) {
+        resources.filter { selectedCategory == null || it.category == selectedCategory }
+    }
 
 /** Renders the rescan and clear buttons of the sniffer header. */
 @Composable
