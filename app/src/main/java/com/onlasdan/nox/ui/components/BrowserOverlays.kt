@@ -108,7 +108,7 @@ public fun ReadAloudFloatingBar(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!state.isActive) return
+    if (!state.isActive) { return }
     Surface(
         modifier =
             modifier
@@ -181,8 +181,8 @@ public fun ReadAloudFloatingBar(
             }
             IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(44.dp)) {
                 Icon(
-                    if (state.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                    contentDescription = if (state.isPaused) "Lanjutkan" else "Jeda",
+                    if (state.isPaused) { Icons.Default.PlayArrow } else { Icons.Default.Pause },
+                    contentDescription = if (state.isPaused) { "Lanjutkan" } else { "Jeda" },
                     tint = LocalNoxColors.current.accentTextOnDark,
                 )
             }
@@ -205,7 +205,7 @@ public fun SnifferFloatingBadge(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (mediaCount <= 0) return
+    if (mediaCount <= 0) { return }
     Surface(
         modifier =
             modifier
@@ -388,7 +388,7 @@ public fun WebContextMenuDialog(
         }
     val previewTitle =
         target.extraText?.takeIf { it.isNotBlank() }
-            ?: if (isPlainPage) target.pageTitle else null
+            ?: if (isPlainPage) { target.pageTitle } else { null }
     val previewUrl = target.linkUrl ?: target.imageUrl ?: target.pageUrl ?: ""
     val quickCopyActionId =
         when {

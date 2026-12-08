@@ -87,7 +87,7 @@ public enum class DnsProviderMode(
      * @param customUrl the custom url.
      * @return the endpoint.
      */
-    public fun resolveEndpoint(customUrl: String): String = if (this == CUSTOM) customUrl.trim() else dohUrl
+    public fun resolveEndpoint(customUrl: String): String = if (this == CUSTOM) { customUrl.trim() } else { dohUrl }
 }
 
 @Serializable
@@ -776,7 +776,7 @@ public data class NoxSettings(
      * @return the site config for.
      */
     public fun effectiveSiteConfigFor(domain: String?): SiteConfig {
-        if (domain.isNullOrBlank()) return siteConfig
+        if (domain.isNullOrBlank()) { return siteConfig }
         return siteConfigOverrides[domain.lowercase()] ?: siteConfig
     }
 }

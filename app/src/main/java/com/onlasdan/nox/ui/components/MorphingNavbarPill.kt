@@ -275,7 +275,7 @@ public fun MorphingNavbarPillOverlay(
     modifier: Modifier = Modifier,
 ) {
     val rawTop = morphStack.lastOrNull()
-    val currentTop = if ((rawTop as? MorphSheet.Picker)?.sheet is NoxSheet.PageInfoSheet) null else rawTop
+    val currentTop = if ((rawTop as? MorphSheet.Picker)?.sheet is NoxSheet.PageInfoSheet) { null } else { rawTop }
     val stackDepth = morphStack.size
     val isExpanded = visible && currentTop != null
     val focusManager = LocalFocusManager.current
@@ -400,7 +400,7 @@ public fun MorphingNavbarPillOverlay(
                 val topInsetPx =
                     with(LocalContext.current.resources) {
                         val resId = getIdentifier("status_bar_height", "dimen", "android")
-                        if (resId > 0) getDimensionPixelSize(resId) else 0
+                        if (resId > 0) { getDimensionPixelSize(resId) } else { 0 }
                     }
                 val bottomInsetPx = bottomInsets.getBottom(density)
                 val leftInsetPx = bottomInsets.getLeft(density, layoutDirection)
@@ -538,7 +538,7 @@ public fun MorphingNavbarPillOverlay(
                             // K-01: same morph gate as the collapsed pill (see above).
                             val morphRunning = this@AnimatedContent.transition.isRunning
                             val displayedSheet = currentTop ?: lastNonNullSheet
-                            val displayedDepth = if (currentTop != null) stackDepth else lastNonNullDepth
+                            val displayedDepth = if (currentTop != null) { stackDepth } else { lastNonNullDepth }
                             val targetHeight =
                                 computeMorphSheetHeight(
                                     sheet = displayedSheet,
@@ -1104,8 +1104,8 @@ public fun MorphingNavbarPillOverlay(
                                                 NoxSheetPanelHeader(
                                                     title = sheet.title,
                                                     subtitle = sheet.subtitle,
-                                                    onBack = if (stackDepth > 1) onPopMorph else null,
-                                                    onClose = if (stackDepth > 1) onCollapseAll else onPopMorph,
+                                                    onBack = if (stackDepth > 1) { onPopMorph } else { null },
+                                                    onClose = if (stackDepth > 1) { onCollapseAll } else { onPopMorph },
                                                 )
                                                 Column(
                                                     modifier =
@@ -1430,7 +1430,7 @@ private fun ExpandedPillContainer(
 
     fun checkFreeDragRelease(velocityY: Float = 0f) {
         isActivelyDragging = false
-        if (!isMenuSheet || slideDismissedFired) return
+        if (!isMenuSheet || slideDismissedFired) { return }
         val current = topOffsetAnim.value
         val shouldDismiss =
             current > halfTopOffsetPx + dismissThresholdPx ||
@@ -1460,7 +1460,7 @@ private fun ExpandedPillContainer(
         remember(isMenuSheet, halfTopOffsetPx, availHeightPx) {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    if (!isMenuSheet || source != NestedScrollSource.UserInput) return Offset.Zero
+                    if (!isMenuSheet || source != NestedScrollSource.UserInput) { return Offset.Zero }
                     val current = topOffsetAnim.value
                     // Only intercept upward drag (expand) or dragging back up from below half;
                     // let inner list scroll back to top first on downward drag before onPostScroll pulls the sheet.
@@ -1479,7 +1479,7 @@ private fun ExpandedPillContainer(
                     available: Offset,
                     source: NestedScrollSource,
                 ): Offset {
-                    if (!isMenuSheet || source != NestedScrollSource.UserInput) return Offset.Zero
+                    if (!isMenuSheet || source != NestedScrollSource.UserInput) { return Offset.Zero }
                     return if (available.y > 0f) {
                         val consumedY = applyFreeDragDelta(available.y)
                         Offset(0f, consumedY)
@@ -1489,7 +1489,7 @@ private fun ExpandedPillContainer(
                 }
 
                 override suspend fun onPreFling(available: Velocity): Velocity {
-                    if (!isMenuSheet) return Velocity.Zero
+                    if (!isMenuSheet) { return Velocity.Zero }
                     val current = topOffsetAnim.value
                     return if ((available.y < 0f && current > 0.5f) || current > halfTopOffsetPx + 0.5f) {
                         checkFreeDragRelease(available.y)
@@ -1500,7 +1500,7 @@ private fun ExpandedPillContainer(
                 }
 
                 override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                    if (!isMenuSheet) return Velocity.Zero
+                    if (!isMenuSheet) { return Velocity.Zero }
                     checkFreeDragRelease(available.y)
                     return Velocity.Zero
                 }
@@ -1512,7 +1512,7 @@ private fun ExpandedPillContainer(
     }
     LaunchedEffect(isMenuSheet, isAtExpandedTop) {
         onMenuAnchorChanged(
-            if (isMenuSheet && isAtExpandedTop) MenuSheetAnchor.Expanded else MenuSheetAnchor.Half,
+            if (isMenuSheet && isAtExpandedTop) { MenuSheetAnchor.Expanded } else { MenuSheetAnchor.Half },
         )
     }
 
@@ -1546,7 +1546,7 @@ private fun ExpandedPillContainer(
     val fullScreenWidthPx = with(density) { fullScreenWidth.toPx().roundToInt() }
     val targetHeightPx = with(density) { targetHeight.toPx().roundToInt() }
     val animatedWidthPx by animateIntAsState(
-        targetValue = if (isCollapsing) collapsedWidthPx else panelWidthPx,
+        targetValue = if (isCollapsing) { collapsedWidthPx } else { panelWidthPx },
         animationSpec = motionScheme.fastSpatialSpec<Int>(),
         label = "pill_expanded_width",
     )
@@ -1569,12 +1569,12 @@ private fun ExpandedPillContainer(
         }
 
     fun dragExpandFraction(): Float {
-        if (!isMenuSheet || halfTopOffsetPx <= 0f) return 0f
+        if (!isMenuSheet || halfTopOffsetPx <= 0f) { return 0f }
         return ((halfTopOffsetPx - dragTopOffsetPx()) / halfTopOffsetPx).coerceIn(0f, 1f)
     }
 
     fun dragDismissFraction(): Float {
-        if (!isMenuSheet || availHeightPx <= halfTopOffsetPx) return 0f
+        if (!isMenuSheet || availHeightPx <= halfTopOffsetPx) { return 0f }
         return ((dragTopOffsetPx() - halfTopOffsetPx) / (availHeightPx - halfTopOffsetPx)).coerceIn(0f, 1f)
     }
 
@@ -1585,7 +1585,7 @@ private fun ExpandedPillContainer(
     // drag pixel. (The old LaunchedEffect(dismissFraction) restarted per pixel.)
     val dismissProgressProvider: () -> Float =
         remember(topOffsetAnim, isMenuSheet, availHeightPx, halfTopOffsetPx) {
-            { if (isMenuSheet) dragDismissFraction() else 0f }
+            { if (isMenuSheet) { dragDismissFraction() } else { 0f } }
         }
     SideEffect {
         onDismissProgressProviderChanged(dismissProgressProvider)
@@ -1593,7 +1593,7 @@ private fun ExpandedPillContainer(
 
     val isResizing by remember(panelWidthPx, collapsedWidthPx, targetHeightPx, isCollapsing) {
         derivedStateOf {
-            val targetW = if (isCollapsing) collapsedWidthPx else panelWidthPx
+            val targetW = if (isCollapsing) { collapsedWidthPx } else { panelWidthPx }
             animatedWidthPx != targetW || animatedHeightPx != targetHeightPx
         }
     }
@@ -1610,7 +1610,7 @@ private fun ExpandedPillContainer(
 
     val panelCornerRadiusState =
         animateDpAsState(
-            targetValue = if (isCollapsing) 32.dp else 8.dp,
+            targetValue = if (isCollapsing) { 32.dp } else { 8.dp },
             animationSpec = motionScheme.fastSpatialSpec(),
             label = "pill_sheet_corner_radius",
         )
@@ -1677,7 +1677,7 @@ private fun ExpandedPillContainer(
                             val expandFraction = dragExpandFraction()
                             val widthPx =
                                 if (isMenuSheet) {
-                                    val morphWidthPx = if (isCollapsing) collapsedWidthPx else panelWidthPx
+                                    val morphWidthPx = if (isCollapsing) { collapsedWidthPx } else { panelWidthPx }
                                     (morphWidthPx + (fullScreenWidthPx - morphWidthPx) * expandFraction).roundToInt()
                                 } else {
                                     animatedWidthPx
@@ -1719,7 +1719,7 @@ private fun ExpandedPillContainer(
                         NoxPalette.Glass
                     },
                 border = BorderStroke(1.dp, NoxPalette.GlassBorder),
-                shadowElevation = if (morphSettled && !isCollapsing && !isResizing) 16.dp else 0.dp,
+                shadowElevation = if (morphSettled && !isCollapsing && !isResizing) { 16.dp } else { 0.dp },
             ) {
                 val sheetBackdropBase =
                     if (LocalFrostedBackdropState.current?.backdropStyle == "Transparan") {
@@ -1812,7 +1812,7 @@ private fun ExpandedPillContainer(
                                         .height(4.dp)
                                         .clip(RoundedCornerShape(4.dp))
                                         .background(
-                                            Color.White.copy(alpha = if (isMenuSheet) 0.48f else 0.32f),
+                                            Color.White.copy(alpha = if (isMenuSheet) { 0.48f } else { 0.32f }),
                                         ),
                             )
                         }
@@ -1897,8 +1897,8 @@ private fun ExpandedPillDockBar(
     ) {
         val dockExtActions = LocalExtendedFeatures.current.actions
         PillDockTabChip(
-            label = if (bottomDockIsHistory) "History" else "Tab ($tabCount)",
-            icon = if (bottomDockIsHistory) Icons.Outlined.History else Icons.Outlined.Layers,
+            label = if (bottomDockIsHistory) { "History" } else { "Tab ($tabCount)" },
+            icon = if (bottomDockIsHistory) { Icons.Outlined.History } else { Icons.Outlined.Layers },
             selected = activeRootTab == MorphSheet.Tabs,
             onClick = {
                 onCollapsePill()
@@ -1965,7 +1965,7 @@ private fun PillDockTabChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val chipContentColor = if (selected) LocalNoxColors.current.accent else Color.White.copy(alpha = 0.78f)
+    val chipContentColor = if (selected) { LocalNoxColors.current.accent } else { Color.White.copy(alpha = 0.78f) }
     Box(
         modifier =
             modifier
@@ -1991,7 +1991,7 @@ private fun PillDockTabChip(
                 text = label,
                 color = chipContentColor,
                 fontSize = 12.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = if (selected) { FontWeight.Bold } else { FontWeight.Medium },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -163,11 +163,11 @@ public fun AdBlockingScreen(
         ) {
             Surface(
                 shape = RoundedCornerShape(4.dp),
-                color = if (settings.adBlockingEnabled) colors.accentSoft else colors.softSurface,
+                color = if (settings.adBlockingEnabled) { colors.accentSoft } else { colors.softSurface },
                 border =
                     BorderStroke(
                         1.dp,
-                        if (settings.adBlockingEnabled) colors.accent.copy(alpha = 0.45f) else colors.hairline,
+                        if (settings.adBlockingEnabled) { colors.accent.copy(alpha = 0.45f) } else { colors.hairline },
                     ),
             ) {
                 Column(
@@ -185,7 +185,7 @@ public fun AdBlockingScreen(
                         Icon(
                             imageVector = Icons.Outlined.Shield,
                             contentDescription = null,
-                            tint = if (settings.adBlockingEnabled) colors.accentLabel else colors.muted,
+                            tint = if (settings.adBlockingEnabled) { colors.accentLabel } else { colors.muted },
                             modifier = Modifier.size(24.dp),
                         )
                         Column(modifier = Modifier.weight(1f)) {
@@ -416,17 +416,17 @@ public fun AdBlockingScreen(
                     val alreadyAdded = subscriptions.any { it.url == url }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = if (alreadyAdded) colors.accentSoft else colors.softSurface,
-                        border = BorderStroke(1.dp, if (alreadyAdded) colors.accent else colors.hairline),
+                        color = if (alreadyAdded) { colors.accentSoft } else { colors.softSurface },
+                        border = BorderStroke(1.dp, if (alreadyAdded) { colors.accent } else { colors.hairline }),
                         modifier =
                             Modifier.height(44.dp).clickable(enabled = !alreadyAdded && !isUpdatingFilters) {
                                 onAddSubscription(name, url)
                             },
                     ) {
                         Text(
-                            text = if (alreadyAdded) "✓ $name" else "+ $name",
+                            text = if (alreadyAdded) { "✓ $name" } else { "+ $name" },
                             fontSize = 12.sp,
-                            color = if (alreadyAdded) colors.accentLabel else colors.ink,
+                            color = if (alreadyAdded) { colors.accentLabel } else { colors.ink },
                             modifier =
                                 Modifier
                                     .fillMaxHeight()
@@ -531,8 +531,8 @@ private fun BlockerStatChip(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(4.dp),
-        color = if (highlighted) colors.surface else colors.background.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, if (highlighted) colors.accent.copy(alpha = 0.45f) else colors.hairline),
+        color = if (highlighted) { colors.surface } else { colors.background.copy(alpha = 0.65f) },
+        border = BorderStroke(1.dp, if (highlighted) { colors.accent.copy(alpha = 0.45f) } else { colors.hairline }),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -543,7 +543,7 @@ private fun BlockerStatChip(
                 fontFamily = JetBrainsMono,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = if (highlighted) colors.accentLabel else colors.ink,
+                color = if (highlighted) { colors.accentLabel } else { colors.ink },
             )
             Text(
                 text = label,
@@ -602,7 +602,7 @@ public fun ScriptsScreen(
                     modifier = Modifier.testTag("scripts_update_button"),
                 ) {
                     Text(
-                        text = if (isUpdatingScripts) "…" else "UPDATE",
+                        text = if (isUpdatingScripts) { "…" } else { "UPDATE" },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.accentLabel,
@@ -868,12 +868,12 @@ public fun WebDavSyncScreen(
     val exportLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/json"),
-        ) { uri -> if (uri != null) onExportFullDataUri(uri) }
+        ) { uri -> if (uri != null) { onExportFullDataUri(uri) }}
 
     val importLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument(),
-        ) { uri -> if (uri != null) onImportFullDataUri(uri) }
+        ) { uri -> if (uri != null) { onImportFullDataUri(uri) }}
 
     fun currentDraft(): WebDavSyncSettings =
         cfg.copy(
@@ -945,11 +945,11 @@ public fun WebDavSyncScreen(
                 onValueChange = { plainPassword = it },
                 label = { Text("Password / App token") },
                 singleLine = true,
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                visualTransformation = if (showPassword) { VisualTransformation.None } else { PasswordVisualTransformation() },
                 trailingIcon = {
                     IconButton(onClick = { showPassword = !showPassword }) {
                         Icon(
-                            imageVector = if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                            imageVector = if (showPassword) { Icons.Outlined.VisibilityOff } else { Icons.Outlined.Visibility },
                             contentDescription = "Tampilkan password",
                         )
                     }
@@ -999,7 +999,7 @@ public fun WebDavSyncScreen(
                 ) {
                     Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (isSyncing) "Sync…" else "Unggah")
+                    Text(if (isSyncing) { "Sync…" } else { "Unggah" })
                 }
                 OutlinedButton(
                     onClick = { onDownloadSync(currentDraft(), plainPassword) },
@@ -1056,6 +1056,6 @@ public fun WebDavSyncScreen(
 }
 
 private fun formatTimestamp(ms: Long): String {
-    if (ms <= 0L) return "Belum diperbarui"
+    if (ms <= 0L) { return "Belum diperbarui" }
     return SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(ms))
 }

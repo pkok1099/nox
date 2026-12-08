@@ -333,8 +333,8 @@ public fun BrowserScreen(
 
     LaunchedEffect(isEditingAddress, isPillExpanded, isFullScreen) {
         if (isEditingAddress || isPillExpanded || isFullScreen) {
-            if (isLeftDrawerOpen) isLeftDrawerOpen = false
-            if (isRightDrawerOpen) rightExt.actions.onCloseRightSidebar()
+            if (isLeftDrawerOpen) { isLeftDrawerOpen = false }
+            if (isRightDrawerOpen) { rightExt.actions.onCloseRightSidebar() }
         }
     }
 
@@ -430,7 +430,7 @@ public fun BrowserScreen(
                 .background(colors.background)
                 .onPlaced { coords ->
                     rootWindowTopY[0] = coords.localToWindow(Offset.Zero).y
-                    if (coords.size.width > 0) rootWidthPx[0] = coords.size.width.toFloat()
+                    if (coords.size.width > 0) { rootWidthPx }[0] = coords.size.width.toFloat()
                 },
     ) {
         val topChromeEnabled =
@@ -667,7 +667,7 @@ public fun BrowserScreen(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .then(if (isFullScreen) Modifier else Modifier.statusBarsPadding().clipToBounds())
+                            .then(if (isFullScreen) { Modifier } else { Modifier.statusBarsPadding().clipToBounds() })
                             .testTag("webview_swipe_refresh"),
                 )
             }
@@ -745,7 +745,7 @@ public fun BrowserScreen(
                             Modifier
                                 .fillMaxWidth()
                                 .onSizeChanged { size ->
-                                    if (size.height > 0) topFloatingZoneHeightPx = size.height
+                                    if (size.height > 0) { topFloatingZoneHeightPx = size.height }
                                 }.statusBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
@@ -955,7 +955,7 @@ public fun BrowserScreen(
                                                 trackColor = Color.White.copy(alpha = 0.14f),
                                                 gapSize = 0.dp,
                                                 stopSize = 0.dp,
-                                                amplitude = { p -> if (p in 0.04f..0.96f) 0.55f else 0f },
+                                                amplitude = { p -> if (p in 0.04f..0.96f) { 0.55f } else { 0f } },
                                                 modifier =
                                                     Modifier
                                                         .fillMaxWidth()
@@ -1031,11 +1031,11 @@ public fun BrowserScreen(
                                                 .testTag("tab_strip_chip_${tab.id}")
                                                 .clickable(enabled = topChromeEnabled) { onSelectTabChip(tab.id) },
                                         shape = RoundedCornerShape(999.dp),
-                                        color = if (isActive) colors.accentSoft else colors.softSurface,
+                                        color = if (isActive) { colors.accentSoft } else { colors.softSurface },
                                         border =
                                             BorderStroke(
                                                 1.dp,
-                                                if (isActive) colors.accentLabel else colors.hairline,
+                                                if (isActive) { colors.accentLabel } else { colors.hairline },
                                             ),
                                     ) {
                                         Row(
@@ -1054,7 +1054,7 @@ public fun BrowserScreen(
                                                 text = tab.title,
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = if (isActive) colors.accentLabel else colors.ink,
+                                                color = if (isActive) { colors.accentLabel } else { colors.ink },
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f, fill = false),
@@ -1070,7 +1070,7 @@ public fun BrowserScreen(
                                                 Icon(
                                                     imageVector = Icons.Default.Close,
                                                     contentDescription = "Tutup tab ${tab.title}",
-                                                    tint = if (isActive) colors.accentLabel else colors.muted,
+                                                    tint = if (isActive) { colors.accentLabel } else { colors.muted },
                                                     modifier = Modifier.size(14.dp),
                                                 )
                                             }
@@ -1623,7 +1623,7 @@ public fun BrowserScreen(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
-                        .padding(end = 16.dp, bottom = if (ext.state.readAloudState.isActive) 152.dp else 88.dp),
+                        .padding(end = 16.dp, bottom = if (ext.state.readAloudState.isActive) { 152.dp } else { 88.dp }),
             )
         }
 
@@ -1639,7 +1639,7 @@ public fun BrowserScreen(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(bottom = if (isFullScreen) 18.dp else 84.dp),
+                        .padding(bottom = if (isFullScreen) { 18.dp } else { 84.dp }),
             )
         }
 
@@ -1798,7 +1798,7 @@ private fun AddressEditOverlay(
     val trimmedQuery = addressInput.trim()
     val recentSearches =
         remember(ext.state.searchHistory, trimmedQuery) {
-            if (trimmedQuery.isEmpty()) ext.state.searchHistory.take(8) else emptyList()
+            if (trimmedQuery.isEmpty()) { ext.state.searchHistory.take(8) } else { emptyList() }
         }
     val showActivePage = activeTab != null && !activeTab.isHomepage && activeTab.url.isNotBlank()
     val showSuggestionsCard = suggestions.isNotEmpty() || (trimmedQuery.isNotEmpty() && ext.state.isLoadingSuggestions)
@@ -1807,9 +1807,9 @@ private fun AddressEditOverlay(
     val motionScheme = MaterialTheme.motionScheme
     val frostedBackdrop = LocalFrostedBackdropState.current
     val backdropStyle = frostedBackdrop?.backdropStyle ?: "Solid"
-    val glassContainerColor = if (backdropStyle == "Transparan") Color.Transparent else NoxPalette.Glass
+    val glassContainerColor = if (backdropStyle == "Transparan") { Color.Transparent } else { NoxPalette.Glass }
     val morphCornerRadius by animateDpAsState(
-        targetValue = if (hasDropdownContent) 8.dp else 24.dp,
+        targetValue = if (hasDropdownContent) { 8.dp } else { 24.dp },
         animationSpec = motionScheme.fastSpatialSpec(),
         label = "address_morph_corner_radius",
     )
@@ -2284,7 +2284,7 @@ private fun AddressEditOverlay(
                                                                 .size(34.dp)
                                                                 .clip(RoundedCornerShape(4.dp))
                                                                 .background(
-                                                                    if (item.isRemoteSuggestion) glassColors.accentSoft else glassColors.softSurface,
+                                                                    if (item.isRemoteSuggestion) { glassColors.accentSoft } else { glassColors.softSurface },
                                                                 ).border(
                                                                     width = 1.dp,
                                                                     color =
@@ -2305,7 +2305,7 @@ private fun AddressEditOverlay(
                                                                     Icons.Default.Search
                                                                 },
                                                             contentDescription = null,
-                                                            tint = if (item.isRemoteSuggestion) glassColors.accentLabel else glassColors.muted,
+                                                            tint = if (item.isRemoteSuggestion) { glassColors.accentLabel } else { glassColors.muted },
                                                             modifier = Modifier.size(18.dp),
                                                         )
                                                     }
@@ -2459,7 +2459,7 @@ private class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) :
         fullScreen: Boolean,
         webScrollY: Int,
     ) {
-        val safeMin = if (fullScreen) 0f else minOffsetPx.coerceAtLeast(0f)
+        val safeMin = if (fullScreen) { 0f } else { minOffsetPx.coerceAtLeast(0f) }
         val safeMax = maxOffsetPx.coerceAtLeast(safeMin)
         minTopOffsetPx = safeMin
         maxTopOffsetPx = safeMax

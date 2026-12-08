@@ -179,13 +179,13 @@ public fun captureWebViewPixelCopy(
     state: FrostedBackdropState,
     rootTopY: Float = 0f,
 ) {
-    if (!webView.isAttachedToWindow) return
+    if (!webView.isAttachedToWindow) { return }
     val w = webView.width
     val h = webView.height
-    if (w <= 0 || h <= 0) return
+    if (w <= 0 || h <= 0) { return }
     val window = findActivityWindow(webView.context) ?: return
     val decor = window.decorView
-    if (decor.width <= 0 || decor.height <= 0) return
+    if (decor.width <= 0 || decor.height <= 0) { return }
 
     val loc = IntArray(2)
     webView.getLocationInWindow(loc)
@@ -193,20 +193,20 @@ public fun captureWebViewPixelCopy(
     val top = loc[1].coerceIn(0, decor.height - 1)
     val right = (loc[0] + w).coerceIn(left + 1, decor.width)
     val bottom = (loc[1] + h).coerceIn(top + 1, decor.height)
-    if (right <= left || bottom <= top) return
+    if (right <= left || bottom <= top) { return }
 
     val scale = 0.125f
     val bmpW = ((right - left) * scale).roundToInt().coerceAtLeast(16)
     val bmpH = ((bottom - top) * scale).roundToInt().coerceAtLeast(8)
 
-    val existing = if (state.viewportUseB) state.viewportBmpA else state.viewportBmpB
+    val existing = if (state.viewportUseB) { state.viewportBmpA } else { state.viewportBmpB }
     val bmp =
         if (existing != null && !existing.isRecycled && existing.width == bmpW && existing.height == bmpH) {
             existing
         } else {
-            if (existing != null && !existing.isRecycled) existing.recycle()
+            if (existing != null && !existing.isRecycled) { existing.recycle() }
             Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888).also { created ->
-                if (state.viewportUseB) state.viewportBmpA = created else state.viewportBmpB = created
+                if (state.viewportUseB) { state.viewportBmpA = created } else { state.viewportBmpB = created }
             }
         }
     state.viewportUseB = !state.viewportUseB
@@ -249,10 +249,10 @@ public fun captureWebViewSnapshot(
 ) {
     val w = webView.width
     val h = webView.height
-    if (w <= 0 || h <= 0) return
+    if (w <= 0 || h <= 0) { return }
 
     val isStrip = bottomStripOnlyPx != null && bottomStripOnlyPx in 1 until h
-    val captureH = if (isStrip) bottomStripOnlyPx!! else h
+    val captureH = if (isStrip) { bottomStripOnlyPx!! } else { h }
     val topOffsetInWebView = (h - captureH).coerceAtLeast(0)
     val scale = 0.125f
     val bmpW = (w * scale).roundToInt().coerceAtLeast(16)
@@ -262,21 +262,21 @@ public fun captureWebViewSnapshot(
         // Double-buffer ping-pong so we never mutate/erase a Bitmap while Compose RenderThread is drawing it
         val existing =
             if (isStrip) {
-                if (state.stripUseB) state.stripBmpA else state.stripBmpB
+                if (state.stripUseB) { state.stripBmpA } else { state.stripBmpB }
             } else {
-                if (state.viewportUseB) state.viewportBmpA else state.viewportBmpB
+                if (state.viewportUseB) { state.viewportBmpA } else { state.viewportBmpB }
             }
         val bmp =
             if (existing != null && !existing.isRecycled && existing.width == bmpW && existing.height == bmpH) {
                 existing.eraseColor(android.graphics.Color.TRANSPARENT)
                 existing
             } else {
-                if (existing != null && !existing.isRecycled) existing.recycle()
+                if (existing != null && !existing.isRecycled) { existing.recycle() }
                 Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888).also { created ->
                     if (isStrip) {
-                        if (state.stripUseB) state.stripBmpA = created else state.stripBmpB = created
+                        if (state.stripUseB) { state.stripBmpA = created } else { state.stripBmpB = created }
                     } else {
-                        if (state.viewportUseB) state.viewportBmpA = created else state.viewportBmpB = created
+                        if (state.viewportUseB) { state.viewportBmpA = created } else { state.viewportBmpB = created }
                     }
                 }
             }
@@ -460,7 +460,7 @@ public fun FrostedGlassBackdrop(
                                             backdrop.webViewStripWidthPx > 0f
                                     )
                             )
-                    drawRect(if (hasBlurSource) tintColor else fallbackTintColor)
+                    drawRect(if (hasBlurSource) { tintColor } else { fallbackTintColor })
                     if (noiseAlpha > 0f) {
                         drawRect(brush = noiseBrush, alpha = noiseAlpha)
                     }
@@ -518,11 +518,11 @@ public fun FrostedGlassBackdrop(
                         !preferFullViewport &&
                             backdrop.webViewStripBitmap != null &&
                             backdrop.webViewStripWidthPx > 0f
-                    val snapBmp = if (useStrip) backdrop.webViewStripBitmap else backdrop.webViewViewportBitmap
-                    val snapLeft = if (useStrip) backdrop.webViewStripLeftInRoot else backdrop.webViewViewportLeftInRoot
-                    val snapTop = if (useStrip) backdrop.webViewStripTopInRoot else backdrop.webViewViewportTopInRoot
-                    val snapW = if (useStrip) backdrop.webViewStripWidthPx else backdrop.webViewViewportWidthPx
-                    val snapH = if (useStrip) backdrop.webViewStripHeightPx else backdrop.webViewViewportHeightPx
+                    val snapBmp = if (useStrip) { backdrop.webViewStripBitmap } else { backdrop.webViewViewportBitmap }
+                    val snapLeft = if (useStrip) { backdrop.webViewStripLeftInRoot } else { backdrop.webViewViewportLeftInRoot }
+                    val snapTop = if (useStrip) { backdrop.webViewStripTopInRoot } else { backdrop.webViewViewportTopInRoot }
+                    val snapW = if (useStrip) { backdrop.webViewStripWidthPx } else { backdrop.webViewViewportWidthPx }
+                    val snapH = if (useStrip) { backdrop.webViewStripHeightPx } else { backdrop.webViewViewportHeightPx }
 
                     if (snapBmp != null && snapW > 0f && snapH > 0f) {
                         drawImage(

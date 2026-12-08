@@ -303,7 +303,7 @@ public object ReaderExtractor {
                         for (i in 0 until arr.length()) {
                             val bObj = arr.optJSONObject(i) ?: continue
                             val text = bObj.optString("text").trim()
-                            if (text.isEmpty()) continue
+                            if (text.isEmpty()) { continue }
                             val type =
                                 when (bObj.optString("type")) {
                                     "HEADING" -> ReaderBlockType.HEADING

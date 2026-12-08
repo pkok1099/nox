@@ -30,7 +30,7 @@ public class ReadAloudEngine(private val context: Context) {
     public val state: StateFlow<ReadAloudState> = _state.asStateFlow()
 
     private fun ensureInitialized() {
-        if (tts != null) return
+        if (tts != null) { return }
         tts =
             TextToSpeech(context.applicationContext) { status ->
                 if (status == TextToSpeech.SUCCESS) {
@@ -97,7 +97,7 @@ public class ReadAloudEngine(private val context: Context) {
      */
     public fun start(title: String, paragraphs: List<String>) {
         val cleaned = paragraphs.flatMap { splitIntoChunks(it) }.filter { it.isNotBlank() }
-        if (cleaned.isEmpty()) return
+        if (cleaned.isEmpty()) { return }
         ensureInitialized()
         if (!isReady) {
             pendingStart = title to cleaned
@@ -140,7 +140,7 @@ public class ReadAloudEngine(private val context: Context) {
      */
     public fun togglePauseResume() {
         val s = _state.value
-        if (!s.isActive) return
+        if (!s.isActive) { return }
         if (s.isPaused) {
             _state.value = s.copy(isPaused = false, isSpeaking = true)
             speakCurrentChunk()
@@ -155,7 +155,7 @@ public class ReadAloudEngine(private val context: Context) {
      * @param delta the delta.
      */
     public fun stepChunk(delta: Int) {
-        if (!_state.value.isActive || chunks.isEmpty()) return
+        if (!_state.value.isActive || chunks.isEmpty()) { return }
         val next = (currentIndex + delta).coerceIn(0, chunks.lastIndex)
         currentIndex = next
         _state.value =
@@ -218,7 +218,7 @@ public class ReadAloudEngine(private val context: Context) {
 
     private fun splitIntoChunks(text: String): List<String> {
         val trimmed = text.trim()
-        if (trimmed.length <= 360) return listOf(trimmed)
+        if (trimmed.length <= 360) { return listOf(trimmed) }
         val out = mutableListOf<String>()
         var remaining = trimmed
         while (remaining.length > 360) {
@@ -229,7 +229,7 @@ public class ReadAloudEngine(private val context: Context) {
             out.add(remaining.substring(0, cut + 1).trim())
             remaining = remaining.substring(cut + 1).trim()
         }
-        if (remaining.isNotEmpty()) out.add(remaining)
+        if (remaining.isNotEmpty()) { out.add(remaining) }
         return out
     }
 }

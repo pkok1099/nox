@@ -112,8 +112,8 @@ public fun ReaderModeOverlay(
     val fg = Color(rTheme.fgHex)
     val muted = Color(rTheme.mutedHex)
     val isDarkReader = rTheme == ReaderTheme.GELAP || rTheme == ReaderTheme.ARANG
-    val cardSurface = if (isDarkReader) NoxPalette.NightElevated else fg.copy(alpha = 0.05f)
-    val articleFont = if (settings.readerUseSerif) FontFamily.Serif else FontFamily.SansSerif
+    val cardSurface = if (isDarkReader) { NoxPalette.NightElevated } else { fg.copy(alpha = 0.05f) }
+    val articleFont = if (settings.readerUseSerif) { FontFamily.Serif } else { FontFamily.SansSerif }
 
     val scrollState = rememberScrollState()
     val readingProgress by remember {
@@ -161,7 +161,7 @@ public fun ReaderModeOverlay(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) {
-                    if (appearanceOpen) appearanceOpen = false
+                    if (appearanceOpen) { appearanceOpen = false }
                 }.statusBarsPadding()
                 .navigationBarsPadding(),
     ) {
@@ -230,9 +230,9 @@ public fun ReaderModeOverlay(
                             .testTag("reader_bookmark_button"),
                 ) {
                     Icon(
-                        imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                        contentDescription = if (isBookmarked) "Hapus bookmark" else "Simpan bookmark",
-                        tint = if (isBookmarked) colors.accent else fg,
+                        imageVector = if (isBookmarked) { Icons.Filled.Bookmark } else { Icons.Outlined.BookmarkBorder },
+                        contentDescription = if (isBookmarked) { "Hapus bookmark" } else { "Simpan bookmark" },
+                        tint = if (isBookmarked) { colors.accent } else { fg },
                     )
                 }
                 Surface(
@@ -243,11 +243,11 @@ public fun ReaderModeOverlay(
                             .testTag("reader_appearance_button")
                             .clickable { appearanceOpen = !appearanceOpen },
                     shape = RoundedCornerShape(999.dp),
-                    color = if (appearanceOpen) colors.accentDeep else cardSurface,
+                    color = if (appearanceOpen) { colors.accentDeep } else { cardSurface },
                     border =
                         BorderStroke(
                             1.dp,
-                            if (appearanceOpen) colors.accent else muted.copy(alpha = 0.25f),
+                            if (appearanceOpen) { colors.accent } else { muted.copy(alpha = 0.25f) },
                         ),
                 ) {
                     Box(
@@ -256,7 +256,7 @@ public fun ReaderModeOverlay(
                     ) {
                         Text(
                             text = "Aa",
-                            color = if (appearanceOpen) Color.White else fg,
+                            color = if (appearanceOpen) { Color.White } else { fg },
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = articleFont,
@@ -327,8 +327,8 @@ public fun ReaderModeOverlay(
                                         R.string.reader_clutter_removed,
                                         readerContent.strippedClutterCount,
                                     ),
-                                bg = colors.accent.copy(alpha = if (isDarkReader) 0.18f else 0.10f),
-                                fg = if (isDarkReader) colors.accentTextOnDark else colors.accentLabel,
+                                bg = colors.accent.copy(alpha = if (isDarkReader) { 0.18f } else { 0.10f }),
+                                fg = if (isDarkReader) { colors.accentTextOnDark } else { colors.accentLabel },
                                 border = colors.accent.copy(alpha = 0.30f),
                                 leadingIcon = Icons.Outlined.AutoFixHigh,
                             )
@@ -526,9 +526,9 @@ public fun ReaderModeOverlay(
                     .align(Alignment.TopCenter)
                     .padding(top = 60.dp, start = 16.dp, end = 16.dp),
         ) {
-            val panelBg = if (isDarkReader) NoxPalette.NightSurface else NoxPalette.Paper
-            val panelFg = if (isDarkReader) NoxPalette.NightInk else NoxPalette.Ink
-            val panelMuted = if (isDarkReader) NoxPalette.NightMuted else NoxPalette.MutedLight
+            val panelBg = if (isDarkReader) { NoxPalette.NightSurface } else { NoxPalette.Paper }
+            val panelFg = if (isDarkReader) { NoxPalette.NightInk } else { NoxPalette.Ink }
+            val panelMuted = if (isDarkReader) { NoxPalette.NightMuted } else { NoxPalette.MutedLight }
 
             Surface(
                 modifier =
@@ -588,8 +588,8 @@ public fun ReaderModeOverlay(
                                         color = Color.Transparent,
                                         border =
                                             BorderStroke(
-                                                width = if (selected) 2.5.dp else 1.dp,
-                                                color = if (selected) colors.accent else panelMuted.copy(alpha = 0.4f),
+                                                width = if (selected) { 2.5.dp } else { 1.dp },
+                                                color = if (selected) { colors.accent } else { panelMuted.copy(alpha = 0.4f) },
                                             ),
                                     ) {}
                                     if (selected) {
@@ -611,8 +611,8 @@ public fun ReaderModeOverlay(
                                 Text(
                                     text = theme.displayName,
                                     fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) colors.accentLabel else panelMuted,
+                                    fontWeight = if (selected) { FontWeight.Bold } else { FontWeight.Medium },
+                                    color = if (selected) { colors.accentLabel } else { panelMuted },
                                     maxLines = 1,
                                 )
                             }
@@ -629,7 +629,7 @@ public fun ReaderModeOverlay(
                             label = "Sans",
                             fontFamily = FontFamily.SansSerif,
                             selected = !settings.readerUseSerif,
-                            onClick = { if (settings.readerUseSerif) ext.actions.onToggleReaderSerif() },
+                            onClick = { if (settings.readerUseSerif) { ext.actions.onToggleReaderSerif() }},
                             panelFg = panelFg,
                             panelMuted = panelMuted,
                             modifier =
@@ -641,7 +641,7 @@ public fun ReaderModeOverlay(
                             label = "Serif",
                             fontFamily = FontFamily.Serif,
                             selected = settings.readerUseSerif,
-                            onClick = { if (!settings.readerUseSerif) ext.actions.onToggleReaderSerif() },
+                            onClick = { if (!settings.readerUseSerif) { ext.actions.onToggleReaderSerif() }},
                             panelFg = panelFg,
                             panelMuted = panelMuted,
                             modifier =
@@ -807,11 +807,11 @@ private fun ReaderFontChoicePill(
                 .clip(RoundedCornerShape(4.dp))
                 .clickable(onClick = onClick),
         shape = RoundedCornerShape(4.dp),
-        color = if (selected) colors.accentDeep else panelMuted.copy(alpha = 0.12f),
+        color = if (selected) { colors.accentDeep } else { panelMuted.copy(alpha = 0.12f) },
         border =
             BorderStroke(
                 width = 1.dp,
-                color = if (selected) colors.accent else panelMuted.copy(alpha = 0.25f),
+                color = if (selected) { colors.accent } else { panelMuted.copy(alpha = 0.25f) },
             ),
     ) {
         Box(
@@ -822,8 +822,8 @@ private fun ReaderFontChoicePill(
                 text = label,
                 fontFamily = fontFamily,
                 fontSize = 14.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) Color.White else panelFg,
+                fontWeight = if (selected) { FontWeight.Bold } else { FontWeight.Medium },
+                color = if (selected) { Color.White } else { panelFg },
             )
         }
     }

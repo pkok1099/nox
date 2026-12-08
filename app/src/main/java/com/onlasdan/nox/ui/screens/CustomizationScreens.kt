@@ -127,7 +127,7 @@ public fun CustomizationScreen(
     }
 
     val previewIsDark = c.backgroundThemeColor == "Dark" || colors.isNight
-    val previewColors = if (previewIsDark) NightNoxColors else LightNoxColors
+    val previewColors = if (previewIsDark) { NightNoxColors } else { LightNoxColors }
 
     Column(
         modifier =
@@ -165,7 +165,7 @@ public fun CustomizationScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                     shape = RoundedCornerShape(4.dp),
-                    color = if (previewIsDark) previewColors.background else previewColors.softSurface,
+                    color = if (previewIsDark) { previewColors.background } else { previewColors.softSurface },
                     border = BorderStroke(1.dp, previewColors.hairline),
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
@@ -184,7 +184,7 @@ public fun CustomizationScreen(
                                         Modifier
                                             .matchParentSize()
                                             .background(
-                                                (if (previewIsDark) Color.Black else Color.White).copy(
+                                                (if (previewIsDark) { Color.Black } else { Color.White }).copy(
                                                     alpha = overlayAlpha,
                                                 ),
                                             ),
@@ -265,9 +265,9 @@ public fun CustomizationScreen(
 
             SecondaryScrollableTabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = if (inSheet) Color.Transparent else colors.background,
+                containerColor = if (inSheet) { Color.Transparent } else { colors.background },
                 contentColor = colors.accentLabel,
-                edgePadding = if (inSheet) 12.dp else 16.dp,
+                edgePadding = if (inSheet) { 12.dp } else { 16.dp },
                 indicator = {
                     if (selectedTab < tabs.size) {
                         TabRowDefaults.SecondaryIndicator(
@@ -285,8 +285,8 @@ public fun CustomizationScreen(
                         text = {
                             Text(
                                 text = title,
-                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                                color = if (selectedTab == index) colors.accentLabel else colors.muted,
+                                fontWeight = if (selectedTab == index) { FontWeight.Bold } else { FontWeight.Normal },
+                                color = if (selectedTab == index) { colors.accentLabel } else { colors.muted },
                             )
                         },
                     )
@@ -310,7 +310,7 @@ public fun CustomizationScreen(
                         )
                         NoxRowItem(title = "Height", value = "${c.logoHeightPx}px", onClick = {
                             onUpdateCustomization {
-                                val next = if (it.logoHeightPx >= 150) 96 else it.logoHeightPx + 15
+                                val next = if (it.logoHeightPx >= 150) { 96 } else { it.logoHeightPx + 15 }
                                 it.copy(logoHeightPx = next)
                             }
                         })
@@ -368,7 +368,7 @@ public fun CustomizationScreen(
                         })
                         NoxRowItem(
                             title = "Background from gallery",
-                            value = if (c.backgroundImagePath.isNotBlank()) "Custom" else "None",
+                            value = if (c.backgroundImagePath.isNotBlank()) { "Custom" } else { "None" },
                             modifier = Modifier.testTag("customize_background_gallery"),
                             onClick = {
                                 galleryPicker.launch(
@@ -389,7 +389,7 @@ public fun CustomizationScreen(
                     3 -> {
                         NoxRowItem(title = "Width", value = "${c.favoriteWidthPx}px", onClick = {
                             onUpdateCustomization {
-                                val next = if (it.favoriteWidthPx >= 44) 32 else it.favoriteWidthPx + 4
+                                val next = if (it.favoriteWidthPx >= 44) { 32 } else { it.favoriteWidthPx + 4 }
                                 it.copy(favoriteWidthPx = next)
                             }
                         })
@@ -446,7 +446,7 @@ public fun CustomizationScreen(
                         )
                         NoxRowItem(
                             title = "Search part",
-                            value = if (c.searchPartShow) "Show" else "Hide",
+                            value = if (c.searchPartShow) { "Show" } else { "Hide" },
                             onClick = { onUpdateCustomization { it.copy(searchPartShow = !it.searchPartShow) } },
                         )
                     }
@@ -508,7 +508,7 @@ private fun NoxConnectedOptionGroup(
                     Text(
                         text = option,
                         maxLines = 1,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        fontWeight = if (isSelected) { FontWeight.Bold } else { FontWeight.Medium },
                     )
                 }
             }
@@ -671,7 +671,7 @@ public fun CustomizeMenuScreen(
                             Icon(
                                 Icons.Default.ArrowUpward,
                                 contentDescription = "Naik",
-                                tint = if (actualIndex > 0) colors.ink else colors.muted.copy(alpha = 0.35f),
+                                tint = if (actualIndex > 0) { colors.ink } else { colors.muted.copy(alpha = 0.35f) },
                             )
                         }
                         IconButton(
@@ -981,7 +981,7 @@ public fun AboutScreen(
                     .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(if (inSheet) 12.dp else 24.dp))
+            Spacer(modifier = Modifier.height(if (inSheet) { 12.dp } else { 24.dp }))
             NoxWordmark(fontSize = 48.sp)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
