@@ -132,8 +132,8 @@ internal fun NavGraphBuilder.noxThemeDestinations(deps: NoxDestinationsDeps) {
  */
 @Composable
 internal fun collectEffectiveSettings(viewModel: BrowserViewModel): NoxSettings {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
+    val dynamicColorEnabled by viewModel.state.dynamicColorEnabled.collectAsStateWithLifecycle()
     val systemInDark = isSystemInDarkTheme()
     val currentSystemInDark by rememberUpdatedState(systemInDark)
     val effectiveNightMode by remember {
@@ -157,12 +157,12 @@ internal fun collectEffectiveSettings(viewModel: BrowserViewModel): NoxSettings 
 
 @Composable
 internal fun collectAdBlockingState(viewModel: BrowserViewModel): AdBlockingScreenState {
-    val adFilterSubscriptions by viewModel.adFilterSubscriptions.collectAsStateWithLifecycle()
-    val blockedSessionCount by viewModel.blockedSessionCount.collectAsStateWithLifecycle()
-    val activeTabBlockedCount by viewModel.activeTabBlockedCount.collectAsStateWithLifecycle()
-    val totalAdsBlocked by viewModel.totalAdsBlocked.collectAsStateWithLifecycle()
-    val activeAdRuleCount by viewModel.activeAdRuleCount.collectAsStateWithLifecycle()
-    val isUpdatingFilters by viewModel.isUpdatingFilters.collectAsStateWithLifecycle()
+    val adFilterSubscriptions by viewModel.state.adFilterSubscriptions.collectAsStateWithLifecycle()
+    val blockedSessionCount by viewModel.state.blockedSessionCount.collectAsStateWithLifecycle()
+    val activeTabBlockedCount by viewModel.state.activeTabBlockedCount.collectAsStateWithLifecycle()
+    val totalAdsBlocked by viewModel.state.totalAdsBlocked.collectAsStateWithLifecycle()
+    val activeAdRuleCount by viewModel.state.activeAdRuleCount.collectAsStateWithLifecycle()
+    val isUpdatingFilters by viewModel.adFilterSubscriptionHandler.isUpdatingFilters.collectAsStateWithLifecycle()
     return AdBlockingScreenState(
         settings = collectEffectiveSettings(viewModel),
         subscriptions = adFilterSubscriptions,

@@ -32,7 +32,7 @@ internal fun rememberWebPermissionLauncher(
     rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { results ->
-        viewModel.completeWebPermission(results)
+        viewModel.windowCallbacksHandler.completeWebPermission(results)
     }
 
 /** Launches the web permission request when a pending request arrives. */
@@ -45,7 +45,7 @@ internal fun WebPermissionEffect(
     LaunchedEffect(pendingWebPermission?.id) {
         pendingWebPermission?.let { req ->
             if (req.androidPermissions.isEmpty()) {
-                viewModel.completeWebPermission(emptyMap())
+                viewModel.windowCallbacksHandler.completeWebPermission(emptyMap())
             } else {
                 webPermissionLauncher.launch(req.androidPermissions.toTypedArray())
             }
@@ -118,7 +118,7 @@ internal fun NavigateEventEffect(
 ) {
     LaunchedEffect(navigateEvent) {
         navigateEvent?.let { target ->
-            viewModel.consumeNavigateEvent()
+            viewModel.sheetHandler.consumeNavigateEvent()
             if (target == NoxRoute.Browser) {
                 navController.popBackStack(NoxRoute.Browser, inclusive = false)
             } else {
@@ -183,14 +183,14 @@ internal fun RootBackHandler(
     val lastRootBackPressMs = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     BackHandler(enabled = isRootBackEnabled(inputs)) {
         if (inputs.clearDataOnExitEnabled) {
-            viewModel.pushSheet(NoxSheet.ClearOnExit())
+            viewModel.sheetHandler.pushSheet(NoxSheet.ClearOnExit())
         } else {
             val now = android.os.SystemClock.uptimeMillis()
             if (now - lastRootBackPressMs.longValue <= DOUBLE_BACK_PRESS_WINDOW_MS) {
                 onFinish()
             } else {
                 lastRootBackPressMs.longValue = now
-                viewModel.showToast("Tekan kembali sekali lagi untuk keluar")
+                viewModel.toastManager.showToast("Tekan kembali sekali lagi untuk keluar")
             }
         }
     }

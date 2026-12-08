@@ -7,16 +7,16 @@ import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 
 internal fun AdBlockingScreenActions.withFiltersActions(viewModel: BrowserViewModel): AdBlockingScreenActions =
     copy(
-        onToggleEnabled = viewModel::toggleAdBlocking,
-        onToggleBuiltin = viewModel::toggleBuiltinAdFilters,
-        onAddCustomFilter = viewModel::addCustomAdFilter,
-        onRemoveCustomFilter = viewModel::removeCustomAdFilter,
-        onRemoveCosmeticSelector = viewModel::removeCosmeticAdSelector,
-        onAddSubscription = viewModel::addAdFilterSubscription,
-        onToggleSubscription = viewModel::toggleAdSubscription,
-        onDeleteSubscription = viewModel::deleteAdSubscription,
-        onUpdateAllSubscriptions = viewModel::updateAllAdSubscriptions,
-        onStartMarkAsAd = viewModel::startMarkAsAd,
+        onToggleEnabled = viewModel.adBlockingHandler::toggleAdBlocking,
+        onToggleBuiltin = viewModel.adBlockingHandler::toggleBuiltinAdFilters,
+        onAddCustomFilter = viewModel.adBlockingHandler::addCustomAdFilter,
+        onRemoveCustomFilter = viewModel.adBlockingHandler::removeCustomAdFilter,
+        onRemoveCosmeticSelector = viewModel.adBlockingHandler::removeCosmeticAdSelector,
+        onAddSubscription = viewModel.adFilterSubscriptionHandler::addAdFilterSubscription,
+        onToggleSubscription = viewModel.adBlockingHandler::toggleAdSubscription,
+        onDeleteSubscription = viewModel.adBlockingHandler::deleteAdSubscription,
+        onUpdateAllSubscriptions = viewModel.adFilterSubscriptionHandler::updateAllAdSubscriptions,
+        onStartMarkAsAd = viewModel.adBlockingHandler::startMarkAsAd,
     )
 
 /** Toggles one boolean field in [AdvancedSettings] by its key. */

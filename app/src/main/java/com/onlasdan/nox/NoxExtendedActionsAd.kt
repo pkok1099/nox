@@ -13,26 +13,26 @@ internal fun ExtendedFeaturesActions.withAdBlockingAActions(
     copy(
         onOpenAdBlocking = {
             if (deps.currentIsAtBrowserRoot.value) {
-                viewModel.pushMorph(MorphSheet.AdBlocking)
+                viewModel.sheetHandler.pushMorph(MorphSheet.AdBlocking)
             } else {
                 deps.navController.navigate(NoxRoute.AdBlocking) { launchSingleTop = true }
             }
         },
-        onToggleAdBlocking = viewModel::toggleAdBlocking,
-        onToggleBuiltinAdFilters = viewModel::toggleBuiltinAdFilters,
-        onAddCustomAdFilter = viewModel::addCustomAdFilter,
-        onRemoveCustomAdFilter = viewModel::removeCustomAdFilter,
-        onRemoveCosmeticSelector = viewModel::removeCosmeticAdSelector,
+        onToggleAdBlocking = viewModel.adBlockingHandler::toggleAdBlocking,
+        onToggleBuiltinAdFilters = viewModel.adBlockingHandler::toggleBuiltinAdFilters,
+        onAddCustomAdFilter = viewModel.adBlockingHandler::addCustomAdFilter,
+        onRemoveCustomAdFilter = viewModel.adBlockingHandler::removeCustomAdFilter,
+        onRemoveCosmeticSelector = viewModel.adBlockingHandler::removeCosmeticAdSelector,
     )
 
 internal fun ExtendedFeaturesActions.withAdBlockingBActions(viewModel: BrowserViewModel): ExtendedFeaturesActions =
     copy(
-        onAddAdSubscription = viewModel::addAdFilterSubscription,
-        onToggleAdSubscription = viewModel::toggleAdSubscription,
-        onDeleteAdSubscription = viewModel::deleteAdSubscription,
-        onUpdateAllAdSubscriptions = viewModel::updateAllAdSubscriptions,
-        onStartMarkAsAd = viewModel::startMarkAsAd,
-        onToggleSiteAdBlocking = viewModel::toggleSiteAdBlocking,
+        onAddAdSubscription = viewModel.adFilterSubscriptionHandler::addAdFilterSubscription,
+        onToggleAdSubscription = viewModel.adBlockingHandler::toggleAdSubscription,
+        onDeleteAdSubscription = viewModel.adBlockingHandler::deleteAdSubscription,
+        onUpdateAllAdSubscriptions = viewModel.adFilterSubscriptionHandler::updateAllAdSubscriptions,
+        onStartMarkAsAd = viewModel.adBlockingHandler::startMarkAsAd,
+        onToggleSiteAdBlocking = viewModel.adBlockingHandler::toggleSiteAdBlocking,
     )
 
 internal fun ExtendedFeaturesActions.withScriptsActions(
@@ -42,17 +42,17 @@ internal fun ExtendedFeaturesActions.withScriptsActions(
     copy(
         onOpenScripts = {
             if (deps.currentIsAtBrowserRoot.value) {
-                viewModel.pushMorph(MorphSheet.Scripts)
+                viewModel.sheetHandler.pushMorph(MorphSheet.Scripts)
             } else {
                 deps.navController.navigate(NoxRoute.Scripts) { launchSingleTop = true }
             }
         },
-        onToggleScriptsEnabled = viewModel::toggleScriptsEnabled,
-        onCycleScriptsUpdateInterval = viewModel::cycleScriptsUpdateInterval,
-        onUpdateAllScripts = viewModel::updateAllUserScripts,
-        onSaveUserScript = viewModel::saveUserScript,
-        onToggleUserScript = viewModel::toggleUserScript,
-        onDeleteUserScript = viewModel::deleteUserScript,
+        onToggleScriptsEnabled = viewModel.scriptSettingsHandler::toggleScriptsEnabled,
+        onCycleScriptsUpdateInterval = viewModel.scriptSettingsHandler::cycleScriptsUpdateInterval,
+        onUpdateAllScripts = viewModel.userScriptHandler::updateAllUserScripts,
+        onSaveUserScript = viewModel.userScriptHandler::saveUserScript,
+        onToggleUserScript = viewModel.userScriptHandler::toggleUserScript,
+        onDeleteUserScript = viewModel.userScriptHandler::deleteUserScript,
     )
 
 internal fun ExtendedFeaturesActions.withTranslateReadAloudActions(
@@ -61,15 +61,15 @@ internal fun ExtendedFeaturesActions.withTranslateReadAloudActions(
 ): ExtendedFeaturesActions =
     copy(
         onOpenTranslate = {
-            viewModel.pushSheet(NoxSheet.TranslatePicker(deps.currentSettings.value.translateTargetLang))
+            viewModel.sheetHandler.pushSheet(NoxSheet.TranslatePicker(deps.currentSettings.value.translateTargetLang))
         },
-        onTranslateToLang = viewModel::translateActivePage,
-        onStartReadAloud = viewModel::startReadAloud,
-        onReadAloudPrev = viewModel::readAloudPrev,
-        onReadAloudTogglePause = viewModel::readAloudTogglePause,
-        onReadAloudNext = viewModel::readAloudNext,
-        onReadAloudCycleRate = viewModel::readAloudCycleRate,
-        onReadAloudStop = viewModel::readAloudStop,
+        onTranslateToLang = viewModel.pageActionHandler::translateActivePage,
+        onStartReadAloud = viewModel.readAloudHandler::startReadAloud,
+        onReadAloudPrev = viewModel.readAloudHandler::readAloudPrev,
+        onReadAloudTogglePause = viewModel.readAloudHandler::readAloudTogglePause,
+        onReadAloudNext = viewModel.readAloudHandler::readAloudNext,
+        onReadAloudCycleRate = viewModel.readAloudHandler::readAloudCycleRate,
+        onReadAloudStop = viewModel.readAloudHandler::readAloudStop,
     )
 
 internal fun ExtendedFeaturesActions.withSnifferNetworkAActions(
@@ -79,15 +79,15 @@ internal fun ExtendedFeaturesActions.withSnifferNetworkAActions(
     copy(
         onOpenResourceSniffer = {
             if (deps.currentIsAtBrowserRoot.value) {
-                viewModel.pushMorph(MorphSheet.ResourceSniffer)
+                viewModel.sheetHandler.pushMorph(MorphSheet.ResourceSniffer)
             } else {
                 deps.navController.navigate(NoxRoute.ResourceSniffer) { launchSingleTop = true }
             }
         },
-        onRescanSniffer = viewModel::rescanSnifferForActiveTab,
-        onClearSniffer = viewModel::clearSniffedResources,
-        onToggleShowSnifferButton = viewModel::toggleShowSnifferButton,
-        onDownloadSniffed = viewModel::downloadSniffedResource,
+        onRescanSniffer = viewModel.snifferHandler::rescanSnifferForActiveTab,
+        onClearSniffer = viewModel.snifferHandler::clearSniffedResources,
+        onToggleShowSnifferButton = viewModel.displaySettingsHandler::toggleShowSnifferButton,
+        onDownloadSniffed = viewModel.snifferHandler::downloadSniffedResource,
     )
 
 internal fun ExtendedFeaturesActions.withSnifferNetworkBActions(
@@ -95,16 +95,16 @@ internal fun ExtendedFeaturesActions.withSnifferNetworkBActions(
     deps: ExtendedActionsDeps,
 ): ExtendedFeaturesActions =
     copy(
-        onPlaySniffedExternal = { item -> viewModel.playMediaExternally(deps.context, item) },
+        onPlaySniffedExternal = { item -> viewModel.mediaPlayerHandler.playMediaExternally(deps.context, item) },
         onOpenNetworkLog = {
             if (deps.currentIsAtBrowserRoot.value) {
-                viewModel.pushMorph(MorphSheet.NetworkLog)
+                viewModel.sheetHandler.pushMorph(MorphSheet.NetworkLog)
             } else {
                 deps.navController.navigate(NoxRoute.NetworkLog) { launchSingleTop = true }
             }
         },
-        onClearNetworkLog = viewModel::clearNetworkLogs,
-        onBlockDomainFromLog = { dom -> viewModel.addCustomAdFilter("||$dom^") },
+        onClearNetworkLog = viewModel.snifferHandler::clearNetworkLogs,
+        onBlockDomainFromLog = { dom -> viewModel.adBlockingHandler.addCustomAdFilter("||$dom^") },
     )
 
 internal fun ExtendedFeaturesActions.withSavedPagesActions(
@@ -112,16 +112,16 @@ internal fun ExtendedFeaturesActions.withSavedPagesActions(
     deps: ExtendedActionsDeps,
 ): ExtendedFeaturesActions =
     copy(
-        onSaveActivePageOffline = viewModel::saveActivePageOffline,
+        onSaveActivePageOffline = viewModel.savedPageHandler::saveActivePageOffline,
         onOpenSavedPages = {
             if (deps.currentIsAtBrowserRoot.value) {
-                viewModel.pushMorph(MorphSheet.SavedPages)
+                viewModel.sheetHandler.pushMorph(MorphSheet.SavedPages)
             } else {
                 deps.navController.navigate(NoxRoute.SavedPages) { launchSingleTop = true }
             }
         },
-        onOpenSavedPageFile = viewModel::openSavedPageOffline,
-        onDeleteSavedPage = viewModel::deleteSavedPage,
+        onOpenSavedPageFile = viewModel.savedPageHandler::openSavedPageOffline,
+        onDeleteSavedPage = viewModel.savedPageHandler::deleteSavedPage,
     )
 
 internal fun ExtendedFeaturesActions.withPasswordsActions(
@@ -129,15 +129,15 @@ internal fun ExtendedFeaturesActions.withPasswordsActions(
     deps: ExtendedActionsDeps,
 ): ExtendedFeaturesActions =
     copy(
-        onSavePassword = viewModel::savePasswordEntry,
-        onDeletePassword = viewModel::deletePasswordEntry,
-        onAddNeverSaveDomain = viewModel::addNeverSavePasswordDomain,
-        onRemoveNeverSaveDomain = viewModel::removeNeverSavePasswordDomain,
-        onImportPasswordsCsv = { uri -> viewModel.importPasswordsCsvFromUri(deps.context, uri) },
-        onExportPasswordsCsv = { uri -> viewModel.exportPasswordsCsvToUri(deps.context, uri) },
-        onAcceptPendingPassword = viewModel::acceptPendingPasswordSave,
-        onNeverPendingPassword = viewModel::neverPendingPasswordSave,
-        onDismissPendingPassword = viewModel::dismissPendingPasswordSave,
+        onSavePassword = viewModel.passwordHandler::savePasswordEntry,
+        onDeletePassword = viewModel.passwordHandler::deletePasswordEntry,
+        onAddNeverSaveDomain = viewModel.passwordHandler::addNeverSavePasswordDomain,
+        onRemoveNeverSaveDomain = viewModel.passwordHandler::removeNeverSavePasswordDomain,
+        onImportPasswordsCsv = { uri -> viewModel.backupHandler.importPasswordsCsvFromUri(deps.context, uri) },
+        onExportPasswordsCsv = { uri -> viewModel.backupHandler.exportPasswordsCsvToUri(deps.context, uri) },
+        onAcceptPendingPassword = viewModel.passwordHandler::acceptPendingPasswordSave,
+        onNeverPendingPassword = viewModel.passwordHandler::neverPendingPasswordSave,
+        onDismissPendingPassword = viewModel.passwordHandler::dismissPendingPasswordSave,
     )
 
 internal fun ExtendedFeaturesActions.withWebDavBackupActions(
@@ -147,14 +147,14 @@ internal fun ExtendedFeaturesActions.withWebDavBackupActions(
     copy(
         onOpenWebDavSync = {
             if (deps.currentIsAtBrowserRoot.value) {
-                viewModel.pushMorph(MorphSheet.WebDavSync)
+                viewModel.sheetHandler.pushMorph(MorphSheet.WebDavSync)
             } else {
                 deps.navController.navigate(NoxRoute.WebDavSync) { launchSingleTop = true }
             }
         },
-        onSaveWebDavConfig = viewModel::saveWebDavConfig,
-        onUploadWebDavSync = viewModel::uploadWebDavSync,
-        onDownloadWebDavSync = viewModel::downloadWebDavSync,
-        onExportFullBackup = { uri -> viewModel.exportFullBackupToUri(deps.context, uri) },
-        onImportFullBackup = { uri -> viewModel.importFullBackupFromUri(deps.context, uri) },
+        onSaveWebDavConfig = viewModel.backupHandler::saveWebDavConfig,
+        onUploadWebDavSync = viewModel.webDavSyncHandler::uploadWebDavSync,
+        onDownloadWebDavSync = viewModel.webDavSyncHandler::downloadWebDavSync,
+        onExportFullBackup = { uri -> viewModel.backupHandler.exportFullBackupToUri(deps.context, uri) },
+        onImportFullBackup = { uri -> viewModel.backupHandler.importFullBackupFromUri(deps.context, uri) },
     )

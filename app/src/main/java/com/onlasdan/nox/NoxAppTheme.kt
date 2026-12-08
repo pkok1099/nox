@@ -27,12 +27,12 @@ internal data class NoxAppThemeSettings(
 /** Collects the settings and derives the effective night mode and settings. */
 @Composable
 internal fun rememberNoxAppThemeSettings(viewModel: BrowserViewModel): NoxAppThemeSettings {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
+    val dynamicColorEnabled by viewModel.state.dynamicColorEnabled.collectAsStateWithLifecycle()
     val systemInDark = isSystemInDarkTheme()
     val currentSystemInDark by rememberUpdatedState(systemInDark)
     LaunchedEffect(systemInDark) {
-        viewModel.syncSystemDarkMode(systemInDark)
+        viewModel.appearanceSettingsHandler.syncSystemDarkMode(systemInDark)
     }
     val effectiveNightMode = rememberEffectiveNightMode(settings, currentSystemInDark)
     val effectiveSettings = rememberEffectiveSettings(settings, effectiveNightMode, dynamicColorEnabled)
@@ -78,8 +78,8 @@ internal fun rememberEffectiveSettings(
  */
 @Composable
 internal fun collectEffectiveSettings(viewModel: BrowserViewModel): NoxSettings {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
+    val dynamicColorEnabled by viewModel.state.dynamicColorEnabled.collectAsStateWithLifecycle()
     val systemInDark = isSystemInDarkTheme()
     val currentSystemInDark by rememberUpdatedState(systemInDark)
     val effectiveNightMode by remember {

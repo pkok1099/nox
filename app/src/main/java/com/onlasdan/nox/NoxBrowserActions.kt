@@ -11,13 +11,13 @@ import com.onlasdan.nox.webview.WebViewPool
 
 @Composable
 internal fun collectBrowserScreenStatePartA(viewModel: BrowserViewModel, webViewPool: WebViewPool): BrowserScreenState {
-    val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
-    val tabs by viewModel.tabs.collectAsStateWithLifecycle()
-    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
-    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val activeTab by viewModel.state.activeTab.collectAsStateWithLifecycle()
+    val tabs by viewModel.state.tabs.collectAsStateWithLifecycle()
+    val bookmarks by viewModel.state.bookmarks.collectAsStateWithLifecycle()
+    val downloads by viewModel.state.downloads.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
-    val dnsTestState by viewModel.dnsTestState.collectAsStateWithLifecycle()
-    val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
+    val dnsTestState by viewModel.dnsTestHandler.dnsTestState.collectAsStateWithLifecycle()
+    val cacheSizeMb by viewModel.cacheHandler.cacheSizeMb.collectAsStateWithLifecycle()
     return BrowserScreenState(
         activeTab = activeTab,
         tabs = tabs,
@@ -32,13 +32,13 @@ internal fun collectBrowserScreenStatePartA(viewModel: BrowserViewModel, webView
 
 @Composable
 internal fun BrowserScreenState.collectBrowserScreenStatePartB(viewModel: BrowserViewModel): BrowserScreenState {
-    val morphStack by viewModel.morphStack.collectAsStateWithLifecycle()
-    val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
-    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    val history by viewModel.history.collectAsStateWithLifecycle()
-    val isEditingAddress by viewModel.isEditingAddress.collectAsStateWithLifecycle()
-    val addressInput by viewModel.addressInput.collectAsStateWithLifecycle()
-    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+    val morphStack by viewModel.state.morphStack.collectAsStateWithLifecycle()
+    val pendingIncognito by viewModel.state.pendingIncognito.collectAsStateWithLifecycle()
+    val favorites by viewModel.state.favorites.collectAsStateWithLifecycle()
+    val history by viewModel.state.history.collectAsStateWithLifecycle()
+    val isEditingAddress by viewModel.state.isEditingAddress.collectAsStateWithLifecycle()
+    val addressInput by viewModel.state.addressInput.collectAsStateWithLifecycle()
+    val suggestions by viewModel.suggestionHandler.suggestions.collectAsStateWithLifecycle()
     return copy(
         morphStack = morphStack,
         isIncognitoNext = pendingIncognito,
@@ -52,13 +52,13 @@ internal fun BrowserScreenState.collectBrowserScreenStatePartB(viewModel: Browse
 
 @Composable
 internal fun BrowserScreenState.collectBrowserScreenStatePartC(viewModel: BrowserViewModel): BrowserScreenState {
-    val isFindOpen by viewModel.isFindOpen.collectAsStateWithLifecycle()
-    val findQuery by viewModel.findQuery.collectAsStateWithLifecycle()
-    val findMatchCount by viewModel.findMatchCount.collectAsStateWithLifecycle()
-    val findActiveIndex by viewModel.findActiveIndex.collectAsStateWithLifecycle()
-    val viewSourceHtml by viewModel.viewSourceHtml.collectAsStateWithLifecycle()
-    val readerContent by viewModel.readerContent.collectAsStateWithLifecycle()
-    val toolbarsHidden by viewModel.toolbarsHidden.collectAsStateWithLifecycle()
+    val isFindOpen by viewModel.state.isFindOpen.collectAsStateWithLifecycle()
+    val findQuery by viewModel.state.findQuery.collectAsStateWithLifecycle()
+    val findMatchCount by viewModel.state.findMatchCount.collectAsStateWithLifecycle()
+    val findActiveIndex by viewModel.state.findActiveIndex.collectAsStateWithLifecycle()
+    val viewSourceHtml by viewModel.state.viewSourceHtml.collectAsStateWithLifecycle()
+    val readerContent by viewModel.state.readerContent.collectAsStateWithLifecycle()
+    val toolbarsHidden by viewModel.state.toolbarsHidden.collectAsStateWithLifecycle()
     return copy(
         isFindOpen = isFindOpen,
         findQuery = findQuery,
@@ -72,9 +72,9 @@ internal fun BrowserScreenState.collectBrowserScreenStatePartC(viewModel: Browse
 
 @Composable
 internal fun BrowserScreenState.collectBrowserScreenStatePartD(viewModel: BrowserViewModel): BrowserScreenState {
-    val isFullScreen by viewModel.isFullScreen.collectAsStateWithLifecycle()
-    val menuLowerToHalfTrigger by viewModel.menuLowerToHalfTrigger.collectAsStateWithLifecycle()
-    val menuDismissTrigger by viewModel.menuDismissTrigger.collectAsStateWithLifecycle()
+    val isFullScreen by viewModel.state.isFullScreen.collectAsStateWithLifecycle()
+    val menuLowerToHalfTrigger by viewModel.state.menuLowerToHalfTrigger.collectAsStateWithLifecycle()
+    val menuDismissTrigger by viewModel.state.menuDismissTrigger.collectAsStateWithLifecycle()
     return copy(
         isFullScreen = isFullScreen,
         webViewPool = webViewPool,

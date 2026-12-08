@@ -57,7 +57,7 @@ internal fun NoxAppContentBody(scope: NoxAppContentScope) {
         derivedStateOf { backEntry?.destination?.route?.contains("Browser") == true }
     }
     LaunchedEffect(isAtBrowserRoot) {
-        scope.viewModel.setRouteSheetsToMorphStack(isAtBrowserRoot)
+        scope.viewModel.sheetHandler.setRouteSheetsToMorphStack(isAtBrowserRoot)
     }
     val nav = NoxAppNavScope(scope, navController, context, isAtBrowserRoot)
     NoxAppContentLaunchers(nav)
@@ -134,14 +134,15 @@ internal fun NoxAppShellContent(
         nav.scope.state.sheetStack
             .isNotEmpty()
     BackHandler(enabled = hasSheets) {
-        nav.scope.viewModel.popSheet()
+        nav.scope.viewModel.sheetHandler
+            .popSheet()
     }
     NoxSheetStackOverlay(sheetInputs)
     GlobalLoadingOverlay(state = nav.scope.state.globalLoadingState)
     NoxToastOverlay(
         toast = nav.scope.state.toastState,
-        onUndo = nav.scope.viewModel::undoCloseTab,
-        onDismiss = nav.scope.viewModel::dismissToast,
+        onUndo = nav.scope.viewModel.tabLifecycleHandler::undoCloseTab,
+        onDismiss = nav.scope.viewModel.toastManager::dismissToast,
     )
     PendingPopupDialog(nav.scope.viewModel, nav.scope.state.pendingPopupRequest)
     PendingExternalAppDialog(nav.scope.viewModel, nav.scope.state.pendingExternalAppRequest, nav.context)

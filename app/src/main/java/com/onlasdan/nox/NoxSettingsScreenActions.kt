@@ -16,14 +16,14 @@ internal fun SettingsScreenActions.withTogglesAActions(
 ): SettingsScreenActions =
     copy(
         onBack = { navController.popBackStack() },
-        onClearCache = viewModel::clearCacheOnly,
-        onToggleNightMode = viewModel::toggleNightMode,
-        onToggleFollowSystemDark = viewModel::toggleFollowSystemDarkMode,
-        onToggleShowImages = viewModel::toggleShowImages,
-        onToggleDesktopSiteGlobal = viewModel::toggleDesktopSiteGlobal,
-        onToggleSearchSuggestions = viewModel::toggleSearchSuggestions,
+        onClearCache = viewModel.clearDataHandler::clearCacheOnly,
+        onToggleNightMode = viewModel.appearanceSettingsHandler::toggleNightMode,
+        onToggleFollowSystemDark = viewModel.appearanceSettingsHandler::toggleFollowSystemDarkMode,
+        onToggleShowImages = viewModel.displaySettingsHandler::toggleShowImages,
+        onToggleDesktopSiteGlobal = viewModel.displaySettingsHandler::toggleDesktopSiteGlobal,
+        onToggleSearchSuggestions = viewModel.searchSettingsHandler::toggleSearchSuggestions,
         onToggleUndoCloseTab = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(showUndoCloseTabToast = !it.showUndoCloseTabToast)
             }
         },
@@ -32,7 +32,7 @@ internal fun SettingsScreenActions.withTogglesAActions(
 internal fun SettingsScreenActions.withTogglesBActions(viewModel: BrowserViewModel): SettingsScreenActions =
     copy(
         onToggleClearOnExit = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(clearDataOnExitEnabled = !it.clearDataOnExitEnabled)
             }
         },
@@ -45,7 +45,7 @@ internal fun SettingsScreenActions.withNavigationAActions(
 ): SettingsScreenActions =
     copy(
         onOpenUserAgent = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.UserAgentPicker(
                     current = settings.userAgentName,
                     options =
@@ -57,7 +57,7 @@ internal fun SettingsScreenActions.withNavigationAActions(
             )
         },
         onOpenClearData = { navController.navigate(NoxRoute.ClearData) },
-        onOpenAdBlock = { viewModel.pushSheet(NoxSheet.AdBlockingPreview()) },
+        onOpenAdBlock = { viewModel.sheetHandler.pushSheet(NoxSheet.AdBlockingPreview()) },
         onOpenSiteConfig = { navController.navigate(NoxRoute.SiteConfig) },
     )
 
@@ -81,7 +81,7 @@ internal fun SettingsScreenActions.withNavigationCActions(
 ): SettingsScreenActions =
     copy(
         onOpenHomepage = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.HomepagePicker(
                     current = settings.homepageMode.label,
                     options = listOf("Default", "Blank page", MENU_LABEL_BOOKMARKS, "Webpage"),
@@ -96,7 +96,7 @@ internal fun SettingsScreenActions.withNavigationDActions(
 ): SettingsScreenActions =
     copy(
         onOpenSearchEngine = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.SearchEnginePicker(
                     current = settings.searchEngineName,
                     options = UrlHelper.allSearchEngines(settings).map { it.name },
@@ -104,7 +104,7 @@ internal fun SettingsScreenActions.withNavigationDActions(
             )
         },
         onOpenDownloadManager = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.DownloadManagerPicker(settings.downloadManager),
             )
         },
@@ -117,12 +117,12 @@ internal fun SettingsScreenActions.withNavigationEActions(
 ): SettingsScreenActions =
     copy(
         onOpenDownloadLocation = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.DownloadLocationPicker(settings.downloadLocation),
             )
         },
         onOpenVideoPlayer = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.VideoPlayerPicker(settings.externalVideoPlayer),
             )
         },
@@ -139,10 +139,10 @@ internal fun SettingsScreenActions.withNavigationFActions(
 ): SettingsScreenActions =
     copy(
         onOpenLanguage = {
-            viewModel.pushSheet(NoxSheet.LanguagePicker(settings.language))
+            viewModel.sheetHandler.pushSheet(NoxSheet.LanguagePicker(settings.language))
         },
         onOpenOrientation = {
-            viewModel.pushSheet(NoxSheet.OrientationPicker(settings.orientation))
+            viewModel.sheetHandler.pushSheet(NoxSheet.OrientationPicker(settings.orientation))
         },
         onOpenFont = {
             navController.navigate(NoxRoute.FontSettings)

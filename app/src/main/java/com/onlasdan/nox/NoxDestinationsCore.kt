@@ -24,21 +24,21 @@ import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 
 @Composable
 internal fun TabsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val tabs by viewModel.tabs.collectAsStateWithLifecycle()
-    val activeTabId by viewModel.activeTabId.collectAsStateWithLifecycle()
-    val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
+    val tabs by viewModel.state.tabs.collectAsStateWithLifecycle()
+    val activeTabId by viewModel.state.activeTabId.collectAsStateWithLifecycle()
+    val pendingIncognito by viewModel.state.pendingIncognito.collectAsStateWithLifecycle()
     TabSwitcherScreen(
         tabs = tabs,
         activeTabId = activeTabId,
-        onSelectTab = viewModel::selectTab,
-        onCloseTab = viewModel::closeTab,
+        onSelectTab = viewModel.tabLifecycleHandler::selectTab,
+        onCloseTab = viewModel.tabCloseHandler::closeTab,
         onNewTab = {
-            viewModel.createNewTab(
+            viewModel.tabLifecycleHandler.createNewTab(
                 incognito = pendingIncognito,
                 switchToBrowser = true,
             )
         },
-        onReloadActive = viewModel::reloadActiveTab,
+        onReloadActive = viewModel.tabNavigationHandler::reloadActiveTab,
         onDone = {
             navController.popBackStack(NoxRoute.Browser, inclusive = false)
         },
@@ -51,15 +51,15 @@ internal fun MenuDestination(
     navController: NavHostController,
     handleMenuAction: (String) -> Unit,
 ) {
-    val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
-    val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
+    val activeTab by viewModel.state.activeTab.collectAsStateWithLifecycle()
+    val pendingIncognito by viewModel.state.pendingIncognito.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
     MenuScreen(
         settings = effectiveSettings,
         isDesktopActive = activeTab?.isDesktopSite == true,
         isIncognitoNext = pendingIncognito,
         onMenuItemClick = handleMenuAction,
-        onReorderMenuItems = viewModel::reorderMenuItems,
+        onReorderMenuItems = viewModel.menuSettingsHandler::reorderMenuItems,
         onCustomizeMenu = { navController.navigate(NoxRoute.CustomizeMenu) },
         onClose = { navController.popBackStack() },
     )
@@ -71,12 +71,12 @@ internal fun ToolsDestination(viewModel: BrowserViewModel, navController: NavHos
     ToolsScreen(
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
-        onFindInPage = viewModel::openFindInPage,
-        onViewSource = viewModel::openViewSource,
-        onReaderMode = viewModel::openReaderMode,
-        onToggleShowImages = viewModel::toggleShowImages,
+        onFindInPage = viewModel.findHandler::openFindInPage,
+        onViewSource = viewModel.readerHandler::openViewSource,
+        onReaderMode = viewModel.readerHandler::openReaderMode,
+        onToggleShowImages = viewModel.displaySettingsHandler::toggleShowImages,
         onOpenUserAgent = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.UserAgentPicker(
                     current = effectiveSettings.userAgentName,
                     options =
@@ -93,47 +93,47 @@ internal fun ToolsDestination(viewModel: BrowserViewModel, navController: NavHos
 
 @Composable
 internal fun BookmarksDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+    val bookmarks by viewModel.state.bookmarks.collectAsStateWithLifecycle()
     val context = LocalContext.current
     BookmarksScreen(
         bookmarks = bookmarks,
         onBack = { navController.popBackStack() },
-        onOpenBookmark = { url, title -> viewModel.openOrSwitchToUrl(url, title) },
-        onDeleteBookmark = viewModel::deleteBookmark,
-        onImportUri = { uri -> viewModel.importBookmarksFromUri(context, uri) },
-        onExportUri = { uri -> viewModel.exportBookmarksToUri(context, uri) },
+        onOpenBookmark = { url, title -> viewModel.tabOpenHandler.openOrSwitchToUrl(url, title) },
+        onDeleteBookmark = viewModel.historyHandler::deleteBookmark,
+        onImportUri = { uri -> viewModel.bookmarkHandler.importBookmarksFromUri(context, uri) },
+        onExportUri = { uri -> viewModel.bookmarkHandler.exportBookmarksToUri(context, uri) },
     )
 }
 
 @Composable
 internal fun HistoryDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val history by viewModel.history.collectAsStateWithLifecycle()
+    val history by viewModel.state.history.collectAsStateWithLifecycle()
     HistoryScreen(
         history = history,
         onBack = { navController.popBackStack() },
-        onOpenHistory = { url, title -> viewModel.openOrSwitchToUrl(url, title) },
-        onDeleteHistoryItem = viewModel::deleteHistoryItem,
-        onClearAllHistory = viewModel::clearHistory,
+        onOpenHistory = { url, title -> viewModel.tabOpenHandler.openOrSwitchToUrl(url, title) },
+        onDeleteHistoryItem = viewModel.historyHandler::deleteHistoryItem,
+        onClearAllHistory = viewModel.historyHandler::clearHistory,
     )
 }
 
 @Composable
 internal fun DownloadsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val downloads by viewModel.state.downloads.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
     val context = LocalContext.current
     DownloadsScreen(
         downloads = downloads,
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
-        onDownloadClick = { dl -> viewModel.openDownloadedFile(context, dl) },
+        onDownloadClick = { dl -> viewModel.downloadSettingsHandler.openDownloadedFile(context, dl) },
     )
 }
 
 @Composable
 internal fun SettingsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val effectiveSettings = collectEffectiveSettings(viewModel)
-    val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
+    val cacheSizeMb by viewModel.cacheHandler.cacheSizeMb.collectAsStateWithLifecycle()
     val state =
         SettingsScreenState(
             settings = effectiveSettings,
@@ -156,23 +156,23 @@ internal fun SettingsDestination(viewModel: BrowserViewModel, navController: Nav
 
 @Composable
 internal fun ClearDataDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     ClearDataScreen(
         initialSelection = settings.clearDataSelection,
         onBack = { navController.popBackStack() },
-        onConfirmClear = viewModel::executeClearData,
+        onConfirmClear = viewModel.clearDataHandler::executeClearData,
     )
 }
 
 @Composable
 internal fun SiteConfigDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     SiteConfigScreen(
         siteConfig = settings.siteConfig,
         userAgentName = settings.userAgentName,
         onBack = { navController.popBackStack() },
         onOpenUserAgent = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.UserAgentPicker(
                     current = settings.userAgentName,
                     options =
@@ -183,6 +183,6 @@ internal fun SiteConfigDestination(viewModel: BrowserViewModel, navController: N
                 ),
             )
         },
-        onUpdateSiteConfig = viewModel::updateSiteConfig,
+        onUpdateSiteConfig = viewModel.state::updateSiteConfig,
     )
 }

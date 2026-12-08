@@ -13,34 +13,34 @@ import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 @Composable
 internal fun BrowserScreenActions.withAddressActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onBeginEditAddress = { viewModel.beginEditAddress(fromHomeSearch = false) },
-        onUpdateAddressInput = viewModel::updateAddressInput,
-        onClearAddressInput = viewModel::clearAddressInput,
-        onExpandAddressInput = viewModel::toggleExpandAddressInput,
-        onSubmitAddress = { viewModel.submitAddressBarInput() },
-        onCancelEditAddress = viewModel::cancelEditAddress,
+        onBeginEditAddress = { viewModel.addressBarHandler.beginEditAddress(fromHomeSearch = false) },
+        onUpdateAddressInput = viewModel.addressBarHandler::updateAddressInput,
+        onClearAddressInput = viewModel.addressBarHandler::clearAddressInput,
+        onExpandAddressInput = viewModel.addressBarHandler::toggleExpandAddressInput,
+        onSubmitAddress = { viewModel.tabAddressHandler.submitAddressBarInput(viewModel.state.addressInput.value) },
+        onCancelEditAddress = viewModel.addressBarHandler::cancelEditAddress,
         onOpenSuggestion = { item, openInNewTab ->
-            viewModel.openSuggestion(item, openInNewTab)
+            viewModel.suggestionHandler.openSuggestion(item, openInNewTab)
         },
-        onOpenUrl = { url, title -> viewModel.openOrSwitchToUrl(url, title) },
+        onOpenUrl = { url, title -> viewModel.tabOpenHandler.openOrSwitchToUrl(url, title) },
     )
 
 @Composable
 internal fun BrowserScreenActions.withNavigationAActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onOpenIncognito = { viewModel.openNewIncognitoTabImmediately() },
-        onOpenDownloads = { viewModel.pushMorph(MorphSheet.Downloads) },
-        onOpenSettings = { viewModel.selectMorphRoot(MorphSheet.Settings) },
-        onReload = viewModel::reloadActiveTab,
-        onOpenReader = viewModel::openReaderMode,
-        onExitFullScreen = viewModel::exitFullScreen,
-        onBack = viewModel::navigateBackInTab,
-        onForward = viewModel::navigateForwardInTab,
-        onHome = viewModel::goHomeForActiveTab,
-        onSelectMorphRoot = viewModel::selectMorphRoot,
-        onPushMorph = viewModel::pushMorph,
-        onPopMorph = viewModel::popMorph,
-        onCollapseAll = viewModel::collapsePillPanel,
+        onOpenIncognito = { viewModel.tabLifecycleHandler.openNewIncognitoTabImmediately() },
+        onOpenDownloads = { viewModel.sheetHandler.pushMorph(MorphSheet.Downloads) },
+        onOpenSettings = { viewModel.sheetHandler.selectMorphRoot(MorphSheet.Settings) },
+        onReload = viewModel.tabNavigationHandler::reloadActiveTab,
+        onOpenReader = viewModel.readerHandler::openReaderMode,
+        onExitFullScreen = viewModel.uiModeHandler::exitFullScreen,
+        onBack = viewModel.tabNavigationHandler::navigateBackInTab,
+        onForward = viewModel.tabNavigationHandler::navigateForwardInTab,
+        onHome = viewModel.tabNavigationHandler::goHomeForActiveTab,
+        onSelectMorphRoot = viewModel.sheetHandler::selectMorphRoot,
+        onPushMorph = viewModel.sheetHandler::pushMorph,
+        onPopMorph = viewModel.sheetHandler::popMorph,
+        onCollapseAll = viewModel.state::collapsePillPanel,
     )
 
 @Composable
@@ -48,16 +48,16 @@ internal fun BrowserScreenActions.withNavigationBAActions(
     viewModel: BrowserViewModel,
     handleMenuAction: (String) -> Unit,
 ): BrowserScreenActions {
-    val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
+    val pendingIncognito by viewModel.state.pendingIncognito.collectAsStateWithLifecycle()
     return copy(
-        onMenuAnchorChanged = viewModel::onMenuSheetAnchorChanged,
+        onMenuAnchorChanged = viewModel.sheetHandler::onMenuSheetAnchorChanged,
         onNewTabLongPress = {
-            viewModel.createNewTab(incognito = false, switchToBrowser = true)
+            viewModel.tabLifecycleHandler.createNewTab(incognito = false, switchToBrowser = true)
         },
-        onSelectTab = viewModel::selectTab,
-        onCloseTab = viewModel::closeTab,
+        onSelectTab = viewModel.tabLifecycleHandler::selectTab,
+        onCloseTab = viewModel.tabCloseHandler::closeTab,
         onNewTab = {
-            viewModel.createNewTab(
+            viewModel.tabLifecycleHandler.createNewTab(
                 incognito = pendingIncognito,
                 switchToBrowser = true,
             )
@@ -68,12 +68,12 @@ internal fun BrowserScreenActions.withNavigationBAActions(
 
 @Composable
 internal fun BrowserScreenActions.withNavigationBBAActions(viewModel: BrowserViewModel): BrowserScreenActions {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     return copy(
-        onReorderMenuItems = viewModel::reorderMenuItems,
-        onSelectTabChip = viewModel::selectTab,
+        onReorderMenuItems = viewModel.menuSettingsHandler::reorderMenuItems,
+        onSelectTabChip = viewModel.tabLifecycleHandler::selectTab,
         onOpenHomepagePicker = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.HomepagePicker(
                     current = settings.homepageMode.label,
                     options = listOf("Default", "Blank page", MENU_LABEL_BOOKMARKS, "Webpage"),
@@ -87,32 +87,32 @@ internal fun BrowserScreenActions.withNavigationBBAActions(viewModel: BrowserVie
 internal fun BrowserScreenActions.withNavigationBBBActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
         onToggleUndoCloseTab = {
-            viewModel.updateSettings {
+            viewModel.state.updateSettings {
                 it.copy(showUndoCloseTabToast = !it.showUndoCloseTabToast)
             }
         },
-        onPickHomepage = viewModel::selectHomepageMode,
-        onSaveCustomHomepageUrl = viewModel::saveCustomHomepageUrl,
+        onPickHomepage = viewModel.searchSettingsHandler::selectHomepageMode,
+        onSaveCustomHomepageUrl = viewModel.searchSettingsHandler::saveCustomHomepageUrl,
     )
 
 @Composable
 internal fun BrowserScreenActions.withFindReaderAAActions(viewModel: BrowserViewModel): BrowserScreenActions =
     copy(
-        onFindQueryChange = viewModel::updateFindQuery,
-        onFindStep = viewModel::findStep,
-        onCloseFind = viewModel::closeFindInPage,
-        onCloseViewSource = viewModel::closeViewSource,
+        onFindQueryChange = viewModel.findHandler::updateFindQuery,
+        onFindStep = viewModel.findHandler::findStep,
+        onCloseFind = viewModel.findHandler::closeFindInPage,
+        onCloseViewSource = viewModel.readerHandler::closeViewSource,
     )
 
 @Composable
 internal fun BrowserScreenActions.withFindReaderABActions(viewModel: BrowserViewModel): BrowserScreenActions {
     val context = LocalContext.current
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     return copy(
-        onCopyViewSource = { viewModel.copyViewSource(context) },
-        onCloseReader = viewModel::closeReaderMode,
+        onCopyViewSource = { viewModel.readerHandler.copyViewSource(context) },
+        onCloseReader = viewModel.readerHandler::closeReaderMode,
         onOpenUserAgent = {
-            viewModel.pushSheet(
+            viewModel.sheetHandler.pushSheet(
                 NoxSheet.UserAgentPicker(
                     current = settings.userAgentName,
                     options =
