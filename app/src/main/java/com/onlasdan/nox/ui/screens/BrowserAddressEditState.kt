@@ -21,6 +21,9 @@ import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
+/** Maximum number of recent searches shown in the address edit dropdown. */
+private const val MAX_ADDRESS_EDIT_RECENT_SEARCHES = 8
+
 /**
  * Mutable state of the address edit overlay, grouped so its section helpers
  * take a single parameter instead of a long parameter list.
@@ -176,7 +179,7 @@ internal fun rememberAddressRecentSearches(trimmedQuery: String): List<SearchHis
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     return remember(ext.state.searchHistory, trimmedQuery) {
         if (trimmedQuery.isEmpty()) {
-            ext.state.searchHistory.take(MAX_RECENT_SEARCHES)
+            ext.state.searchHistory.take(MAX_ADDRESS_EDIT_RECENT_SEARCHES)
         } else {
             emptyList()
         }

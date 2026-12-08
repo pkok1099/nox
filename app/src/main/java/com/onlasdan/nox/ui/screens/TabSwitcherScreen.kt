@@ -38,10 +38,6 @@ internal const val DASH_GAP_PX = 10f
 
 internal const val CHECKED_PROGRESS_HALF = 0.5f
 
-internal const val PROGRESS_COMPLETE = 100
-
-internal const val PERCENT_MAX_FLOAT = 100f
-
 /**
  * Displays the tab switcher screen.
  */
