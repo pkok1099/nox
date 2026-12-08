@@ -112,6 +112,8 @@ import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
 import com.onlasdan.nox.webview.WebViewPool
 
+/** Duplicated string literals extracted as constants. */
+
 private const val MENU_LABEL_BOOKMARKS = "Bookmarks"
 
 private const val DOUBLE_BACK_PRESS_WINDOW_MS = 2000L
@@ -2132,7 +2134,7 @@ private fun BrowserScreenActions.withNavigationBBAActions(viewModel: BrowserView
             viewModel.pushSheet(
                 NoxSheet.HomepagePicker(
                     current = settings.homepageMode.label,
-                    options = listOf("Default", "Blank page", "Bookmarks", "Webpage"),
+                    options = listOf("Default", "Blank page", MENU_LABEL_BOOKMARKS, "Webpage"),
                 ),
             )
         },
@@ -2456,7 +2458,7 @@ private fun SettingsScreenActions.withNavigationCActions(
             viewModel.pushSheet(
                 NoxSheet.HomepagePicker(
                     current = settings.homepageMode.label,
-                    options = listOf("Default", "Blank page", "Bookmarks", "Webpage"),
+                    options = listOf("Default", "Blank page", MENU_LABEL_BOOKMARKS, "Webpage"),
                 ),
             )
         },

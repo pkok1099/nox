@@ -94,6 +94,9 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 
+/** Duplicated string literals extracted as constants. */
+private const val NEW_TAB_BUTTON_TEXT = "Tab baru"
+
 private const val DASH_LENGTH_PX = 14f
 private const val DASH_GAP_PX = 10f
 private const val CHECKED_PROGRESS_HALF = 0.5f
@@ -492,7 +495,7 @@ private fun EmptyStateActionsRow(isIncognitoMode: Boolean, onNewTab: () -> Unit)
 private fun EmptyStateNewTabButton(isIncognitoMode: Boolean, onNewTab: () -> Unit) {
     val colors = LocalNoxColors.current
     val buttonIcon = Icons.Outlined.VisibilityOff.takeIf { isIncognitoMode } ?: Icons.Default.Add
-    val buttonText = stringResource(R.string.tabs_new_incognito).takeIf { isIncognitoMode } ?: "Tab baru"
+    val buttonText = stringResource(R.string.tabs_new_incognito).takeIf { isIncognitoMode } ?: NEW_TAB_BUTTON_TEXT
     Button(
         onClick = onNewTab,
         colors = ButtonDefaults.buttonColors(containerColor = colors.accentDeep, contentColor = Color.White),
@@ -669,7 +672,7 @@ private fun NewTabButtonContent(isIncognitoMode: Boolean) {
     val colors = LocalNoxColors.current
     val icon = Icons.Outlined.VisibilityOff.takeIf { isIncognitoMode } ?: Icons.Default.Add
     val iconTint = colors.accentLabel.takeIf { isIncognitoMode } ?: colors.ink
-    val label = stringResource(R.string.tabs_new_incognito).takeIf { isIncognitoMode } ?: "Tab baru"
+    val label = stringResource(R.string.tabs_new_incognito).takeIf { isIncognitoMode } ?: NEW_TAB_BUTTON_TEXT
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -756,7 +759,7 @@ private fun FloatingActionButtonMenuScope.TabsFabMenuItems(onCollapse: () -> Uni
             onNewTab()
         },
         icon = { Icon(Icons.Outlined.AddCircleOutline, contentDescription = null) },
-        text = { Text("Tab baru") },
+        text = { Text(NEW_TAB_BUTTON_TEXT) },
         modifier = Modifier.testTag("tabs_fab_new_normal"),
     )
     FloatingActionButtonMenuItem(

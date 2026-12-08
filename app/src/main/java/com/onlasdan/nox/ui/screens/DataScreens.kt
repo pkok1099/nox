@@ -99,6 +99,10 @@ import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
+/** Duplicated string literals extracted as constants. */
+private const val BOOKMARK_TAG_FAVORITES = "__favorites__"
+private const val BOOKMARK_TAG_UNTAGGED = "__untagged__"
+
 private const val EXPANDED_CHEVRON_ROTATION = 180f
 private const val ONE_DAY_MS = 24L * 60L * 60L * 1000L
 private const val DAYS_PER_WEEK = 7L
@@ -349,7 +353,7 @@ private fun BookmarksAddBookmarkDialog(state: BookmarksScreenState) {
     val ext = LocalExtendedFeatures.current
     if (state.showAddBookmarkDialog.value) {
         NoxAddBookmarkDialog(
-            defaultFavorite = state.selectedFilter.value == "__favorites__",
+            defaultFavorite = state.selectedFilter.value == BOOKMARK_TAG_FAVORITES,
             onDismiss = { state.showAddBookmarkDialog.value = false },
             onSave = { title, url, isFav ->
                 ext.actions.onSaveManualBookmark(title, url, isFav)
@@ -385,8 +389,8 @@ private fun rememberFilteredBookmarks(bookmarks: List<BookmarkEntity>, selectedF
     remember(bookmarks, selectedFilter) {
         when (val f = selectedFilter) {
             null -> bookmarks
-            "__favorites__" -> bookmarks.filter { it.isFavorite }
-            "__untagged__" -> bookmarks.filter { it.tagList().isEmpty() }
+            BOOKMARK_TAG_FAVORITES -> bookmarks.filter { it.isFavorite }
+            BOOKMARK_TAG_UNTAGGED -> bookmarks.filter { it.tagList().isEmpty() }
             else -> bookmarks.filter { b -> b.tagList().any { it.equals(f, ignoreCase = true) } }
         }
     }
@@ -634,13 +638,13 @@ private fun LazyListScope.bookmarksFilterFavoritesChip(favoriteCount: Int, state
     if (favoriteCount > 0) {
         item {
             FilterChip(
-                selected = state.selectedFilter.value == "__favorites__",
+                selected = state.selectedFilter.value == BOOKMARK_TAG_FAVORITES,
                 onClick = {
                     state.selectedFilter.value =
-                        if (state.selectedFilter.value == "__favorites__") {
+                        if (state.selectedFilter.value == BOOKMARK_TAG_FAVORITES) {
                             null
                         } else {
-                            "__favorites__"
+                            BOOKMARK_TAG_FAVORITES
                         }
                 },
                 label = { Text("Favorit ($favoriteCount)") },
@@ -682,13 +686,13 @@ private fun LazyListScope.bookmarksFilterUntaggedChip(untaggedCount: Int, state:
     if (state.tagCounts.isNotEmpty() && untaggedCount > 0) {
         item {
             FilterChip(
-                selected = state.selectedFilter.value == "__untagged__",
+                selected = state.selectedFilter.value == BOOKMARK_TAG_UNTAGGED,
                 onClick = {
                     state.selectedFilter.value =
-                        if (state.selectedFilter.value == "__untagged__") {
+                        if (state.selectedFilter.value == BOOKMARK_TAG_UNTAGGED) {
                             null
                         } else {
-                            "__untagged__"
+                            BOOKMARK_TAG_UNTAGGED
                         }
                 },
                 label = { Text("Tanpa tag ($untaggedCount)") },

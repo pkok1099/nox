@@ -137,6 +137,9 @@ import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.delay
 
+/** Duplicated string literals extracted as constants. */
+private const val MENU_LABEL_HISTORY = "History"
+
 private const val LOGO_LETTER_SPACING_SP = -1.8
 private const val DEFAULT_FAVICON_SIZE_DP = 34
 private const val SHEET_INPUT_DELAY_MS = 150L
@@ -1256,7 +1259,12 @@ private fun AnimatedVisibilityScope.SheetStackPanel(
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
         color = sheetBaseColor,
         contentColor = colors.ink,
-        border = if (colors.isNight) { BorderStroke(1.dp, NoxPalette.GlassBorder) } else { null },
+        border =
+            if (colors.isNight) {
+                BorderStroke(1.dp, NoxPalette.GlassBorder)
+            } else {
+                null
+            },
         tonalElevation = 0.dp,
     ) {
         MaterialExpressiveTheme(
@@ -1608,7 +1616,13 @@ private fun SheetPrimaryButton(
             } else {
                 modifier
                     .height(48.dp)
-                    .then(if (testTag != null) { Modifier.testTag(testTag) } else { Modifier })
+                    .then(
+                        if (testTag != null) {
+                            Modifier.testTag(testTag)
+                        } else {
+                            Modifier
+                        },
+                    )
             },
     ) {
         Text(label, fontWeight = FontWeight.Bold)
@@ -1633,7 +1647,13 @@ private fun RowScope.SheetCancelButton(
             Modifier
                 .weight(1f)
                 .height(48.dp)
-                .then(if (testTag != null) { Modifier.testTag(testTag) } else { Modifier }),
+                .then(
+                    if (testTag != null) {
+                        Modifier.testTag(testTag)
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         Text(label, fontWeight = FontWeight.Bold)
     }
@@ -1844,7 +1864,7 @@ private fun DownloadLocationContent(sheet: NoxSheet.DownloadLocationPicker, opti
 @Composable
 private fun RightSidebarPickerContent(sheet: NoxSheet.RightSidebarPicker) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-    listOf("Tab Switcher", "History").forEach { opt ->
+    listOf("Tab Switcher", MENU_LABEL_HISTORY).forEach { opt ->
         PickerRow(
             label = opt,
             selected = opt == sheet.current,
@@ -1870,7 +1890,7 @@ private fun TabDisplayFormPickerContent(sheet: NoxSheet.TabDisplayFormPicker) {
 @Composable
 private fun AddressBarButtonPickerContent(sheet: NoxSheet.AddressBarButtonPicker) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-    listOf("Tab", "History").forEach { opt ->
+    listOf("Tab", MENU_LABEL_HISTORY).forEach { opt ->
         PickerRow(label = opt, selected = opt == sheet.current, onClick = { ext.actions.onPickAddressBarButton(opt) })
     }
 }
@@ -2154,7 +2174,7 @@ public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDat
         listOf(
             Triple("Cache", selection.cache) { s: ClearDataSelection -> s.copy(cache = !s.cache) },
             Triple("Form data", selection.formData) { s: ClearDataSelection -> s.copy(formData = !s.formData) },
-            Triple("History", selection.history) { s: ClearDataSelection -> s.copy(history = !s.history) },
+            Triple(MENU_LABEL_HISTORY, selection.history) { s: ClearDataSelection -> s.copy(history = !s.history) },
             Triple("Closed tabs", selection.closedTabs) { s: ClearDataSelection -> s.copy(closedTabs = !s.closedTabs) },
             Triple("Web storage", selection.webStorage) { s: ClearDataSelection -> s.copy(webStorage = !s.webStorage) },
             Triple(
@@ -2213,8 +2233,21 @@ private fun CheckboxBox(checked: Boolean, colors: NoxColors = LocalNoxColors.cur
     Surface(
         modifier = Modifier.size(22.dp),
         shape = RoundedCornerShape(4.dp),
-        color = if (checked) { colors.accentDeep } else { Color.Transparent },
-        border = BorderStroke(2.dp, if (checked) { colors.accentDeep } else { colors.hairline }),
+        color =
+            if (checked) {
+                colors.accentDeep
+            } else {
+                Color.Transparent
+            },
+        border =
+            BorderStroke(
+                2.dp,
+                if (checked) {
+                    colors.accentDeep
+                } else {
+                    colors.hairline
+                },
+            ),
     ) {
         if (checked) {
             Box(contentAlignment = Alignment.Center) {
@@ -2459,7 +2492,13 @@ private fun RowScope.SearchFieldInput(
         modifier =
             Modifier
                 .weight(1f)
-                .then(if (inputTestTag != null) { Modifier.testTag(inputTestTag) } else { Modifier }),
+                .then(
+                    if (inputTestTag != null) {
+                        Modifier.testTag(inputTestTag)
+                    } else {
+                        Modifier
+                    },
+                ),
     )
 }
 
@@ -2529,7 +2568,13 @@ private fun SearchFieldClearButton(
             modifier =
                 Modifier
                     .size(44.dp)
-                    .then(if (clearTestTag != null) { Modifier.testTag(clearTestTag) } else { Modifier }),
+                    .then(
+                        if (clearTestTag != null) {
+                            Modifier.testTag(clearTestTag)
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             Icon(
                 imageVector = Icons.Default.Close,

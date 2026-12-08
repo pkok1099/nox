@@ -56,6 +56,9 @@ import android.graphics.Canvas as AndroidCanvas
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader as AndroidShader
 
+/** Duplicated string literals extracted as constants. */
+private const val BACKDROP_STYLE_SOLID_LABEL = "Solid"
+
 private const val OPAQUE_BACKING_COLOR_ARGB: Long = 0xFF0A0B0D
 private const val COLOR_ARGB: Long = 0x800B0C0E
 private const val SNAPSHOT_SCALE = 0.125f
@@ -93,8 +96,8 @@ public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
     /** True when capturing pure Compose UI via [GraphicsLayer] (e.g. Homepage). */
     public var useGraphicsLayer: Boolean by mutableStateOf(true)
 
-    /** Backdrop rendering mode: "Blur" (frosted glass), "Solid" (opaque flat), or "Transparan" (flat tint, no blur). */
-    public var backdropStyle: String by mutableStateOf("Solid")
+    /** Backdrop rendering mode: "Blur" (frosted glass), BACKDROP_STYLE_SOLID_LABEL (opaque flat), or "Transparan" (flat tint, no blur). */
+    public var backdropStyle: String by mutableStateOf(BACKDROP_STYLE_SOLID_LABEL)
 
     /**
      * Whether is blur enabled.
@@ -625,7 +628,7 @@ public fun FrostedGlassBackdrop(
     blurEnabled: Boolean = true,
 ) {
     val backdrop = LocalFrostedBackdropState.current
-    val style = backdrop?.backdropStyle ?: "Solid"
+    val style = backdrop?.backdropStyle ?: BACKDROP_STYLE_SOLID_LABEL
     if (style != "Blur" || !blurEnabled) {
         FrostedGlassSolidBackdrop(modifier, tintColor, fallbackTintColor)
         return
@@ -691,7 +694,7 @@ private fun FrostedGlassSolidBackdrop(
     tintColor: Color,
     fallbackTintColor: Color,
 ) {
-    val style = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
+    val style = LocalFrostedBackdropState.current?.backdropStyle ?: BACKDROP_STYLE_SOLID_LABEL
     val color = solidBackdropColor(style, tintColor, fallbackTintColor)
     // Blur disabled: render flat Solid (#20242A opaque) or Transparan (flat translucent tint),
     // or the solid fallbackTintColor while blur is temporarily gated (K-01) —

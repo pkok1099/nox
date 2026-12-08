@@ -105,6 +105,9 @@ import com.onlasdan.nox.ui.theme.NightNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import kotlin.math.roundToInt
 
+/** Duplicated string literals extracted as constants. */
+private const val LOGO_CORNER_RADIUS_LABEL = "Corner radius"
+
 private const val PERCENT_MAX = 100
 private const val PERCENT_MAX_FLOAT = 100f
 private const val SEARCH_CORNER_RADIUS_FACTOR = 0.28f
@@ -883,7 +886,7 @@ private fun CustomizationLogoHeightRow(state: CustomizationScreenState) {
 @Composable
 private fun CustomizationLogoCornerRadiusRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Corner radius",
+        title = LOGO_CORNER_RADIUS_LABEL,
         value = "${state.customization.logoCornerRadiusPercent}%",
         onClick = {
             state.onUpdateCustomization {
@@ -899,7 +902,7 @@ private fun CustomizationLogoCornerRadiusRow(state: CustomizationScreenState) {
 @Composable
 private fun CustomizationSearchCornerRadiusRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Corner radius",
+        title = LOGO_CORNER_RADIUS_LABEL,
         value = "${state.customization.searchCornerRadiusPercent}%",
         onClick = {
             state.onUpdateCustomization {
@@ -1015,7 +1018,7 @@ private fun CustomizationFavoriteCornerRadiusRow(state: CustomizationScreenState
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text("Corner radius", style = MaterialTheme.typography.bodyLarge, color = state.colors.ink)
+            Text(LOGO_CORNER_RADIUS_LABEL, style = MaterialTheme.typography.bodyLarge, color = state.colors.ink)
             Text("0–20dp", style = MaterialTheme.typography.bodyMedium, color = state.colors.muted)
         }
         Text(
