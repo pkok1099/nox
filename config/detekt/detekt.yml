@@ -1,7 +1,73 @@
 # detekt config for Nox.
+# All code here is written by AI agents, so the rules are deliberately
+# very strict: anything suspicious must fail the build rather than slip
+# through as a hallucinated API or fabricated logic.
+#
 # Formatting is owned by ktlint, so the detekt formatting ruleset is off
 # to avoid two tools disagreeing about the same code.
-# Everything else uses detekt's defaults (buildUponDefaultConfig = true).
+# Everything else builds on detekt's defaults (buildUponDefaultConfig = true)
+# with stricter thresholds below.
 
 formatting:
   active: false
+
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    maximumLines: 60
+  LongParameterList:
+    active: true
+    maximumFunctionParameters: 6
+  CyclomaticComplexMethod:
+    active: true
+    complexityThreshold: 10
+  LargeClass:
+    active: true
+    maximumClassSize: 200
+  TooManyFunctions:
+    active: true
+    maximumFunctionCountInClass: 20
+  ReturnCount:
+    active: true
+    max: 2
+  NestedBlockDepth:
+    active: true
+    maximumNestedBlockDepth: 3
+
+potential-bugs:
+  active: true
+
+coroutines:
+  active: true
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: true
+  TooGenericExceptionThrown:
+    active: true
+
+style:
+  active: true
+  MagicNumber:
+    active: true
+  ForbiddenComment:
+    active: true
+    values:
+      - "TODO:"
+      - "FIXME:"
+      - "STOPSHIP:"
+  UnnecessaryAbstractClass:
+    active: true
+  WildcardImport:
+    active: false
+
+naming:
+  active: true
+
+performance:
+  active: true
+
+empty-blocks:
+  active: true
