@@ -31,6 +31,7 @@ private const val KERTAS_MUTED: Long = 0xFF6B655B
 
 /**
  * The class options.
+ * @param label The label.
  */
 @Serializable
 public enum class HomepageMode(public val label: String) {
@@ -57,6 +58,7 @@ public enum class HomepageMode(public val label: String) {
 
 /**
  * The class options.
+ * @param label The label.
  */
 @Serializable
 public enum class UrlFieldContent(public val label: String) {
@@ -93,36 +95,59 @@ public enum class DnsProviderMode(
      */
     public val dohUrl: String,
 ) {
+    /**
+     * The system of the dnsprovidermode.
+     */
     SYSTEM(
         id = "system",
         displayName = "System Default",
         description = "Gunakan DNS jaringan atau Private DNS Android",
         dohUrl = "",
     ),
+
+    /**
+     * The cloudflare of the dnsprovidermode.
+     */
     CLOUDFLARE(
         id = "cloudflare",
         displayName = "Cloudflare (1.1.1.1)",
         description = "Cepat & fokus privasi · cloudflare-dns.com",
         dohUrl = "https://cloudflare-dns.com/dns-query",
     ),
+
+    /**
+     * The google of the dnsprovidermode.
+     */
     GOOGLE(
         id = "google",
         displayName = "Google (8.8.8.8)",
         description = "Global & stabil · dns.google",
         dohUrl = "https://dns.google/dns-query",
     ),
+
+    /**
+     * The quad9 of the dnsprovidermode.
+     */
     QUAD9(
         id = "quad9",
         displayName = "Quad9 (9.9.9.9)",
         description = "Blokir domain berbahaya · dns.quad9.net",
         dohUrl = "https://dns.quad9.net/dns-query",
     ),
+
+    /**
+     * The adguard of the dnsprovidermode.
+     */
     ADGUARD(
         id = "adguard",
         displayName = "AdGuard DNS",
         description = "Blokir iklan & pelacak tingkat DNS · dns.adguard-dns.com",
         dohUrl = "https://dns.adguard-dns.com/dns-query",
     ),
+
+    /**
+     * The custom of the dnsprovidermode.
+     */
     CUSTOM(
         id = "custom",
         displayName = "Custom DoH",

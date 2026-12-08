@@ -129,7 +129,13 @@ private const val MAX_WEB_TEXT_SIZE_PERCENT = 125
  * Grouped parameters for [SettingsScreen].
  */
 public data class SettingsScreenState(
+    /**
+     * The settings of the settingsscreenstate.
+     */
     public val settings: NoxSettings = NoxSettings(),
+    /**
+     * The cache size mb of the settingsscreenstate.
+     */
     public val cacheSizeMb: Double = 0.0,
 )
 
@@ -137,38 +143,137 @@ public data class SettingsScreenState(
  * Grouped parameters for [SettingsScreen].
  */
 public data class SettingsScreenActions(
+    /**
+     * Callback invoked when back.
+     */
     public val onBack: () -> Unit = {},
+    /**
+     * Callback invoked when open user agent.
+     */
     public val onOpenUserAgent: () -> Unit = {},
+    /**
+     * Callback invoked when clear cache.
+     */
     public val onClearCache: () -> Unit = {},
+    /**
+     * Callback invoked when open clear data.
+     */
     public val onOpenClearData: () -> Unit = {},
+    /**
+     * Callback invoked when open ad block.
+     */
     public val onOpenAdBlock: () -> Unit = {},
+    /**
+     * Callback invoked when open site config.
+     */
     public val onOpenSiteConfig: () -> Unit = {},
+    /**
+     * Callback invoked when open password manager.
+     */
     public val onOpenPasswordManager: () -> Unit = {},
+    /**
+     * Callback invoked when toggle night mode.
+     */
     public val onToggleNightMode: () -> Unit = {},
+    /**
+     * Callback invoked when toggle follow system dark.
+     */
     public val onToggleFollowSystemDark: () -> Unit = {},
+    /**
+     * Callback invoked when toggle show images.
+     */
     public val onToggleShowImages: () -> Unit = {},
+    /**
+     * Callback invoked when toggle desktop site global.
+     */
     public val onToggleDesktopSiteGlobal: () -> Unit = {},
+    /**
+     * Callback invoked when toggle search suggestions.
+     */
     public val onToggleSearchSuggestions: () -> Unit = {},
+    /**
+     * Callback invoked when open reader mode.
+     */
     public val onOpenReaderMode: () -> Unit = {},
+    /**
+     * Callback invoked when open toolbars.
+     */
     public val onOpenToolbars: () -> Unit = {},
+    /**
+     * Callback invoked when open customization.
+     */
     public val onOpenCustomization: () -> Unit = {},
+    /**
+     * Callback invoked when open customize menu.
+     */
     public val onOpenCustomizeMenu: () -> Unit = {},
+    /**
+     * Callback invoked when open customize context.
+     */
     public val onOpenCustomizeContext: () -> Unit = {},
+    /**
+     * Callback invoked when open homepage.
+     */
     public val onOpenHomepage: () -> Unit = {},
+    /**
+     * Callback invoked when open search engine.
+     */
     public val onOpenSearchEngine: () -> Unit = {},
+    /**
+     * Callback invoked when open download manager.
+     */
     public val onOpenDownloadManager: () -> Unit = {},
+    /**
+     * Callback invoked when open download location.
+     */
     public val onOpenDownloadLocation: () -> Unit = {},
+    /**
+     * Callback invoked when open video player.
+     */
     public val onOpenVideoPlayer: () -> Unit = {},
+    /**
+     * Callback invoked when toggle undo close tab.
+     */
     public val onToggleUndoCloseTab: () -> Unit = {},
+    /**
+     * Callback invoked when toggle clear on exit.
+     */
     public val onToggleClearOnExit: () -> Unit = {},
+    /**
+     * Callback invoked when open privacy.
+     */
     public val onOpenPrivacy: () -> Unit = {},
+    /**
+     * Callback invoked when open advanced.
+     */
     public val onOpenAdvanced: () -> Unit = {},
+    /**
+     * Callback invoked when open proxy.
+     */
     public val onOpenProxy: () -> Unit = {},
+    /**
+     * Callback invoked when open dns.
+     */
     public val onOpenDns: () -> Unit = {},
+    /**
+     * Callback invoked when open language.
+     */
     public val onOpenLanguage: () -> Unit = {},
+    /**
+     * Callback invoked when open orientation.
+     */
     public val onOpenOrientation: () -> Unit = {},
+    /**
+     * Callback invoked when open font.
+     */
     public val onOpenFont: () -> Unit = {},
+    /**
+     * Callback invoked when open theme.
+     */
     public val onOpenTheme: () -> Unit = {},
+    /**
+     * Callback invoked when open about.
+     */
     public val onOpenAbout: () -> Unit = {},
 )
 
@@ -2187,7 +2292,6 @@ public fun PasswordManagerScreen(
     offerToSave: Boolean,
     onBack: () -> Unit,
     onToggleOfferToSave: () -> Unit,
-    onToastMessage: (String) -> Unit,
     neverSaveDomains: List<String> = emptyList(),
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,

@@ -191,30 +191,105 @@ private const val MAX_RECENT_SEARCHES = 8
  * Grouped parameters for [BrowserScreen].
  */
 public data class BrowserScreenState(
+    /**
+     * The active tab of the browserscreenstate.
+     */
     public val activeTab: BrowserTab? = null,
+    /**
+     * The tabs of the browserscreenstate.
+     */
     public val tabs: List<BrowserTab> = emptyList(),
+    /**
+     * The bookmarks of the browserscreenstate.
+     */
     public val bookmarks: List<BookmarkEntity> = emptyList(),
+    /**
+     * The downloads of the browserscreenstate.
+     */
     public val downloads: List<DownloadEntity> = emptyList(),
+    /**
+     * The settings of the browserscreenstate.
+     */
     public val settings: NoxSettings = NoxSettings(),
+    /**
+     * The dns test state of the browserscreenstate.
+     */
     public val dnsTestState: DnsTestState = DnsTestState(),
+    /**
+     * The cache size mb of the browserscreenstate.
+     */
     public val cacheSizeMb: Double = 0.0,
+    /**
+     * The morph stack of the browserscreenstate.
+     */
     public val morphStack: List<MorphSheet> = emptyList(),
+    /**
+     * Whether it is incognito next.
+     */
     public val isIncognitoNext: Boolean = false,
+    /**
+     * The favorites of the browserscreenstate.
+     */
     public val favorites: List<BookmarkEntity> = emptyList(),
+    /**
+     * The recent history of the browserscreenstate.
+     */
     public val recentHistory: List<HistoryEntity> = emptyList(),
+    /**
+     * Whether it is editing address.
+     */
     public val isEditingAddress: Boolean = false,
+    /**
+     * The address input of the browserscreenstate.
+     */
     public val addressInput: String = "",
+    /**
+     * The suggestions of the browserscreenstate.
+     */
     public val suggestions: List<SuggestionItem> = emptyList(),
+    /**
+     * Whether it is find open.
+     */
     public val isFindOpen: Boolean = false,
+    /**
+     * The find query of the browserscreenstate.
+     */
     public val findQuery: String = "",
+    /**
+     * The find match count of the browserscreenstate.
+     */
     public val findMatchCount: Int = 0,
+    /**
+     * The find active index of the browserscreenstate.
+     */
     public val findActiveIndex: Int = 0,
+    /**
+     * The view source html of the browserscreenstate.
+     */
     public val viewSourceHtml: String? = null,
+    /**
+     * The reader content of the browserscreenstate.
+     */
     public val readerContent: ReaderContent? = null,
+    /**
+     * The toolbars hidden of the browserscreenstate.
+     */
     public val toolbarsHidden: Boolean = false,
+    /**
+     * Whether it is full screen.
+     */
     public val isFullScreen: Boolean = false,
+    /**
+     * The web view pool of the browserscreenstate.
+     */
     public val webViewPool: WebViewPool,
+    /**
+     * The menu lower to half trigger of the browserscreenstate.
+     */
     public val menuLowerToHalfTrigger: Int = 0,
+    /**
+     * The menu dismiss trigger of the browserscreenstate.
+     */
     public val menuDismissTrigger: Int = 0,
 )
 
@@ -222,102 +297,393 @@ public data class BrowserScreenState(
  * Grouped parameters for [BrowserScreen].
  */
 public data class BrowserScreenActions(
+    /**
+     * Callback invoked when begin edit address.
+     */
     public val onBeginEditAddress: () -> Unit = {},
+    /**
+     * Callback invoked when update address input.
+     */
     public val onUpdateAddressInput: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when clear address input.
+     */
     public val onClearAddressInput: () -> Unit = {},
+    /**
+     * Callback invoked when expand address input.
+     */
     public val onExpandAddressInput: () -> Unit = {},
+    /**
+     * Callback invoked when submit address.
+     */
     public val onSubmitAddress: () -> Unit = {},
+    /**
+     * Callback invoked when cancel edit address.
+     */
     public val onCancelEditAddress: () -> Unit = {},
+    /**
+     * Callback invoked when open suggestion.
+     */
     public val onOpenSuggestion: (SuggestionItem, Boolean) -> Unit = { _, _ -> },
+    /**
+     * Callback invoked when open url.
+     */
     public val onOpenUrl: (String, String) -> Unit = { _, _ -> },
+    /**
+     * Callback invoked when open incognito.
+     */
     public val onOpenIncognito: () -> Unit = {},
+    /**
+     * Callback invoked when open downloads.
+     */
     public val onOpenDownloads: () -> Unit = {},
+    /**
+     * Callback invoked when open settings.
+     */
     public val onOpenSettings: () -> Unit = {},
+    /**
+     * Callback invoked when reload.
+     */
     public val onReload: () -> Unit = {},
+    /**
+     * Callback invoked when open reader.
+     */
     public val onOpenReader: () -> Unit = {},
+    /**
+     * Callback invoked when exit full screen.
+     */
     public val onExitFullScreen: () -> Unit = {},
+    /**
+     * Callback invoked when back.
+     */
     public val onBack: () -> Unit = {},
+    /**
+     * Callback invoked when forward.
+     */
     public val onForward: () -> Unit = {},
+    /**
+     * Callback invoked when home.
+     */
     public val onHome: () -> Unit = {},
+    /**
+     * Callback invoked when select morph root.
+     */
     public val onSelectMorphRoot: (MorphSheet) -> Unit = { _ -> },
+    /**
+     * Callback invoked when push morph.
+     */
     public val onPushMorph: (MorphSheet) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pop morph.
+     */
     public val onPopMorph: () -> Unit = {},
+    /**
+     * Callback invoked when collapse all.
+     */
     public val onCollapseAll: () -> Unit = {},
+    /**
+     * Callback invoked when menu anchor changed.
+     */
     public val onMenuAnchorChanged: (com.onlasdan.nox.ui.state.MenuSheetAnchor) -> Unit = {},
+    /**
+     * Callback invoked when new tab long press.
+     */
     public val onNewTabLongPress: () -> Unit = {},
+    /**
+     * Callback invoked when select tab.
+     */
     public val onSelectTab: (Long) -> Unit = { _ -> },
+    /**
+     * Callback invoked when close tab.
+     */
     public val onCloseTab: (Long) -> Unit = { _ -> },
+    /**
+     * Callback invoked when new tab.
+     */
     public val onNewTab: () -> Unit = {},
+    /**
+     * Callback invoked when menu item click.
+     */
     public val onMenuItemClick: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when reorder menu items.
+     */
     public val onReorderMenuItems: (List<String>) -> Unit = {},
+    /**
+     * Callback invoked when select tab chip.
+     */
     public val onSelectTabChip: (Long) -> Unit = { _ -> },
+    /**
+     * Callback invoked when find query change.
+     */
     public val onFindQueryChange: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when find step.
+     */
     public val onFindStep: (Boolean) -> Unit = { _ -> },
+    /**
+     * Callback invoked when close find.
+     */
     public val onCloseFind: () -> Unit = {},
+    /**
+     * Callback invoked when close view source.
+     */
     public val onCloseViewSource: () -> Unit = {},
+    /**
+     * Callback invoked when copy view source.
+     */
     public val onCopyViewSource: () -> Unit = {},
+    /**
+     * Callback invoked when close reader.
+     */
     public val onCloseReader: () -> Unit = {},
+    /**
+     * Callback invoked when open user agent.
+     */
     public val onOpenUserAgent: () -> Unit = {},
+    /**
+     * Callback invoked when clear cache.
+     */
     public val onClearCache: () -> Unit = {},
+    /**
+     * Callback invoked when open ad block.
+     */
     public val onOpenAdBlock: () -> Unit = {},
+    /**
+     * Callback invoked when toggle night mode.
+     */
     public val onToggleNightMode: () -> Unit = {},
+    /**
+     * Callback invoked when toggle follow system dark.
+     */
     public val onToggleFollowSystemDark: () -> Unit = {},
+    /**
+     * Callback invoked when toggle show images.
+     */
     public val onToggleShowImages: () -> Unit = {},
+    /**
+     * Callback invoked when toggle desktop site global.
+     */
     public val onToggleDesktopSiteGlobal: () -> Unit = {},
+    /**
+     * Callback invoked when toggle search suggestions.
+     */
     public val onToggleSearchSuggestions: () -> Unit = {},
+    /**
+     * Callback invoked when open homepage picker.
+     */
     public val onOpenHomepagePicker: () -> Unit = {},
+    /**
+     * Callback invoked when open search engine.
+     */
     public val onOpenSearchEngine: () -> Unit = {},
+    /**
+     * Callback invoked when open download manager.
+     */
     public val onOpenDownloadManager: () -> Unit = {},
+    /**
+     * Callback invoked when open download location.
+     */
     public val onOpenDownloadLocation: () -> Unit = {},
+    /**
+     * Callback invoked when open video player.
+     */
     public val onOpenVideoPlayer: () -> Unit = {},
+    /**
+     * Callback invoked when toggle undo close tab.
+     */
     public val onToggleUndoCloseTab: () -> Unit = {},
+    /**
+     * Callback invoked when toggle clear on exit.
+     */
     public val onToggleClearOnExit: () -> Unit = {},
+    /**
+     * Callback invoked when open language.
+     */
     public val onOpenLanguage: () -> Unit = {},
+    /**
+     * Callback invoked when open orientation.
+     */
     public val onOpenOrientation: () -> Unit = {},
+    /**
+     * Callback invoked when open font.
+     */
     public val onOpenFont: () -> Unit = {},
+    /**
+     * Callback invoked when open theme.
+     */
     public val onOpenTheme: () -> Unit = {},
+    /**
+     * Callback invoked when delete bookmark.
+     */
     public val onDeleteBookmark: (Long) -> Unit = { _ -> },
+    /**
+     * Callback invoked when import bookmarks uri.
+     */
     public val onImportBookmarksUri: (Uri) -> Unit = { _ -> },
+    /**
+     * Callback invoked when export bookmarks uri.
+     */
     public val onExportBookmarksUri: (Uri) -> Unit = { _ -> },
+    /**
+     * Callback invoked when delete history item.
+     */
     public val onDeleteHistoryItem: (Long) -> Unit = { _ -> },
+    /**
+     * Callback invoked when clear all history.
+     */
     public val onClearAllHistory: () -> Unit = {},
+    /**
+     * Callback invoked when open download file.
+     */
     public val onOpenDownloadFile: (DownloadEntity) -> Unit = { _ -> },
+    /**
+     * Callback invoked when open find in page.
+     */
     public val onOpenFindInPage: () -> Unit = {},
+    /**
+     * Callback invoked when open view source.
+     */
     public val onOpenViewSource: () -> Unit = {},
+    /**
+     * Callback invoked when confirm clear data.
+     */
     public val onConfirmClearData: (ClearDataSelection) -> Unit = { _ -> },
+    /**
+     * Callback invoked when update site config.
+     */
     public val onUpdateSiteConfig: ((SiteConfig) -> SiteConfig) -> Unit = { _ -> },
+    /**
+     * Callback invoked when toggle reader confirm.
+     */
     public val onToggleReaderConfirm: () -> Unit = {},
+    /**
+     * Callback invoked when select reader theme.
+     */
     public val onSelectReaderTheme: (ReaderTheme) -> Unit = { _ -> },
+    /**
+     * Callback invoked when reader text size change.
+     */
     public val onReaderTextSizeChange: (Int) -> Unit = { _ -> },
+    /**
+     * Callback invoked when update settings.
+     */
     public val onUpdateSettings: ((NoxSettings) -> NoxSettings) -> Unit = { _ -> },
+    /**
+     * Callback invoked when toggle advanced.
+     */
     public val onToggleAdvanced: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when update customization.
+     */
     public val onUpdateCustomization: ((CustomizationSettings) -> CustomizationSettings) -> Unit = { _ -> },
+    /**
+     * Callback invoked when toggle customize menu item.
+     */
     public val onToggleCustomizeMenuItem: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when move customize menu item.
+     */
     public val onMoveCustomizeMenuItem: (String, Boolean) -> Unit = { _, _ -> },
+    /**
+     * Callback invoked when reset customize menu items.
+     */
     public val onResetCustomizeMenuItems: () -> Unit = {},
+    /**
+     * Callback invoked when toggle context menu item.
+     */
     public val onToggleContextMenuItem: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when reset context menu items.
+     */
     public val onResetContextMenuItems: () -> Unit = {},
+    /**
+     * Callback invoked when apply proxy.
+     */
     public val onApplyProxy: (Boolean, String, Int) -> Unit = { _, _, _ -> },
+    /**
+     * Callback invoked when apply dns.
+     */
     public val onApplyDns: (DnsProviderMode, String) -> Unit = { _, _ -> },
+    /**
+     * Callback invoked when test dns.
+     */
     public val onTestDns: (String, DnsProviderMode, String) -> Unit = { _, _, _ -> },
+    /**
+     * Callback invoked when toast message.
+     */
     public val onToastMessage: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when confirm padam.
+     */
     public val onConfirmPadam: () -> Unit = {},
+    /**
+     * Callback invoked when confirm clear on exit.
+     */
     public val onConfirmClearOnExit: (ClearDataSelection) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick user agent.
+     */
     public val onPickUserAgent: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when open custom user agent.
+     */
     public val onOpenCustomUserAgent: () -> Unit = {},
+    /**
+     * Callback invoked when save custom user agent.
+     */
     public val onSaveCustomUserAgent: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick search engine.
+     */
     public val onPickSearchEngine: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when open custom search engine.
+     */
     public val onOpenCustomSearchEngine: () -> Unit = {},
+    /**
+     * Callback invoked when save custom search engine.
+     */
     public val onSaveCustomSearchEngine: (String, String, String) -> Unit = { _, _, _ -> },
+    /**
+     * Callback invoked when pick homepage.
+     */
     public val onPickHomepage: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when save custom homepage url.
+     */
     public val onSaveCustomHomepageUrl: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick download manager.
+     */
     public val onPickDownloadManager: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick download location.
+     */
     public val onPickDownloadLocation: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick video player.
+     */
     public val onPickVideoPlayer: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick ad block.
+     */
     public val onPickAdBlock: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick text size.
+     */
     public val onPickTextSize: (Int) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick orientation.
+     */
     public val onPickOrientation: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick language.
+     */
     public val onPickLanguage: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick font.
+     */
     public val onPickFont: (String) -> Unit = { _ -> },
 )
 
@@ -543,19 +909,18 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                 state.settings.nightMode,
                 backdropState.isBlurEnabled,
             ) {
-                if (!backdropState.isBlurEnabled || activeTab.isLoading) {
-                    return@LaunchedEffect
-                }
-                kotlinx.coroutines.delay(BACKDROP_CAPTURE_DELAY_MS)
-                if (currentWebViewExposed) {
-                    captureWebViewPixelCopy(webView, backdropState, rootWindowTopY[0])
-                } else if (backdropState.webViewViewportBitmap == null) {
-                    captureWebViewSnapshot(
-                        webView = webView,
-                        state = backdropState,
-                        rootTopY = rootWindowTopY[0],
-                        bottomStripOnlyPx = null,
-                    )
+                if (backdropState.isBlurEnabled && !activeTab.isLoading) {
+                    kotlinx.coroutines.delay(BACKDROP_CAPTURE_DELAY_MS)
+                    if (currentWebViewExposed) {
+                        captureWebViewPixelCopy(webView, backdropState, rootWindowTopY[0])
+                    } else if (backdropState.webViewViewportBitmap == null) {
+                        captureWebViewSnapshot(
+                            webView = webView,
+                            state = backdropState,
+                            rootTopY = rootWindowTopY[0],
+                            bottomStripOnlyPx = null,
+                        )
+                    }
                 }
             }
 
@@ -577,23 +942,21 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                 var lastScrollX = webView.scrollX
                 var lastScrollY = webView.scrollY
                 state.webViewPool.setScrollObserver(activeTab.id) { sx, sy ->
-                    if (sx == lastScrollX && sy == lastScrollY) {
-                        return@setScrollObserver
-                    }
-                    lastScrollX = sx
-                    lastScrollY = sy
-                    webViewScrollYPx.intValue = sy.coerceAtLeast(0)
-                    if (!backdropState.isBlurEnabled || !currentWebViewExposed) {
-                        return@setScrollObserver
-                    }
-                    pendingJob?.cancel()
-                    pendingJob =
-                        scrollRefreshScope.launch {
-                            kotlinx.coroutines.delay(SCROLL_REFRESH_DELAY_MS)
-                            if (currentWebViewExposed) {
-                                captureWebViewPixelCopy(webView, backdropState, rootWindowTopY[0])
-                            }
+                    if (sx != lastScrollX || sy != lastScrollY) {
+                        lastScrollX = sx
+                        lastScrollY = sy
+                        webViewScrollYPx.intValue = sy.coerceAtLeast(0)
+                        if (backdropState.isBlurEnabled && currentWebViewExposed) {
+                            pendingJob?.cancel()
+                            pendingJob =
+                                scrollRefreshScope.launch {
+                                    kotlinx.coroutines.delay(SCROLL_REFRESH_DELAY_MS)
+                                    if (currentWebViewExposed) {
+                                        captureWebViewPixelCopy(webView, backdropState, rootWindowTopY[0])
+                                    }
+                                }
                         }
+                    }
                 }
                 onDispose {
                     pendingJob?.cancel()
@@ -1529,11 +1892,9 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                 onReorderMenuItems = actions.onReorderMenuItems,
                 onOpenUserAgent = actions.onOpenUserAgent,
                 onClearCache = actions.onClearCache,
-                onOpenAdBlock = actions.onOpenAdBlock,
                 onToggleNightMode = actions.onToggleNightMode,
                 onToggleFollowSystemDark = actions.onToggleFollowSystemDark,
                 onToggleShowImages = actions.onToggleShowImages,
-                onToggleDesktopSiteGlobal = actions.onToggleDesktopSiteGlobal,
                 onToggleSearchSuggestions = actions.onToggleSearchSuggestions,
                 onOpenHomepage = actions.onOpenHomepagePicker,
                 onOpenSearchEngine = actions.onOpenSearchEngine,
@@ -1544,8 +1905,6 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                 onToggleClearOnExit = actions.onToggleClearOnExit,
                 onOpenLanguage = actions.onOpenLanguage,
                 onOpenOrientation = actions.onOpenOrientation,
-                onOpenFont = actions.onOpenFont,
-                onOpenTheme = actions.onOpenTheme,
                 onOpenUrlFromData = actions.onOpenUrl,
                 onDeleteBookmark = actions.onDeleteBookmark,
                 onImportBookmarksUri = actions.onImportBookmarksUri,

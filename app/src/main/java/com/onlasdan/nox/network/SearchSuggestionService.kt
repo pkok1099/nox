@@ -118,10 +118,11 @@ public object SearchSuggestionService {
                 }
             try {
                 if (conn.responseCode !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                    return@runCatching emptyList()
+                    emptyList()
+                } else {
+                    val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                    parseOpenSearchResponse(body, limit = limit)
                 }
-                val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-                parseOpenSearchResponse(body, limit = limit)
             } finally {
                 conn.disconnect()
             }

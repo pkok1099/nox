@@ -502,7 +502,13 @@ private fun PillNavButton(
         modifier =
             Modifier
                 .size(48.dp)
-                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+                .then(
+                    if (testTag != null) {
+                        Modifier.testTag(testTag)
+                    } else {
+                        Modifier
+                    },
+                ),
     ) {
         Icon(
             imageVector = icon,
@@ -2200,7 +2206,7 @@ private fun MorphSheetThemeSettingsContent(state: MorphSheetContentState, action
  * About sheet content.
  */
 @Composable
-private fun MorphSheetAboutContent(state: MorphSheetContentState, actions: MorphSheetContentActions) {
+private fun MorphSheetAboutContent(actions: MorphSheetContentActions) {
     AboutScreen(
         onBack = actions.onPopMorph,
         inSheet = true,
@@ -2489,7 +2495,7 @@ private fun MorphSheetThemeContent(
         }
 
         MorphSheet.About -> {
-            MorphSheetAboutContent(state = state, actions = actions)
+            MorphSheetAboutContent(actions = actions)
         }
 
         is MorphSheet.Picker -> {
@@ -2580,11 +2586,9 @@ public fun MorphingNavbarPillOverlay(
     onReorderMenuItems: (List<String>) -> Unit = {},
     onOpenUserAgent: () -> Unit,
     onClearCache: () -> Unit,
-    onOpenAdBlock: () -> Unit,
     onToggleNightMode: () -> Unit,
     onToggleFollowSystemDark: () -> Unit = {},
     onToggleShowImages: () -> Unit,
-    onToggleDesktopSiteGlobal: () -> Unit,
     onToggleSearchSuggestions: () -> Unit,
     onOpenHomepage: () -> Unit,
     onOpenSearchEngine: () -> Unit,
@@ -2595,8 +2599,6 @@ public fun MorphingNavbarPillOverlay(
     onToggleClearOnExit: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenOrientation: () -> Unit,
-    onOpenFont: () -> Unit,
-    onOpenTheme: () -> Unit,
     onOpenUrlFromData: (String, String) -> Unit,
     onDeleteBookmark: (Long) -> Unit,
     onImportBookmarksUri: (Uri) -> Unit,

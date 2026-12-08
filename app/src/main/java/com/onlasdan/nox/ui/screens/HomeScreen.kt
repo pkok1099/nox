@@ -136,24 +136,27 @@ internal suspend fun decodeSampledImageBitmap(
 ): ImageBitmap? =
     withContext(Dispatchers.IO) {
         if (path.isBlank()) {
-            return@withContext null
+            null
+        } else {
+            runCatching {
+                val file = File(path)
+                if (!file.exists()) {
+                    null
+                } else {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(path, bounds)
+                    val rawW = bounds.outWidth
+                    val rawH = bounds.outHeight
+                    if (rawW <= 0 || rawH <= 0) {
+                        null
+                    } else {
+                        val sampleSize = sampleSizeFor(IntSize(rawW, rawH), IntSize(reqWidth, reqHeight))
+                        val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                        BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+                    }
+                }
+            }.getOrNull()
         }
-        runCatching {
-            val file = File(path)
-            if (!file.exists()) {
-                return@withContext null
-            }
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(path, bounds)
-            val rawW = bounds.outWidth
-            val rawH = bounds.outHeight
-            if (rawW <= 0 || rawH <= 0) {
-                return@withContext null
-            }
-            val sampleSize = sampleSizeFor(IntSize(rawW, rawH), IntSize(reqWidth, reqHeight))
-            val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
-        }.getOrNull()
     }
 
 /**

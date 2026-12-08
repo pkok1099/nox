@@ -58,14 +58,13 @@ public class ReadAloudEngine(private val context: Context) {
 
         override fun onDone(utteranceId: String?) {
             mainHandler.post {
-                if (!_state.value.isActive || _state.value.isPaused) {
-                    return@post
-                }
-                if (currentIndex + 1 < chunks.size) {
-                    currentIndex++
-                    speakCurrentChunk()
-                } else {
-                    stop()
+                if (_state.value.isActive && !_state.value.isPaused) {
+                    if (currentIndex + 1 < chunks.size) {
+                        currentIndex++
+                        speakCurrentChunk()
+                    } else {
+                        stop()
+                    }
                 }
             }
         }

@@ -339,13 +339,6 @@ private data class PasswordDialogActions(
     val onAddNeverSaveDomain: (String) -> Unit,
 )
 
-/** Model of the password manager dialogs. */
-private data class PasswordDialogModel(
-    val state: PasswordDialogState,
-    val input: PasswordDialogInput,
-    val actions: PasswordDialogActions,
-)
-
 /** Fields of the add-password dialog. */
 private data class AddPasswordFields(
     val title: String,
@@ -974,7 +967,11 @@ private fun PasswordManagerColumn(
 ) {
     val colors = LocalNoxColors.current
     val sheetModifier =
-        if (chrome.inSheet) Modifier else Modifier.background(colors.background).navigationBarsPadding()
+        if (chrome.inSheet) {
+            Modifier
+        } else {
+            Modifier.background(colors.background).navigationBarsPadding()
+        }
     Column(modifier = Modifier.fillMaxSize().then(sheetModifier)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,

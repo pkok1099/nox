@@ -76,6 +76,7 @@ private const val UPSCALE_FACTOR = 4f
 
 /**
  * The frosted backdrop state.
+ * @param graphicsLayer The graphics layer.
  */
 @Stable
 public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
@@ -214,7 +215,12 @@ public fun captureWebViewPixelCopy(
     val scale = SNAPSHOT_SCALE
     val bmpW = ((geometry.right - geometry.left) * scale).roundToInt().coerceAtLeast(MIN_SNAPSHOT_WIDTH_PX)
     val bmpH = ((geometry.bottom - geometry.top) * scale).roundToInt().coerceAtLeast(MIN_SNAPSHOT_HEIGHT_PX)
-    val existing = if (state.viewportUseB) state.viewportBmpA else state.viewportBmpB
+    val existing =
+        if (state.viewportUseB) {
+            state.viewportBmpA
+        } else {
+            state.viewportBmpB
+        }
     val bmp =
         reusePingPongBitmap(existing, IntSize(bmpW, bmpH)) { created ->
             storeViewportBitmap(state, created)
@@ -430,9 +436,17 @@ private fun snapshotGeometry(
 /** Returns the ping-pong bitmap currently backing a snapshot capture. */
 private fun snapshotExistingBitmap(state: FrostedBackdropState, isStrip: Boolean): Bitmap? =
     if (isStrip) {
-        if (state.stripUseB) state.stripBmpA else state.stripBmpB
+        if (state.stripUseB) {
+            state.stripBmpA
+        } else {
+            state.stripBmpB
+        }
     } else {
-        if (state.viewportUseB) state.viewportBmpA else state.viewportBmpB
+        if (state.viewportUseB) {
+            state.viewportBmpA
+        } else {
+            state.viewportBmpB
+        }
     }
 
 /** Stores a freshly created snapshot bitmap in the ping-pong slot. */
@@ -535,16 +549,16 @@ public fun Modifier.frostedBackdropSource(state: FrostedBackdropState): Modifier
         }.drawWithContent {
             if (!state.isBlurEnabled) {
                 drawContent()
-                return@drawWithContent
-            }
-            state.captureTick
-            if (size.width > 0f && size.height > 0f) {
-                state.graphicsLayer.record {
-                    this@drawWithContent.drawContent()
-                }
-                drawLayer(state.graphicsLayer)
             } else {
-                drawContent()
+                state.captureTick
+                if (size.width > 0f && size.height > 0f) {
+                    state.graphicsLayer.record {
+                        this@drawWithContent.drawContent()
+                    }
+                    drawLayer(state.graphicsLayer)
+                } else {
+                    drawContent()
+                }
             }
         }
 
@@ -732,7 +746,13 @@ private fun hasFrostBlurSource(backdrop: FrostedBackdropState?, preferFullViewpo
 private fun Modifier.frostedGlassOverlay(tint: FrostedOverlayTint, hasBlurSource: Boolean): Modifier =
     this.drawWithContent {
         drawContent()
-        drawRect(if (hasBlurSource) tint.tintColor else tint.fallbackTintColor)
+        drawRect(
+            if (hasBlurSource) {
+                tint.tintColor
+            } else {
+                tint.fallbackTintColor
+            },
+        )
         if (tint.noiseAlpha > 0f) {
             drawRect(brush = tint.noiseBrush, alpha = tint.noiseAlpha)
         }

@@ -269,18 +269,17 @@ private fun requestVisibleGridThumbnails(
     thumbs: Map<Long, Bitmap>,
     onRequestThumbnail: (Long) -> Unit,
 ) {
-    for (key in visibleKeys) {
-        val keyStr = key as? String ?: continue
-        val idsPart = keyStr.substringAfter("grid_", "")
-        if (idsPart.isEmpty()) {
-            continue
-        }
-        for (idStr in idsPart.split('+')) {
-            val tabId = idStr.toLongOrNull() ?: continue
-            val tab = tabMap[tabId]
-            if (tab != null && !tab.isHomepage && thumbs[tabId] == null) {
-                onRequestThumbnail(tabId)
-            }
+    val tabIds =
+        visibleKeys
+            .mapNotNull { it as? String }
+            .map { it.substringAfter("grid_", "") }
+            .filter { it.isNotEmpty() }
+            .flatMap { it.split('+') }
+            .mapNotNull { it.toLongOrNull() }
+    for (tabId in tabIds) {
+        val tab = tabMap[tabId]
+        if (tab != null && !tab.isHomepage && thumbs[tabId] == null) {
+            onRequestThumbnail(tabId)
         }
     }
 }
@@ -433,7 +432,12 @@ private fun DrawerDisplayFormToggleButton(
                 .testTag("right_sidebar_display_form_toggle"),
     ) {
         Icon(
-            imageVector = if (isGrid) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView,
+            imageVector =
+                if (isGrid) {
+                    Icons.Outlined.ViewAgenda
+                } else {
+                    Icons.Outlined.GridView
+                },
             contentDescription =
                 if (isGrid) {
                     stringResource(R.string.sidebar_list_view)
@@ -453,10 +457,30 @@ private fun DrawerIncognitoToggleButton(
     onToggle: () -> Unit,
     colors: NoxColors,
 ) {
-    val bg = if (isIncognitoMode) colors.accent else colors.softSurface
-    val borderColor = if (isIncognitoMode) colors.accent else colors.hairline
-    val icon = if (isIncognitoMode) Icons.Filled.VisibilityOff else Icons.Outlined.VisibilityOff
-    val tint = if (isIncognitoMode) NoxPalette.Ink else colors.ink
+    val bg =
+        if (isIncognitoMode) {
+            colors.accent
+        } else {
+            colors.softSurface
+        }
+    val borderColor =
+        if (isIncognitoMode) {
+            colors.accent
+        } else {
+            colors.hairline
+        }
+    val icon =
+        if (isIncognitoMode) {
+            Icons.Filled.VisibilityOff
+        } else {
+            Icons.Outlined.VisibilityOff
+        }
+    val tint =
+        if (isIncognitoMode) {
+            NoxPalette.Ink
+        } else {
+            colors.ink
+        }
     Surface(
         shape = CircleShape,
         color = bg,
@@ -656,7 +680,6 @@ private fun TabActionDialogContent(
 /** Picker dialog for moving a tab to a group. */
 @Composable
 private fun MoveToGroupDialog(
-    moveTab: BrowserTab,
     tabGroups: List<TabGroup>,
     colors: NoxColors,
     onDismiss: () -> Unit,
@@ -981,7 +1004,11 @@ public fun NoxRightSidebarDrawerSheet(
                                         groupColorHex = group.colorHex,
                                         isDragging = isDragging,
                                         dragOffsetYProvider =
-                                            if (isDragging) dragOffsetProvider else zeroOffsetProvider,
+                                            if (isDragging) {
+                                                dragOffsetProvider
+                                            } else {
+                                                zeroOffsetProvider
+                                            },
                                         reorderShiftY = computeShiftYFor(tab.id),
                                         isDropTargetForGroup = isDropTarget && dropAsGroup,
                                         isDropTargetForReorder = isDropTarget && !dropAsGroup,
@@ -1035,7 +1062,12 @@ public fun NoxRightSidebarDrawerSheet(
                                 isActive = tab.id == activeTabId,
                                 groupColorHex = null,
                                 isDragging = isDragging,
-                                dragOffsetYProvider = if (isDragging) dragOffsetProvider else zeroOffsetProvider,
+                                dragOffsetYProvider =
+                                    if (isDragging) {
+                                        dragOffsetProvider
+                                    } else {
+                                        zeroOffsetProvider
+                                    },
                                 reorderShiftY = computeShiftYFor(tab.id),
                                 isDropTargetForGroup = isDropTarget && dropAsGroup,
                                 isDropTargetForReorder = isDropTarget && !dropAsGroup,
@@ -1084,7 +1116,6 @@ public fun NoxRightSidebarDrawerSheet(
     val moveTab = moveTargetTab
     if (moveTab != null) {
         MoveToGroupDialog(
-            moveTab = moveTab,
             tabGroups = tabGroups,
             colors = colors,
             onDismiss = { moveTargetTab = null },
@@ -1354,7 +1385,12 @@ private fun slimTabAnimatedModifier(
 ): Modifier {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    val shiftTarget = if (isDragging) 0f else reorderShiftY
+    val shiftTarget =
+        if (isDragging) {
+            0f
+        } else {
+            reorderShiftY
+        }
     val scaleTarget =
         when {
             isDragging -> DRAG_SCALE
@@ -1364,7 +1400,12 @@ private fun slimTabAnimatedModifier(
     val shift = animateFloatAsState(targetValue = shiftTarget, animationSpec = fastSpatial, label = "tab_reorder_shift")
     val scale = animateFloatAsState(targetValue = scaleTarget, animationSpec = fastSpatial, label = "tab_drag_scale")
     return base.graphicsLayer {
-        translationY = if (isDragging) dragOffsetYProvider() else shift.value
+        translationY =
+            if (isDragging) {
+                dragOffsetYProvider()
+            } else {
+                shift.value
+            }
         val s = scale.value
         scaleX = s
         scaleY = s
@@ -1423,7 +1464,12 @@ private fun SlimTabRowContent(
         Text(
             text = titleText,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+            fontWeight =
+                if (isActive) {
+                    FontWeight.Bold
+                } else {
+                    FontWeight.Medium
+                },
             color = colors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1459,11 +1505,21 @@ private fun SlimTabRow(
     val rowModifier =
         Modifier
             .fillMaxWidth()
-            .zIndex(if (isDragging) DRAGGING_Z_INDEX else 0f)
-            .slimTabBoundsReporter(onBoundsChanged)
+            .zIndex(
+                if (isDragging) {
+                    DRAGGING_Z_INDEX
+                } else {
+                    0f
+                },
+            ).slimTabBoundsReporter(onBoundsChanged)
             .let { slimTabAnimatedModifier(it, isDragging, dragOffsetYProvider, reorderShiftY, isDropTargetForGroup) }
-            .then(if (groupColorHex != null) Modifier.padding(start = 12.dp) else Modifier)
-            .testTag("tab_row_${tab.id}")
+            .then(
+                if (groupColorHex != null) {
+                    Modifier.padding(start = 12.dp)
+                } else {
+                    Modifier
+                },
+            ).testTag("tab_row_${tab.id}")
             .slimTabDragPointer(tab.id, onDragStart, onDragDelta, onDragEnd)
             .clickable(onClick = onSelect)
     Surface(
@@ -1565,7 +1621,12 @@ private fun GridTabCardHeader(
         Text(
             text = titleText,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+            fontWeight =
+                if (isActive) {
+                    FontWeight.Bold
+                } else {
+                    FontWeight.Medium
+                },
             color = colors.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1630,8 +1691,22 @@ private fun GridTabCard(
                 .testTag("tab_grid_card_${tab.id}")
                 .combinedClickable(onClick = onSelect, onLongClick = onLongPress),
         shape = RoundedCornerShape(8.dp),
-        color = if (isActive) colors.accentSoft else colors.surface,
-        border = BorderStroke(width = if (isActive) 1.5.dp else 1.dp, color = borderColor),
+        color =
+            if (isActive) {
+                colors.accentSoft
+            } else {
+                colors.surface
+            },
+        border =
+            BorderStroke(
+                width =
+                    if (isActive) {
+                        1.5.dp
+                    } else {
+                        1.dp
+                    },
+                color = borderColor,
+            ),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             GridTabCardHeader(

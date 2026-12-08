@@ -414,15 +414,6 @@ public class MainActivity : ComponentActivity() {
             }
 
             /**
-             * The navigate single top of the main activity.
-             */
-            val navigateSingleTop: (NoxRoute) -> Unit = { route ->
-                navController.navigate(route) {
-                    launchSingleTop = true
-                }
-            }
-
-            /**
              * The handle menu action of the main activity.
              */
             val menuActionDeps =
@@ -442,8 +433,6 @@ public class MainActivity : ComponentActivity() {
             val searchedHistory by viewModel.searchedHistory.collectAsStateWithLifecycle()
 
             val currentIsAtBrowserRoot = rememberUpdatedState(isAtBrowserRoot)
-            val currentTranslateLang by rememberUpdatedState(settings.translateTargetLang)
-            val currentTextSizePercent by rememberUpdatedState(settings.siteConfig.textSizePercent)
             val currentSettings = rememberUpdatedState(settings)
             val extendedActions =
                 remember(viewModel, navController, context) {
@@ -770,10 +759,7 @@ public class MainActivity : ComponentActivity() {
                                 }
 
                                 composable<NoxRoute.About> {
-                                    AboutDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
+                                    AboutDestination(navController = navController)
                                 }
                             }
 
@@ -1300,7 +1286,6 @@ private fun PasswordManagerDestination(viewModel: BrowserViewModel, navControlle
                 it.copy(offerToSavePasswords = !it.offerToSavePasswords)
             }
         },
-        onToastMessage = { msg -> viewModel.showToast(msg) },
         neverSaveDomains = effectiveSettings.neverSavePasswordDomains,
     )
 }
@@ -1507,7 +1492,7 @@ private fun ThemeSettingsDestination(viewModel: BrowserViewModel, navController:
 }
 
 @Composable
-private fun AboutDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+private fun AboutDestination(navController: NavHostController) {
     AboutScreen(onBack = { navController.popBackStack() })
 }
 
@@ -2038,7 +2023,7 @@ private fun buildBrowserScreenActions(
     handleMenuAction: (String) -> Unit,
 ): BrowserScreenActions {
     var actions = BrowserScreenActions()
-    actions = applyBrowserScreenActionsFirst(actions, viewModel, navController, handleMenuAction)
+    actions = applyBrowserScreenActionsFirst(actions, viewModel, handleMenuAction)
     actions = applyBrowserScreenActionsSecond(actions, viewModel)
     return actions
 }
@@ -2047,7 +2032,6 @@ private fun buildBrowserScreenActions(
 private fun applyBrowserScreenActionsFirst(
     actions: BrowserScreenActions,
     viewModel: BrowserViewModel,
-    navController: NavHostController,
     handleMenuAction: (String) -> Unit,
 ): BrowserScreenActions {
     var result = actions.withAddressActions(viewModel)
@@ -2575,10 +2559,19 @@ private fun toggleAdvancedSetting(advanced: AdvancedSettings, key: String): Adva
 
 /** Cycles the URL field content mode between domain and full URL. */
 private fun cycleUrlFieldContent(current: UrlFieldContent): UrlFieldContent =
-    if (current == UrlFieldContent.DOMAIN) UrlFieldContent.FULL_URL else UrlFieldContent.DOMAIN
+    if (current == UrlFieldContent.DOMAIN) {
+        UrlFieldContent.FULL_URL
+    } else {
+        UrlFieldContent.DOMAIN
+    }
 
 /** Cycles the backdrop style between Blur and Solid. */
-private fun toggleBackdropStyle(current: String): String = if (current == "Blur") "Solid" else "Blur"
+private fun toggleBackdropStyle(current: String): String =
+    if (current == "Blur") {
+        "Solid"
+    } else {
+        "Blur"
+    }
 
 /** Coerces a UI font scale percent into the supported range. */
 private fun coerceUiFontScale(percent: Int): Int =

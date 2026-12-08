@@ -221,8 +221,17 @@ private fun RowScope.ReadAloudBarControls(state: ReadAloudState, actions: ReadAl
     }
     IconButton(onClick = actions.onTogglePlayPause, modifier = Modifier.size(44.dp)) {
         Icon(
-            if (state.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-            contentDescription = if (state.isPaused) "Lanjutkan" else "Jeda",
+            if (state.isPaused) {
+                Icons.Default.PlayArrow
+            } else {
+                Icons.Default.Pause
+            },
+            contentDescription =
+                if (state.isPaused) {
+                    "Lanjutkan"
+                } else {
+                    "Jeda"
+                },
             tint = LocalNoxColors.current.accentTextOnDark,
         )
     }
@@ -505,13 +514,13 @@ private fun buildContextActions(
     buildList {
         if (filter.flags.isSpecialScheme) {
             addAll(specialSchemeActions(target))
-            return@buildList
-        }
-        if (filter.flags.isPlainPage && filter.flags.hasExtraText) {
-            add(ContextActionRow("copy_text", "Salin teks", Icons.Outlined.ContentCopy))
-        }
-        contextItems.forEach { item ->
-            addVisibleContextItem(this, item, filter)
+        } else {
+            if (filter.flags.isPlainPage && filter.flags.hasExtraText) {
+                add(ContextActionRow("copy_text", "Salin teks", Icons.Outlined.ContentCopy))
+            }
+            contextItems.forEach { item ->
+                addVisibleContextItem(this, item, filter)
+            }
         }
     }
 
