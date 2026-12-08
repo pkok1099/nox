@@ -618,6 +618,50 @@ public class BrowserViewModel(
             tabNavigationUi,
             { id, url, title -> tabAddressHandler.loadUrlInTab(id, url, title) },
         )
+    private val tabCloseUi =
+        TabCloseUi(
+            { lastClosedTab },
+            { lastClosedTab = it },
+            { id ->
+                _tabFavicons.value = _tabFavicons.value - id
+                _tabThumbnails.value = _tabThumbnails.value - id
+            },
+            ::showToast,
+            { cacheHandler.refreshCacheSize(delayMs = it) },
+        )
+    private val tabCloseHandler =
+        TabCloseHandler(
+            tabNavigationState,
+            TabCloseDeps(
+                repository,
+                viewModelScope,
+                networkBufferHandler,
+                { id, privacy, shared ->
+                    webViewPool?.destroyTab(
+                        tabId = id,
+                        clearPrivacyData = privacy,
+                        clearSharedStorageAndCookies = shared,
+                    )
+                },
+                { settings.value.showUndoCloseTabToast },
+            ),
+            tabCloseUi,
+            tabGroupHandler::removeTabFromGroupEntry,
+        )
+    private val tabCloseAllHandler =
+        TabCloseAllHandler(
+            tabNavigationState,
+            { id, privacy, shared ->
+                webViewPool?.destroyTab(
+                    tabId = id,
+                    clearPrivacyData = privacy,
+                    clearSharedStorageAndCookies = shared,
+                )
+            },
+            tabCloseHandler::purgeIncognitoSessionTraces,
+            tabCloseUi,
+            ::clearClosedTabsUiState,
+        )
     private val tabGroupHandler =
         TabGroupHandler(
             repository,
@@ -1866,130 +1910,11 @@ public class BrowserViewModel(
     }
 
     /**
-     * Removes a closed tab from the tab groups in the settings.
-     * @param cfg the current settings.
-     * @param tabId the closed tab id.
-     */
-    private fun removeTabFromGroupsOnClose(cfg: NoxSettings, tabId: Long): NoxSettings {
-        val updatedGroups = cfg.tabGroups.mapNotNull { g -> tabGroupHandler.removeTabFromGroupEntry(g, tabId) }
-        return if (updatedGroups == cfg.tabGroups) {
-            cfg
-        } else {
-            cfg.copy(tabGroups = updatedGroups)
-        }
-    }
-
-    /**
-     * Persists the tab group cleanup for a closed tab.
-     * @param tabId the closed tab id.
-     */
-    private fun handleClosedTabGroups(tabId: Long) {
-        viewModelScope.launch {
-            repository.updateSettings { cfg -> removeTabFromGroupsOnClose(cfg, tabId) }
-        }
-    }
-
-    /**
-     * Records the undo snapshot or purges the traces of a closed tab.
-     * @param target the closed tab.
-     * @param index the closed tab index.
-     */
-    private fun recordClosedTab(target: BrowserTab, index: Int) {
-        if (target.isIncognito) {
-            if (lastClosedTab?.tab?.id == target.id) {
-                lastClosedTab = null
-            }
-            purgeIncognitoSessionTraces(setOf(target.id))
-        } else {
-            lastClosedTab = ClosedTabSnapshot(target, index)
-        }
-    }
-
-    /**
-     * Destroys the WebView of a closed tab.
-     * @param tabId the closed tab id.
-     * @param target the closed tab.
-     * @param remaining the tabs left after closing.
-     */
-    private fun destroyClosedTab(
-        tabId: Long,
-        target: BrowserTab,
-        remaining: List<BrowserTab>,
-    ) {
-        webViewPool?.destroyTab(
-            tabId = tabId,
-            clearPrivacyData = target.isIncognito,
-            clearSharedStorageAndCookies = target.isIncognito && remaining.none { !it.isIncognito },
-        )
-    }
-
-    /**
-     * Clears the blocked count of a closed tab.
-     * @param tabId the closed tab id.
-     */
-    private fun clearBlockedCountForTab(tabId: Long) {
-        synchronized(networkBufferHandler.networkLock) {
-            if (networkBufferHandler.tabBlockedCounts.value.containsKey(tabId)) {
-                networkBufferHandler.tabBlockedCounts.value =
-                    networkBufferHandler.tabBlockedCounts.value - tabId
-            }
-        }
-    }
-
-    /**
-     * Shows the toast for a closed tab.
-     * @param target the closed tab.
-     */
-    private fun showCloseTabToast(target: BrowserTab) {
-        if (target.isIncognito) {
-            cacheHandler.refreshCacheSize(delayMs = 150L)
-            showToast("Tab Incognito ditutup. Cache & riwayat dibersihkan.")
-        } else if (settings.value.showUndoCloseTabToast) {
-            showToast("Tab ditutup.", canUndo = true)
-        }
-    }
-
-    /**
      * Closes the tab.
      * @param tabId the tab id.
      */
     public fun closeTab(tabId: Long) {
-        val list = _tabs.value
-        val index = list.indexOfFirst { it.id == tabId }
-        if (index < 0) {
-            return
-        }
-        val target = list[index]
-        val remaining = list.filterNot { it.id == tabId }
-        recordClosedTab(target, index)
-        _tabs.value = remaining
-        if (_activeTabId.value == tabId) {
-            _activeTabId.value = remaining.getOrNull(index.coerceAtMost(remaining.lastIndex))?.id
-        }
-        _tabFavicons.value = _tabFavicons.value - tabId
-        _tabThumbnails.value = _tabThumbnails.value - tabId
-        if (!target.isIncognito) {
-            handleClosedTabGroups(tabId)
-        }
-        destroyClosedTab(tabId, target, remaining)
-        clearBlockedCountForTab(tabId)
-        persistTabs()
-        showCloseTabToast(target)
-    }
-
-    /**
-     * Destroys the WebViews of all tabs.
-     * @param tabs the tabs to destroy.
-     * @param hadIncognito whether any tab is incognito.
-     */
-    private fun destroyAllTabs(tabs: List<BrowserTab>, hadIncognito: Boolean) {
-        tabs.forEachIndexed { idx, tab ->
-            webViewPool?.destroyTab(
-                tabId = tab.id,
-                clearPrivacyData = tab.isIncognito,
-                clearSharedStorageAndCookies = hadIncognito && idx == tabs.lastIndex,
-            )
-        }
+        tabCloseHandler.closeTab(tabId)
     }
 
     /**
@@ -2006,97 +1931,17 @@ public class BrowserViewModel(
     }
 
     /**
-     * Shows the toast for closing all tabs.
-     * @param hadIncognito whether any tab was incognito.
-     */
-    private fun showCloseAllTabsToast(hadIncognito: Boolean) {
-        if (hadIncognito) {
-            cacheHandler.refreshCacheSize(delayMs = 150L)
-            showToast("Semua tab ditutup. Cache & riwayat Incognito dibersihkan.")
-        } else {
-            showToast("Semua tab ditutup.")
-        }
-    }
-
-    /**
      * Closes the all tabs.
      */
     public fun closeAllTabs() {
-        val current = _tabs.value
-        if (current.isEmpty()) {
-            return
-        }
-        val incognitoIds = current.filter { it.isIncognito }.map { it.id }.toSet()
-        val hadIncognito = incognitoIds.isNotEmpty()
-        if (hadIncognito) {
-            purgeIncognitoSessionTraces(incognitoIds)
-        }
-        destroyAllTabs(current, hadIncognito)
-        lastClosedTab = null
-        _tabs.value = emptyList()
-        _activeTabId.value = null
-        clearClosedTabsUiState()
-        persistTabs()
-        showCloseAllTabsToast(hadIncognito)
-    }
-
-    /**
-     * Destroys the WebViews of all incognito tabs.
-     * @param tabs the incognito tabs to destroy.
-     * @param noNormalTabsLeft whether no normal tab remains.
-     */
-    private fun destroyIncognitoTabs(tabs: List<BrowserTab>, noNormalTabsLeft: Boolean) {
-        tabs.forEachIndexed { idx, tab ->
-            webViewPool?.destroyTab(
-                tabId = tab.id,
-                clearPrivacyData = true,
-                clearSharedStorageAndCookies = noNormalTabsLeft && idx == tabs.lastIndex,
-            )
-        }
+        tabCloseAllHandler.closeAllTabs()
     }
 
     /**
      * Closes the all incognito tabs.
      */
     public fun closeAllIncognitoTabs() {
-        val current = _tabs.value
-        val incognitoTabs = current.filter { it.isIncognito }
-        if (incognitoTabs.isEmpty()) {
-            return
-        }
-        val incognitoIds = incognitoTabs.map { it.id }.toSet()
-        val remaining = current.filterNot { it.isIncognito }
-        purgeIncognitoSessionTraces(incognitoIds)
-        if (lastClosedTab?.tab?.isIncognito == true) {
-            lastClosedTab = null
-        }
-        val noNormalTabsLeft = remaining.none { !it.isIncognito }
-        destroyIncognitoTabs(incognitoTabs, noNormalTabsLeft)
-        _tabs.value = remaining
-        if (_activeTabId.value in incognitoIds) {
-            _activeTabId.value = remaining.lastOrNull()?.id
-        }
-        clearClosedTabsUiState()
-        persistTabs()
-        cacheHandler.refreshCacheSize(delayMs = 150L)
-        showToast("Semua tab Incognito ditutup. Cache & riwayat dibersihkan.")
-    }
-
-    private fun purgeIncognitoSessionTraces(tabIds: Set<Long>) {
-        if (tabIds.isEmpty()) {
-            return
-        }
-        synchronized(networkBufferHandler.networkLock) {
-            networkBufferHandler.networkLogBuffer.removeAll { it.tabId in tabIds }
-            networkBufferHandler.sniffedBuffer.removeAll { it.tabId in tabIds }
-            tabIds.forEach { networkBufferHandler.pendingTabBlockedDelta.remove(it) }
-            networkBufferHandler.networkDirty = false
-            networkBufferHandler.sniffedDirty = false
-            networkBufferHandler.networkLogsState.value = networkBufferHandler.networkLogBuffer.toList()
-            networkBufferHandler.sniffedResourcesState.value = networkBufferHandler.sniffedBuffer.toList()
-            networkBufferHandler.tabBlockedCounts.value =
-                networkBufferHandler.tabBlockedCounts.value - tabIds
-        }
+        tabCloseAllHandler.closeAllIncognitoTabs()
     }
 
     /**
