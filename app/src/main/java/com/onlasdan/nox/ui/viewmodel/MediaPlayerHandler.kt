@@ -3,8 +3,8 @@ package com.onlasdan.nox.ui.viewmodel
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.onlasdan.nox.data.local.SniffedResource
-import com.onlasdan.nox.data.model.SniffedCategory
+import com.onlasdan.nox.ui.state.SniffedCategory
+import com.onlasdan.nox.ui.state.SniffedResource
 
 /**
  * Plays sniffed media with the preferred external player, or a chooser.

@@ -1,6 +1,7 @@
 package com.onlasdan.nox.ui.viewmodel
 
-import com.onlasdan.nox.data.repository.NoxSettings
+import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 
 /**
  * Toggles the per-site ad blocking override in the settings.

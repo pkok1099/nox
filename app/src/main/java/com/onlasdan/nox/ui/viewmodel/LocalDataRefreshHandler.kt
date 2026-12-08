@@ -2,9 +2,9 @@ package com.onlasdan.nox.ui.viewmodel
 
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
+import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.repository.LocalSyncResult
 import com.onlasdan.nox.data.repository.NoxRepository
-import com.onlasdan.nox.data.repository.NoxSettings
 import com.onlasdan.nox.ui.state.DnsTestState
 import com.onlasdan.nox.ui.state.GlobalLoadingState
 import com.onlasdan.nox.webview.WebViewPool
