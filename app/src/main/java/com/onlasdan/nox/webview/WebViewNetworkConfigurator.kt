@@ -29,6 +29,9 @@ internal class WebViewNetworkConfigurator(private val state: WebViewPoolState) {
 
     /** Applies a manual HTTP proxy override. */
     private fun applyManualProxy(settings: NoxSettings) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            return
+        }
         state.dohProxyServer.stop()
         val config =
             ProxyConfig
@@ -41,6 +44,10 @@ internal class WebViewNetworkConfigurator(private val state: WebViewPoolState) {
 
     /** Applies the DNS-over-HTTPS proxy, or clears the proxy override. */
     private fun applyDohOrClearProxy(settings: NoxSettings) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            state.dohProxyServer.stop()
+            return
+        }
         val dohEndpoint = settings.dnsProvider.resolveEndpoint(settings.customDohUrl)
         val useDoh =
             settings.dnsProvider != DnsProviderMode.SYSTEM &&
