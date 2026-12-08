@@ -17,6 +17,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.ManagedActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.EnterTransition
@@ -32,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -88,10 +91,12 @@ import com.onlasdan.nox.ui.screens.ToolsScreen
 import com.onlasdan.nox.ui.state.MorphSheet
 import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.state.NoxSheet
+import com.onlasdan.nox.ui.state.PendingFileChooserRequest
 import com.onlasdan.nox.ui.theme.NoxTheme
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
 import com.onlasdan.nox.webview.WebViewPool
+private const val MENU_LABEL_BOOKMARKS = "Bookmarks"
 
 private const val DOUBLE_BACK_PRESS_WINDOW_MS = 2000L
 private const val MIN_UI_FONT_SCALE_PERCENT = 85
@@ -229,11 +234,12 @@ public class MainActivity : ComponentActivity() {
                 }
 
             LaunchedEffect(pendingWebPermission?.id) {
-                val req = pendingWebPermission ?: return@LaunchedEffect
-                if (req.androidPermissions.isEmpty()) {
-                    viewModel.completeWebPermission(emptyMap())
-                } else {
-                    webPermissionLauncher.launch(req.androidPermissions.toTypedArray())
+                pendingWebPermission?.let { req ->
+                    if (req.androidPermissions.isEmpty()) {
+                        viewModel.completeWebPermission(emptyMap())
+                    } else {
+                        webPermissionLauncher.launch(req.androidPermissions.toTypedArray())
+                    }
                 }
             }
 
@@ -275,57 +281,8 @@ public class MainActivity : ComponentActivity() {
                 }
 
             LaunchedEffect(pendingFileChooser?.id) {
-                val req = pendingFileChooser ?: return@LaunchedEffect
-                val params = req.params
-                val baseIntent =
-                    runCatching { params?.createIntent() }.getOrNull()
-                        ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                            addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "*/*"
-                        }
-                if (params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
-                    baseIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                }
-                val hasCameraPermission =
-                    ContextCompat.checkSelfPermission(
-                        applicationContext,
-                        Manifest.permission.CAMERA,
-                    ) == PackageManager.PERMISSION_GRANTED
-                val captureIntent =
-                    if (params?.isCaptureEnabled == true && hasCameraPermission) {
-                        runCatching {
-                            val captureDir = java.io.File(applicationContext.cacheDir, "captures").apply { mkdirs() }
-                            val photoFile = java.io.File(captureDir, "capture_${System.currentTimeMillis()}.jpg")
-                            val photoUri =
-                                FileProvider.getUriForFile(
-                                    applicationContext,
-                                    "${applicationContext.packageName}.fileprovider",
-                                    photoFile,
-                                )
-                            pendingCaptureUriState.value = photoUri
-                            Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
-                                putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
-                                addFlags(
-                                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                                )
-                            }
-                        }.getOrNull()
-                    } else {
-                        pendingCaptureUriState.value = null
-                        null
-                    }
-                val chooser =
-                    Intent.createChooser(baseIntent, "Pilih file").apply {
-                        if (captureIntent != null) {
-                            putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(captureIntent))
-                        }
-                    }
-                runCatching {
-                    fileChooserLauncher.launch(chooser)
-                }.onFailure {
-                    pendingCaptureUriState.value = null
-                    viewModel.completeFileChooser(null)
-                    viewModel.showToast("Pemilih file tidak tersedia di perangkat ini.")
+                pendingFileChooser?.let { req ->
+                    handlePendingFileChooser(req, pendingCaptureUriState, fileChooserLauncher)
                 }
             }
 
@@ -400,11 +357,12 @@ public class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(settings.orientation, customVideoView != null) {
-                requestedOrientation =
-                    if (customVideoView != null &&
+                val isCustomVideoWithFreeOrientation =
+                    customVideoView != null &&
                         settings.orientation != "Portrait" &&
                         settings.orientation != "Landscape"
-                    ) {
+                requestedOrientation =
+                    if (isCustomVideoWithFreeOrientation) {
                         ActivityInfo.SCREEN_ORIENTATION_SENSOR
                     } else {
                         when (settings.orientation) {
@@ -427,13 +385,14 @@ public class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(navigateEvent) {
-                val target = navigateEvent ?: return@LaunchedEffect
-                viewModel.consumeNavigateEvent()
-                if (target == NoxRoute.Browser) {
-                    navController.popBackStack(NoxRoute.Browser, inclusive = false)
-                } else {
-                    navController.navigate(target) {
-                        launchSingleTop = true
+                navigateEvent?.let { target ->
+                    viewModel.consumeNavigateEvent()
+                    if (target == NoxRoute.Browser) {
+                        navController.popBackStack(NoxRoute.Browser, inclusive = false)
+                    } else {
+                        navController.navigate(target) {
+                            launchSingleTop = true
+                        }
                     }
                 }
             }
@@ -456,7 +415,7 @@ public class MainActivity : ComponentActivity() {
                         viewModel.toggleNightMode()
                     }
 
-                    "Bookmarks" -> {
+                    MENU_LABEL_BOOKMARKS -> {
                         if (isAtBrowserRoot) {
                             viewModel.pushMorph(MorphSheet.Bookmarks)
                         } else {
@@ -660,11 +619,11 @@ public class MainActivity : ComponentActivity() {
                     }
 
                     "Report abuse" -> {
-                        val t = activeTab
-                        if (t == null || t.isHomepage || t.url.isBlank()) {
+                        val usablePage = activeTab?.takeIf { !it.isHomepage && it.url.isNotBlank() }
+                        if (usablePage == null) {
                             viewModel.showToast("Buka halaman web terlebih dahulu.")
                         } else {
-                            viewModel.pushSheet(NoxSheet.ReportAbuseSheet(url = t.url, domain = t.domain))
+                            viewModel.pushSheet(NoxSheet.ReportAbuseSheet(url = usablePage.url, domain = usablePage.domain))
                         }
                     }
 
@@ -1943,10 +1902,74 @@ public class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
     }
 
+    /**
+     * Handles a pending file chooser request: builds the chooser intent
+     * (with an optional camera capture intent) and launches it.
+     */
+    private fun handlePendingFileChooser(
+        req: PendingFileChooserRequest,
+        captureUriState: MutableState<Uri?>,
+        fileChooserLauncher: ManagedActivityResultLauncher<Intent, ActivityResult>,
+    ) {
+        val params = req.params
+        val baseIntent =
+            runCatching { params?.createIntent() }.getOrNull()
+                ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+        if (params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+            baseIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        val hasCameraPermission =
+            ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.CAMERA,
+            ) == PackageManager.PERMISSION_GRANTED
+        val captureIntent =
+            if (params?.isCaptureEnabled == true && hasCameraPermission) {
+                runCatching {
+                    val captureDir = java.io.File(applicationContext.cacheDir, "captures").apply { mkdirs() }
+                    val photoFile = java.io.File(captureDir, "capture_${System.currentTimeMillis()}.jpg")
+                    val photoUri =
+                        FileProvider.getUriForFile(
+                            applicationContext,
+                            "${applicationContext.packageName}.fileprovider",
+                            photoFile,
+                        )
+                    captureUriState.value = photoUri
+                    Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                        putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+                        addFlags(
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                        )
+                    }
+                }.getOrNull()
+            } else {
+                captureUriState.value = null
+                null
+            }
+        val chooser =
+            Intent.createChooser(baseIntent, "Pilih file").apply {
+                if (captureIntent != null) {
+                    putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(captureIntent))
+                }
+            }
+        runCatching {
+            fileChooserLauncher.launch(chooser)
+        }.onFailure {
+            captureUriState.value = null
+            viewModel.completeFileChooser(null)
+            viewModel.showToast("Pemilih file tidak tersedia di perangkat ini.")
+        }
+    }
+
     private fun handleIncomingIntent(intent: Intent?) {
         val uri = intent?.data ?: return
         val scheme = uri.scheme?.lowercase()
-        if (intent.action == Intent.ACTION_VIEW && (scheme == "http" || scheme == "https")) {
+        val isViewHttpIntent =
+            intent.action == Intent.ACTION_VIEW && (scheme == "http" || scheme == "https")
+        if (isViewHttpIntent) {
             viewModel.openExternalUrl(uri.toString())
         }
     }
