@@ -93,7 +93,7 @@ public abstract class AppDatabase : RoomDatabase() {
         public const val DATABASE_NAME: String = "nox_browser.db"
 
         @Volatile
-        private var INSTANCE: AppDatabase? = null
+        private var instance: AppDatabase? = null
 
         /**
          * The migration 1 2.
@@ -175,8 +175,8 @@ public abstract class AppDatabase : RoomDatabase() {
          * @return the instance.
          */
         public fun getInstance(context: Context): AppDatabase =
-            INSTANCE ?: synchronized(this) {
-                INSTANCE ?: Room
+            instance ?: synchronized(this) {
+                instance ?: Room
                     .databaseBuilder(
                         context.applicationContext,
                         AppDatabase::class.java,
@@ -225,7 +225,7 @@ public abstract class AppDatabase : RoomDatabase() {
                             }
                         },
                     ).build()
-                    .also { INSTANCE = it }
+                    .also { instance = it }
             }
     }
 }
