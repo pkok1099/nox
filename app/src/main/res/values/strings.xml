@@ -12,20 +12,13 @@
     <string name="action_go">Buka</string>
     <string name="action_done">Selesai</string>
     <string name="action_close">Tutup</string>
-    <string name="action_cancel">Batal</string>
-    <string name="action_ok">OK</string>
-    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>    <string name="action_save">Simpan</string>
     <string name="action_clear">Hapus</string>
     <string name="action_import">Import</string>
     <string name="action_export">Export</string>
     <string name="action_undo">Urungkan</string>
     <string name="action_reset">RESET</string>
-    <string name="padam_label">Padam</string>
-    <string name="padam_title">Padam sesi?</string>
-    <string name="padam_subtitle">Tutup semua tab &amp; hapus data</string>
-    <string name="tabs_title">Tab</string>
-    <string name="tabs_new">+ Tab baru</string>
-    <string name="tabs_close_all">Tutup semua</string>
+    <string name="padam_label">Padam</string>    <string name="tabs_title">Tab</string>    <string name="tabs_close_all">Tutup semua</string>
     <string name="tabs_active_badge">Aktif</string>
     <string name="tabs_incognito_badge">Incognito</string>
     <string name="tabs_desktop_badge">Desktop</string>
@@ -36,31 +29,44 @@
     <string name="tabs_incognito_toggle_title">Mode Incognito</string>
     <string name="tabs_incognito_toggle_on">Aktif · Cache &amp; riwayat dihapus saat tab ditutup</string>
     <string name="tabs_incognito_toggle_off">Nonaktif · Tab baru terbuka dalam mode normal</string>
-    <string name="tabs_incognito_close_all">Tutup %1$d tab Incognito &amp; bersihkan</string>
+    <plurals name="tabs_incognito_close_all">
+        <item quantity="one">Tutup %1$d tab Incognito &amp; bersihkan</item>
+        <item quantity="other">Tutup %1$d tab Incognito &amp; bersihkan</item>
+    </plurals>
     <string name="action_copy_link">Salin tautan</string>
     <string name="action_share_link">Bagikan tautan</string>
     <string name="action_edit_address">Edit alamat</string>
     <string name="suggestions_header">Saran real-time · %1$s</string>
-    <string name="suggestions_fill_query">Isi kueri ke bilah alamat</string>
-    <string name="suggestions_loading">Mencari saran...</string>
-    <string name="reader_mode_badge">Mode Baca</string>
+    <string name="suggestions_fill_query">Isi kueri ke bilah alamat</string>    <string name="reader_mode_badge">Mode Baca</string>
     <string name="reader_exit">Tutup Mode Baca</string>
     <string name="reader_read_aloud">Bacakan artikel</string>
-    <string name="reader_meta_stats">%1$d mnt baca · %2$d kata</string>
-    <string name="reader_clutter_removed">%1$d iklan &amp; navigasi dihapus</string>
+    <plurals name="reader_meta_stats">
+        <item quantity="one">%1$d mnt baca · %2$d kata</item>
+        <item quantity="other">%1$d mnt baca · %2$d kata</item>
+    </plurals>
+    <plurals name="reader_clutter_removed">
+        <item quantity="one">%1$d iklan &amp; navigasi dihapus</item>
+        <item quantity="other">%1$d iklan &amp; navigasi dihapus</item>
+    </plurals>
     <string name="reader_end_of_article">Akhir artikel</string>
     <string name="reader_back_to_page">Kembali ke halaman asli</string>
     <string name="reader_appearance_title">Tampilan baca</string>
     <string name="reader_text_size_label">Ukuran teks</string>
     <string name="reader_advanced_settings">Pengaturan Mode Baca</string>
-    <string name="reader_extracting_message">Membersihkan artikel...</string>
+    <string name="reader_extracting_message">Membersihkan artikel…</string>
     <string name="reader_confirm_title">Buka Mode Baca?</string>
-    <string name="reader_confirm_message">Ekstrak konten utama dari \"%1$s\" tanpa iklan dan bilah navigasi.</string>
+    <string name="reader_confirm_message">Ekstrak konten utama dari “%1$s” tanpa iklan dan bilah navigasi.</string>
     <string name="reader_confirm_action">Buka Mode Baca</string>
-    <string name="blocker_shield_description">Pemblokir konten Nox: %1$d pelacak diblokir</string>
+    <plurals name="blocker_shield_description">
+        <item quantity="one">Pemblokir konten Nox: %1$d pelacak diblokir</item>
+        <item quantity="other">Pemblokir konten Nox: %1$d pelacak diblokir</item>
+    </plurals>
     <string name="blocker_active_title">Pemblokir konten &amp; pelacak aktif</string>
     <string name="blocker_inactive_title">Pemblokir konten nonaktif</string>
-    <string name="blocker_interception_subtitle">Intersepsi WebResourceRequest aktif · %1$d aturan siap</string>
+    <plurals name="blocker_interception_subtitle">
+        <item quantity="one">Intersepsi WebResourceRequest aktif · %1$d aturan siap</item>
+        <item quantity="other">Intersepsi WebResourceRequest aktif · %1$d aturan siap</item>
+    </plurals>
     <string name="blocker_stat_tab">Tab ini</string>
     <string name="blocker_stat_session">Sesi</string>
     <string name="blocker_stat_total">Total</string>
@@ -71,9 +77,7 @@
     <string name="drawer_manage_all">Kelola semua bookmark</string>
     <string name="drawer_open_description">Buka menu bookmark dan favorit</string>
     <string name="menu_title">Menu</string>
-    <string name="tools_title">Tools</string>
-    <string name="settings_title">Pengaturan</string>
-    <string name="general_title">General</string>
+    <string name="tools_title">Tools</string>    <string name="general_title">General</string>
     <string name="bookmarks_title">Bookmarks</string>
     <string name="history_title">History</string>
     <string name="downloads_title">Downloads</string>
@@ -82,26 +86,13 @@
     <string name="reader_mode_title">Reader mode</string>
     <string name="toolbars_title">Toolbars</string>
     <string name="privacy_title">Privacy</string>
-    <string name="advanced_title">Advanced</string>
-    <string name="password_manager_title">Password manager</string>
-    <string name="customization_title">Customization</string>
+    <string name="advanced_title">Advanced</string>    <string name="customization_title">Customization</string>
     <string name="customize_menu_title">Customize menu</string>
     <string name="customize_context_title">Customize context menu</string>
     <string name="proxy_title">In-app proxy</string>
-    <string name="dns_title">Private DNS (DoH)</string>
-    <string name="ad_blocking_title">Ad blocking</string>
-    <string name="scripts_title">Scripts</string>
-    <string name="sniffer_title">Resource sniffer</string>
-    <string name="setting_media_popup_button_title">Media popup button</string>
-    <string name="setting_media_popup_button_on">Show floating media button when video/audio is detected</string>
-    <string name="setting_media_popup_button_off">Off · Open manually from Tools → Resource sniffer</string>
-    <string name="sniffer_popup_toggle_title">Tampilkan popup tombol media</string>
+    <string name="dns_title">Private DNS (DoH)</string>    <string name="setting_media_popup_button_title">Media popup button</string>    <string name="sniffer_popup_toggle_title">Tampilkan popup tombol media</string>
     <string name="sniffer_popup_toggle_subtitle_on">Muncul otomatis saat video/audio terdeteksi</string>
-    <string name="sniffer_popup_toggle_subtitle_off">Dimatikan · Tetap bisa dibuka dari menu Tools</string>
-    <string name="network_log_title">Network log</string>
-    <string name="saved_pages_title">Saved pages</string>
-    <string name="sync_backup_title">Sync &amp; Backup</string>
-    <string name="about_title">About Nox</string>
+    <string name="sniffer_popup_toggle_subtitle_off">Dimatikan · Tetap bisa dibuka dari menu Tools</string>    <string name="about_title">About Nox</string>
 
     <!-- Fase 2: string hardcode UI dipindah dari kode -->
     <string name="action_cancel_en">Cancel</string>
@@ -116,7 +107,7 @@
     <string name="search_engine_shortcut_label">Keyword shortcut (mis. ec)</string>
     <string name="homepage_url_label">URL Homepage</string>
     <string name="download_location_default">Default location</string>
-    <string name="download_location_choose_folder">Choose a folder...</string>
+    <string name="download_location_choose_folder">Choose a folder…</string>
     <string name="error_page_failed_title">Halaman gagal dimuat</string>
     <string name="find_in_page_hint">Find in page</string>
     <string name="recent_searches_title">Pencarian terbaru</string>
@@ -150,7 +141,10 @@
     <string name="password_save_never">Jangan pernah</string>
     <string name="password_save_later">Nanti</string>
     <string name="sidebar_new_tab">New tab</string>
-    <string name="sidebar_tab_count">Tab (%1$d)</string>
+    <plurals name="sidebar_tab_count">
+        <item quantity="one">Tab (%1$d)</item>
+        <item quantity="other">Tab (%1$d)</item>
+    </plurals>
     <string name="sidebar_new_group">New group</string>
     <string name="sidebar_list_view">List view</string>
     <string name="sidebar_grid_view">Grid view</string>
@@ -172,8 +166,7 @@
     <string name="sidebar_expand">Expand</string>
     <string name="sidebar_collapse">Collapse</string>
     <string name="sidebar_tab_homepage">Homepage</string>
-    <string name="sidebar_tab_new">New Tab</string>
-    <string name="sidebar_tab_active">Active</string>
+    <string name="sidebar_tab_new">@string/sidebar_new_tab</string>
     <string name="sidebar_close_tab">Close tab</string>
     <string name="adblock_rule_placeholder">||ads.example.com^ atau domain##.banner</string>
     <string name="adblock_add_rule">Tambah aturan</string>
@@ -216,5 +209,5 @@
     <string name="history_empty_title">Riwayat kosong</string>
     <string name="history_no_results_title">Tidak ditemukan</string>
     <string name="history_empty_hint">Halaman yang kamu buka akan muncul di sini.</string>
-    <string name="history_no_match">Tidak ada riwayat yang cocok dengan &quot;%1$s&quot;.</string>
+    <string name="history_no_match">Tidak ada riwayat yang cocok dengan “%1$s”.</string>
 </resources>

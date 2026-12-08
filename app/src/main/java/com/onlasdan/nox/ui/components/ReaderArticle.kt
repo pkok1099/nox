@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.NoxColors
@@ -104,8 +105,9 @@ private fun ReaderArticleStatsChip(state: ReaderModeOverlayState, theme: ReaderT
         ReaderInfoChip(
             ReaderInfoChipArgs(
                 text =
-                    stringResource(
-                        R.string.reader_meta_stats,
+                    pluralStringResource(
+                        R.plurals.reader_meta_stats,
+                        state.readerContent.wordCount,
                         state.readerContent.estimatedReadMinutes,
                         state.readerContent.wordCount,
                     ),
@@ -142,8 +144,9 @@ private fun ReaderArticleClutterChip(state: ReaderModeOverlayState, theme: Reade
     ReaderInfoChip(
         ReaderInfoChipArgs(
             text =
-                stringResource(
-                    R.string.reader_clutter_removed,
+                pluralStringResource(
+                    R.plurals.reader_clutter_removed,
+                    state.readerContent.strippedClutterCount,
                     state.readerContent.strippedClutterCount,
                 ),
             bg = readerClutterChipBg(theme.isDarkReader, state.colors),
