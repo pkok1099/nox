@@ -86,6 +86,8 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+private const val BYTES_PER_KB = 1024L
+
 
 @Composable
 /**
@@ -545,7 +547,7 @@ public fun SavedPagesScreen(
                     }
                 } else {
                     items(savedPages, key = { it.id }, contentType = { "saved_page_item" }) { page ->
-                        val sizeKb = (page.sizeBytes / 1024L).coerceAtLeast(1L)
+                        val sizeKb = (page.sizeBytes / BYTES_PER_KB).coerceAtLeast(1L)
                         val dateStr = savedDateFmt.format(Date(page.savedAt))
                         NoxRowItem(
                             title = page.title,

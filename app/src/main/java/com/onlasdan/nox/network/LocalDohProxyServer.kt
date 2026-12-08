@@ -11,6 +11,17 @@ import java.net.URI
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+private const val SERVER_BACKLOG = 64
+private const val SOCKET_TIMEOUT_MS = 30_000
+private const val MIN_REQUEST_PARTS = 3
+private const val HTTP_BAD_REQUEST = 400
+private const val DEFAULT_HTTP_PORT = 80
+private const val CONNECT_TIMEOUT_MS = 8000
+private const val BUFFER_SIZE_KB = 16
+private const val BYTES_PER_KB = 1024
+private const val INITIAL_OUTPUT_BUFFER_SIZE = 128
+private const val MAX_RESPONSE_BUFFER_SIZE = 8192
+
 
 /**
  * The local doh proxy server.
@@ -51,7 +62,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             val bound =
                 runCatching {
                     val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
-                    ServerSocket(0, 64, loopback)
+                    ServerSocket(0, SERVER_BACKLOG, loopback)
                 }.getOrNull() ?: return@execute
 
             serverSocket = bound
@@ -99,7 +110,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
     private fun handleClient(client: Socket) {
         var remote: Socket? = null
         try {
-            client.soTimeout = 30_000
+            client.soTimeout = SOCKET_TIMEOUT_MS
             val clientIn = client.getInputStream()
             val clientOut = client.getOutputStream()
 
@@ -116,8 +127,8 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             }
 
             val parts = requestLine.split(' ')
-            if (parts.size < 3) {
-                writeError(clientOut, 400, "Bad Request")
+            if (parts.size < MIN_REQUEST_PARTS) {
+                writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
                 client.close()
                 return
             }
@@ -130,7 +141,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             if (method == "CONNECT") {
                 val (host, port) = parseHostPort(target, defaultPort = 443)
                 if (host.isEmpty()) {
-                    writeError(clientOut, 400, "Bad Request")
+                    writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
                     client.close()
                     return
                 }
@@ -153,14 +164,14 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
                 val rawHostPort =
                     if (!uri?.host.isNullOrBlank()) {
                         val h = uri!!.host
-                        val p = if (uri.port > 0) { uri.port } else { 80 }
+                        val p = if (uri.port > 0) { uri.port } else { DEFAULT_HTTP_PORT }
                         "$h:$p"
                     } else {
                         hostHeader
                     }
                 val (host, port) = parseHostPort(rawHostPort, defaultPort = 80)
                 if (host.isEmpty()) {
-                    writeError(clientOut, 400, "Bad Request")
+                    writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
                     client.close()
                     return
                 }
@@ -215,8 +226,8 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         for (addr in addresses) {
             val sock = Socket()
             try {
-                sock.soTimeout = 30_000
-                sock.connect(InetSocketAddress(addr, port), 8000)
+                sock.soTimeout = SOCKET_TIMEOUT_MS
+                sock.connect(InetSocketAddress(addr, port), CONNECT_TIMEOUT_MS)
                 return sock
             } catch (e: Exception) {
                 lastError = e
@@ -243,7 +254,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
     }
 
     private fun pumpStream(input: InputStream, output: OutputStream) {
-        val buffer = ByteArray(16 * 1024)
+        val buffer = ByteArray(BUFFER_SIZE_KB * BYTES_PER_KB)
         try {
             while (true) {
                 val read = input.read(buffer)
@@ -257,7 +268,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
     }
 
     private fun readLineRaw(input: InputStream): String? {
-        val buf = ByteArrayOutputStream(128)
+        val buf = ByteArrayOutputStream(INITIAL_OUTPUT_BUFFER_SIZE)
         var prev = -1
         while (true) {
             val b = input.read()
@@ -271,7 +282,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             }
             buf.write(b)
             prev = b
-            if (buf.size() > 8192) { break }
+            if (buf.size() > MAX_RESPONSE_BUFFER_SIZE) { break }
         }
         return buf.toString(Charsets.ISO_8859_1.name())
     }

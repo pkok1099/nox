@@ -331,7 +331,7 @@ public class WebViewPool(
     }
 
     private fun generateBridgeToken(): String {
-        val bytes = ByteArray(16)
+        val bytes = ByteArray(BRIDGE_TOKEN_LENGTH)
         bridgeTokenRandom.nextBytes(bytes)
         return Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE)
     }
@@ -442,9 +442,9 @@ public class WebViewPool(
                 }
                 setOnScrollChangeListener { _, scrollX, scrollY, _, oldScrollY ->
                     val dy = scrollY - oldScrollY
-                    if (dy > 16) {
+                    if (dy > SCROLL_DIRECTION_THRESHOLD_PX) {
                         callbacks.onScrollDirectionChanged(true)
-                    } else if (dy < -16 || scrollY <= 0) {
+                    } else if (dy < -SCROLL_DIRECTION_THRESHOLD_PX || scrollY <= 0) {
                         callbacks.onScrollDirectionChanged(false)
                     }
                     scrollObservers[tab.id]?.invoke(scrollX, scrollY)
@@ -828,7 +828,7 @@ public class WebViewPool(
                                         }
                                     }
                                 }
-                            mainHandler.postDelayed(cleanupRunnable, 2500L)
+                            mainHandler.postDelayed(cleanupRunnable, CLEANUP_DELAY_MS)
                             tempWebView.webViewClient =
                                 object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(
@@ -1124,7 +1124,7 @@ public class WebViewPool(
         if (selectors.isEmpty()) { return }
         val css = selectors.joinToString(", ") + " { display: none !important; visibility: hidden !important; }"
         val escapedCss = JSONObject.quote(css)
-        val escapedCombinedSelector = JSONObject.quote(selectors.take(250).joinToString(", "))
+        val escapedCombinedSelector = JSONObject.quote(selectors.take(MAX_COSMETIC_SELECTORS).joinToString(", "))
         val js =
             """
             (function(){
@@ -1470,7 +1470,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "application/javascript",
                     "utf-8",
-                    200,
+                    HTTP_OK,
                     "OK",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream("/* no-op */".toByteArray(Charsets.UTF_8)),
@@ -1481,7 +1481,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "text/css",
                     "utf-8",
-                    200,
+                    HTTP_OK,
                     "OK",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream(EMPTY_BYTES),
@@ -1492,7 +1492,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "image/gif",
                     null,
-                    200,
+                    HTTP_OK,
                     "OK",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream(TRANSPARENT_GIF_BYTES),
@@ -1503,7 +1503,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "text/html",
                     "utf-8",
-                    200,
+                    HTTP_OK,
                     "OK",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream(EMPTY_BYTES),
@@ -1522,7 +1522,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "application/javascript",
                     "utf-8",
-                    200,
+                    HTTP_OK,
                     "OK",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream(BLOCKED_JS_BYTES),
@@ -1533,7 +1533,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "text/css",
                     "utf-8",
-                    200,
+                    HTTP_OK,
                     "OK",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream(EMPTY_BYTES),
@@ -1544,7 +1544,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "application/json",
                     "utf-8",
-                    200,
+                    HTTP_OK,
                     "OK",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream(BLOCKED_JSON_BYTES),
@@ -1555,7 +1555,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "image/gif",
                     null,
-                    200,
+                    HTTP_OK,
                     "OK",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream(TRANSPARENT_GIF_BYTES),
@@ -1566,7 +1566,7 @@ public class WebViewPool(
                 WebResourceResponse(
                     "text/plain",
                     "utf-8",
-                    204,
+                    HTTP_NO_CONTENT,
                     "Blocked by Nox",
                     BLOCKED_RESPONSE_HEADERS,
                     ByteArrayInputStream(EMPTY_BYTES),
@@ -1812,11 +1812,11 @@ public class WebViewPool(
                 }
             wv.goBack()
             if (!withoutReloading) {
-                wv.postDelayed({ wv.reload() }, 180L)
+                wv.postDelayed({ wv.reload() }, RELOAD_DELAY_MS)
             } else {
                 wv.postDelayed({
                     wv.settings.cacheMode = resolveCacheMode(wv.context, isIncognito)
-                }, 400L)
+                }, CACHE_MODE_RESTORE_DELAY_MS)
             }
             true
         } else {
@@ -1842,11 +1842,11 @@ public class WebViewPool(
                 }
             wv.goForward()
             if (!withoutReloading) {
-                wv.postDelayed({ wv.reload() }, 180L)
+                wv.postDelayed({ wv.reload() }, RELOAD_DELAY_MS)
             } else {
                 wv.postDelayed({
                     wv.settings.cacheMode = resolveCacheMode(wv.context, isIncognito)
-                }, 400L)
+                }, CACHE_MODE_RESTORE_DELAY_MS)
             }
             true
         } else {
@@ -1979,7 +1979,7 @@ public class WebViewPool(
             dohProxyServer.stop()
             return
         }
-        if (settings.proxyEnabled && settings.proxyHost.isNotBlank() && settings.proxyPort in 1..65535) {
+        if (settings.proxyEnabled && settings.proxyHost.isNotBlank() && settings.proxyPort in 1..MAX_PROXY_PORT) {
             dohProxyServer.stop()
             val config =
                 ProxyConfig
@@ -2081,9 +2081,9 @@ public class WebViewPool(
         val w = wv.width
         val h = wv.height
         if (w <= 0 || h <= 0) { return null }
-        val scale = 0.25f
-        val bmpW = (w * scale).toInt().coerceIn(48, 360)
-        val bmpH = (h * scale).toInt().coerceIn(48, 480)
+        val scale = THUMBNAIL_SCALE
+        val bmpW = (w * scale).toInt().coerceIn(MIN_THUMBNAIL_DIMENSION_PX, MAX_THUMBNAIL_WIDTH_PX)
+        val bmpH = (h * scale).toInt().coerceIn(MIN_THUMBNAIL_DIMENSION_PX, MAX_THUMBNAIL_HEIGHT_PX)
         return runCatching {
             val bmp = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.RGB_565)
             val canvas = android.graphics.Canvas(bmp)
@@ -2162,6 +2162,19 @@ public class WebViewPool(
     }
 
     public companion object {
+        private const val HTTP_OK = 200
+        private const val HTTP_NO_CONTENT = 204
+        private const val BRIDGE_TOKEN_LENGTH = 16
+        private const val SCROLL_DIRECTION_THRESHOLD_PX = 16
+        private const val CLEANUP_DELAY_MS = 2500L
+        private const val MAX_COSMETIC_SELECTORS = 250
+        private const val RELOAD_DELAY_MS = 180L
+        private const val CACHE_MODE_RESTORE_DELAY_MS = 400L
+        private const val MAX_PROXY_PORT = 65535
+        private const val THUMBNAIL_SCALE = 0.25f
+        private const val MIN_THUMBNAIL_DIMENSION_PX = 48
+        private const val MAX_THUMBNAIL_WIDTH_PX = 360
+        private const val MAX_THUMBNAIL_HEIGHT_PX = 480
         private val EMPTY_BYTES = ByteArray(0)
         private val TRANSPARENT_GIF_BYTES =
             byteArrayOf(

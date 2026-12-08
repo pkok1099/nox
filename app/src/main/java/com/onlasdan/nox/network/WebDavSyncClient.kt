@@ -3,6 +3,11 @@ package com.onlasdan.nox.network
 import android.util.Base64
 import java.net.HttpURLConnection
 import java.net.URL
+private const val CONNECT_TIMEOUT_MS = 10_000
+private const val READ_TIMEOUT_MS = 15_000
+private const val HTTP_SUCCESS_MIN = 200
+private const val HTTP_SUCCESS_MAX = 299
+
 
 /**
  * The web dav sync client singleton.
@@ -42,8 +47,8 @@ public object WebDavSyncClient {
             (URL(target).openConnection() as HttpURLConnection).apply {
                 requestMethod = "PUT"
                 doOutput = true
-                connectTimeout = 10_000
-                readTimeout = 15_000
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("User-Agent", "NoxBrowser/1.0")
                 if (username.isNotBlank() || password.isNotBlank()) {
@@ -55,7 +60,7 @@ public object WebDavSyncClient {
             conn.setFixedLengthStreamingMode(bytes.size)
             conn.outputStream.use { it.write(bytes) }
             val code = conn.responseCode
-            if (code !in 200..299) {
+            if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
                 throw IllegalStateException("WebDAV PUT gagal (HTTP $code)")
             }
             return code
@@ -76,8 +81,8 @@ public object WebDavSyncClient {
         val conn =
             (URL(target).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
-                connectTimeout = 10_000
-                readTimeout = 15_000
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("User-Agent", "NoxBrowser/1.0")
                 if (username.isNotBlank() || password.isNotBlank()) {
@@ -86,7 +91,7 @@ public object WebDavSyncClient {
             }
         try {
             val code = conn.responseCode
-            if (code !in 200..299) {
+            if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
                 throw IllegalStateException("WebDAV GET gagal (HTTP $code)")
             }
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }

@@ -28,6 +28,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+private const val DISMISS_DRAG_THRESHOLD_PX = 48f
+private const val DRAWER_WIDTH_FRACTION = 0.86f
+
 
 /**
  * The class options.
@@ -91,7 +94,7 @@ public fun BoxScope.NoxSideDrawer(
                         },
                         onHorizontalDrag = { _, dragAmount ->
                             totalDrag += dragAmount
-                            val shouldDismiss = if (isLeft) { totalDrag < -48f } else { totalDrag > 48f }
+                            val shouldDismiss = if (isLeft) { totalDrag < -DISMISS_DRAG_THRESHOLD_PX } else { totalDrag > DISMISS_DRAG_THRESHOLD_PX }
                             if (!dismissed && shouldDismiss) {
                                 dismissed = true
                                 onDismiss()
@@ -113,7 +116,7 @@ public fun BoxScope.NoxSideDrawer(
                 modifier =
                     Modifier
                         .widthIn(max = 344.dp)
-                        .fillMaxWidth(0.86f)
+                        .fillMaxWidth(DRAWER_WIDTH_FRACTION)
                         .fillMaxHeight()
                         .testTag(drawerTestTag)
                         .clickable(

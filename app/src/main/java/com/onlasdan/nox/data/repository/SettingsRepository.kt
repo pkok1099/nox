@@ -32,6 +32,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.IOException
+private const val MIN_SPEECH_RATE = 0.5f
+private const val MAX_SPEECH_RATE = 2.5f
+
 
 private const val DATASTORE_NAME = "nox_settings"
 private const val CURRENT_SCHEMA_VERSION = 2
@@ -337,7 +340,7 @@ public class SettingsRepository private constructor(
      * @param rate the rate.
      */
     public suspend fun setReadAloudSpeechRate(rate: Float) {
-        val clamped = rate.coerceIn(0.5f, 2.5f)
+        val clamped = rate.coerceIn(MIN_SPEECH_RATE, MAX_SPEECH_RATE)
         setFloat(Keys.READ_ALOUD_SPEECH_RATE, clamped)
     }
 
@@ -583,7 +586,7 @@ public class SettingsRepository private constructor(
 
     private fun decodeAppPreferences(prefs: Preferences): AppPreferences =
         AppPreferences(
-            readAloudSpeechRate = (prefs[Keys.READ_ALOUD_SPEECH_RATE] ?: 1.0f).coerceIn(0.5f, 2.5f),
+            readAloudSpeechRate = (prefs[Keys.READ_ALOUD_SPEECH_RATE] ?: 1.0f).coerceIn(MIN_SPEECH_RATE, MAX_SPEECH_RATE),
             gameModeEnabled = prefs[Keys.GAME_MODE_ENABLED] ?: false,
             lastActiveTabId = prefs[Keys.LAST_ACTIVE_TAB_ID],
             totalAdsBlocked = prefs[Keys.TOTAL_ADS_BLOCKED] ?: 0L,

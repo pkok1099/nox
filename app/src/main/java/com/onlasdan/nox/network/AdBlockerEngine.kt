@@ -98,8 +98,8 @@ public class AdBlockerEngine {
     private var rulesGeneration: Long = 0L
 
     private val decisionCache =
-        object : LinkedHashMap<String, Boolean>(512, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean = size > 512
+        object : LinkedHashMap<String, Boolean>(DECISION_CACHE_INITIAL_CAPACITY, DECISION_CACHE_LOAD_FACTOR, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean = size > DECISION_CACHE_INITIAL_CAPACITY
         }
     private val cacheLock = Any()
 
@@ -114,22 +114,22 @@ public class AdBlockerEngine {
         subscriptionRulesTexts: List<String>,
     ) {
         masterEnabled = enabled
-        val hosts = HashSet<String>(4096)
-        val thirdPartyHosts = HashSet<String>(128)
-        val exceptions = HashSet<String>(64)
-        val substrings = ArrayList<String>(64)
-        val thirdPartySubstrings = ArrayList<String>(64)
-        val urlRegexes = ArrayList<Regex>(16)
-        val thirdPartyUrlRegexes = ArrayList<Regex>(16)
-        val redirectHosts = HashMap<String, String>(32)
-        val redirectSubstrings = ArrayList<Pair<String, String>>(32)
-        val removeParamRules = ArrayList<RemoveParamRule>(32)
-        val globalCosmetic = ArrayList<String>(32)
+        val hosts = HashSet<String>(HOSTS_INITIAL_CAPACITY)
+        val thirdPartyHosts = HashSet<String>(THIRD_PARTY_HOSTS_INITIAL_CAPACITY)
+        val exceptions = HashSet<String>(DEFAULT_RULE_CAPACITY)
+        val substrings = ArrayList<String>(DEFAULT_RULE_CAPACITY)
+        val thirdPartySubstrings = ArrayList<String>(DEFAULT_RULE_CAPACITY)
+        val urlRegexes = ArrayList<Regex>(REGEX_INITIAL_CAPACITY)
+        val thirdPartyUrlRegexes = ArrayList<Regex>(REGEX_INITIAL_CAPACITY)
+        val redirectHosts = HashMap<String, String>(REDIRECT_RULE_CAPACITY)
+        val redirectSubstrings = ArrayList<Pair<String, String>>(REDIRECT_RULE_CAPACITY)
+        val removeParamRules = ArrayList<RemoveParamRule>(REDIRECT_RULE_CAPACITY)
+        val globalCosmetic = ArrayList<String>(REDIRECT_RULE_CAPACITY)
         val domainCosmetic = HashMap<String, MutableList<String>>()
         var count = 0
 
         fun compileSafeRegex(pattern: String): Regex? {
-            if (pattern.length !in 2..160) { return null }
+            if (pattern.length !in 2..MAX_PATTERN_LENGTH) { return null }
             if (pattern.contains("+*") ||
                 pattern.contains("*+") ||
                 pattern.contains("++") ||
@@ -158,9 +158,9 @@ public class AdBlockerEngine {
             if (cosmeticIdx >= 0 && !line.contains("#@#")) {
                 val domainsPart = line.substring(0, cosmeticIdx).trim()
                 val selector = line.substring(cosmeticIdx + 2).trim()
-                if (selector.isNotEmpty() && selector.length <= 200) {
+                if (selector.isNotEmpty() && selector.length <= MAX_SELECTOR_LENGTH) {
                     if (domainsPart.isEmpty()) {
-                        if (globalCosmetic.size < 1000) { globalCosmetic.add(selector) }
+                        if (globalCosmetic.size < MAX_GLOBAL_COSMETIC_RULES) { globalCosmetic.add(selector) }
                     } else {
                         domainsPart.split(',').forEach { rawDom ->
                             val d = rawDom.trim().lowercase().removePrefix("www.")
@@ -219,7 +219,7 @@ public class AdBlockerEngine {
             val isThirdPartyOnly = optionsPart.split(',').any { it.trim() == "third-party" }
 
             // Handle $removeparam=... rules (strip tracking query parameters)
-            if (!removeParamRaw.isNullOrEmpty() && removeParamRules.size < 300) {
+            if (!removeParamRaw.isNullOrEmpty() && removeParamRules.size < MAX_REMOVE_PARAM_RULES) {
                 val hostScope =
                     if (rulePart.startsWith("||")) {
                         rulePart
@@ -235,18 +235,18 @@ public class AdBlockerEngine {
                         null
                     }
                 val subScope =
-                    if (hostScope == null && rulePart != "*" && rulePart.length >= 3) {
+                    if (hostScope == null && rulePart != "*" && rulePart.length >= MIN_RULE_LENGTH) {
                         rulePart
                             .replace("*", "")
                             .replace("^", "")
                             .trim()
                             .lowercase()
-                            .takeIf { it.length >= 3 }
+                            .takeIf { it.length >= MIN_RULE_LENGTH }
                     } else {
                         null
                     }
 
-                if (removeParamRaw.startsWith("/") && removeParamRaw.endsWith("/") && removeParamRaw.length >= 3) {
+                if (removeParamRaw.startsWith("/") && removeParamRaw.endsWith("/") && removeParamRaw.length >= MIN_RULE_LENGTH) {
                     val rx = compileSafeRegex(removeParamRaw.substring(1, removeParamRaw.length - 1))
                     if (rx != null) {
                         removeParamRules.add(
@@ -266,16 +266,16 @@ public class AdBlockerEngine {
             }
 
             // Regex-based URL pattern: /pattern/
-            if (rulePart.length >= 4 && rulePart.startsWith("/") && rulePart.endsWith("/")) {
+            if (rulePart.length >= MIN_PATTERN_LENGTH && rulePart.startsWith("/") && rulePart.endsWith("/")) {
                 val inner = rulePart.substring(1, rulePart.length - 1)
                 val hasRegexMeta = inner.any { it in ".*+?[]()\\^\$|{}" }
                 if (hasRegexMeta) {
                     val rx = compileSafeRegex(inner)
                     if (rx != null) {
-                        if (isThirdPartyOnly && thirdPartyUrlRegexes.size < 250) {
+                        if (isThirdPartyOnly && thirdPartyUrlRegexes.size < MAX_URL_REGEXES) {
                             thirdPartyUrlRegexes.add(rx)
                             count++
-                        } else if (!isThirdPartyOnly && urlRegexes.size < 250) {
+                        } else if (!isThirdPartyOnly && urlRegexes.size < MAX_URL_REGEXES) {
                             urlRegexes.add(rx)
                             count++
                         }
@@ -314,14 +314,14 @@ public class AdBlockerEngine {
                         .replace("*", "")
                         .trim()
                         .lowercase()
-                if (pattern.length >= 4) {
-                    if (!redirectTarget.isNullOrEmpty() && redirectSubstrings.size < 300) {
+                if (pattern.length >= MIN_PATTERN_LENGTH) {
+                    if (!redirectTarget.isNullOrEmpty() && redirectSubstrings.size < MAX_REDIRECT_RULES) {
                         redirectSubstrings.add(pattern to redirectTarget)
                     }
-                    if (isThirdPartyOnly && thirdPartySubstrings.size < 2000) {
+                    if (isThirdPartyOnly && thirdPartySubstrings.size < MAX_SUBSTRING_RULES) {
                         thirdPartySubstrings.add(pattern)
                         count++
-                    } else if (!isThirdPartyOnly && substrings.size < 2000) {
+                    } else if (!isThirdPartyOnly && substrings.size < MAX_SUBSTRING_RULES) {
                         substrings.add(pattern)
                         count++
                     }
@@ -351,12 +351,12 @@ public class AdBlockerEngine {
                 val cleanHost = clean.removePrefix("www.")
                 if (isThirdPartyOnly) { thirdPartyHosts.add(cleanHost) } else { hosts.add(cleanHost) }
                 count++
-            } else if (clean.length >= 4 && !clean.startsWith("@@")) {
+            } else if (clean.length >= MIN_PATTERN_LENGTH && !clean.startsWith("@@")) {
                 val normalized = clean.removePrefix("*").removeSuffix("*")
-                if (isThirdPartyOnly && thirdPartySubstrings.size < 2000) {
+                if (isThirdPartyOnly && thirdPartySubstrings.size < MAX_SUBSTRING_RULES) {
                     thirdPartySubstrings.add(normalized)
                     count++
-                } else if (!isThirdPartyOnly && substrings.size < 2000) {
+                } else if (!isThirdPartyOnly && substrings.size < MAX_SUBSTRING_RULES) {
                     substrings.add(normalized)
                     count++
                 }
@@ -365,7 +365,7 @@ public class AdBlockerEngine {
 
         customFilters.forEach(::ingestLine)
         subscriptionRulesTexts.forEach { text ->
-            text.lineSequence().take(50_000).forEach(::ingestLine)
+            text.lineSequence().take(MAX_FILTER_LINES).forEach(::ingestLine)
         }
 
         customCosmeticByDomain.forEach { (dom, selectors) ->
@@ -619,6 +619,27 @@ public class AdBlockerEngine {
     }
 
     public companion object {
+        private const val DECISION_CACHE_INITIAL_CAPACITY = 512
+        private const val DECISION_CACHE_LOAD_FACTOR = 0.75f
+        private const val HOSTS_INITIAL_CAPACITY = 4096
+        private const val THIRD_PARTY_HOSTS_INITIAL_CAPACITY = 128
+        private const val DEFAULT_RULE_CAPACITY = 64
+        private const val REGEX_INITIAL_CAPACITY = 16
+        private const val REDIRECT_RULE_CAPACITY = 32
+        private const val MAX_SELECTOR_LENGTH = 200
+        private const val MAX_GLOBAL_COSMETIC_RULES = 1000
+        private const val MAX_REMOVE_PARAM_RULES = 300
+        private const val MAX_REDIRECT_RULES = 300
+        private const val MIN_RULE_LENGTH = 3
+        private const val MIN_PATTERN_LENGTH = 4
+        private const val MAX_PATTERN_LENGTH = 160
+        private const val MAX_URL_REGEXES = 250
+        private const val MAX_SUBSTRING_RULES = 2000
+        private const val MAX_FILTER_LINES = 50_000
+        private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 10_000
+        private const val DOWNLOAD_READ_TIMEOUT_MS = 15_000
+        private const val HTTP_SUCCESS_MIN = 200
+        private const val HTTP_SUCCESS_MAX = 299
         /**
          * Returns the download filter list.
          * @param url the url.
@@ -628,20 +649,20 @@ public class AdBlockerEngine {
             val conn =
                 (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
-                    connectTimeout = 10_000
-                    readTimeout = 15_000
+                    connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
+                    readTimeout = DOWNLOAD_READ_TIMEOUT_MS
                     setRequestProperty("User-Agent", "NoxBrowser/1.0")
                 }
             try {
                 val code = conn.responseCode
-                if (code !in 200..299) {
+                if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
                     throw IllegalStateException("HTTP $code saat mengunduh filter.")
                 }
                 val text =
                     conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                         val sb = StringBuilder()
                         var lines = 0
-                        while (lines < 50_000) {
+                        while (lines < MAX_FILTER_LINES) {
                             val line = reader.readLine() ?: break
                             val trimmed = line.trim()
                             if (trimmed.isNotEmpty() && !trimmed.startsWith("!") && !trimmed.startsWith("[")) {

@@ -11,6 +11,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+private const val BYTES_PER_KB = 1024.0
+
 
 /**
  * The resolved input.
@@ -282,8 +284,8 @@ public object UrlHelper {
      */
     public fun formatBytes(bytes: Long): String {
         if (bytes <= 0L) { return "—" }
-        val kb = bytes / 1024.0
-        val mb = kb / 1024.0
+        val kb = bytes / BYTES_PER_KB
+        val mb = kb / BYTES_PER_KB
         return when {
             mb >= 1.0 -> String.format(Locale.getDefault(), "%.1f MB", mb)
             kb >= 1.0 -> String.format(Locale.getDefault(), "%.0f KB", kb)

@@ -10,6 +10,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
+private const val MIN_SPEECH_RATE = 0.5f
+private const val MAX_SPEECH_RATE = 2.5f
+private const val SPEECH_RATE_SLOW = 0.75f
+private const val SPEECH_RATE_NORMAL = 1.0f
+private const val SPEECH_RATE_FAST = 1.25f
+private const val SPEECH_RATE_FASTER = 1.5f
+private const val SPEECH_RATE_FASTEST = 1.75f
+private const val MAX_SPEECH_CHUNK_LENGTH = 360
+private const val MIN_SPEECH_CHUNK_SPLIT = 120
+
 
 /**
  * The read aloud engine.
@@ -172,7 +182,7 @@ public class ReadAloudEngine(private val context: Context) {
      * @param rate the rate.
      */
     public fun setSpeechRate(rate: Float) {
-        val clamped = rate.coerceIn(0.5f, 2.5f)
+        val clamped = rate.coerceIn(MIN_SPEECH_RATE, MAX_SPEECH_RATE)
         speechRate = clamped
         _state.value = _state.value.copy(speechRate = clamped)
         if (_state.value.isActive && !_state.value.isPaused) {
@@ -185,7 +195,7 @@ public class ReadAloudEngine(private val context: Context) {
      * @return the speech rate.
      */
     public fun cycleSpeechRate(): Float {
-        val rates = listOf(0.75f, 1.0f, 1.25f, 1.5f, 1.75f)
+        val rates = listOf(SPEECH_RATE_SLOW, SPEECH_RATE_NORMAL, SPEECH_RATE_FAST, SPEECH_RATE_FASTER, SPEECH_RATE_FASTEST)
         val idx = rates.indexOfFirst { it == speechRate }.takeIf { it >= 0 } ?: 1
         speechRate = rates[(idx + 1) % rates.size]
         _state.value = _state.value.copy(speechRate = speechRate)
@@ -218,14 +228,14 @@ public class ReadAloudEngine(private val context: Context) {
 
     private fun splitIntoChunks(text: String): List<String> {
         val trimmed = text.trim()
-        if (trimmed.length <= 360) { return listOf(trimmed) }
+        if (trimmed.length <= MAX_SPEECH_CHUNK_LENGTH) { return listOf(trimmed) }
         val out = mutableListOf<String>()
         var remaining = trimmed
-        while (remaining.length > 360) {
+        while (remaining.length > MAX_SPEECH_CHUNK_LENGTH) {
             val cut =
                 remaining
-                    .lastIndexOfAny(charArrayOf('.', '!', '?', ';', ','), 360)
-                    .takeIf { it > 120 } ?: 360
+                    .lastIndexOfAny(charArrayOf('.', '!', '?', ';', ','), MAX_SPEECH_CHUNK_LENGTH)
+                    .takeIf { it > MIN_SPEECH_CHUNK_SPLIT } ?: MAX_SPEECH_CHUNK_LENGTH
             out.add(remaining.substring(0, cut + 1).trim())
             remaining = remaining.substring(cut + 1).trim()
         }

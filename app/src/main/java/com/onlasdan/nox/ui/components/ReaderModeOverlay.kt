@@ -90,6 +90,27 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+private const val READER_INPUT_DELAY_MS = 150L
+private const val ACCENT_BG_ALPHA_DARK = 0.18f
+private const val ACCENT_BG_ALPHA_LIGHT = 0.10f
+private const val TITLE_FONT_SIZE_DELTA_SP = 8
+private const val TITLE_LINE_HEIGHT_DELTA_SP = 14
+private const val TITLE_LETTER_SPACING_SP = -0.4
+private const val SUBTITLE_FONT_SIZE_DELTA_SP = 3
+private const val MIN_FONT_SIZE_SP = 12
+private const val HEADING_FONT_SIZE_DELTA_SP = 4
+private const val HEADING_LINE_HEIGHT_DELTA_SP = 10
+private const val SUBHEADING_FONT_SIZE_DELTA_SP = 2
+private const val SUBHEADING_LINE_HEIGHT_DELTA_SP = 8
+private const val QUOTE_LINE_HEIGHT_FACTOR = 1.62f
+private const val LIST_LINE_HEIGHT_FACTOR = 1.66f
+private const val CODE_FONT_SIZE_DELTA_SP = 2
+private const val CODE_LINE_HEIGHT_FACTOR = 1.5f
+private const val PARAGRAPH_LINE_HEIGHT_FACTOR = 1.68f
+private const val SLIDE_DIVISOR = 4
+private const val MIN_READER_TEXT_SIZE_SP = 12
+private const val MAX_READER_TEXT_SIZE_SP = 24
+
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -130,7 +151,7 @@ public fun ReaderModeOverlay(
     var readerAcceptsInput by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         readerAcceptsInput = false
-        delay(150L)
+        delay(READER_INPUT_DELAY_MS)
         readerAcceptsInput = true
     }
 
@@ -328,7 +349,7 @@ public fun ReaderModeOverlay(
                                         R.string.reader_clutter_removed,
                                         readerContent.strippedClutterCount,
                                     ),
-                                bg = colors.accent.copy(alpha = if (isDarkReader) { 0.18f } else { 0.10f }),
+                                bg = colors.accent.copy(alpha = if (isDarkReader) { ACCENT_BG_ALPHA_DARK } else { ACCENT_BG_ALPHA_LIGHT }),
                                 fg = if (isDarkReader) { colors.accentTextOnDark } else { colors.accentLabel },
                                 border = colors.accent.copy(alpha = 0.30f),
                                 leadingIcon = Icons.Outlined.AutoFixHigh,
@@ -339,10 +360,10 @@ public fun ReaderModeOverlay(
                     // Title & byline
                     Text(
                         text = readerContent.title,
-                        fontSize = (settings.readerTextSizeSp + 8).sp,
+                        fontSize = (settings.readerTextSizeSp + TITLE_FONT_SIZE_DELTA_SP).sp,
                         fontWeight = FontWeight.Bold,
-                        lineHeight = (settings.readerTextSizeSp + 14).sp,
-                        letterSpacing = (-0.4).sp,
+                        lineHeight = (settings.readerTextSizeSp + TITLE_LINE_HEIGHT_DELTA_SP).sp,
+                        letterSpacing = (TITLE_LETTER_SPACING_SP).sp,
                         fontFamily = articleFont,
                         color = fg,
                         modifier = Modifier.testTag("reader_article_title"),
@@ -351,7 +372,7 @@ public fun ReaderModeOverlay(
                     if (readerContent.byline.isNotBlank()) {
                         Text(
                             text = readerContent.byline,
-                            fontSize = (settings.readerTextSizeSp - 3).coerceAtLeast(12).sp,
+                            fontSize = (settings.readerTextSizeSp - SUBTITLE_FONT_SIZE_DELTA_SP).coerceAtLeast(MIN_FONT_SIZE_SP).sp,
                             fontWeight = FontWeight.Medium,
                             color = muted,
                             fontFamily = FontFamily.SansSerif,
@@ -372,8 +393,8 @@ public fun ReaderModeOverlay(
                                     ReaderBlockType.HEADING -> {
                                         Text(
                                             text = block.text,
-                                            fontSize = (baseSize + 4).sp,
-                                            lineHeight = (baseSize + 10).sp,
+                                            fontSize = (baseSize + HEADING_FONT_SIZE_DELTA_SP).sp,
+                                            lineHeight = (baseSize + HEADING_LINE_HEIGHT_DELTA_SP).sp,
                                             fontWeight = FontWeight.Bold,
                                             fontFamily = articleFont,
                                             color = fg,
@@ -384,8 +405,8 @@ public fun ReaderModeOverlay(
                                     ReaderBlockType.SUBHEADING -> {
                                         Text(
                                             text = block.text,
-                                            fontSize = (baseSize + 2).sp,
-                                            lineHeight = (baseSize + 8).sp,
+                                            fontSize = (baseSize + SUBHEADING_FONT_SIZE_DELTA_SP).sp,
+                                            lineHeight = (baseSize + SUBHEADING_LINE_HEIGHT_DELTA_SP).sp,
                                             fontWeight = FontWeight.SemiBold,
                                             fontFamily = articleFont,
                                             color = fg,
@@ -412,7 +433,7 @@ public fun ReaderModeOverlay(
                                             Text(
                                                 text = block.text,
                                                 fontSize = baseSize.sp,
-                                                lineHeight = (baseSize * 1.62f).sp,
+                                                lineHeight = (baseSize * QUOTE_LINE_HEIGHT_FACTOR).sp,
                                                 fontStyle = FontStyle.Italic,
                                                 fontFamily = articleFont,
                                                 color = fg.copy(alpha = 0.92f),
@@ -433,14 +454,14 @@ public fun ReaderModeOverlay(
                                             Text(
                                                 text = "•",
                                                 fontSize = baseSize.sp,
-                                                lineHeight = (baseSize * 1.66f).sp,
+                                                lineHeight = (baseSize * LIST_LINE_HEIGHT_FACTOR).sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = colors.accent,
                                             )
                                             Text(
                                                 text = block.text,
                                                 fontSize = baseSize.sp,
-                                                lineHeight = (baseSize * 1.66f).sp,
+                                                lineHeight = (baseSize * LIST_LINE_HEIGHT_FACTOR).sp,
                                                 fontFamily = articleFont,
                                                 color = fg,
                                                 modifier = Modifier.weight(1f),
@@ -457,8 +478,8 @@ public fun ReaderModeOverlay(
                                         ) {
                                             Text(
                                                 text = block.text,
-                                                fontSize = (baseSize - 2).coerceAtLeast(12).sp,
-                                                lineHeight = ((baseSize - 2).coerceAtLeast(12) * 1.5f).sp,
+                                                fontSize = (baseSize - CODE_FONT_SIZE_DELTA_SP).coerceAtLeast(MIN_FONT_SIZE_SP).sp,
+                                                lineHeight = ((baseSize - CODE_FONT_SIZE_DELTA_SP).coerceAtLeast(MIN_FONT_SIZE_SP) * CODE_LINE_HEIGHT_FACTOR).sp,
                                                 fontFamily = FontFamily.Monospace,
                                                 color = fg,
                                                 modifier = Modifier.padding(16.dp),
@@ -470,7 +491,7 @@ public fun ReaderModeOverlay(
                                         Text(
                                             text = block.text,
                                             fontSize = baseSize.sp,
-                                            lineHeight = (baseSize * 1.68f).sp,
+                                            lineHeight = (baseSize * PARAGRAPH_LINE_HEIGHT_FACTOR).sp,
                                             fontFamily = articleFont,
                                             color = fg,
                                         )
@@ -520,8 +541,8 @@ public fun ReaderModeOverlay(
         // Inline Appearance & Typography Popover
         AnimatedVisibility(
             visible = appearanceOpen,
-            enter = fadeIn() + slideInVertically { -it / 4 },
-            exit = fadeOut() + slideOutVertically { -it / 4 },
+            enter = fadeIn() + slideInVertically { -it / SLIDE_DIVISOR },
+            exit = fadeOut() + slideOutVertically { -it / SLIDE_DIVISOR },
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
@@ -675,9 +696,9 @@ public fun ReaderModeOverlay(
                             ) {
                                 OutlinedButton(
                                     onClick = {
-                                        onReaderTextSizeChange((settings.readerTextSizeSp - 1).coerceAtLeast(12))
+                                        onReaderTextSizeChange((settings.readerTextSizeSp - 1).coerceAtLeast(MIN_READER_TEXT_SIZE_SP))
                                     },
-                                    enabled = settings.readerTextSizeSp > 12,
+                                    enabled = settings.readerTextSizeSp > MIN_READER_TEXT_SIZE_SP,
                                     shape = RoundedCornerShape(4.dp),
                                     border = BorderStroke(1.dp, panelMuted.copy(alpha = 0.35f)),
                                     modifier =
@@ -695,9 +716,9 @@ public fun ReaderModeOverlay(
                                 )
                                 OutlinedButton(
                                     onClick = {
-                                        onReaderTextSizeChange((settings.readerTextSizeSp + 1).coerceAtMost(24))
+                                        onReaderTextSizeChange((settings.readerTextSizeSp + 1).coerceAtMost(MAX_READER_TEXT_SIZE_SP))
                                     },
-                                    enabled = settings.readerTextSizeSp < 24,
+                                    enabled = settings.readerTextSizeSp < MAX_READER_TEXT_SIZE_SP,
                                     shape = RoundedCornerShape(4.dp),
                                     border = BorderStroke(1.dp, panelMuted.copy(alpha = 0.35f)),
                                     modifier =
@@ -712,7 +733,7 @@ public fun ReaderModeOverlay(
                         Slider(
                             value = settings.readerTextSizeSp.toFloat(),
                             onValueChange = { onReaderTextSizeChange(it.roundToInt()) },
-                            valueRange = 12f..24f,
+                            valueRange = MIN_READER_TEXT_SIZE_SP.toFloat()..MAX_READER_TEXT_SIZE_SP.toFloat(),
                             steps = 11,
                             colors =
                                 SliderDefaults.colors(

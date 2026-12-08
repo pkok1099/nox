@@ -95,15 +95,28 @@ import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
+private const val DRAG_ACTIVATION_THRESHOLD_PX = 12f
+private const val CENTER_HALF = 0.5f
+private const val DROP_AS_GROUP_RANGE_START = 0.22f
+private const val DROP_AS_GROUP_RANGE_END = 0.78f
+private const val DRAGGING_Z_INDEX = 10f
+private const val DRAG_SCALE = 1.03f
 
+
+private const val TAB_GROUP_ORANGE: Long = 0xFFE4572EL
+private const val TAB_GROUP_BLUE: Long = 0xFF3B82F6L
+private const val TAB_GROUP_GREEN: Long = 0xFF22C55EL
+private const val TAB_GROUP_PURPLE: Long = 0xFFA855F7L
+private const val TAB_GROUP_PINK: Long = 0xFFEC4899L
+private const val TAB_GROUP_AMBER: Long = 0xFFF59E0BL
 private val TAB_GROUP_PALETTE =
     listOf(
-        0xFFE4572EL, // Orange (default)
-        0xFF3B82F6L, // Blue
-        0xFF22C55EL, // Green
-        0xFFA855F7L, // Purple
-        0xFFEC4899L, // Pink
-        0xFFF59E0BL, // Amber
+        TAB_GROUP_ORANGE, // Orange (default)
+        TAB_GROUP_BLUE, // Blue
+        TAB_GROUP_GREEN, // Green
+        TAB_GROUP_PURPLE, // Purple
+        TAB_GROUP_PINK, // Pink
+        TAB_GROUP_AMBER, // Amber
     )
 
 @Composable
@@ -581,9 +594,9 @@ public fun NoxRightSidebarDrawerSheet(
                                         onDragDelta = { dy ->
                                             dragOffsetY += dy
                                             val b = rowBounds[tab.id]
-                                            if (b != null && abs(dragOffsetY) > 12f) {
+                                            if (b != null && abs(dragOffsetY) > DRAG_ACTIVATION_THRESHOLD_PX) {
                                                 val centerY =
-                                                    (unpackFloat1(b) + unpackFloat2(b)) * 0.5f + dragOffsetY
+                                                    (unpackFloat1(b) + unpackFloat2(b)) * CENTER_HALF + dragOffsetY
                                                 var hitId: Long? = null
                                                 var hitTop = 0f
                                                 var hitBottom = 0f
@@ -603,7 +616,7 @@ public fun NoxRightSidebarDrawerSheet(
                                                     dropTargetTabId = hitId
                                                     val h = (hitBottom - hitTop).coerceAtLeast(1f)
                                                     val rel = (centerY - hitTop) / h
-                                                    dropAsGroup = !isIncognitoMode && rel in 0.22f..0.78f
+                                                    dropAsGroup = !isIncognitoMode && rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
                                                 } else {
                                                     dropTargetTabId = null
                                                     dropAsGroup = false
@@ -697,8 +710,8 @@ public fun NoxRightSidebarDrawerSheet(
                                 onDragDelta = { dy ->
                                     dragOffsetY += dy
                                     val b = rowBounds[tab.id]
-                                    if (b != null && abs(dragOffsetY) > 12f) {
-                                        val centerY = (unpackFloat1(b) + unpackFloat2(b)) * 0.5f + dragOffsetY
+                                    if (b != null && abs(dragOffsetY) > DRAG_ACTIVATION_THRESHOLD_PX) {
+                                        val centerY = (unpackFloat1(b) + unpackFloat2(b)) * CENTER_HALF + dragOffsetY
                                         var hitId: Long? = null
                                         var hitTop = 0f
                                         var hitBottom = 0f
@@ -718,7 +731,7 @@ public fun NoxRightSidebarDrawerSheet(
                                             dropTargetTabId = hitId
                                             val h = (hitBottom - hitTop).coerceAtLeast(1f)
                                             val rel = (centerY - hitTop) / h
-                                            dropAsGroup = !isIncognitoMode && rel in 0.22f..0.78f
+                                            dropAsGroup = !isIncognitoMode && rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
                                         } else {
                                             dropTargetTabId = null
                                             dropAsGroup = false
@@ -1113,7 +1126,7 @@ private fun SlimTabRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .zIndex(if (isDragging) { 10f } else { 0f })
+                .zIndex(if (isDragging) { DRAGGING_Z_INDEX } else { 0f })
                 .onPlaced { coords ->
                     val top = coords.positionInParent().y
                     onBoundsChanged(top, top + coords.size.height.toFloat())
@@ -1130,8 +1143,8 @@ private fun SlimTabRow(
                         animateFloatAsState(
                             targetValue =
                                 when {
-                                    isDragging -> 1.03f
-                                    isDropTargetForGroup -> 1.03f
+                                    isDragging -> DRAG_SCALE
+                                    isDropTargetForGroup -> DRAG_SCALE
                                     else -> 1f
                                 },
                             animationSpec = fastSpatial,
@@ -1161,7 +1174,7 @@ private fun SlimTabRow(
                             onDragDelta(dragAmount.y)
                         },
                         onDragEnd = {
-                            onDragEnd(totalMoved > 12f)
+                            onDragEnd(totalMoved > DRAG_ACTIVATION_THRESHOLD_PX)
                         },
                         onDragCancel = {
                             onDragEnd(false)

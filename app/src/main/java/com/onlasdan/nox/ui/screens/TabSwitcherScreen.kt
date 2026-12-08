@@ -88,6 +88,12 @@ import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
+private const val DASH_LENGTH_PX = 14f
+private const val DASH_GAP_PX = 10f
+private const val CHECKED_PROGRESS_HALF = 0.5f
+private const val PROGRESS_COMPLETE = 100
+private const val PERCENT_MAX_FLOAT = 100f
+
 
 @Composable
 /**
@@ -498,7 +504,7 @@ private fun TabSwitcherListBody(
                                     val stroke =
                                         Stroke(
                                             width = 1.5.dp.toPx(),
-                                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f),
+                                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(DASH_LENGTH_PX, DASH_GAP_PX), 0f),
                                         )
                                     val cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                                     onDrawBehind {
@@ -565,7 +571,7 @@ private fun TabSwitcherListBody(
                             }.testTag("tabs_fab_menu_toggle"),
                 ) {
                     val iconVector by remember {
-                        derivedStateOf { if (checkedProgress > 0.5f) { Icons.Default.Close } else { Icons.Default.Add }}
+                        derivedStateOf { if (checkedProgress > CHECKED_PROGRESS_HALF) { Icons.Default.Close } else { Icons.Default.Add }}
                     }
                     Icon(
                         imageVector = iconVector,
@@ -724,7 +730,7 @@ private fun TabSwitcherCard(
             }
             if (tab.isLoading) {
                 LinearProgressIndicator(
-                    progress = { (tab.progress.coerceIn(0, 100) / 100f) },
+                    progress = { (tab.progress.coerceIn(0, PROGRESS_COMPLETE) / PERCENT_MAX_FLOAT) },
                     color = colors.accent,
                     trackColor = colors.divider,
                     modifier =

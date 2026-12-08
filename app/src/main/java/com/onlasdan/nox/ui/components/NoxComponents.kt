@@ -121,6 +121,33 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.delay
+private const val LOGO_LETTER_SPACING_SP = -1.8
+private const val DEFAULT_FAVICON_SIZE_DP = 34
+private const val SHEET_INPUT_DELAY_MS = 150L
+private const val SHEET_DRAG_EPSILON = 0.5f
+private const val NOISE_ALPHA_NIGHT = 0.04f
+private const val NOISE_ALPHA_DAY = 0.02f
+private const val SHEET_DRAG_DISMISS_THRESHOLD_PX = 140f
+private const val SLIDE_IN_DIVISOR = 5
+private const val SLIDE_OUT_DIVISOR = 6
+private const val MAX_TAB_COUNT_DISPLAY = 99
+private const val TAB_COUNT_TWO_DIGIT_FONT_SP = 10
+private const val TAB_COUNT_LARGE_FONT_SP = 8
+private const val TAB_COUNT_TWO_DIGIT_THRESHOLD = 10
+private const val TEXT_SIZE_90_PERCENT = 90
+private const val TEXT_SIZE_100_PERCENT = 100
+private const val TEXT_SIZE_110_PERCENT = 110
+private const val TEXT_SIZE_125_PERCENT = 125
+private const val TEXT_SIZE_150_PERCENT = 150
+private val TEXT_SIZE_QUICK_OPTIONS =
+    listOf(
+        TEXT_SIZE_90_PERCENT,
+        TEXT_SIZE_100_PERCENT,
+        TEXT_SIZE_110_PERCENT,
+        TEXT_SIZE_125_PERCENT,
+        TEXT_SIZE_150_PERCENT,
+    )
+
 
 @Composable
 /**
@@ -138,7 +165,7 @@ public fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier
             },
         fontSize = fontSize,
         fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-1.8).sp,
+        letterSpacing = (LOGO_LETTER_SPACING_SP).sp,
         modifier = modifier,
     )
 }
@@ -290,7 +317,7 @@ public fun NoxTabFavicon(
     letter: String,
     favicon: Bitmap? = null,
     highlighted: Boolean = false,
-    sizeDp: Int = 34,
+    sizeDp: Int = DEFAULT_FAVICON_SIZE_DP,
     modifier: Modifier = Modifier,
 ) {
     if (favicon != null && !favicon.isRecycled) {
@@ -321,7 +348,7 @@ public fun NoxTabFavicon(
 public fun NoxFaviconLetter(
     letter: String,
     highlighted: Boolean = false,
-    sizeDp: Int = 34,
+    sizeDp: Int = DEFAULT_FAVICON_SIZE_DP,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
@@ -624,7 +651,7 @@ public fun NoxBottomSheetStack(
 
         LaunchedEffect(sheetGuardKey) {
             sheetAcceptsInput = false
-            delay(150L)
+            delay(SHEET_INPUT_DELAY_MS)
             sheetAcceptsInput = true
         }
 
@@ -704,7 +731,7 @@ public fun NoxBottomSheetStack(
                     shapes = MaterialTheme.shapes,
                 ) {
                     val isDraggingSheet by remember(sheetGuardKey) {
-                        derivedStateOf { dragOffsetY > 0.5f }
+                        derivedStateOf { dragOffsetY > SHEET_DRAG_EPSILON }
                     }
                     Box(
                         modifier =
@@ -723,7 +750,7 @@ public fun NoxBottomSheetStack(
                                 },
                             fallbackTintColor = colors.surface.copy(alpha = 0.94f),
                             blurRadius = 28.dp,
-                            noiseAlpha = if (colors.isNight) { 0.04f } else { 0.02f },
+                            noiseAlpha = if (colors.isNight) { NOISE_ALPHA_NIGHT } else { NOISE_ALPHA_DAY },
                             preferFullViewport = true,
                             blurEnabled = !this@AnimatedVisibility.transition.isRunning && !isDraggingSheet,
                             modifier =
@@ -747,7 +774,7 @@ public fun NoxBottomSheetStack(
                                         .pointerInput(sheetGuardKey) {
                                             detectVerticalDragGestures(
                                                 onDragEnd = {
-                                                    if (dragOffsetY > 140f) {
+                                                    if (dragOffsetY > SHEET_DRAG_DISMISS_THRESHOLD_PX) {
                                                         onDismissTop()
                                                     }
                                                     dragOffsetY = 0f
@@ -776,20 +803,20 @@ public fun NoxBottomSheetStack(
                                 transitionSpec = {
                                     if (targetState.second >= initialState.second) {
                                         (
-                                            slideInHorizontally(motionScheme.fastSpatialSpec()) { it / 5 } +
+                                            slideInHorizontally(motionScheme.fastSpatialSpec()) { it / SLIDE_IN_DIVISOR } +
                                                 fadeIn(motionScheme.fastEffectsSpec())
                                         ) togetherWith
                                             (
-                                                slideOutHorizontally(motionScheme.fastSpatialSpec()) { -it / 6 } +
+                                                slideOutHorizontally(motionScheme.fastSpatialSpec()) { -it / SLIDE_OUT_DIVISOR } +
                                                     fadeOut(motionScheme.fastEffectsSpec())
                                             )
                                     } else {
                                         (
-                                            slideInHorizontally(motionScheme.fastSpatialSpec()) { -it / 5 } +
+                                            slideInHorizontally(motionScheme.fastSpatialSpec()) { -it / SLIDE_IN_DIVISOR } +
                                                 fadeIn(motionScheme.fastEffectsSpec())
                                         ) togetherWith
                                             (
-                                                slideOutHorizontally(motionScheme.fastSpatialSpec()) { it / 5 } +
+                                                slideOutHorizontally(motionScheme.fastSpatialSpec()) { it / SLIDE_IN_DIVISOR } +
                                                     fadeOut(motionScheme.fastEffectsSpec())
                                             )
                                     }
@@ -1245,7 +1272,7 @@ public fun ColumnScope.NoxSheetContentBody(
         }
 
         is NoxSheet.TextSizeQuickPicker -> {
-            listOf(90, 100, 110, 125, 150).forEach { pct ->
+            TEXT_SIZE_QUICK_OPTIONS.forEach { pct ->
                 PickerRow(
                     label = "$pct%",
                     selected = pct == sheet.currentPercent,
@@ -1516,11 +1543,11 @@ public fun TabCountGlyphIcon(
     tint: Color,
     modifier: Modifier = Modifier,
 ) {
-    val label = if (tabCount > 99) { "99+" } else { "$tabCount" }
+    val label = if (tabCount > MAX_TAB_COUNT_DISPLAY) { "99+" } else { "$tabCount" }
     val fontSize =
         when {
-            tabCount > 99 -> 8.sp
-            tabCount >= 10 -> 10.sp
+            tabCount > MAX_TAB_COUNT_DISPLAY -> TAB_COUNT_LARGE_FONT_SP.sp
+            tabCount >= TAB_COUNT_TWO_DIGIT_THRESHOLD -> TAB_COUNT_TWO_DIGIT_FONT_SP.sp
             else -> 12.sp
         }
     Box(

@@ -1,6 +1,8 @@
 package com.onlasdan.nox.ui.state
 
 import kotlinx.serialization.Serializable
+private const val DEFAULT_PROGRESS = 100
+
 
 /**
  * The class options.
@@ -380,7 +382,7 @@ public data class BrowserTab(
     /**
      * The progress of the browser tab.
      */
-    val progress: Int = 100,
+    val progress: Int = DEFAULT_PROGRESS,
     /**
      * Whether it is loading.
      */
