@@ -125,53 +125,6 @@ internal data class SheetContentCallbacks(
     val display: SheetDisplayCallbacks,
 )
 
-/**
- * Displays the nox bottom sheet stack.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-public fun NoxBottomSheetStack(
-    sheets: List<NoxSheet>,
-    onDismissTop: () -> Unit,
-    onConfirmPadam: () -> Unit,
-    onConfirmClearOnExit: (ClearDataSelection) -> Unit,
-    onPickUserAgent: (String) -> Unit,
-    onOpenCustomUserAgent: () -> Unit,
-    onSaveCustomUserAgent: (String) -> Unit,
-    onPickSearchEngine: (String) -> Unit,
-    onOpenCustomSearchEngine: () -> Unit,
-    onSaveCustomSearchEngine: (String, String, String) -> Unit,
-    onPickHomepage: (String) -> Unit,
-    onSaveCustomHomepageUrl: (String) -> Unit,
-    onPickDownloadManager: (String) -> Unit,
-    onPickDownloadLocation: (String) -> Unit,
-    onPickVideoPlayer: (String) -> Unit,
-    onPickAdBlock: (String) -> Unit,
-    onPickTextSize: (Int) -> Unit,
-    onPickOrientation: (String) -> Unit,
-    onPickLanguage: (String) -> Unit,
-    onPickFont: (String) -> Unit,
-    initialClearSelection: ClearDataSelection,
-) {
-    val callbacks =
-        SheetContentCallbacks(
-            confirm = SheetConfirmCallbacks(onDismissTop, onConfirmPadam, onConfirmClearOnExit),
-            userAgent = SheetUserAgentCallbacks(onPickUserAgent, onOpenCustomUserAgent, onSaveCustomUserAgent),
-            searchEngine = SheetSearchEngineCallbacks(onPickSearchEngine, onOpenCustomSearchEngine),
-            inputs = SheetInputCallbacks(onSaveCustomSearchEngine, onSaveCustomHomepageUrl, onPickHomepage),
-            options =
-                SheetOptionCallbacks(
-                    onPickDownloadManager,
-                    onPickDownloadLocation,
-                    onPickVideoPlayer,
-                    onPickAdBlock,
-                    onPickTextSize,
-                ),
-            display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
-        )
-    NoxBottomSheetStack(sheets = sheets, callbacks = callbacks, initialClearSelection = initialClearSelection)
-}
-
 /** Displays the nox bottom sheet stack with grouped callbacks. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -198,52 +151,6 @@ private fun SheetStackVisibility(
     ) {
         SheetStackContent(memory = memory, callbacks = callbacks, initialClearSelection = initialClearSelection)
     }
-}
-
-/**
- * Displays the column scope.
- */
-@Composable
-public fun ColumnScope.NoxSheetContentBody(
-    sheet: NoxSheet,
-    initialClearSelection: ClearDataSelection,
-    onDismissTop: () -> Unit,
-    onConfirmPadam: () -> Unit,
-    onConfirmClearOnExit: (ClearDataSelection) -> Unit,
-    onPickUserAgent: (String) -> Unit,
-    onOpenCustomUserAgent: () -> Unit,
-    onSaveCustomUserAgent: (String) -> Unit,
-    onPickSearchEngine: (String) -> Unit,
-    onOpenCustomSearchEngine: () -> Unit,
-    onSaveCustomSearchEngine: (String, String, String) -> Unit,
-    onPickHomepage: (String) -> Unit,
-    onSaveCustomHomepageUrl: (String) -> Unit,
-    onPickDownloadManager: (String) -> Unit,
-    onPickDownloadLocation: (String) -> Unit,
-    onPickVideoPlayer: (String) -> Unit,
-    onPickAdBlock: (String) -> Unit,
-    onPickTextSize: (Int) -> Unit,
-    onPickOrientation: (String) -> Unit,
-    onPickLanguage: (String) -> Unit,
-    onPickFont: (String) -> Unit,
-) {
-    val callbacks =
-        SheetContentCallbacks(
-            confirm = SheetConfirmCallbacks(onDismissTop, onConfirmPadam, onConfirmClearOnExit),
-            userAgent = SheetUserAgentCallbacks(onPickUserAgent, onOpenCustomUserAgent, onSaveCustomUserAgent),
-            searchEngine = SheetSearchEngineCallbacks(onPickSearchEngine, onOpenCustomSearchEngine),
-            inputs = SheetInputCallbacks(onSaveCustomSearchEngine, onSaveCustomHomepageUrl, onPickHomepage),
-            options =
-                SheetOptionCallbacks(
-                    onPickDownloadManager,
-                    onPickDownloadLocation,
-                    onPickVideoPlayer,
-                    onPickAdBlock,
-                    onPickTextSize,
-                ),
-            display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
-        )
-    NoxSheetContentBody(sheet = sheet, initialClearSelection = initialClearSelection, callbacks = callbacks)
 }
 
 /** Displays the column scope with grouped callbacks. */

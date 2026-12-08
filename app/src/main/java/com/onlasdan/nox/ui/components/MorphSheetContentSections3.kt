@@ -153,25 +153,24 @@ private fun ColumnScope.MorphSheetPickerBody(
     NoxSheetContentBody(
         sheet = sheet,
         initialClearSelection = state.settings.clearDataSelection,
-        onDismissTop = actions.onPopMorph,
-        onConfirmPadam = actions.onConfirmPadam,
-        onConfirmClearOnExit = actions.onConfirmClearOnExit,
-        onPickUserAgent = actions.onPickUserAgent,
-        onOpenCustomUserAgent = actions.onOpenCustomUserAgent,
-        onSaveCustomUserAgent = actions.onSaveCustomUserAgent,
-        onPickSearchEngine = actions.onPickSearchEngine,
-        onOpenCustomSearchEngine = actions.onOpenCustomSearchEngine,
-        onSaveCustomSearchEngine = actions.onSaveCustomSearchEngine,
-        onPickHomepage = actions.onPickHomepage,
-        onSaveCustomHomepageUrl = actions.onSaveCustomHomepageUrl,
-        onPickDownloadManager = actions.onPickDownloadManager,
-        onPickDownloadLocation = actions.onPickDownloadLocation,
-        onPickVideoPlayer = actions.onPickVideoPlayer,
-        onPickAdBlock = actions.onPickAdBlock,
-        onPickTextSize = actions.onPickTextSize,
-        onPickOrientation = actions.onPickOrientation,
-        onPickLanguage = actions.onPickLanguage,
-        onPickFont = actions.onPickFont,
+        callbacks =
+            with(actions) {
+                SheetContentCallbacks(
+                    confirm = SheetConfirmCallbacks(onPopMorph, onConfirmPadam, onConfirmClearOnExit),
+                    userAgent = SheetUserAgentCallbacks(onPickUserAgent, onOpenCustomUserAgent, onSaveCustomUserAgent),
+                    searchEngine = SheetSearchEngineCallbacks(onPickSearchEngine, onOpenCustomSearchEngine),
+                    inputs = SheetInputCallbacks(onSaveCustomSearchEngine, onSaveCustomHomepageUrl, onPickHomepage),
+                    options =
+                        SheetOptionCallbacks(
+                            onPickDownloadManager,
+                            onPickDownloadLocation,
+                            onPickVideoPlayer,
+                            onPickAdBlock,
+                            onPickTextSize,
+                        ),
+                    display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
+                )
+            },
     )
 
 /**
