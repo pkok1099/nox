@@ -1,8 +1,8 @@
 package com.onlasdan.nox.ui.viewmodel
 
-import com.onlasdan.nox.data.local.NetworkLogEntry
-import com.onlasdan.nox.data.local.SniffedResource
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.ui.state.NetworkLogEntry
+import com.onlasdan.nox.ui.state.SniffedResource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

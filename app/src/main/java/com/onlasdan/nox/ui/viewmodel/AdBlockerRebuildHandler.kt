@@ -1,10 +1,10 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
-import com.onlasdan.nox.data.repository.NoxSettings
+import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.webview.WebViewPool
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MutableStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
 /**
