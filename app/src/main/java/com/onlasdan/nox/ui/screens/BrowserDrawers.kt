@@ -75,26 +75,7 @@ internal data class RightSidebarDrawerScope(
  */
 @Composable
 internal fun RightSidebarDrawerSheetContent(scope: RightSidebarDrawerScope) {
-    NoxRightSidebarDrawerSheet(
-        showHistory = scope.showHistory,
-        tabs = scope.state.tabs,
-        tabGroups = scope.state.settings.tabGroups,
-        tabDisplayForm = scope.state.settings.tabDisplayForm,
-        activeTabId = scope.state.activeTab?.id,
-        isIncognitoMode = scope.chrome.rightExt.state.isIncognitoMode,
-        history = scope.state.recentHistory,
-        onSelectTab = scope.actions.onSelectTab,
-        onCloseTab = scope.actions.onCloseTab,
-        onNewTab = scope.actions.onNewTab,
-        onToggleIncognitoMode = scope.chrome.rightExt.actions.onToggleIncognitoMode,
-        onOpenHistoryUrl = scope.actions.onOpenUrl,
-        onDeleteHistoryItem = scope.actions.onDeleteHistoryItem,
-        onClearAllHistory = scope.actions.onClearAllHistory,
-        onCloseDrawer = {
-            scope.chrome.rightExt.actions
-                .onCloseRightSidebar()
-        },
-    )
+    NoxRightSidebarDrawerSheet(scope)
 }
 
 /**

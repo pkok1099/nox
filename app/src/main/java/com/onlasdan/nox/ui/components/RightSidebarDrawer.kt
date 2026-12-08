@@ -11,6 +11,7 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.HistoryEntity
 import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.ui.screens.HistoryScreen
+import com.onlasdan.nox.ui.screens.RightSidebarDrawerScope
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ExtendedFeaturesActions
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
@@ -185,43 +186,40 @@ private fun DrawerEditGroupDialogSection(dialogs: DrawerDialogState) {
  * Displays the nox right sidebar drawer sheet.
  */
 @Composable
-public fun NoxRightSidebarDrawerSheet(
-    showHistory: Boolean,
-    tabs: List<BrowserTab>,
-    tabGroups: List<TabGroup> = emptyList(),
-    tabDisplayForm: String = "List",
-    activeTabId: Long?,
-    isIncognitoMode: Boolean,
-    history: List<HistoryEntity>,
-    onSelectTab: (Long) -> Unit,
-    onCloseTab: (Long) -> Unit,
-    onNewTab: () -> Unit,
-    onToggleIncognitoMode: () -> Unit,
-    onOpenHistoryUrl: (String, String) -> Unit,
-    onDeleteHistoryItem: (Long) -> Unit,
-    onClearAllHistory: () -> Unit,
-    onCloseDrawer: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val state =
-        rememberDrawerSheetState(
-            DrawerSheetStateInput(tabs, tabGroups, isIncognitoMode),
-            DrawerSheetCallbacks(
-                onSelectTab = onSelectTab,
-                onCloseTab = onCloseTab,
-                onNewTab = onNewTab,
-                onToggleIncognitoMode = onToggleIncognitoMode,
-                onOpenHistoryUrl = onOpenHistoryUrl,
-                onDeleteHistoryItem = onDeleteHistoryItem,
-                onClearAllHistory = onClearAllHistory,
-                onCloseDrawer = onCloseDrawer,
-            ),
-        )
+internal fun NoxRightSidebarDrawerSheet(scope: RightSidebarDrawerScope, modifier: Modifier = Modifier) {
+    val state = rememberScopeDrawerSheetState(scope)
     DrawerSheetBody(
-        showHistory = showHistory,
-        history = history,
-        args = DrawerTabListArgs(state, tabDisplayForm, activeTabId, isIncognitoMode),
+        showHistory = scope.showHistory,
+        history = scope.state.recentHistory,
+        args =
+            DrawerTabListArgs(
+                state,
+                scope.state.settings.tabDisplayForm,
+                scope.state.activeTab?.id,
+                scope.chrome.rightExt.state.isIncognitoMode,
+            ),
         modifier = modifier,
     )
-    DrawerSheetDialogs(state.dialogs, state.lists, tabGroups)
+    DrawerSheetDialogs(state.dialogs, state.lists, scope.state.settings.tabGroups)
 }
+
+/** The drawer sheet state derived from the scope. */
+@Composable
+private fun rememberScopeDrawerSheetState(scope: RightSidebarDrawerScope) =
+    rememberDrawerSheetState(
+        DrawerSheetStateInput(
+            scope.state.tabs,
+            scope.state.settings.tabGroups,
+            scope.chrome.rightExt.state.isIncognitoMode,
+        ),
+        DrawerSheetCallbacks(
+            onSelectTab = scope.actions.onSelectTab,
+            onCloseTab = scope.actions.onCloseTab,
+            onNewTab = scope.actions.onNewTab,
+            onToggleIncognitoMode = scope.chrome.rightExt.actions.onToggleIncognitoMode,
+            onOpenHistoryUrl = scope.actions.onOpenUrl,
+            onDeleteHistoryItem = scope.actions.onDeleteHistoryItem,
+            onClearAllHistory = scope.actions.onClearAllHistory,
+            onCloseDrawer = scope.chrome.rightExt.actions::onCloseRightSidebar,
+        ),
+    )
