@@ -87,7 +87,6 @@ import com.onlasdan.nox.webview.WebViewCallbacks
 import com.onlasdan.nox.webview.WebViewPool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -211,9 +210,6 @@ private const val HISTORY_INDEX = 4
 private const val SEARCH_HISTORY_INDEX = 5
 private const val SETTINGS_INDEX = 6
 private const val REMOTE_COMPLETIONS_INDEX = 7
-private const val NETWORK_LOG_BUFFER_CAPACITY = 250
-private const val SNIFFED_BUFFER_CAPACITY = 150
-private const val NETWORK_FLUSH_DELAY_MS = 250L
 private const val MAX_REMOTE_COMPLETIONS = 5
 private const val MAX_SUGGESTIONS = 9
 private const val SUGGESTION_DEBOUNCE_MS = 180L
@@ -564,6 +560,8 @@ public class BrowserViewModel(
      */
     public val menuDismissTrigger: StateFlow<Int> = _menuDismissTrigger.asStateFlow()
 
+    private val networkBufferHandler =
+        NetworkBufferHandler(repository, viewModelScope, { _blockedSessionCount.value += it })
     private val toastManager = ToastManager(viewModelScope)
 
     /**
@@ -677,19 +675,15 @@ public class BrowserViewModel(
      */
     public val dnsTestState: StateFlow<DnsTestState> = dnsTestHandler.dnsTestState
 
-    private val _networkLogs = MutableStateFlow<List<NetworkLogEntry>>(emptyList())
-
     /**
      * The current network logs as a flow.
      */
-    public val networkLogs: StateFlow<List<NetworkLogEntry>> = _networkLogs.asStateFlow()
-
-    private val _sniffedResources = MutableStateFlow<List<SniffedResource>>(emptyList())
+    public val networkLogs: StateFlow<List<NetworkLogEntry>> = networkBufferHandler.networkLogs
 
     /**
      * The current sniffed resources as a flow.
      */
-    public val sniffedResources: StateFlow<List<SniffedResource>> = _sniffedResources.asStateFlow()
+    public val sniffedResources: StateFlow<List<SniffedResource>> = networkBufferHandler.sniffedResources
 
     private val _blockedSessionCount = MutableStateFlow(0)
 
@@ -698,13 +692,11 @@ public class BrowserViewModel(
      */
     public val blockedSessionCount: StateFlow<Int> = _blockedSessionCount.asStateFlow()
 
-    private val tabBlockedCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
-
     /**
      * The current active tab blocked count as a flow.
      */
     public val activeTabBlockedCount: StateFlow<Int> =
-        combine(_activeTabId, tabBlockedCounts) { activeId, map ->
+        combine(_activeTabId, networkBufferHandler.tabBlockedCounts) { activeId, map ->
             if (activeId != null) {
                 map[activeId] ?: 0
             } else {
@@ -872,121 +864,6 @@ public class BrowserViewModel(
     private val logSeq = AtomicLong(1L)
     private val tabIdSeq = AtomicLong(System.currentTimeMillis())
     private val tabsPersistMutex = Mutex()
-    private val networkLock = Any()
-    private val networkLogBuffer = ArrayDeque<NetworkLogEntry>(NETWORK_LOG_BUFFER_CAPACITY)
-    private val sniffedBuffer = ArrayDeque<SniffedResource>(SNIFFED_BUFFER_CAPACITY)
-    private var pendingBlockedDelta: Long = 0L
-    private val pendingTabBlockedDelta = mutableMapOf<Long, Int>()
-    private var networkDirty: Boolean = false
-    private var sniffedDirty: Boolean = false
-    private var networkFlushJob: Job? = null
-
-    private fun scheduleNetworkFlush() {
-        if (networkFlushJob?.isActive == true) {
-            return
-        }
-        networkFlushJob =
-            viewModelScope.launch {
-                kotlinx.coroutines.delay(NETWORK_FLUSH_DELAY_MS)
-                flushNetworkBuffers()
-            }
-    }
-
-    /**
-     * A snapshot of pending network log data taken under the network lock.
-     */
-    private data class NetworkFlushSnapshot(
-        val logs: List<NetworkLogEntry>?,
-        val sniffed: List<SniffedResource>?,
-        val blockedDelta: Long,
-        val tabDeltas: Map<Long, Int>,
-    )
-
-    /**
-     * Takes the pending network log snapshot and clears its dirty flag.
-     */
-    private fun takeNetworkLogSnapshotLocked(): List<NetworkLogEntry>? {
-        if (!networkDirty) {
-            return null
-        }
-        networkDirty = false
-        return networkLogBuffer.toList()
-    }
-
-    /**
-     * Takes the pending sniffed resource snapshot and clears its dirty flag.
-     */
-    private fun takeSniffedSnapshotLocked(): List<SniffedResource>? {
-        if (!sniffedDirty) {
-            return null
-        }
-        sniffedDirty = false
-        return sniffedBuffer.toList()
-    }
-
-    /**
-     * Takes the pending blocked count delta and resets it.
-     */
-    private fun takeBlockedDeltaLocked(): Long {
-        val blockedDelta = pendingBlockedDelta
-        pendingBlockedDelta = 0L
-        return blockedDelta
-    }
-
-    /**
-     * Takes the pending per-tab blocked deltas and clears them.
-     */
-    private fun takeTabBlockedDeltasLocked(): Map<Long, Int> {
-        if (pendingTabBlockedDelta.isEmpty()) {
-            return emptyMap()
-        }
-        val copy = pendingTabBlockedDelta.toMap()
-        pendingTabBlockedDelta.clear()
-        return copy
-    }
-
-    /**
-     * Takes the pending network log snapshot under the network lock.
-     */
-    private fun takeNetworkSnapshots(): NetworkFlushSnapshot =
-        synchronized(networkLock) {
-            NetworkFlushSnapshot(
-                logs = takeNetworkLogSnapshotLocked(),
-                sniffed = takeSniffedSnapshotLocked(),
-                blockedDelta = takeBlockedDeltaLocked(),
-                tabDeltas = takeTabBlockedDeltasLocked(),
-            )
-        }
-
-    /**
-     * Applies a blocked count delta to the session and per-tab counts.
-     * @param blockedDelta the blocked count delta.
-     * @param tabDeltas the per-tab blocked deltas.
-     */
-    private fun applyBlockedDelta(blockedDelta: Long, tabDeltas: Map<Long, Int>) {
-        _blockedSessionCount.value += blockedDelta.toInt()
-        if (tabDeltas.isNotEmpty()) {
-            val updatedMap = tabBlockedCounts.value.toMutableMap()
-            tabDeltas.forEach { (tid, delta) ->
-                updatedMap[tid] = (updatedMap[tid] ?: 0) + delta
-            }
-            tabBlockedCounts.value = updatedMap
-        }
-        viewModelScope.launch { repository.incrementAdsBlocked(blockedDelta) }
-    }
-
-    private fun flushNetworkBuffers() {
-        val snapshot = takeNetworkSnapshots()
-        if (snapshot.logs != null) {
-            _networkLogs.value = snapshot.logs
-        }
-        if (snapshot.sniffed != null) {
-            _sniffedResources.value = snapshot.sniffed
-        }
-        if (snapshot.blockedDelta > 0L) {
-            applyBlockedDelta(snapshot.blockedDelta, snapshot.tabDeltas)
-        }
-    }
 
     private val diagnosticsDohResolver = DnsOverHttpsResolver()
     private val systemDarkMode = MutableStateFlow(false)
@@ -2327,9 +2204,10 @@ public class BrowserViewModel(
      * @param tabId the closed tab id.
      */
     private fun clearBlockedCountForTab(tabId: Long) {
-        synchronized(networkLock) {
-            if (tabBlockedCounts.value.containsKey(tabId)) {
-                tabBlockedCounts.value = tabBlockedCounts.value - tabId
+        synchronized(networkBufferHandler.networkLock) {
+            if (networkBufferHandler.tabBlockedCounts.value.containsKey(tabId)) {
+                networkBufferHandler.tabBlockedCounts.value =
+                    networkBufferHandler.tabBlockedCounts.value - tabId
             }
         }
     }
@@ -2398,8 +2276,8 @@ public class BrowserViewModel(
         _isFindOpen.value = false
         _viewSourceHtml.value = null
         _readerContent.value = null
-        synchronized(networkLock) {
-            tabBlockedCounts.value = emptyMap()
+        synchronized(networkBufferHandler.networkLock) {
+            networkBufferHandler.tabBlockedCounts.value = emptyMap()
         }
     }
 
@@ -2484,15 +2362,16 @@ public class BrowserViewModel(
         if (tabIds.isEmpty()) {
             return
         }
-        synchronized(networkLock) {
-            networkLogBuffer.removeAll { it.tabId in tabIds }
-            sniffedBuffer.removeAll { it.tabId in tabIds }
-            tabIds.forEach { pendingTabBlockedDelta.remove(it) }
-            networkDirty = false
-            sniffedDirty = false
-            _networkLogs.value = networkLogBuffer.toList()
-            _sniffedResources.value = sniffedBuffer.toList()
-            tabBlockedCounts.value = tabBlockedCounts.value - tabIds
+        synchronized(networkBufferHandler.networkLock) {
+            networkBufferHandler.networkLogBuffer.removeAll { it.tabId in tabIds }
+            networkBufferHandler.sniffedBuffer.removeAll { it.tabId in tabIds }
+            tabIds.forEach { networkBufferHandler.pendingTabBlockedDelta.remove(it) }
+            networkBufferHandler.networkDirty = false
+            networkBufferHandler.sniffedDirty = false
+            networkBufferHandler.networkLogsState.value = networkBufferHandler.networkLogBuffer.toList()
+            networkBufferHandler.sniffedResourcesState.value = networkBufferHandler.sniffedBuffer.toList()
+            networkBufferHandler.tabBlockedCounts.value =
+                networkBufferHandler.tabBlockedCounts.value - tabIds
         }
     }
 
@@ -3872,9 +3751,10 @@ public class BrowserViewModel(
         ) {
             return
         }
-        synchronized(networkLock) {
-            if (tabBlockedCounts.value[tabId] != 0) {
-                tabBlockedCounts.value = tabBlockedCounts.value.toMutableMap().apply { put(tabId, 0) }
+        synchronized(networkBufferHandler.networkLock) {
+            val counts = networkBufferHandler.tabBlockedCounts
+            if (counts.value[tabId] != 0) {
+                counts.value = counts.value.toMutableMap().apply { put(tabId, 0) }
             }
         }
     }
@@ -4008,24 +3888,6 @@ public class BrowserViewModel(
         }
     }
 
-    /**
-     * Buffers a network log entry and tracks blocked requests.
-     * @param entry the network log entry.
-     */
-    private fun bufferNetworkEntry(entry: NetworkLogEntry) {
-        synchronized(networkLock) {
-            networkLogBuffer.addFirst(entry)
-            if (networkLogBuffer.size > NETWORK_LOG_BUFFER_CAPACITY) {
-                networkLogBuffer.removeLast()
-            }
-            networkDirty = true
-            if (entry.blocked) {
-                pendingBlockedDelta += 1L
-                pendingTabBlockedDelta[entry.tabId] = (pendingTabBlockedDelta[entry.tabId] ?: 0) + 1
-            }
-        }
-    }
-
     override fun onNetworkRequest(
         tabId: Long,
         method: String,
@@ -4044,20 +3906,8 @@ public class BrowserViewModel(
                 resourceType = resourceType,
                 blocked = blocked,
             )
-        bufferNetworkEntry(entry)
-        scheduleNetworkFlush()
-    }
-
-    /**
-     * Buffers a sniffed resource and trims the buffer to its capacity.
-     * @param item the sniffed resource.
-     */
-    private fun bufferSniffedResource(item: SniffedResource) {
-        sniffedBuffer.addFirst(item)
-        if (sniffedBuffer.size > SNIFFED_BUFFER_CAPACITY) {
-            sniffedBuffer.removeLast()
-        }
-        sniffedDirty = true
+        networkBufferHandler.bufferNetworkEntry(entry)
+        networkBufferHandler.scheduleNetworkFlush()
     }
 
     override fun onResourceSniffed(
@@ -4067,8 +3917,8 @@ public class BrowserViewModel(
         category: SniffedCategory,
         mimeHint: String,
     ) {
-        synchronized(networkLock) {
-            if (sniffedBuffer.any { it.url == url && it.tabId == tabId }) {
+        synchronized(networkBufferHandler.networkLock) {
+            if (networkBufferHandler.sniffedBuffer.any { it.url == url && it.tabId == tabId }) {
                 return
             }
             val item =
@@ -4080,9 +3930,9 @@ public class BrowserViewModel(
                     category = category,
                     mimeHint = mimeHint,
                 )
-            bufferSniffedResource(item)
+            networkBufferHandler.bufferSniffedResource(item)
         }
-        scheduleNetworkFlush()
+        networkBufferHandler.scheduleNetworkFlush()
     }
 
     override fun onAdElementMarked(domain: String, cssSelector: String) {
@@ -4685,22 +4535,22 @@ public class BrowserViewModel(
      * Deletes the sniffed resources.
      */
     public fun clearSniffedResources() {
-        synchronized(networkLock) {
-            sniffedBuffer.clear()
-            sniffedDirty = false
+        synchronized(networkBufferHandler.networkLock) {
+            networkBufferHandler.sniffedBuffer.clear()
+            networkBufferHandler.sniffedDirty = false
         }
-        _sniffedResources.value = emptyList()
+        networkBufferHandler.sniffedResourcesState.value = emptyList()
     }
 
     /**
      * Deletes the network logs.
      */
     public fun clearNetworkLogs() {
-        synchronized(networkLock) {
-            networkLogBuffer.clear()
-            networkDirty = false
+        synchronized(networkBufferHandler.networkLock) {
+            networkBufferHandler.networkLogBuffer.clear()
+            networkBufferHandler.networkDirty = false
         }
-        _networkLogs.value = emptyList()
+        networkBufferHandler.networkLogsState.value = emptyList()
     }
 
     /**
@@ -5215,7 +5065,7 @@ public class BrowserViewModel(
         val cfg = settings.value
         val overrideBlock = cfg.siteConfigOverrides[tab.domain.lowercase()]?.adBlocking
         val effectiveBlock = overrideBlock ?: (cfg.adBlockingEnabled || cfg.siteConfig.adBlocking)
-        val tabBlocked = tabBlockedCounts.value[tab.id] ?: 0
+        val tabBlocked = networkBufferHandler.tabBlockedCounts.value[tab.id] ?: 0
         pushSheet(
             NoxSheet.PageInfoSheet(
                 pageTitle = tab.title,
