@@ -89,7 +89,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AdBlockingScreen(
+public fun AdBlockingScreen(
     settings: NoxSettings,
     subscriptions: List<AdFilterSubscriptionEntity>,
     blockedSessionCount: Int,
@@ -554,7 +554,7 @@ private fun BlockerStatChip(
 }
 
 @Composable
-fun ScriptsScreen(
+public fun ScriptsScreen(
     settings: NoxSettings,
     scripts: List<UserScriptEntity>,
     isUpdatingScripts: Boolean,
@@ -829,7 +829,7 @@ fun ScriptsScreen(
 }
 
 @Composable
-fun WebDavSyncScreen(
+public fun WebDavSyncScreen(
     settings: NoxSettings,
     isSyncing: Boolean,
     onBack: () -> Unit,

@@ -114,215 +114,215 @@ import java.net.URLEncoder
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
-class BrowserViewModel(
+public class BrowserViewModel(
     application: Application,
     private val repository: NoxRepository,
 ) : AndroidViewModel(application),
     WebViewCallbacks {
-    val settings: StateFlow<NoxSettings> = repository.settings
+    public val settings: StateFlow<NoxSettings> = repository.settings
 
-    val dynamicColorEnabled: StateFlow<Boolean> = repository.dynamicColorEnabled
+    public val dynamicColorEnabled: StateFlow<Boolean> = repository.dynamicColorEnabled
 
-    val appPreferences: StateFlow<com.onlasdan.nox.data.repository.AppPreferences> = repository.appPreferences
+    public val appPreferences: StateFlow<com.onlasdan.nox.data.repository.AppPreferences> = repository.appPreferences
 
-    val bookmarks: StateFlow<List<BookmarkEntity>> =
+    public val bookmarks: StateFlow<List<BookmarkEntity>> =
         repository.bookmarks
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val favorites: StateFlow<List<BookmarkEntity>> =
+    public val favorites: StateFlow<List<BookmarkEntity>> =
         repository.favorites
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val history: StateFlow<List<HistoryEntity>> =
+    public val history: StateFlow<List<HistoryEntity>> =
         repository.history
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _historySearchQuery = MutableStateFlow("")
-    val historySearchQuery: StateFlow<String> = _historySearchQuery.asStateFlow()
+    public val historySearchQuery: StateFlow<String> = _historySearchQuery.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val searchedHistory: StateFlow<List<HistoryEntity>> =
+    public val searchedHistory: StateFlow<List<HistoryEntity>> =
         _historySearchQuery
             .flatMapLatest { query ->
                 val trimmed = query.trim()
                 if (trimmed.isEmpty()) repository.history else repository.searchHistory(trimmed)
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun updateHistorySearchQuery(query: String) {
+    public fun updateHistorySearchQuery(query: String) {
         _historySearchQuery.value = query
     }
 
-    val downloads: StateFlow<List<DownloadEntity>> =
+    public val downloads: StateFlow<List<DownloadEntity>> =
         repository.downloads
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val savedPasswords: StateFlow<List<SavedPasswordEntity>> =
+    public val savedPasswords: StateFlow<List<SavedPasswordEntity>> =
         repository.savedPasswords
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val userScripts: StateFlow<List<UserScriptEntity>> =
+    public val userScripts: StateFlow<List<UserScriptEntity>> =
         repository.userScripts
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val savedPages: StateFlow<List<SavedPageEntity>> =
+    public val savedPages: StateFlow<List<SavedPageEntity>> =
         repository.savedPages
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val adFilterSubscriptions: StateFlow<List<AdFilterSubscriptionEntity>> =
+    public val adFilterSubscriptions: StateFlow<List<AdFilterSubscriptionEntity>> =
         repository.adFilterSubscriptions
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val searchHistory: StateFlow<List<SearchHistoryEntity>> =
+    public val searchHistory: StateFlow<List<SearchHistoryEntity>> =
         repository.searchHistory
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _tabs = MutableStateFlow<List<BrowserTab>>(emptyList())
-    val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
+    public val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
 
     private val _activeTabId = MutableStateFlow<Long?>(null)
-    val activeTabId: StateFlow<Long?> = _activeTabId.asStateFlow()
+    public val activeTabId: StateFlow<Long?> = _activeTabId.asStateFlow()
 
-    val activeTab: StateFlow<BrowserTab?> =
+    public val activeTab: StateFlow<BrowserTab?> =
         combine(_tabs, _activeTabId) { list, id ->
             list.firstOrNull { it.id == id } ?: list.firstOrNull()
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _pendingIncognito = MutableStateFlow(false)
-    val pendingIncognito: StateFlow<Boolean> = _pendingIncognito.asStateFlow()
+    public val pendingIncognito: StateFlow<Boolean> = _pendingIncognito.asStateFlow()
 
     private var pendingFilePathCallback: ValueCallback<Array<Uri>>? = null
     private val _pendingFileChooser = MutableStateFlow<PendingFileChooserRequest?>(null)
-    val pendingFileChooser: StateFlow<PendingFileChooserRequest?> = _pendingFileChooser.asStateFlow()
+    public val pendingFileChooser: StateFlow<PendingFileChooserRequest?> = _pendingFileChooser.asStateFlow()
 
     private val _customVideoView = MutableStateFlow<CustomVideoViewState?>(null)
-    val customVideoView: StateFlow<CustomVideoViewState?> = _customVideoView.asStateFlow()
+    public val customVideoView: StateFlow<CustomVideoViewState?> = _customVideoView.asStateFlow()
 
     private val _pendingPopupRequest = MutableStateFlow<PendingPopupRequest?>(null)
-    val pendingPopupRequest: StateFlow<PendingPopupRequest?> = _pendingPopupRequest.asStateFlow()
+    public val pendingPopupRequest: StateFlow<PendingPopupRequest?> = _pendingPopupRequest.asStateFlow()
 
     private val _pendingWebPermission = MutableStateFlow<PendingWebPermissionRequest?>(null)
-    val pendingWebPermission: StateFlow<PendingWebPermissionRequest?> = _pendingWebPermission.asStateFlow()
+    public val pendingWebPermission: StateFlow<PendingWebPermissionRequest?> = _pendingWebPermission.asStateFlow()
 
     private val _pendingExternalAppRequest = MutableStateFlow<PendingExternalAppRequest?>(null)
-    val pendingExternalAppRequest: StateFlow<PendingExternalAppRequest?> = _pendingExternalAppRequest.asStateFlow()
+    public val pendingExternalAppRequest: StateFlow<PendingExternalAppRequest?> = _pendingExternalAppRequest.asStateFlow()
 
     private val _isEditingAddress = MutableStateFlow(false)
-    val isEditingAddress: StateFlow<Boolean> = _isEditingAddress.asStateFlow()
+    public val isEditingAddress: StateFlow<Boolean> = _isEditingAddress.asStateFlow()
 
     private val _addressInput = MutableStateFlow("")
-    val addressInput: StateFlow<String> = _addressInput.asStateFlow()
+    public val addressInput: StateFlow<String> = _addressInput.asStateFlow()
 
     private val _isExpandedUrl = MutableStateFlow(false)
-    val isExpandedUrl: StateFlow<Boolean> = _isExpandedUrl.asStateFlow()
+    public val isExpandedUrl: StateFlow<Boolean> = _isExpandedUrl.asStateFlow()
 
     private val _isFindOpen = MutableStateFlow(false)
-    val isFindOpen: StateFlow<Boolean> = _isFindOpen.asStateFlow()
+    public val isFindOpen: StateFlow<Boolean> = _isFindOpen.asStateFlow()
 
     private val _findQuery = MutableStateFlow("")
-    val findQuery: StateFlow<String> = _findQuery.asStateFlow()
+    public val findQuery: StateFlow<String> = _findQuery.asStateFlow()
 
     private val _findMatchCount = MutableStateFlow(0)
-    val findMatchCount: StateFlow<Int> = _findMatchCount.asStateFlow()
+    public val findMatchCount: StateFlow<Int> = _findMatchCount.asStateFlow()
 
     private val _findActiveIndex = MutableStateFlow(0)
-    val findActiveIndex: StateFlow<Int> = _findActiveIndex.asStateFlow()
+    public val findActiveIndex: StateFlow<Int> = _findActiveIndex.asStateFlow()
 
     private val _viewSourceHtml = MutableStateFlow<String?>(null)
-    val viewSourceHtml: StateFlow<String?> = _viewSourceHtml.asStateFlow()
+    public val viewSourceHtml: StateFlow<String?> = _viewSourceHtml.asStateFlow()
 
     private val _readerContent = MutableStateFlow<ReaderContent?>(null)
-    val readerContent: StateFlow<ReaderContent?> = _readerContent.asStateFlow()
+    public val readerContent: StateFlow<ReaderContent?> = _readerContent.asStateFlow()
 
     private val _isLoadingReader = MutableStateFlow(false)
-    val isLoadingReader: StateFlow<Boolean> = _isLoadingReader.asStateFlow()
+    public val isLoadingReader: StateFlow<Boolean> = _isLoadingReader.asStateFlow()
 
     private val _pendingReaderConfirm = MutableStateFlow(false)
-    val pendingReaderConfirm: StateFlow<Boolean> = _pendingReaderConfirm.asStateFlow()
+    public val pendingReaderConfirm: StateFlow<Boolean> = _pendingReaderConfirm.asStateFlow()
 
     private val _sheetStack = MutableStateFlow<List<NoxSheet>>(emptyList())
-    val sheetStack: StateFlow<List<NoxSheet>> = _sheetStack.asStateFlow()
+    public val sheetStack: StateFlow<List<NoxSheet>> = _sheetStack.asStateFlow()
 
     private val _morphStack = MutableStateFlow<List<MorphSheet>>(emptyList())
-    val morphStack: StateFlow<List<MorphSheet>> = _morphStack.asStateFlow()
+    public val morphStack: StateFlow<List<MorphSheet>> = _morphStack.asStateFlow()
 
     private val _menuSheetAnchor = MutableStateFlow(MenuSheetAnchor.Half)
-    val menuSheetAnchor: StateFlow<MenuSheetAnchor> = _menuSheetAnchor.asStateFlow()
+    public val menuSheetAnchor: StateFlow<MenuSheetAnchor> = _menuSheetAnchor.asStateFlow()
 
     private val _menuLowerToHalfTrigger = MutableStateFlow(0)
-    val menuLowerToHalfTrigger: StateFlow<Int> = _menuLowerToHalfTrigger.asStateFlow()
+    public val menuLowerToHalfTrigger: StateFlow<Int> = _menuLowerToHalfTrigger.asStateFlow()
 
     private val _menuDismissTrigger = MutableStateFlow(0)
     private val _isRightSidebarOpen = MutableStateFlow(false)
-    val isRightSidebarOpen: StateFlow<Boolean> = _isRightSidebarOpen.asStateFlow()
+    public val isRightSidebarOpen: StateFlow<Boolean> = _isRightSidebarOpen.asStateFlow()
     private val _rightSidebarForceTabs = MutableStateFlow(false)
-    val rightSidebarForceTabs: StateFlow<Boolean> = _rightSidebarForceTabs.asStateFlow()
+    public val rightSidebarForceTabs: StateFlow<Boolean> = _rightSidebarForceTabs.asStateFlow()
     private val _rightSidebarForceHistory = MutableStateFlow(false)
-    val rightSidebarForceHistory: StateFlow<Boolean> = _rightSidebarForceHistory.asStateFlow()
+    public val rightSidebarForceHistory: StateFlow<Boolean> = _rightSidebarForceHistory.asStateFlow()
     private val _tabFavicons = MutableStateFlow<Map<Long, Bitmap>>(emptyMap())
-    val tabFavicons: StateFlow<Map<Long, Bitmap>> = _tabFavicons.asStateFlow()
+    public val tabFavicons: StateFlow<Map<Long, Bitmap>> = _tabFavicons.asStateFlow()
     private val _tabThumbnails = MutableStateFlow<Map<Long, Bitmap>>(emptyMap())
-    val tabThumbnails: StateFlow<Map<Long, Bitmap>> = _tabThumbnails.asStateFlow()
-    val menuDismissTrigger: StateFlow<Int> = _menuDismissTrigger.asStateFlow()
+    public val tabThumbnails: StateFlow<Map<Long, Bitmap>> = _tabThumbnails.asStateFlow()
+    public val menuDismissTrigger: StateFlow<Int> = _menuDismissTrigger.asStateFlow()
 
     private val _toastState = MutableStateFlow<NoxToastState?>(null)
-    val toastState: StateFlow<NoxToastState?> = _toastState.asStateFlow()
+    public val toastState: StateFlow<NoxToastState?> = _toastState.asStateFlow()
 
     private val _toolbarsHidden = MutableStateFlow(false)
-    val toolbarsHidden: StateFlow<Boolean> = _toolbarsHidden.asStateFlow()
+    public val toolbarsHidden: StateFlow<Boolean> = _toolbarsHidden.asStateFlow()
 
     private val _isFullScreen = MutableStateFlow(false)
-    val isFullScreen: StateFlow<Boolean> = _isFullScreen.asStateFlow()
+    public val isFullScreen: StateFlow<Boolean> = _isFullScreen.asStateFlow()
 
     private val _navigateEvent = MutableStateFlow<NoxRoute?>(null)
-    val navigateEvent: StateFlow<NoxRoute?> = _navigateEvent.asStateFlow()
+    public val navigateEvent: StateFlow<NoxRoute?> = _navigateEvent.asStateFlow()
 
     private val _pillNavEvent = MutableStateFlow<PillNavRoute?>(null)
-    val pillNavEvent: StateFlow<PillNavRoute?> = _pillNavEvent.asStateFlow()
+    public val pillNavEvent: StateFlow<PillNavRoute?> = _pillNavEvent.asStateFlow()
 
     private val _cacheSizeMb = MutableStateFlow(0.0)
-    val cacheSizeMb: StateFlow<Double> = _cacheSizeMb.asStateFlow()
+    public val cacheSizeMb: StateFlow<Double> = _cacheSizeMb.asStateFlow()
 
     private val _dnsTestState = MutableStateFlow(DnsTestState())
-    val dnsTestState: StateFlow<DnsTestState> = _dnsTestState.asStateFlow()
+    public val dnsTestState: StateFlow<DnsTestState> = _dnsTestState.asStateFlow()
 
     private val _networkLogs = MutableStateFlow<List<NetworkLogEntry>>(emptyList())
-    val networkLogs: StateFlow<List<NetworkLogEntry>> = _networkLogs.asStateFlow()
+    public val networkLogs: StateFlow<List<NetworkLogEntry>> = _networkLogs.asStateFlow()
 
     private val _sniffedResources = MutableStateFlow<List<SniffedResource>>(emptyList())
-    val sniffedResources: StateFlow<List<SniffedResource>> = _sniffedResources.asStateFlow()
+    public val sniffedResources: StateFlow<List<SniffedResource>> = _sniffedResources.asStateFlow()
 
     private val _blockedSessionCount = MutableStateFlow(0)
-    val blockedSessionCount: StateFlow<Int> = _blockedSessionCount.asStateFlow()
+    public val blockedSessionCount: StateFlow<Int> = _blockedSessionCount.asStateFlow()
 
     private val _tabBlockedCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
-    val activeTabBlockedCount: StateFlow<Int> =
+    public val activeTabBlockedCount: StateFlow<Int> =
         combine(_activeTabId, _tabBlockedCounts) { activeId, map ->
             if (activeId != null) map[activeId] ?: 0 else 0
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val totalAdsBlocked: StateFlow<Long> =
+    public val totalAdsBlocked: StateFlow<Long> =
         repository.appPreferences
             .map { it.totalAdsBlocked }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     private val _activeAdRuleCount = MutableStateFlow(0)
-    val activeAdRuleCount: StateFlow<Int> = _activeAdRuleCount.asStateFlow()
+    public val activeAdRuleCount: StateFlow<Int> = _activeAdRuleCount.asStateFlow()
 
     private val _isUpdatingFilters = MutableStateFlow(false)
-    val isUpdatingFilters: StateFlow<Boolean> = _isUpdatingFilters.asStateFlow()
+    public val isUpdatingFilters: StateFlow<Boolean> = _isUpdatingFilters.asStateFlow()
 
     private val _isUpdatingScripts = MutableStateFlow(false)
-    val isUpdatingScripts: StateFlow<Boolean> = _isUpdatingScripts.asStateFlow()
+    public val isUpdatingScripts: StateFlow<Boolean> = _isUpdatingScripts.asStateFlow()
 
     private val _isSyncingWebDav = MutableStateFlow(false)
-    val isSyncingWebDav: StateFlow<Boolean> = _isSyncingWebDav.asStateFlow()
+    public val isSyncingWebDav: StateFlow<Boolean> = _isSyncingWebDav.asStateFlow()
 
     private val _isRefreshingLocalData = MutableStateFlow(false)
-    val isRefreshingLocalData: StateFlow<Boolean> = _isRefreshingLocalData.asStateFlow()
+    public val isRefreshingLocalData: StateFlow<Boolean> = _isRefreshingLocalData.asStateFlow()
 
     private val _manualLoadingMessage = MutableStateFlow<String?>(null)
 
-    val globalLoadingState: StateFlow<com.onlasdan.nox.ui.state.GlobalLoadingState> =
+    public val globalLoadingState: StateFlow<com.onlasdan.nox.ui.state.GlobalLoadingState> =
         combine(
             _manualLoadingMessage,
             _isSyncingWebDav,
@@ -410,16 +410,16 @@ class BrowserViewModel(
     }
 
     private val _isGameMode = MutableStateFlow(false)
-    val isGameMode: StateFlow<Boolean> = _isGameMode.asStateFlow()
+    public val isGameMode: StateFlow<Boolean> = _isGameMode.asStateFlow()
 
     private val _pendingPasswordSave = MutableStateFlow<PendingPasswordSave?>(null)
-    val pendingPasswordSave: StateFlow<PendingPasswordSave?> = _pendingPasswordSave.asStateFlow()
+    public val pendingPasswordSave: StateFlow<PendingPasswordSave?> = _pendingPasswordSave.asStateFlow()
 
     private val _contextMenuTarget = MutableStateFlow<WebContextMenuTarget?>(null)
-    val contextMenuTarget: StateFlow<WebContextMenuTarget?> = _contextMenuTarget.asStateFlow()
+    public val contextMenuTarget: StateFlow<WebContextMenuTarget?> = _contextMenuTarget.asStateFlow()
 
     private val readAloudEngine = ReadAloudEngine(application)
-    val readAloudState: StateFlow<ReadAloudState> = readAloudEngine.state
+    public val readAloudState: StateFlow<ReadAloudState> = readAloudEngine.state
 
     private val logSeq = AtomicLong(1L)
     private val tabIdSeq = AtomicLong(System.currentTimeMillis())
@@ -516,7 +516,7 @@ class BrowserViewModel(
         return if (cfg.nightMode == effectiveDark) cfg else cfg.copy(nightMode = effectiveDark)
     }
 
-    fun syncSystemDarkMode(isSystemDark: Boolean) {
+    public fun syncSystemDarkMode(isSystemDark: Boolean) {
         if (_systemDarkMode.value != isSystemDark) {
             _systemDarkMode.value = isSystemDark
         }
@@ -524,9 +524,9 @@ class BrowserViewModel(
 
     private val _remoteSuggestions = MutableStateFlow<List<String>>(emptyList())
     private val _isLoadingSuggestions = MutableStateFlow(false)
-    val isLoadingSuggestions: StateFlow<Boolean> = _isLoadingSuggestions.asStateFlow()
+    public val isLoadingSuggestions: StateFlow<Boolean> = _isLoadingSuggestions.asStateFlow()
 
-    val suggestions: StateFlow<List<SuggestionItem>> =
+    public val suggestions: StateFlow<List<SuggestionItem>> =
         combine(
             _addressInput,
             favorites,
@@ -765,7 +765,7 @@ class BrowserViewModel(
         }
     }
 
-    fun openSuggestion(item: SuggestionItem, openInNewTab: Boolean) {
+    public fun openSuggestion(item: SuggestionItem, openInNewTab: Boolean) {
         if (item.existingTabId != null && !openInNewTab) {
             selectTab(item.existingTabId)
             return
@@ -815,7 +815,7 @@ class BrowserViewModel(
         _activeAdRuleCount.value = total
     }
 
-    fun attachWebViewPool(pool: WebViewPool) {
+    public fun attachWebViewPool(pool: WebViewPool) {
         webViewPool = pool
         val cfg = effectiveSettings()
         pool.applyNetworkSettings(cfg)
@@ -824,23 +824,23 @@ class BrowserViewModel(
         viewModelScope.launch { rebuildAdBlockerAsync(cfg, adFilterSubscriptions.value) }
     }
 
-    fun detachWebViewPool() {
+    public fun detachWebViewPool() {
         webViewPool = null
     }
 
-    fun consumeNavigateEvent() {
+    public fun consumeNavigateEvent() {
         _navigateEvent.value = null
     }
 
-    fun consumePillNavEvent() {
+    public fun consumePillNavEvent() {
         _pillNavEvent.value = null
     }
 
-    fun setRouteSheetsToMorphStack(enabled: Boolean) {
+    public fun setRouteSheetsToMorphStack(enabled: Boolean) {
         routeSheetsToMorphStack = enabled
     }
 
-    fun setPillExpanded(expanded: Boolean) {
+    public fun setPillExpanded(expanded: Boolean) {
         isPillExpanded = expanded
         if (expanded) {
             _toolbarsHidden.value = false
@@ -848,13 +848,13 @@ class BrowserViewModel(
         }
     }
 
-    fun onMenuSheetAnchorChanged(anchor: MenuSheetAnchor) {
+    public fun onMenuSheetAnchorChanged(anchor: MenuSheetAnchor) {
         if (anchor != MenuSheetAnchor.Dismissed) {
             _menuSheetAnchor.value = anchor
         }
     }
 
-    fun openRightSidebar(forceTabs: Boolean = false, forceHistory: Boolean = false) {
+    public fun openRightSidebar(forceTabs: Boolean = false, forceHistory: Boolean = false) {
         if (_isRightSidebarOpen.value &&
             _rightSidebarForceTabs.value == forceTabs &&
             _rightSidebarForceHistory.value == forceHistory
@@ -870,18 +870,18 @@ class BrowserViewModel(
         _isRightSidebarOpen.value = true
     }
 
-    fun closeRightSidebar() {
+    public fun closeRightSidebar() {
         _isRightSidebarOpen.value = false
     }
 
-    fun selectAddressBarButton(choice: String) {
+    public fun selectAddressBarButton(choice: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(addressBarButton = choice) }
         }
         popSheet()
     }
 
-    fun createTabGroup(
+    public fun createTabGroup(
         initialTabId: Long?,
         name: String,
         colorHex: Long,
@@ -914,7 +914,7 @@ class BrowserViewModel(
         }
     }
 
-    fun updateTabGroup(
+    public fun updateTabGroup(
         groupId: Long,
         name: String,
         colorHex: Long,
@@ -935,7 +935,7 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleTabGroupCollapsed(groupId: Long) {
+    public fun toggleTabGroupCollapsed(groupId: Long) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(
@@ -948,7 +948,7 @@ class BrowserViewModel(
         }
     }
 
-    fun moveTabToGroup(tabId: Long, targetGroupId: Long) {
+    public fun moveTabToGroup(tabId: Long, targetGroupId: Long) {
         val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return
         if (tab.isIncognito) return
         viewModelScope.launch {
@@ -967,7 +967,7 @@ class BrowserViewModel(
         }
     }
 
-    fun removeTabFromGroup(tabId: Long) {
+    public fun removeTabFromGroup(tabId: Long) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val updated =
@@ -984,7 +984,7 @@ class BrowserViewModel(
         }
     }
 
-    fun closeTabGroup(groupId: Long) {
+    public fun closeTabGroup(groupId: Long) {
         val group = settings.value.tabGroups.firstOrNull { it.id == groupId } ?: return
         val memberIds = group.memberTabIds.toSet()
         viewModelScope.launch {
@@ -995,7 +995,7 @@ class BrowserViewModel(
         memberIds.forEach { id -> closeTab(id) }
     }
 
-    fun handleTabDropOnTab(draggedTabId: Long, targetTabId: Long) {
+    public fun handleTabDropOnTab(draggedTabId: Long, targetTabId: Long) {
         if (draggedTabId == targetTabId) return
         val dragged = _tabs.value.firstOrNull { it.id == draggedTabId } ?: return
         val target = _tabs.value.firstOrNull { it.id == targetTabId } ?: return
@@ -1061,7 +1061,7 @@ class BrowserViewModel(
         }
     }
 
-    fun reorderTabInList(
+    public fun reorderTabInList(
         draggedTabId: Long,
         targetTabId: Long?,
         targetGroupId: Long?,
@@ -1108,14 +1108,14 @@ class BrowserViewModel(
         }
     }
 
-    fun selectTabDisplayForm(choice: String) {
+    public fun selectTabDisplayForm(choice: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(tabDisplayForm = choice) }
         }
         popSheet()
     }
 
-    fun toggleTabDisplayForm() {
+    public fun toggleTabDisplayForm() {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val next = if (cfg.tabDisplayForm == "Grid") "List" else "Grid"
@@ -1124,7 +1124,7 @@ class BrowserViewModel(
         }
     }
 
-    fun requestTabThumbnail(tabId: Long) {
+    public fun requestTabThumbnail(tabId: Long) {
         if (_tabThumbnails.value.containsKey(tabId)) return
         val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return
         if (tab.isHomepage) return
@@ -1138,14 +1138,14 @@ class BrowserViewModel(
         _tabThumbnails.value = current
     }
 
-    fun selectRightSidebarContent(choice: String) {
+    public fun selectRightSidebarContent(choice: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(rightSidebarContent = choice) }
         }
         popSheet()
     }
 
-    fun selectMorphRoot(target: MorphSheet) {
+    public fun selectMorphRoot(target: MorphSheet) {
         if (target == MorphSheet.Tabs) {
             openRightSidebar(forceTabs = true)
             return
@@ -1178,7 +1178,7 @@ class BrowserViewModel(
         isPillExpanded = true
     }
 
-    fun pushMorph(sheet: MorphSheet) {
+    public fun pushMorph(sheet: MorphSheet) {
         val current = _morphStack.value
         if (current.lastOrNull()?.stackKey == sheet.stackKey) return
 
@@ -1191,7 +1191,7 @@ class BrowserViewModel(
         isPillExpanded = true
     }
 
-    fun popMorph() {
+    public fun popMorph() {
         val current = _morphStack.value
         if (current.isNotEmpty()) {
             val topSheet = current.lastOrNull()
@@ -1214,7 +1214,7 @@ class BrowserViewModel(
         }
     }
 
-    fun navigatePillTo(route: PillNavRoute) {
+    public fun navigatePillTo(route: PillNavRoute) {
         when (route) {
             PillNavRoute.MainContent -> collapsePillPanel()
             PillNavRoute.Tabs -> selectMorphRoot(MorphSheet.Tabs)
@@ -1223,7 +1223,7 @@ class BrowserViewModel(
         }
     }
 
-    fun collapsePillPanel() {
+    public fun collapsePillPanel() {
         _morphStack.value = emptyList()
         _menuSheetAnchor.value = MenuSheetAnchor.Half
         isPillExpanded = false
@@ -1370,11 +1370,11 @@ class BrowserViewModel(
         }
     }
 
-    fun openExternalUrl(url: String) {
+    public fun openExternalUrl(url: String) {
         openOrSwitchToUrl(url, title = UrlHelper.extractDomain(url), forceNewTab = true)
     }
 
-    fun openOrSwitchToUrl(
+    public fun openOrSwitchToUrl(
         url: String,
         title: String? = null,
         forceNewTab: Boolean = false,
@@ -1445,7 +1445,7 @@ class BrowserViewModel(
         _navigateEvent.value = NoxRoute.Browser
     }
 
-    fun submitAddressBarInput(raw: String = _addressInput.value) {
+    public fun submitAddressBarInput(raw: String = _addressInput.value) {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return
         val cfg = effectiveSettings()
@@ -1519,7 +1519,7 @@ class BrowserViewModel(
         targetTab?.let { webViewPool?.loadUrl(it, url, effectiveSettings()) }
     }
 
-    fun beginEditAddress(fromHomeSearch: Boolean = false) {
+    public fun beginEditAddress(fromHomeSearch: Boolean = false) {
         if (_isEditingAddress.value) return
         val current = activeTab.value
         _addressInput.value =
@@ -1536,15 +1536,15 @@ class BrowserViewModel(
         }
     }
 
-    fun updateAddressInput(text: String) {
+    public fun updateAddressInput(text: String) {
         _addressInput.value = text
     }
 
-    fun clearAddressInput() {
+    public fun clearAddressInput() {
         _addressInput.value = ""
     }
 
-    fun toggleExpandAddressInput() {
+    public fun toggleExpandAddressInput() {
         val current = activeTab.value ?: return
         _isExpandedUrl.value = !_isExpandedUrl.value
         if (!current.isHomepage && current.url.isNotBlank()) {
@@ -1557,12 +1557,12 @@ class BrowserViewModel(
         }
     }
 
-    fun cancelEditAddress() {
+    public fun cancelEditAddress() {
         _isEditingAddress.value = false
         _isExpandedUrl.value = false
     }
 
-    fun navigateBackInTab() {
+    public fun navigateBackInTab() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage) return
         val withoutReload = settings.value.effectiveSiteConfigFor(tab.domain).goBackWithoutReloading
@@ -1588,7 +1588,7 @@ class BrowserViewModel(
         }
     }
 
-    fun navigateForwardInTab() {
+    public fun navigateForwardInTab() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage) {
             if (tab.url.isNotBlank()) {
@@ -1621,14 +1621,14 @@ class BrowserViewModel(
         webViewPool?.goForward(tab.id, withoutReloading = withoutReload)
     }
 
-    fun reloadActiveTab() {
+    public fun reloadActiveTab() {
         val tab = activeTab.value ?: return
         if (!tab.isHomepage && tab.url.isNotBlank()) {
             webViewPool?.reload(tab.id)
         }
     }
 
-    fun goHomeForActiveTab() {
+    public fun goHomeForActiveTab() {
         val cfg = settings.value
         collapsePillPanel()
         when (cfg.homepageMode) {
@@ -1656,7 +1656,7 @@ class BrowserViewModel(
         }
     }
 
-    fun createNewTab(incognito: Boolean = false, switchToBrowser: Boolean = true) {
+    public fun createNewTab(incognito: Boolean = false, switchToBrowser: Boolean = true) {
         val id = nextTabId()
         val tab = createInitialTab(id, settings.value, incognito = incognito)
         _tabs.value = _tabs.value + tab
@@ -1673,7 +1673,7 @@ class BrowserViewModel(
         }
     }
 
-    fun selectTab(tabId: Long) {
+    public fun selectTab(tabId: Long) {
         _activeTabId.value = tabId
         _isEditingAddress.value = false
         _isFindOpen.value = false
@@ -1685,7 +1685,7 @@ class BrowserViewModel(
         _navigateEvent.value = NoxRoute.Browser
     }
 
-    fun closeTab(tabId: Long) {
+    public fun closeTab(tabId: Long) {
         val list = _tabs.value
         val index = list.indexOfFirst { it.id == tabId }
         if (index < 0) return
@@ -1741,7 +1741,7 @@ class BrowserViewModel(
         }
     }
 
-    fun closeAllTabs() {
+    public fun closeAllTabs() {
         val current = _tabs.value
         if (current.isEmpty()) return
         val incognitoIds = current.filter { it.isIncognito }.map { it.id }.toSet()
@@ -1775,7 +1775,7 @@ class BrowserViewModel(
         }
     }
 
-    fun closeAllIncognitoTabs() {
+    public fun closeAllIncognitoTabs() {
         val current = _tabs.value
         val incognitoTabs = current.filter { it.isIncognito }
         if (incognitoTabs.isEmpty()) return
@@ -1823,7 +1823,7 @@ class BrowserViewModel(
         }
     }
 
-    fun undoCloseTab() {
+    public fun undoCloseTab() {
         val snap = lastClosedTab ?: return
         lastClosedTab = null
         val list = _tabs.value.toMutableList()
@@ -1835,7 +1835,7 @@ class BrowserViewModel(
         persistTabs()
     }
 
-    fun toggleIncognitoForNextTab() {
+    public fun toggleIncognitoForNextTab() {
         val next = !_pendingIncognito.value
         _pendingIncognito.value = next
         showToast(
@@ -1847,11 +1847,11 @@ class BrowserViewModel(
         )
     }
 
-    fun openNewIncognitoTabImmediately() {
+    public fun openNewIncognitoTabImmediately() {
         createNewTab(incognito = true, switchToBrowser = true)
     }
 
-    fun toggleDesktopSiteForActiveTab() {
+    public fun toggleDesktopSiteForActiveTab() {
         val tab = activeTab.value ?: return
         val next = !tab.isDesktopSite
         val updatedTab = tab.copy(isDesktopSite = next)
@@ -1864,7 +1864,7 @@ class BrowserViewModel(
         persistTabs()
     }
 
-    fun shareActivePage(context: Context) {
+    public fun shareActivePage(context: Context) {
         val tab = activeTab.value
         val urlToShare = tab?.url?.takeIf { it.isNotBlank() && !tab.isHomepage } ?: "https://nox.browser"
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -1886,18 +1886,18 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleFullScreen() {
+    public fun toggleFullScreen() {
         val next = !_isFullScreen.value
         _isFullScreen.value = next
         collapsePillPanel()
         _navigateEvent.value = NoxRoute.Browser
     }
 
-    fun exitFullScreen() {
+    public fun exitFullScreen() {
         _isFullScreen.value = false
     }
 
-    fun printActivePage(activity: Activity) {
+    public fun printActivePage(activity: Activity) {
         val tab = activeTab.value
         if (tab == null || tab.isHomepage || tab.url.isBlank()) {
             showToast("Buka halaman web terlebih dahulu untuk mencetak.")
@@ -1909,7 +1909,7 @@ class BrowserViewModel(
         }
     }
 
-    fun openActivePageExternally(context: Context) {
+    public fun openActivePageExternally(context: Context) {
         val tab = activeTab.value
         if (tab == null || tab.isHomepage || tab.url.isBlank()) {
             showToast("Buka halaman web terlebih dahulu.")
@@ -1932,7 +1932,7 @@ class BrowserViewModel(
         }
     }
 
-    fun addActiveTabToBookmarks(asFavorite: Boolean = false) {
+    public fun addActiveTabToBookmarks(asFavorite: Boolean = false) {
         val tab = activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
             showToast("Buka halaman web terlebih dahulu.")
@@ -1954,7 +1954,7 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleBookmarkForActiveTab() {
+    public fun toggleBookmarkForActiveTab() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
             showToast("Buka halaman web terlebih dahulu.")
@@ -1971,7 +1971,7 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleFavoriteForActiveTab() {
+    public fun toggleFavoriteForActiveTab() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
             showToast("Buka halaman web terlebih dahulu.")
@@ -1990,7 +1990,7 @@ class BrowserViewModel(
         }
     }
 
-    fun setBookmarkFavorite(id: Long, isFavorite: Boolean) {
+    public fun setBookmarkFavorite(id: Long, isFavorite: Boolean) {
         viewModelScope.launch {
             repository.setBookmarkFavorite(id, isFavorite)
             showToast(
@@ -1999,7 +1999,7 @@ class BrowserViewModel(
         }
     }
 
-    fun saveManualBookmark(
+    public fun saveManualBookmark(
         title: String,
         rawUrl: String,
         isFavorite: Boolean,
@@ -2022,46 +2022,46 @@ class BrowserViewModel(
         }
     }
 
-    fun deleteSearchHistoryItem(id: Long) {
+    public fun deleteSearchHistoryItem(id: Long) {
         viewModelScope.launch {
             repository.deleteSearchHistoryItem(id)
         }
     }
 
-    fun clearSearchHistory() {
+    public fun clearSearchHistory() {
         viewModelScope.launch {
             repository.clearSearchHistory()
             showToast("Riwayat pencarian dihapus.")
         }
     }
 
-    fun deleteBookmark(id: Long) {
+    public fun deleteBookmark(id: Long) {
         viewModelScope.launch {
             repository.deleteBookmark(id)
             showToast("Bookmark dihapus.")
         }
     }
 
-    fun updateBookmarkTags(bookmarkId: Long, tags: List<String>) {
+    public fun updateBookmarkTags(bookmarkId: Long, tags: List<String>) {
         viewModelScope.launch {
             repository.updateBookmarkTags(bookmarkId, tags)
             showToast(if (tags.isEmpty()) "Tag bookmark dihapus." else "Tag bookmark diperbarui.")
         }
     }
 
-    fun clearHistory() {
+    public fun clearHistory() {
         viewModelScope.launch {
             repository.clearHistory()
         }
     }
 
-    fun deleteHistoryItem(id: Long) {
+    public fun deleteHistoryItem(id: Long) {
         viewModelScope.launch {
             repository.deleteHistoryItem(id)
         }
     }
 
-    fun exportBookmarksToUri(context: Context, uri: Uri) {
+    public fun exportBookmarksToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             val exportedCount =
                 withGlobalLoading("Mengekspor bookmark…") {
@@ -2088,7 +2088,7 @@ class BrowserViewModel(
         }
     }
 
-    fun importBookmarksFromUri(context: Context, uri: Uri) {
+    public fun importBookmarksFromUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             val result =
                 withGlobalLoading("Mengimpor bookmark…") {
@@ -2132,7 +2132,7 @@ class BrowserViewModel(
     }
 
     // Tools: Find in page, View source, Reader mode
-    fun openFindInPage() {
+    public fun openFindInPage() {
         _isFindOpen.value = true
         _findQuery.value = ""
         _findMatchCount.value = 0
@@ -2141,18 +2141,18 @@ class BrowserViewModel(
         _navigateEvent.value = NoxRoute.Browser
     }
 
-    fun updateFindQuery(query: String) {
+    public fun updateFindQuery(query: String) {
         _findQuery.value = query
         val tabId = _activeTabId.value ?: return
         webViewPool?.findInPage(tabId, query)
     }
 
-    fun findStep(forward: Boolean) {
+    public fun findStep(forward: Boolean) {
         val tabId = _activeTabId.value ?: return
         webViewPool?.findNext(tabId, forward)
     }
 
-    fun closeFindInPage() {
+    public fun closeFindInPage() {
         _isFindOpen.value = false
         _findQuery.value = ""
         _findMatchCount.value = 0
@@ -2160,7 +2160,7 @@ class BrowserViewModel(
         _activeTabId.value?.let { webViewPool?.clearFind(it) }
     }
 
-    fun openViewSource() {
+    public fun openViewSource() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage) {
             showToast("Sumber tidak tersedia di Homepage.")
@@ -2173,18 +2173,18 @@ class BrowserViewModel(
         }
     }
 
-    fun closeViewSource() {
+    public fun closeViewSource() {
         _viewSourceHtml.value = null
     }
 
-    fun copyViewSource(context: Context) {
+    public fun copyViewSource(context: Context) {
         val html = _viewSourceHtml.value ?: return
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("HTML Source", html))
         showToast("Sumber halaman disalin.")
     }
 
-    fun openReaderMode() {
+    public fun openReaderMode() {
         launchReaderMode(force = false)
     }
 
@@ -2208,32 +2208,32 @@ class BrowserViewModel(
         }
     }
 
-    fun confirmReaderMode() {
+    public fun confirmReaderMode() {
         launchReaderMode(force = true)
     }
 
-    fun dismissReaderConfirm() {
+    public fun dismissReaderConfirm() {
         _pendingReaderConfirm.value = false
     }
 
-    fun closeReaderMode() {
+    public fun closeReaderMode() {
         _readerContent.value = null
         _isLoadingReader.value = false
         _pendingReaderConfirm.value = false
     }
 
-    fun toggleReaderSerifFont() {
+    public fun toggleReaderSerifFont() {
         viewModelScope.launch {
             repository.updateSettings { it.copy(readerUseSerif = !it.readerUseSerif) }
         }
     }
 
     // Padam + Clear Data
-    fun openPadamSheet() {
+    public fun openPadamSheet() {
         pushSheet(NoxSheet.PadamConfirm(tabCount = _tabs.value.size))
     }
 
-    fun confirmPadam() {
+    public fun confirmPadam() {
         _sheetStack.value = emptyList()
         _morphStack.value = emptyList()
         isPillExpanded = false
@@ -2254,7 +2254,7 @@ class BrowserViewModel(
         showToast("Semua tab ditutup, data dihapus.")
     }
 
-    fun executeClearData(selection: ClearDataSelection) {
+    public fun executeClearData(selection: ClearDataSelection) {
         val count = selection.checkedCount()
         webViewPool?.clearWebData(
             cache = selection.cache || selection.appCache,
@@ -2277,7 +2277,7 @@ class BrowserViewModel(
         showToast("Data terhapus: $count item.")
     }
 
-    fun refreshCacheSize(delayMs: Long = 0L) {
+    public fun refreshCacheSize(delayMs: Long = 0L) {
         viewModelScope.launch(Dispatchers.IO) {
             if (delayMs > 0L) delay(delayMs)
             _cacheSizeMb.value = calculateCacheSizeMb()
@@ -2311,7 +2311,7 @@ class BrowserViewModel(
         }
     }
 
-    fun clearCacheOnly() {
+    public fun clearCacheOnly() {
         val previousMb = _cacheSizeMb.value
         val hasActiveWebViews = webViewPool?.hasActiveViews() == true
         webViewPool?.clearWebData(
@@ -2338,7 +2338,7 @@ class BrowserViewModel(
     }
 
     // Bottom sheet stack management
-    fun pushSheet(sheet: NoxSheet) {
+    public fun pushSheet(sheet: NoxSheet) {
         if (routeSheetsToMorphStack) {
             pushMorph(MorphSheet.Picker(sheet))
             return
@@ -2348,7 +2348,7 @@ class BrowserViewModel(
         _sheetStack.value = _sheetStack.value + sheet
     }
 
-    fun popSheet() {
+    public fun popSheet() {
         if (_sheetStack.value.isNotEmpty()) {
             _sheetStack.value = _sheetStack.value.dropLast(1)
             return
@@ -2358,7 +2358,7 @@ class BrowserViewModel(
         }
     }
 
-    fun clearSheets() {
+    public fun clearSheets() {
         _sheetStack.value = emptyList()
         if (_morphStack.value.any { it is MorphSheet.Picker }) {
             _morphStack.value = _morphStack.value.dropLastWhile { it is MorphSheet.Picker }
@@ -2366,7 +2366,7 @@ class BrowserViewModel(
         }
     }
 
-    fun showToast(message: String, canUndo: Boolean = false) {
+    public fun showToast(message: String, canUndo: Boolean = false) {
         val cleanMessage = message.trim()
         if (cleanMessage.isEmpty()) return
 
@@ -2400,13 +2400,13 @@ class BrowserViewModel(
             }
     }
 
-    fun dismissToast() {
+    public fun dismissToast() {
         toastJob?.cancel()
         _toastState.value = null
     }
 
     // Settings updates
-    fun toggleNightMode() {
+    public fun toggleNightMode() {
         viewModelScope.launch {
             repository.updateSettings {
                 val currentEffectiveDark = if (it.followSystemDarkMode) _systemDarkMode.value else it.nightMode
@@ -2418,7 +2418,7 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleFollowSystemDarkMode() {
+    public fun toggleFollowSystemDarkMode() {
         viewModelScope.launch {
             repository.updateSettings {
                 val nextFollow = !it.followSystemDarkMode
@@ -2430,19 +2430,19 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleDynamicColor() {
+    public fun toggleDynamicColor() {
         viewModelScope.launch {
             repository.toggleDynamicColor()
         }
     }
 
-    fun toggleShowImages() {
+    public fun toggleShowImages() {
         viewModelScope.launch {
             repository.updateSettings { it.copy(showImages = !it.showImages) }
         }
     }
 
-    fun toggleShowSnifferButton() {
+    public fun toggleShowSnifferButton() {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(advanced = cfg.advanced.copy(showSnifferButton = !cfg.advanced.showSnifferButton))
@@ -2450,7 +2450,7 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleGoBackWithoutReloading() {
+    public fun toggleGoBackWithoutReloading() {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(
@@ -2460,7 +2460,7 @@ class BrowserViewModel(
         }
     }
 
-    fun cycleUiFontScalePercent() {
+    public fun cycleUiFontScalePercent() {
         val steps = listOf(85, 95, 100, 110, 120, 130)
         val current = settings.value.uiFontScalePercent
         val idx = steps.indexOf(current)
@@ -2471,7 +2471,7 @@ class BrowserViewModel(
         showToast("Ukuran font: $next%")
     }
 
-    fun importHomepageBackgroundFromUri(context: Context, uri: Uri) {
+    public fun importHomepageBackgroundFromUri(context: Context, uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             val savedPath =
                 runCatching {
@@ -2496,7 +2496,7 @@ class BrowserViewModel(
         }
     }
 
-    fun clearHomepageBackground() {
+    public fun clearHomepageBackground() {
         val oldPath = settings.value.customization.backgroundImagePath
         viewModelScope.launch(Dispatchers.IO) {
             if (oldPath.isNotBlank()) {
@@ -2509,13 +2509,13 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleDesktopSiteGlobal() {
+    public fun toggleDesktopSiteGlobal() {
         viewModelScope.launch {
             repository.updateSettings { it.copy(desktopSiteGlobal = !it.desktopSiteGlobal) }
         }
     }
 
-    fun toggleSearchSuggestions() {
+    public fun toggleSearchSuggestions() {
         val turningOff = settings.value.searchSuggestionsEnabled
         if (turningOff) {
             _remoteSuggestions.value = emptyList()
@@ -2527,14 +2527,14 @@ class BrowserViewModel(
         }
     }
 
-    fun selectUserAgent(name: String) {
+    public fun selectUserAgent(name: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(userAgentName = name) }
         }
         popSheet()
     }
 
-    fun addCustomUserAgent(nameAndUa: String) {
+    public fun addCustomUserAgent(nameAndUa: String) {
         val trimmed = nameAndUa.trim()
         if (trimmed.isEmpty()) {
             showToast("Isi dulu user-agent kustom.")
@@ -2553,14 +2553,14 @@ class BrowserViewModel(
         popSheet() // close picker
     }
 
-    fun selectSearchEngine(name: String) {
+    public fun selectSearchEngine(name: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(searchEngineName = name) }
         }
         popSheet()
     }
 
-    fun addCustomSearchEngine(
+    public fun addCustomSearchEngine(
         name: String,
         urlTemplate: String,
         shortcut: String,
@@ -2585,7 +2585,7 @@ class BrowserViewModel(
         popSheet()
     }
 
-    fun selectHomepageMode(label: String) {
+    public fun selectHomepageMode(label: String) {
         val mode = HomepageMode.entries.firstOrNull { it.label == label } ?: HomepageMode.DEFAULT
         viewModelScope.launch {
             repository.updateSettings { it.copy(homepageMode = mode) }
@@ -2596,7 +2596,7 @@ class BrowserViewModel(
         }
     }
 
-    fun saveCustomHomepageUrl(url: String) {
+    public fun saveCustomHomepageUrl(url: String) {
         val trimmed = url.trim()
         if (trimmed.isNotEmpty()) {
             val normalized = if (trimmed.startsWith("http")) trimmed else "https://$trimmed"
@@ -2607,14 +2607,14 @@ class BrowserViewModel(
         popSheet()
     }
 
-    fun selectDownloadManager(choice: String) {
+    public fun selectDownloadManager(choice: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(downloadManager = choice) }
         }
         popSheet()
     }
 
-    fun selectDownloadLocation(choice: String) {
+    public fun selectDownloadLocation(choice: String) {
         viewModelScope.launch {
             repository.updateSettings {
                 it.copy(
@@ -2626,7 +2626,7 @@ class BrowserViewModel(
         popSheet()
     }
 
-    fun selectCustomDownloadFolder(uri: Uri) {
+    public fun selectCustomDownloadFolder(uri: Uri) {
         val seg = uri.lastPathSegment.orEmpty()
         val folderLabel = seg.substringAfter(':', seg).ifBlank { "Custom folder" }
         viewModelScope.launch {
@@ -2641,14 +2641,14 @@ class BrowserViewModel(
         showToast("Lokasi unduhan: $folderLabel")
     }
 
-    fun selectVideoPlayer(choice: String) {
+    public fun selectVideoPlayer(choice: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(externalVideoPlayer = choice) }
         }
         popSheet()
     }
 
-    fun selectTextSizePercent(percent: Int) {
+    public fun selectTextSizePercent(percent: Int) {
         val clamped = percent.coerceIn(50, 200)
         viewModelScope.launch {
             repository.updateSettings {
@@ -2658,28 +2658,28 @@ class BrowserViewModel(
         popSheet()
     }
 
-    fun selectOrientation(choice: String) {
+    public fun selectOrientation(choice: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(orientation = choice) }
         }
         popSheet()
     }
 
-    fun selectLanguage(choice: String) {
+    public fun selectLanguage(choice: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(language = choice) }
         }
         popSheet()
     }
 
-    fun selectFont(choice: String) {
+    public fun selectFont(choice: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(fontChoice = choice) }
         }
         popSheet()
     }
 
-    fun openDownloadedFile(context: Context, dl: DownloadEntity) {
+    public fun openDownloadedFile(context: Context, dl: DownloadEntity) {
         if (dl.systemDownloadId < 0) {
             showToast("File ${dl.fileName} belum tersedia di penyimpanan.")
             return
@@ -2704,25 +2704,25 @@ class BrowserViewModel(
         }
     }
 
-    fun updateSiteConfig(transform: (SiteConfig) -> SiteConfig) {
+    public fun updateSiteConfig(transform: (SiteConfig) -> SiteConfig) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(siteConfig = transform(it.siteConfig)) }
         }
     }
 
-    fun updateSettings(transform: (NoxSettings) -> NoxSettings) {
+    public fun updateSettings(transform: (NoxSettings) -> NoxSettings) {
         viewModelScope.launch {
             repository.updateSettings(transform)
         }
     }
 
-    fun updateCustomization(transform: (CustomizationSettings) -> CustomizationSettings) {
+    public fun updateCustomization(transform: (CustomizationSettings) -> CustomizationSettings) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(customization = transform(it.customization)) }
         }
     }
 
-    fun toggleMenuItemInMenu(item: String) {
+    public fun toggleMenuItemInMenu(item: String) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val list = cfg.activeMenuItems.toMutableList()
@@ -2736,7 +2736,7 @@ class BrowserViewModel(
         }
     }
 
-    fun moveMenuItem(item: String, up: Boolean) {
+    public fun moveMenuItem(item: String, up: Boolean) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val list = cfg.activeMenuItems.toMutableList()
@@ -2753,7 +2753,7 @@ class BrowserViewModel(
         }
     }
 
-    fun reorderMenuItems(newOrder: List<String>) {
+    public fun reorderMenuItems(newOrder: List<String>) {
         if (newOrder.isEmpty()) return
         viewModelScope.launch {
             repository.updateSettings { cfg ->
@@ -2765,13 +2765,13 @@ class BrowserViewModel(
         }
     }
 
-    fun resetMenuItems() {
+    public fun resetMenuItems() {
         viewModelScope.launch {
             repository.updateSettings { it.copy(activeMenuItems = DEFAULT_MVP_MENU_ITEMS) }
         }
     }
 
-    fun toggleContextMenuItem(id: String) {
+    public fun toggleContextMenuItem(id: String) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(
@@ -2784,13 +2784,13 @@ class BrowserViewModel(
         }
     }
 
-    fun resetContextMenuItems() {
+    public fun resetContextMenuItems() {
         viewModelScope.launch {
             repository.updateSettings { it.copy(contextMenuItems = DEFAULT_CONTEXT_MENU_ITEMS) }
         }
     }
 
-    fun applyProxySettings(
+    public fun applyProxySettings(
         enabled: Boolean,
         host: String,
         port: Int,
@@ -2807,7 +2807,7 @@ class BrowserViewModel(
         showToast(if (enabled) "Proxy diaktifkan ($trimmedHost:$port)." else "Proxy dimatikan.")
     }
 
-    fun applyDnsSettings(provider: DnsProviderMode, customUrl: String) {
+    public fun applyDnsSettings(provider: DnsProviderMode, customUrl: String) {
         val cleanUrl = customUrl.trim()
         if (provider == DnsProviderMode.CUSTOM && !cleanUrl.startsWith("https://", ignoreCase = true)) {
             showToast("URL DoH kustom harus diawali https://")
@@ -2838,7 +2838,7 @@ class BrowserViewModel(
         showToast(message)
     }
 
-    fun testDnsResolution(
+    public fun testDnsResolution(
         domainInput: String,
         provider: DnsProviderMode,
         customUrl: String,
@@ -2897,13 +2897,13 @@ class BrowserViewModel(
         }
     }
 
-    fun setReaderTheme(theme: ReaderTheme) {
+    public fun setReaderTheme(theme: ReaderTheme) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(readerTheme = theme) }
         }
     }
 
-    fun setReaderTextSize(sizeSp: Int) {
+    public fun setReaderTextSize(sizeSp: Int) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(readerTextSizeSp = sizeSp.coerceIn(12, 24)) }
         }
@@ -3308,7 +3308,7 @@ class BrowserViewModel(
         return true
     }
 
-    fun completeFileChooser(uris: Array<Uri>?) {
+    public fun completeFileChooser(uris: Array<Uri>?) {
         val cb = pendingFilePathCallback
         pendingFilePathCallback = null
         _pendingFileChooser.value = null
@@ -3333,7 +3333,7 @@ class BrowserViewModel(
         }
     }
 
-    fun exitCustomVideoFullScreen() {
+    public fun exitCustomVideoFullScreen() {
         val current = _customVideoView.value ?: return
         _customVideoView.value = null
         runCatching { current.callback.onCustomViewHidden() }
@@ -3364,13 +3364,13 @@ class BrowserViewModel(
         }
     }
 
-    fun approvePendingPopup() {
+    public fun approvePendingPopup() {
         val req = _pendingPopupRequest.value ?: return
         _pendingPopupRequest.value = null
         openUrlInNewTab(req.url, isIncognito = req.isIncognito)
     }
 
-    fun dismissPendingPopup() {
+    public fun dismissPendingPopup() {
         _pendingPopupRequest.value = null
     }
 
@@ -3455,7 +3455,7 @@ class BrowserViewModel(
             )
     }
 
-    fun completeWebPermission(results: Map<String, Boolean>) {
+    public fun completeWebPermission(results: Map<String, Boolean>) {
         val req = _pendingWebPermission.value ?: return
         _pendingWebPermission.value = null
         req.onResult(results)
@@ -3467,7 +3467,7 @@ class BrowserViewModel(
         }
     }
 
-    fun dismissPendingExternalApp() {
+    public fun dismissPendingExternalApp() {
         _pendingExternalAppRequest.value = null
     }
 
@@ -3487,7 +3487,7 @@ class BrowserViewModel(
         }
     }
 
-    fun openUrlInNewTab(url: String, isIncognito: Boolean) {
+    public fun openUrlInNewTab(url: String, isIncognito: Boolean) {
         val cleanUrl =
             if (url.startsWith("http://", ignoreCase = true) ||
                 url.startsWith("https://", ignoreCase = true)
@@ -3520,7 +3520,7 @@ class BrowserViewModel(
     }
 
     // --- Ad Blocking Actions ---
-    fun toggleAdBlocking() {
+    public fun toggleAdBlocking() {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val next = !cfg.adBlockingEnabled
@@ -3529,7 +3529,7 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleSiteAdBlocking(domain: String) {
+    public fun toggleSiteAdBlocking(domain: String) {
         val clean = domain.trim().lowercase()
         if (clean.isEmpty()) return
         viewModelScope.launch {
@@ -3555,7 +3555,7 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleBuiltinAdFilters() {
+    public fun toggleBuiltinAdFilters() {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val next = !cfg.adBlockBuiltinFilters
@@ -3564,7 +3564,7 @@ class BrowserViewModel(
         }
     }
 
-    fun addCustomAdFilter(rule: String) {
+    public fun addCustomAdFilter(rule: String) {
         val clean = rule.trim()
         if (clean.isEmpty()) return
         viewModelScope.launch {
@@ -3578,7 +3578,7 @@ class BrowserViewModel(
         showToast("Filter ditambahkan: $clean")
     }
 
-    fun removeCustomAdFilter(rule: String) {
+    public fun removeCustomAdFilter(rule: String) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(customAdFilters = cfg.customAdFilters.filterNot { it == rule })
@@ -3586,7 +3586,7 @@ class BrowserViewModel(
         }
     }
 
-    fun removeCosmeticAdSelector(domain: String, selector: String) {
+    public fun removeCosmeticAdSelector(domain: String, selector: String) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val map = cfg.customCosmeticAdSelectors.toMutableMap()
@@ -3597,7 +3597,7 @@ class BrowserViewModel(
         }
     }
 
-    fun addAdFilterSubscription(name: String, url: String) {
+    public fun addAdFilterSubscription(name: String, url: String) {
         if (_isUpdatingFilters.value) return
         _isUpdatingFilters.value = true
         viewModelScope.launch {
@@ -3626,11 +3626,11 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleAdSubscription(id: Long, enabled: Boolean) {
+    public fun toggleAdSubscription(id: Long, enabled: Boolean) {
         viewModelScope.launch { repository.setAdSubscriptionEnabled(id, enabled) }
     }
 
-    fun deleteAdSubscription(id: Long) {
+    public fun deleteAdSubscription(id: Long) {
         viewModelScope.launch { repository.deleteAdSubscription(id) }
     }
 
@@ -3697,7 +3697,7 @@ class BrowserViewModel(
         }
     }
 
-    fun updateAllAdSubscriptions() {
+    public fun updateAllAdSubscriptions() {
         if (_isUpdatingFilters.value) return
         _isUpdatingFilters.value = true
         viewModelScope.launch {
@@ -3726,7 +3726,7 @@ class BrowserViewModel(
         }
     }
 
-    fun startMarkAsAd() {
+    public fun startMarkAsAd() {
         val tab = activeTab.value
         if (tab == null || tab.isHomepage || tab.url.isBlank()) {
             showToast("Buka halaman web terlebih dahulu.")
@@ -3739,13 +3739,13 @@ class BrowserViewModel(
     }
 
     // --- Userscripts Actions ---
-    fun toggleScriptsEnabled() {
+    public fun toggleScriptsEnabled() {
         viewModelScope.launch {
             repository.updateSettings { it.copy(scriptsEnabled = !it.scriptsEnabled) }
         }
     }
 
-    fun cycleScriptsUpdateInterval() {
+    public fun cycleScriptsUpdateInterval() {
         val options = listOf("Every day", "Every 3 days", "Every week", "Manual")
         viewModelScope.launch {
             repository.updateSettings { cfg ->
@@ -3755,7 +3755,7 @@ class BrowserViewModel(
         }
     }
 
-    fun saveUserScript(script: UserScriptEntity) {
+    public fun saveUserScript(script: UserScriptEntity) {
         viewModelScope.launch {
             if (script.code.isBlank() && script.sourceUrl.startsWith("http")) {
                 _isUpdatingScripts.value = true
@@ -3774,15 +3774,15 @@ class BrowserViewModel(
         }
     }
 
-    fun toggleUserScript(id: Long, enabled: Boolean) {
+    public fun toggleUserScript(id: Long, enabled: Boolean) {
         viewModelScope.launch { repository.setUserScriptEnabled(id, enabled) }
     }
 
-    fun deleteUserScript(id: Long) {
+    public fun deleteUserScript(id: Long) {
         viewModelScope.launch { repository.deleteUserScript(id) }
     }
 
-    fun updateAllUserScripts() {
+    public fun updateAllUserScripts() {
         if (_isUpdatingScripts.value) return
         _isUpdatingScripts.value = true
         viewModelScope.launch {
@@ -3827,7 +3827,7 @@ class BrowserViewModel(
         }.getOrNull()
 
     // --- Translate & Read Aloud ---
-    fun translateActivePage(targetLang: String) {
+    public fun translateActivePage(targetLang: String) {
         val tab = activeTab.value
         if (tab == null || tab.isHomepage || tab.url.isBlank() || tab.url.startsWith("file://")) {
             showToast("Buka halaman web terlebih dahulu untuk menerjemahkan.")
@@ -3843,7 +3843,7 @@ class BrowserViewModel(
         _navigateEvent.value = NoxRoute.Browser
     }
 
-    fun startReadAloud() {
+    public fun startReadAloud() {
         val existing = _readerContent.value
         if (existing != null) {
             readAloudEngine.start(existing.title, listOf(existing.title) + existing.paragraphs)
@@ -3862,27 +3862,27 @@ class BrowserViewModel(
         }
     }
 
-    fun readAloudPrev() = readAloudEngine.stepChunk(-1)
+    public fun readAloudPrev() = readAloudEngine.stepChunk(-1)
 
-    fun readAloudTogglePause() = readAloudEngine.togglePauseResume()
+    public fun readAloudTogglePause() = readAloudEngine.togglePauseResume()
 
-    fun readAloudNext() = readAloudEngine.stepChunk(1)
+    public fun readAloudNext() = readAloudEngine.stepChunk(1)
 
-    fun readAloudCycleRate() {
+    public fun readAloudCycleRate() {
         val nextRate = readAloudEngine.cycleSpeechRate()
         viewModelScope.launch { repository.setReadAloudSpeechRate(nextRate) }
     }
 
-    fun readAloudStop() = readAloudEngine.stop()
+    public fun readAloudStop() = readAloudEngine.stop()
 
     // --- Resource Sniffer & Network Log ---
-    fun rescanSnifferForActiveTab() {
+    public fun rescanSnifferForActiveTab() {
         val tabId = _activeTabId.value ?: return
         webViewPool?.scanDomMediaForTab(tabId)
         showToast("Memindai media pada halaman aktif…")
     }
 
-    fun clearSniffedResources() {
+    public fun clearSniffedResources() {
         synchronized(networkLock) {
             sniffedBuffer.clear()
             sniffedDirty = false
@@ -3890,7 +3890,7 @@ class BrowserViewModel(
         _sniffedResources.value = emptyList()
     }
 
-    fun clearNetworkLogs() {
+    public fun clearNetworkLogs() {
         synchronized(networkLock) {
             networkLogBuffer.clear()
             networkDirty = false
@@ -3898,11 +3898,11 @@ class BrowserViewModel(
         _networkLogs.value = emptyList()
     }
 
-    fun downloadSniffedResource(item: SniffedResource) {
+    public fun downloadSniffedResource(item: SniffedResource) {
         onDownloadRequested(item.url, "", "", item.mimeHint.ifBlank { "*/*" })
     }
 
-    fun playMediaExternally(context: Context, item: SniffedResource) {
+    public fun playMediaExternally(context: Context, item: SniffedResource) {
         val mime =
             when (item.category) {
                 SniffedCategory.VIDEO -> "video/*"
@@ -3954,7 +3954,7 @@ class BrowserViewModel(
     }
 
     // --- Saved Pages (Offline .mht) ---
-    fun saveActivePageOffline() {
+    public fun saveActivePageOffline() {
         val tab = activeTab.value
         if (tab == null || tab.isHomepage || tab.url.isBlank()) {
             showToast("Buka halaman web terlebih dahulu untuk disimpan.")
@@ -3982,7 +3982,7 @@ class BrowserViewModel(
         }
     }
 
-    fun openSavedPageOffline(page: SavedPageEntity) {
+    public fun openSavedPageOffline(page: SavedPageEntity) {
         val file = File(page.filePath)
         if (!file.exists()) {
             showToast("File arsip tidak ditemukan.")
@@ -3999,7 +3999,7 @@ class BrowserViewModel(
         _navigateEvent.value = NoxRoute.Browser
     }
 
-    fun deleteSavedPage(page: SavedPageEntity) {
+    public fun deleteSavedPage(page: SavedPageEntity) {
         viewModelScope.launch {
             repository.deleteSavedPage(page)
             showToast("Halaman tersimpan dihapus.")
@@ -4007,7 +4007,7 @@ class BrowserViewModel(
     }
 
     // --- Password Manager ---
-    fun savePasswordEntry(
+    public fun savePasswordEntry(
         id: Long,
         title: String,
         url: String,
@@ -4031,11 +4031,11 @@ class BrowserViewModel(
         }
     }
 
-    fun deletePasswordEntry(id: Long) {
+    public fun deletePasswordEntry(id: Long) {
         viewModelScope.launch { repository.deletePassword(id) }
     }
 
-    fun addNeverSavePasswordDomain(domain: String) {
+    public fun addNeverSavePasswordDomain(domain: String) {
         val clean =
             domain
                 .trim()
@@ -4051,7 +4051,7 @@ class BrowserViewModel(
         }
     }
 
-    fun removeNeverSavePasswordDomain(domain: String) {
+    public fun removeNeverSavePasswordDomain(domain: String) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(neverSavePasswordDomains = cfg.neverSavePasswordDomains.filterNot { it == domain })
@@ -4059,24 +4059,24 @@ class BrowserViewModel(
         }
     }
 
-    fun acceptPendingPasswordSave() {
+    public fun acceptPendingPasswordSave() {
         val p = _pendingPasswordSave.value ?: return
         _pendingPasswordSave.value = null
         savePasswordEntry(0L, p.domain, p.url, p.username, p.password)
     }
 
-    fun neverPendingPasswordSave() {
+    public fun neverPendingPasswordSave() {
         val p = _pendingPasswordSave.value ?: return
         _pendingPasswordSave.value = null
         addNeverSavePasswordDomain(p.domain)
         showToast("${p.domain} ditambahkan ke pengecualian.")
     }
 
-    fun dismissPendingPasswordSave() {
+    public fun dismissPendingPasswordSave() {
         _pendingPasswordSave.value = null
     }
 
-    fun importPasswordsCsvFromUri(context: Context, uri: Uri) {
+    public fun importPasswordsCsvFromUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             val count =
                 withGlobalLoading("Mengimpor kata sandi…") {
@@ -4099,7 +4099,7 @@ class BrowserViewModel(
         }
     }
 
-    fun exportPasswordsCsvToUri(context: Context, uri: Uri) {
+    public fun exportPasswordsCsvToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             val ok =
                 withGlobalLoading("Mengekspor kata sandi…") {
@@ -4118,7 +4118,7 @@ class BrowserViewModel(
     }
 
     // --- WebDAV Sync & Full Backup ---
-    fun saveWebDavConfig(draft: WebDavSyncSettings, plainPassword: String) {
+    public fun saveWebDavConfig(draft: WebDavSyncSettings, plainPassword: String) {
         viewModelScope.launch {
             val encrypted =
                 PasswordCrypto.encrypt(plainPassword).getOrElse {
@@ -4132,7 +4132,7 @@ class BrowserViewModel(
         }
     }
 
-    fun uploadWebDavSync(draft: WebDavSyncSettings, plainPassword: String) {
+    public fun uploadWebDavSync(draft: WebDavSyncSettings, plainPassword: String) {
         if (_isSyncingWebDav.value) return
         _isSyncingWebDav.value = true
         viewModelScope.launch {
@@ -4182,7 +4182,7 @@ class BrowserViewModel(
         }
     }
 
-    fun downloadWebDavSync(draft: WebDavSyncSettings, plainPassword: String) {
+    public fun downloadWebDavSync(draft: WebDavSyncSettings, plainPassword: String) {
         if (_isSyncingWebDav.value) return
         _isSyncingWebDav.value = true
         viewModelScope.launch {
@@ -4228,7 +4228,7 @@ class BrowserViewModel(
         }
     }
 
-    fun exportFullBackupToUri(context: Context, uri: Uri) {
+    public fun exportFullBackupToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             val ok =
                 withGlobalLoading("Membuat backup penuh…") {
@@ -4246,7 +4246,7 @@ class BrowserViewModel(
         }
     }
 
-    fun importFullBackupFromUri(context: Context, uri: Uri) {
+    public fun importFullBackupFromUri(context: Context, uri: Uri) {
         viewModelScope.launch {
             val summary =
                 withGlobalLoading("Memulihkan backup penuh…") {
@@ -4271,7 +4271,7 @@ class BrowserViewModel(
     }
 
     // --- Misc Core Actions ---
-    fun copyTextToClipboard(
+    public fun copyTextToClipboard(
         context: Context,
         label: String,
         text: String,
@@ -4281,7 +4281,7 @@ class BrowserViewModel(
         showToast("$label disalin.")
     }
 
-    fun addActivePageToHomeScreen(context: Context) {
+    public fun addActivePageToHomeScreen(context: Context) {
         val tab = activeTab.value
         if (tab == null || tab.isHomepage || tab.url.isBlank()) {
             showToast("Buka halaman web terlebih dahulu.")
@@ -4308,7 +4308,7 @@ class BrowserViewModel(
         showToast("Permintaan pintasan dikirim ke layar utama.")
     }
 
-    fun toggleGameMode() {
+    public fun toggleGameMode() {
         val next = !_isGameMode.value
         _isGameMode.value = next
         _isFullScreen.value = next
@@ -4318,14 +4318,14 @@ class BrowserViewModel(
         showToast(if (next) "Game mode aktif (layar penuh & tetap menyala)." else "Game mode dimatikan.")
     }
 
-    fun resetAllSettings() {
+    public fun resetAllSettings() {
         viewModelScope.launch {
             repository.resetSettings()
             showToast("Semua pengaturan dikembalikan ke default.")
         }
     }
 
-    fun refreshLocalData(scopeLabel: String = "Data lokal") {
+    public fun refreshLocalData(scopeLabel: String = "Data lokal") {
         if (_isRefreshingLocalData.value) return
         _isRefreshingLocalData.value = true
         viewModelScope.launch {
@@ -4355,7 +4355,7 @@ class BrowserViewModel(
         }
     }
 
-    fun openSafeBrowsingReport(url: String) {
+    public fun openSafeBrowsingReport(url: String) {
         val encoded = URLEncoder.encode(url, "UTF-8")
         openOrSwitchToUrl(
             url = "https://safebrowsing.google.com/safebrowsing/report_badware/?url=$encoded",
@@ -4364,7 +4364,7 @@ class BrowserViewModel(
         )
     }
 
-    fun openPageInfoSheet() {
+    public fun openPageInfoSheet() {
         val tab = activeTab.value ?: return
         val cfg = settings.value
         val overrideBlock = cfg.siteConfigOverrides[tab.domain.lowercase()]?.adBlocking
@@ -4383,11 +4383,11 @@ class BrowserViewModel(
         )
     }
 
-    fun dismissContextMenu() {
+    public fun dismissContextMenu() {
         _contextMenuTarget.value = null
     }
 
-    fun handleContextMenuAction(
+    public fun handleContextMenuAction(
         context: Context,
         actionId: String,
         target: WebContextMenuTarget,
@@ -4550,7 +4550,7 @@ class BrowserViewModel(
         }
     }
 
-    fun updateReaderCustomCss(css: String) {
+    public fun updateReaderCustomCss(css: String) {
         viewModelScope.launch {
             repository.updateSettings { it.copy(readerCustomCss = css) }
         }
@@ -4566,7 +4566,7 @@ class BrowserViewModel(
     }
 }
 
-class NoxViewModelFactory(
+public class NoxViewModelFactory(
     private val application: Application,
     private val repository: NoxRepository,
 ) : ViewModelProvider.Factory {

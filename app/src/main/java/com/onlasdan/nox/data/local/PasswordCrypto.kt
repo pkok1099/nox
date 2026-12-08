@@ -9,7 +9,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-object PasswordCrypto {
+public object PasswordCrypto {
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "nox_local_vault_aes_key"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
@@ -35,7 +35,7 @@ object PasswordCrypto {
         return generator.generateKey()
     }
 
-    fun encrypt(plainText: String): Result<String> {
+    public fun encrypt(plainText: String): Result<String> {
         if (plainText.isEmpty()) return Result.success("")
         return runCatching {
             val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -48,7 +48,7 @@ object PasswordCrypto {
         }
     }
 
-    fun decrypt(stored: String): String {
+    public fun decrypt(stored: String): String {
         if (stored.isEmpty()) return ""
         if (!stored.startsWith(PREFIX_ENC)) return stored
         return runCatching {

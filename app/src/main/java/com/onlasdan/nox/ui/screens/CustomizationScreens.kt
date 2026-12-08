@@ -92,7 +92,7 @@ import com.onlasdan.nox.ui.theme.NightNoxColors
 import kotlin.math.roundToInt
 
 @Composable
-fun CustomizationScreen(
+public fun CustomizationScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onUpdateCustomization: ((CustomizationSettings) -> CustomizationSettings) -> Unit,
@@ -515,7 +515,7 @@ private fun NoxConnectedOptionGroup(
 }
 
 @Composable
-fun CustomizeMenuScreen(
+public fun CustomizeMenuScreen(
     activeItems: List<String>,
     onBack: () -> Unit,
     onToggleItem: (String) -> Unit,
@@ -725,7 +725,7 @@ fun CustomizeMenuScreen(
 }
 
 @Composable
-fun CustomizeContextMenuScreen(
+public fun CustomizeContextMenuScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onToggleItem: (String) -> Unit,
@@ -802,7 +802,7 @@ fun CustomizeContextMenuScreen(
 }
 
 @Composable
-fun ProxySettingsScreen(
+public fun ProxySettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onApplyProxy: (Boolean, String, Int) -> Unit,
@@ -929,7 +929,7 @@ fun ProxySettingsScreen(
 }
 
 @Composable
-fun AboutScreen(
+public fun AboutScreen(
     onBack: () -> Unit,
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,

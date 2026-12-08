@@ -107,7 +107,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(
+public fun SettingsScreen(
     settings: NoxSettings,
     cacheSizeMb: Double,
     onBack: () -> Unit,
@@ -204,7 +204,7 @@ fun SettingsScreen(
 }
 
 @Composable
-fun SettingsPanelContent(
+public fun SettingsPanelContent(
     settings: NoxSettings,
     cacheSizeMb: Double,
     showBackButton: Boolean,
@@ -926,7 +926,7 @@ private fun SettingsPanelBody(
 }
 
 @Composable
-fun SiteConfigScreen(
+public fun SiteConfigScreen(
     siteConfig: SiteConfig,
     userAgentName: String,
     onBack: () -> Unit,
@@ -1081,7 +1081,7 @@ fun SiteConfigScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReaderModeScreen(
+public fun ReaderModeScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onToggleConfirm: () -> Unit,
@@ -1306,7 +1306,7 @@ fun ReaderModeScreen(
 }
 
 @Composable
-fun ToolbarsScreen(
+public fun ToolbarsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onToggleAutoHide: () -> Unit,
@@ -1399,7 +1399,7 @@ fun ToolbarsScreen(
 }
 
 @Composable
-fun PrivacyScreen(
+public fun PrivacyScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onToggleDnt: () -> Unit,
@@ -1479,7 +1479,7 @@ fun PrivacyScreen(
 }
 
 @Composable
-fun AdvancedScreen(
+public fun AdvancedScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onToggle: (String) -> Unit,
@@ -1542,7 +1542,7 @@ fun AdvancedScreen(
 }
 
 @Composable
-fun PasswordManagerScreen(
+public fun PasswordManagerScreen(
     offerToSave: Boolean,
     onBack: () -> Unit,
     onToggleOfferToSave: () -> Unit,
@@ -1571,7 +1571,7 @@ fun PasswordManagerScreen(
 }
 
 @Composable
-fun FontSettingsScreen(
+public fun FontSettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onSelectFontFamily: (String) -> Unit,
@@ -1734,7 +1734,7 @@ fun FontSettingsScreen(
 }
 
 @Composable
-fun ThemeSettingsScreen(
+public fun ThemeSettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onToggleNightMode: () -> Unit,

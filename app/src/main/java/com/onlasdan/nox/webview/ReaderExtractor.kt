@@ -8,8 +8,8 @@ import org.json.JSONObject
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-object ReaderExtractor {
-    val extractionScript: String =
+public object ReaderExtractor {
+    public val extractionScript: String =
         """
         (function() {
           try {
@@ -267,7 +267,7 @@ object ReaderExtractor {
         })()
         """.trimIndent()
 
-    fun parseResult(
+    public fun parseResult(
         rawEvalResult: String?,
         fallbackTitle: String?,
         fallbackUrl: String?,

@@ -44,7 +44,7 @@ private val Context.noxDataStore: DataStore<Preferences> by preferencesDataStore
 /**
  * Simple scalar key-value preferences persisted independently of the full [NoxSettings] payload.
  */
-data class AppPreferences(
+public data class AppPreferences(
     val readAloudSpeechRate: Float = 1.0f,
     val gameModeEnabled: Boolean = false,
     val lastActiveTabId: Long? = null,
@@ -61,36 +61,36 @@ data class AppPreferences(
  * [writeMutex] to eliminate read-modify-write race conditions when multiple settings are toggled
  * concurrently.
  */
-class SettingsRepository private constructor(
+public class SettingsRepository private constructor(
     private val dataStore: DataStore<Preferences>,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
-    object Keys {
-        val SCHEMA_VERSION = intPreferencesKey("schema_version")
-        val SETTINGS_JSON = stringPreferencesKey("nox_settings_json")
+    public object Keys {
+        public val SCHEMA_VERSION: Preferences.Key<Int> = intPreferencesKey("schema_version")
+        public val SETTINGS_JSON: Preferences.Key<String> = stringPreferencesKey("nox_settings_json")
 
         // Mirrored typed keys for core user settings (lightweight direct observation)
-        val FOLLOW_SYSTEM_DARK_MODE = booleanPreferencesKey("follow_system_dark_mode")
-        val NIGHT_MODE = booleanPreferencesKey("night_mode")
-        val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
-        val DYNAMIC_COLOR_USER_SET = booleanPreferencesKey("dynamic_color_user_set")
-        val AD_BLOCKING_ENABLED = booleanPreferencesKey("ad_blocking_enabled")
-        val SCRIPTS_ENABLED = booleanPreferencesKey("scripts_enabled")
-        val SHOW_IMAGES = booleanPreferencesKey("show_images")
-        val DESKTOP_SITE_GLOBAL = booleanPreferencesKey("desktop_site_global")
-        val SEARCH_ENGINE_NAME = stringPreferencesKey("search_engine_name")
-        val LANGUAGE = stringPreferencesKey("language")
-        val FONT_CHOICE = stringPreferencesKey("font_choice")
-        val TRANSLATE_TARGET_LANG = stringPreferencesKey("translate_target_lang")
-        val DNS_PROVIDER = stringPreferencesKey("dns_provider")
+        public val FOLLOW_SYSTEM_DARK_MODE: Preferences.Key<Boolean> = booleanPreferencesKey("follow_system_dark_mode")
+        public val NIGHT_MODE: Preferences.Key<Boolean> = booleanPreferencesKey("night_mode")
+        public val DYNAMIC_COLOR_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("dynamic_color_enabled")
+        public val DYNAMIC_COLOR_USER_SET: Preferences.Key<Boolean> = booleanPreferencesKey("dynamic_color_user_set")
+        public val AD_BLOCKING_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("ad_blocking_enabled")
+        public val SCRIPTS_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("scripts_enabled")
+        public val SHOW_IMAGES: Preferences.Key<Boolean> = booleanPreferencesKey("show_images")
+        public val DESKTOP_SITE_GLOBAL: Preferences.Key<Boolean> = booleanPreferencesKey("desktop_site_global")
+        public val SEARCH_ENGINE_NAME: Preferences.Key<String> = stringPreferencesKey("search_engine_name")
+        public val LANGUAGE: Preferences.Key<String> = stringPreferencesKey("language")
+        public val FONT_CHOICE: Preferences.Key<String> = stringPreferencesKey("font_choice")
+        public val TRANSLATE_TARGET_LANG: Preferences.Key<String> = stringPreferencesKey("translate_target_lang")
+        public val DNS_PROVIDER: Preferences.Key<String> = stringPreferencesKey("dns_provider")
 
         // Simple key-value runtime/session preferences
-        val READ_ALOUD_SPEECH_RATE = floatPreferencesKey("read_aloud_speech_rate")
-        val GAME_MODE_ENABLED = booleanPreferencesKey("game_mode_enabled")
-        val LAST_ACTIVE_TAB_ID = longPreferencesKey("last_active_tab_id")
-        val TOTAL_ADS_BLOCKED = longPreferencesKey("total_ads_blocked")
-        val LAST_FILTER_UPDATE_AT = longPreferencesKey("last_filter_update_at")
-        val LAST_SCRIPT_UPDATE_AT = longPreferencesKey("last_script_update_at")
+        public val READ_ALOUD_SPEECH_RATE: Preferences.Key<Float> = floatPreferencesKey("read_aloud_speech_rate")
+        public val GAME_MODE_ENABLED: Preferences.Key<Boolean> = booleanPreferencesKey("game_mode_enabled")
+        public val LAST_ACTIVE_TAB_ID: Preferences.Key<Long> = longPreferencesKey("last_active_tab_id")
+        public val TOTAL_ADS_BLOCKED: Preferences.Key<Long> = longPreferencesKey("total_ads_blocked")
+        public val LAST_FILTER_UPDATE_AT: Preferences.Key<Long> = longPreferencesKey("last_filter_update_at")
+        public val LAST_SCRIPT_UPDATE_AT: Preferences.Key<Long> = longPreferencesKey("last_script_update_at")
     }
 
     private val writeMutex = Mutex()
@@ -112,16 +112,16 @@ class SettingsRepository private constructor(
             }
 
     private val _settings = MutableStateFlow(NoxSettings())
-    val settings: StateFlow<NoxSettings> = _settings.asStateFlow()
+    public val settings: StateFlow<NoxSettings> = _settings.asStateFlow()
 
     private val _dynamicColorEnabled = MutableStateFlow(false)
-    val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
+    public val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
     private val _appPreferences = MutableStateFlow(AppPreferences())
-    val appPreferences: StateFlow<AppPreferences> = _appPreferences.asStateFlow()
+    public val appPreferences: StateFlow<AppPreferences> = _appPreferences.asStateFlow()
 
     private val _isLoaded = MutableStateFlow(false)
-    val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
+    public val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
         scope.launch {
@@ -134,14 +134,14 @@ class SettingsRepository private constructor(
         }
     }
 
-    suspend fun getSettingsSnapshot(): NoxSettings {
+    public suspend fun getSettingsSnapshot(): NoxSettings {
         val prefs = safeData.first()
         publishFromPreferences(prefs)
         _isLoaded.value = true
         return decodeSettings(prefs)
     }
 
-    suspend fun getAppPreferencesSnapshot(): AppPreferences {
+    public suspend fun getAppPreferencesSnapshot(): AppPreferences {
         val prefs = safeData.first()
         publishFromPreferences(prefs)
         _isLoaded.value = true
@@ -152,11 +152,11 @@ class SettingsRepository private constructor(
      * Atomically reads the latest persisted [NoxSettings], applies [transform], writes the
      * result to DataStore, and updates the shared [StateFlow]s before releasing [writeMutex].
      */
-    suspend fun updateSettings(transform: (NoxSettings) -> NoxSettings) {
+    public suspend fun updateSettings(transform: (NoxSettings) -> NoxSettings) {
         updateSettingsAndReturn(transform)
     }
 
-    suspend fun updateSettingsAndReturn(transform: (NoxSettings) -> NoxSettings): NoxSettings =
+    public suspend fun updateSettingsAndReturn(transform: (NoxSettings) -> NoxSettings): NoxSettings =
         writeMutex.withLock {
             var committed = _settings.value
             val resultingPrefs =
@@ -169,7 +169,7 @@ class SettingsRepository private constructor(
             committed
         }
 
-    suspend fun resetSettings(): NoxSettings =
+    public suspend fun resetSettings(): NoxSettings =
         writeMutex.withLock {
             val resultingPrefs =
                 dataStore.edit { prefs ->
@@ -181,7 +181,7 @@ class SettingsRepository private constructor(
             _settings.value
         }
 
-    suspend fun setDynamicColorEnabled(enabled: Boolean) {
+    public suspend fun setDynamicColorEnabled(enabled: Boolean) {
         writeMutex.withLock {
             val resultingPrefs =
                 dataStore.edit { prefs ->
@@ -194,7 +194,7 @@ class SettingsRepository private constructor(
         }
     }
 
-    suspend fun toggleDynamicColor(): Boolean =
+    public suspend fun toggleDynamicColor(): Boolean =
         writeMutex.withLock {
             var next = false
             val resultingPrefs =
@@ -211,16 +211,16 @@ class SettingsRepository private constructor(
 
     // --- Typed setters for simple key-value preferences ---
 
-    suspend fun setReadAloudSpeechRate(rate: Float) {
+    public suspend fun setReadAloudSpeechRate(rate: Float) {
         val clamped = rate.coerceIn(0.5f, 2.5f)
         setFloat(Keys.READ_ALOUD_SPEECH_RATE, clamped)
     }
 
-    suspend fun setGameModeEnabled(enabled: Boolean) {
+    public suspend fun setGameModeEnabled(enabled: Boolean) {
         setBoolean(Keys.GAME_MODE_ENABLED, enabled)
     }
 
-    suspend fun setLastActiveTabId(tabId: Long?) {
+    public suspend fun setLastActiveTabId(tabId: Long?) {
         writeMutex.withLock {
             val resultingPrefs =
                 dataStore.edit { prefs ->
@@ -234,7 +234,7 @@ class SettingsRepository private constructor(
         }
     }
 
-    suspend fun incrementAdsBlocked(delta: Long = 1L) {
+    public suspend fun incrementAdsBlocked(delta: Long = 1L) {
         if (delta <= 0L) return
         writeMutex.withLock {
             val resultingPrefs =
@@ -246,56 +246,56 @@ class SettingsRepository private constructor(
         }
     }
 
-    suspend fun setLastFilterUpdateAt(timestampMs: Long) {
+    public suspend fun setLastFilterUpdateAt(timestampMs: Long) {
         setLong(Keys.LAST_FILTER_UPDATE_AT, timestampMs)
     }
 
-    suspend fun setLastScriptUpdateAt(timestampMs: Long) {
+    public suspend fun setLastScriptUpdateAt(timestampMs: Long) {
         setLong(Keys.LAST_SCRIPT_UPDATE_AT, timestampMs)
     }
 
     // --- Generic type-safe key-value helpers ---
 
-    fun observeBoolean(key: Preferences.Key<Boolean>, defaultValue: Boolean = false): Flow<Boolean> =
+    public fun observeBoolean(key: Preferences.Key<Boolean>, defaultValue: Boolean = false): Flow<Boolean> =
         safeData.map { it[key] ?: defaultValue }.distinctUntilChanged()
 
-    suspend fun setBoolean(key: Preferences.Key<Boolean>, value: Boolean) {
+    public suspend fun setBoolean(key: Preferences.Key<Boolean>, value: Boolean) {
         editSerialized { it[key] = value }
     }
 
-    fun observeString(key: Preferences.Key<String>, defaultValue: String = ""): Flow<String> =
+    public fun observeString(key: Preferences.Key<String>, defaultValue: String = ""): Flow<String> =
         safeData.map { it[key] ?: defaultValue }.distinctUntilChanged()
 
-    suspend fun setString(key: Preferences.Key<String>, value: String) {
+    public suspend fun setString(key: Preferences.Key<String>, value: String) {
         editSerialized { it[key] = value }
     }
 
-    fun observeInt(key: Preferences.Key<Int>, defaultValue: Int = 0): Flow<Int> =
+    public fun observeInt(key: Preferences.Key<Int>, defaultValue: Int = 0): Flow<Int> =
         safeData.map { it[key] ?: defaultValue }.distinctUntilChanged()
 
-    suspend fun setInt(key: Preferences.Key<Int>, value: Int) {
+    public suspend fun setInt(key: Preferences.Key<Int>, value: Int) {
         editSerialized { it[key] = value }
     }
 
-    fun observeLong(key: Preferences.Key<Long>, defaultValue: Long = 0L): Flow<Long> =
+    public fun observeLong(key: Preferences.Key<Long>, defaultValue: Long = 0L): Flow<Long> =
         safeData.map { it[key] ?: defaultValue }.distinctUntilChanged()
 
-    suspend fun setLong(key: Preferences.Key<Long>, value: Long) {
+    public suspend fun setLong(key: Preferences.Key<Long>, value: Long) {
         editSerialized { it[key] = value }
     }
 
-    fun observeFloat(key: Preferences.Key<Float>, defaultValue: Float = 0f): Flow<Float> =
+    public fun observeFloat(key: Preferences.Key<Float>, defaultValue: Float = 0f): Flow<Float> =
         safeData.map { it[key] ?: defaultValue }.distinctUntilChanged()
 
-    suspend fun setFloat(key: Preferences.Key<Float>, value: Float) {
+    public suspend fun setFloat(key: Preferences.Key<Float>, value: Float) {
         editSerialized { it[key] = value }
     }
 
-    suspend fun <T> removeKey(key: Preferences.Key<T>) {
+    public suspend fun <T> removeKey(key: Preferences.Key<T>) {
         editSerialized { it.remove(key) }
     }
 
-    suspend fun clearAll() {
+    public suspend fun clearAll() {
         editSerialized { it.clear() }
     }
 
@@ -388,11 +388,11 @@ class SettingsRepository private constructor(
             lastScriptUpdateAt = prefs[Keys.LAST_SCRIPT_UPDATE_AT] ?: 0L,
         )
 
-    companion object {
+    public companion object {
         @Volatile
         private var INSTANCE: SettingsRepository? = null
 
-        fun getInstance(context: Context): SettingsRepository =
+        public fun getInstance(context: Context): SettingsRepository =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: SettingsRepository(
                     dataStore = context.applicationContext.noxDataStore,

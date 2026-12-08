@@ -2,222 +2,222 @@ package com.onlasdan.nox.ui.state
 
 import kotlinx.serialization.Serializable
 
-enum class PillPanelMode {
+public enum class PillPanelMode {
     COLLAPSED,
     TABS,
     MENU,
     SETTINGS,
 }
 
-enum class MenuSheetAnchor {
+public enum class MenuSheetAnchor {
     Expanded,
     Half,
     Dismissed,
 }
 
 @Serializable
-sealed interface PillNavRoute {
+public sealed interface PillNavRoute {
     @Serializable
-    data object MainContent : PillNavRoute
+    public data object MainContent : PillNavRoute
 
     @Serializable
-    data object Tabs : PillNavRoute
+    public data object Tabs : PillNavRoute
 
     @Serializable
-    data object Menu : PillNavRoute
+    public data object Menu : PillNavRoute
 
     @Serializable
-    data object Settings : PillNavRoute
+    public data object Settings : PillNavRoute
 }
 
-sealed interface MorphSheet {
-    val stackKey: String
-    val isRootDockTab: Boolean get() = false
+public sealed interface MorphSheet {
+    public val stackKey: String
+    public val isRootDockTab: Boolean get() = false
 
-    data object Tabs : MorphSheet {
-        override val stackKey = "tabs"
-        override val isRootDockTab = true
+    public data object Tabs : MorphSheet {
+        override val stackKey: String = "tabs"
+        override val isRootDockTab: Boolean = true
     }
 
-    data object Menu : MorphSheet {
-        override val stackKey = "menu"
-        override val isRootDockTab = true
+    public data object Menu : MorphSheet {
+        override val stackKey: String = "menu"
+        override val isRootDockTab: Boolean = true
     }
 
-    data object Settings : MorphSheet {
-        override val stackKey = "settings"
-        override val isRootDockTab = true
+    public data object Settings : MorphSheet {
+        override val stackKey: String = "settings"
+        override val isRootDockTab: Boolean = true
     }
 
-    data object Tools : MorphSheet {
-        override val stackKey = "tools"
+    public data object Tools : MorphSheet {
+        override val stackKey: String = "tools"
     }
 
-    data object Bookmarks : MorphSheet {
-        override val stackKey = "bookmarks"
+    public data object Bookmarks : MorphSheet {
+        override val stackKey: String = "bookmarks"
     }
 
-    data object History : MorphSheet {
-        override val stackKey = "history"
+    public data object History : MorphSheet {
+        override val stackKey: String = "history"
     }
 
-    data object Downloads : MorphSheet {
-        override val stackKey = "downloads"
+    public data object Downloads : MorphSheet {
+        override val stackKey: String = "downloads"
     }
 
-    data object SavedPages : MorphSheet {
-        override val stackKey = "saved_pages"
+    public data object SavedPages : MorphSheet {
+        override val stackKey: String = "saved_pages"
     }
 
-    data object ResourceSniffer : MorphSheet {
-        override val stackKey = "resource_sniffer"
+    public data object ResourceSniffer : MorphSheet {
+        override val stackKey: String = "resource_sniffer"
     }
 
-    data object NetworkLog : MorphSheet {
-        override val stackKey = "network_log"
+    public data object NetworkLog : MorphSheet {
+        override val stackKey: String = "network_log"
     }
 
-    data object AdBlocking : MorphSheet {
-        override val stackKey = "ad_blocking"
+    public data object AdBlocking : MorphSheet {
+        override val stackKey: String = "ad_blocking"
     }
 
-    data object Scripts : MorphSheet {
-        override val stackKey = "scripts"
+    public data object Scripts : MorphSheet {
+        override val stackKey: String = "scripts"
     }
 
-    data object WebDavSync : MorphSheet {
-        override val stackKey = "webdav_sync"
+    public data object WebDavSync : MorphSheet {
+        override val stackKey: String = "webdav_sync"
     }
 
-    data object ClearData : MorphSheet {
-        override val stackKey = "clear_data"
+    public data object ClearData : MorphSheet {
+        override val stackKey: String = "clear_data"
     }
 
-    data object SiteConfig : MorphSheet {
-        override val stackKey = "site_config"
+    public data object SiteConfig : MorphSheet {
+        override val stackKey: String = "site_config"
     }
 
-    data object ReaderMode : MorphSheet {
-        override val stackKey = "reader_mode"
+    public data object ReaderMode : MorphSheet {
+        override val stackKey: String = "reader_mode"
     }
 
-    data object Toolbars : MorphSheet {
-        override val stackKey = "toolbars"
+    public data object Toolbars : MorphSheet {
+        override val stackKey: String = "toolbars"
     }
 
-    data object Privacy : MorphSheet {
-        override val stackKey = "privacy"
+    public data object Privacy : MorphSheet {
+        override val stackKey: String = "privacy"
     }
 
-    data object Advanced : MorphSheet {
-        override val stackKey = "advanced"
+    public data object Advanced : MorphSheet {
+        override val stackKey: String = "advanced"
     }
 
-    data object PasswordManager : MorphSheet {
-        override val stackKey = "password_manager"
+    public data object PasswordManager : MorphSheet {
+        override val stackKey: String = "password_manager"
     }
 
-    data object Customization : MorphSheet {
-        override val stackKey = "customization"
+    public data object Customization : MorphSheet {
+        override val stackKey: String = "customization"
     }
 
-    data object CustomizeMenu : MorphSheet {
-        override val stackKey = "customize_menu"
+    public data object CustomizeMenu : MorphSheet {
+        override val stackKey: String = "customize_menu"
     }
 
-    data object CustomizeContextMenu : MorphSheet {
-        override val stackKey = "customize_context_menu"
+    public data object CustomizeContextMenu : MorphSheet {
+        override val stackKey: String = "customize_context_menu"
     }
 
-    data object ProxySettings : MorphSheet {
-        override val stackKey = "proxy_settings"
+    public data object ProxySettings : MorphSheet {
+        override val stackKey: String = "proxy_settings"
     }
 
-    data object DnsSettings : MorphSheet {
-        override val stackKey = "dns_settings"
+    public data object DnsSettings : MorphSheet {
+        override val stackKey: String = "dns_settings"
     }
 
-    data object FontSettings : MorphSheet {
-        override val stackKey = "font_settings"
+    public data object FontSettings : MorphSheet {
+        override val stackKey: String = "font_settings"
     }
 
-    data object ThemeSettings : MorphSheet {
-        override val stackKey = "theme_settings"
+    public data object ThemeSettings : MorphSheet {
+        override val stackKey: String = "theme_settings"
     }
 
-    data object About : MorphSheet {
-        override val stackKey = "about"
+    public data object About : MorphSheet {
+        override val stackKey: String = "about"
     }
 
-    data class Picker(val sheet: NoxSheet) : MorphSheet {
-        override val stackKey = "picker_${sheet::class.simpleName}"
+    public data class Picker(val sheet: NoxSheet) : MorphSheet {
+        override val stackKey: String = "picker_${sheet::class.simpleName}"
     }
 }
 
 @Serializable
-sealed interface NoxRoute {
-    @Serializable data object Browser : NoxRoute
+public sealed interface NoxRoute {
+    @Serializable public data object Browser : NoxRoute
 
-    @Serializable data object Home : NoxRoute
+    @Serializable public data object Home : NoxRoute
 
-    @Serializable data object Tabs : NoxRoute
+    @Serializable public data object Tabs : NoxRoute
 
-    @Serializable data object Menu : NoxRoute
+    @Serializable public data object Menu : NoxRoute
 
-    @Serializable data object Tools : NoxRoute
+    @Serializable public data object Tools : NoxRoute
 
-    @Serializable data object Bookmarks : NoxRoute
+    @Serializable public data object Bookmarks : NoxRoute
 
-    @Serializable data object History : NoxRoute
+    @Serializable public data object History : NoxRoute
 
-    @Serializable data object Downloads : NoxRoute
+    @Serializable public data object Downloads : NoxRoute
 
-    @Serializable data object SavedPages : NoxRoute
+    @Serializable public data object SavedPages : NoxRoute
 
-    @Serializable data object ResourceSniffer : NoxRoute
+    @Serializable public data object ResourceSniffer : NoxRoute
 
-    @Serializable data object NetworkLog : NoxRoute
+    @Serializable public data object NetworkLog : NoxRoute
 
-    @Serializable data object AdBlocking : NoxRoute
+    @Serializable public data object AdBlocking : NoxRoute
 
-    @Serializable data object Scripts : NoxRoute
+    @Serializable public data object Scripts : NoxRoute
 
-    @Serializable data object WebDavSync : NoxRoute
+    @Serializable public data object WebDavSync : NoxRoute
 
-    @Serializable data object Settings : NoxRoute
+    @Serializable public data object Settings : NoxRoute
 
-    @Serializable data object ClearData : NoxRoute
+    @Serializable public data object ClearData : NoxRoute
 
-    @Serializable data object SiteConfig : NoxRoute
+    @Serializable public data object SiteConfig : NoxRoute
 
-    @Serializable data object ReaderMode : NoxRoute
+    @Serializable public data object ReaderMode : NoxRoute
 
-    @Serializable data object Toolbars : NoxRoute
+    @Serializable public data object Toolbars : NoxRoute
 
-    @Serializable data object Privacy : NoxRoute
+    @Serializable public data object Privacy : NoxRoute
 
-    @Serializable data object Advanced : NoxRoute
+    @Serializable public data object Advanced : NoxRoute
 
-    @Serializable data object PasswordManager : NoxRoute
+    @Serializable public data object PasswordManager : NoxRoute
 
-    @Serializable data object Customization : NoxRoute
+    @Serializable public data object Customization : NoxRoute
 
-    @Serializable data object CustomizeMenu : NoxRoute
+    @Serializable public data object CustomizeMenu : NoxRoute
 
-    @Serializable data object CustomizeContextMenu : NoxRoute
+    @Serializable public data object CustomizeContextMenu : NoxRoute
 
-    @Serializable data object ProxySettings : NoxRoute
+    @Serializable public data object ProxySettings : NoxRoute
 
-    @Serializable data object DnsSettings : NoxRoute
+    @Serializable public data object DnsSettings : NoxRoute
 
-    @Serializable data object FontSettings : NoxRoute
+    @Serializable public data object FontSettings : NoxRoute
 
-    @Serializable data object ThemeSettings : NoxRoute
+    @Serializable public data object ThemeSettings : NoxRoute
 
-    @Serializable data object About : NoxRoute
+    @Serializable public data object About : NoxRoute
 }
 
-data class BrowserTab(
+public data class BrowserTab(
     val id: Long,
     val title: String,
     val url: String,
@@ -232,19 +232,19 @@ data class BrowserTab(
     val errorMessage: String? = null,
 )
 
-data class ClosedTabSnapshot(
+public data class ClosedTabSnapshot(
     val tab: BrowserTab,
     val index: Int,
 )
 
-enum class SniffedCategory(val label: String) {
+public enum class SniffedCategory(public val label: String) {
     VIDEO("Video"),
     AUDIO("Audio"),
     IMAGE("Gambar"),
     OTHER("Lainnya"),
 }
 
-data class SniffedResource(
+public data class SniffedResource(
     val id: String,
     val tabId: Long,
     val url: String,
@@ -254,7 +254,7 @@ data class SniffedResource(
     val detectedAt: Long = System.currentTimeMillis(),
 )
 
-data class NetworkLogEntry(
+public data class NetworkLogEntry(
     val id: Long,
     val tabId: Long,
     val method: String,
@@ -265,7 +265,7 @@ data class NetworkLogEntry(
     val timestamp: Long = System.currentTimeMillis(),
 )
 
-data class ReadAloudState(
+public data class ReadAloudState(
     val isActive: Boolean = false,
     val isSpeaking: Boolean = false,
     val isPaused: Boolean = false,
@@ -275,7 +275,7 @@ data class ReadAloudState(
     val speechRate: Float = 1.0f,
 )
 
-data class WebContextMenuTarget(
+public data class WebContextMenuTarget(
     val linkUrl: String? = null,
     val imageUrl: String? = null,
     val extraText: String? = null,
@@ -284,144 +284,144 @@ data class WebContextMenuTarget(
     val pageTitle: String? = null,
 )
 
-data class PendingPasswordSave(
+public data class PendingPasswordSave(
     val domain: String,
     val url: String,
     val username: String,
     val password: String,
 )
 
-sealed interface NoxSheet {
-    val title: String
-    val subtitle: String?
+public sealed interface NoxSheet {
+    public val title: String
+    public val subtitle: String?
 
-    data class PadamConfirm(
+    public data class PadamConfirm(
         val tabCount: Int,
         override val title: String = "Padam sesi?",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class ClearOnExit(
+    public data class ClearOnExit(
         override val title: String = "Clear data on exit",
         override val subtitle: String? = "Pilih data yang akan dihapus sebelum keluar.",
     ) : NoxSheet
 
-    data class UserAgentPicker(
+    public data class UserAgentPicker(
         val current: String,
         val options: List<String>,
         override val title: String = "User-agent",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class CustomUserAgentInput(
+    public data class CustomUserAgentInput(
         override val title: String = "User-agent kustom",
         override val subtitle: String? = "Ditambahkan ke daftar User-agent.",
     ) : NoxSheet
 
-    data class SearchEnginePicker(
+    public data class SearchEnginePicker(
         val current: String,
         val options: List<String>,
         override val title: String = "Search settings",
         override val subtitle: String? = "Keyword shortcut per mesin (gg, bd, bn, yh, sp, dd, yx)",
     ) : NoxSheet
 
-    data class CustomSearchEngineInput(
+    public data class CustomSearchEngineInput(
         override val title: String = "Mesin pencari kustom",
         override val subtitle: String? = "Format URL menggunakan %s untuk kueri.",
     ) : NoxSheet
 
-    data class HomepagePicker(
+    public data class HomepagePicker(
         val current: String,
         val options: List<String>,
         override val title: String = "Homepage",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class CustomHomepageUrlInput(
+    public data class CustomHomepageUrlInput(
         val currentUrl: String,
         override val title: String = "URL Homepage",
         override val subtitle: String? = "Masukkan alamat web yang dibuka sebagai Homepage.",
     ) : NoxSheet
 
-    data class DownloadManagerPicker(
+    public data class DownloadManagerPicker(
         val current: String,
         override val title: String = "Download manager",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class DownloadLocationPicker(
+    public data class DownloadLocationPicker(
         val current: String,
         override val title: String = "Download location",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class RightSidebarPicker(
+    public data class RightSidebarPicker(
         val current: String,
         override val title: String = "Right sidebar",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class AddressBarButtonPicker(
+    public data class AddressBarButtonPicker(
         val current: String,
         override val title: String = "Address bar button",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class TabDisplayFormPicker(
+    public data class TabDisplayFormPicker(
         val current: String,
         override val title: String = "Tab display",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class VideoPlayerPicker(
+    public data class VideoPlayerPicker(
         val current: String,
         override val title: String = "External video player",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class AdBlockingPreview(
+    public data class AdBlockingPreview(
         override val title: String = "Ad blocking",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class TextSizeQuickPicker(
+    public data class TextSizeQuickPicker(
         val currentPercent: Int,
         override val title: String = "Text size",
         override val subtitle: String? = "Ukuran teks halaman web",
     ) : NoxSheet
 
-    data class OrientationPicker(
+    public data class OrientationPicker(
         val current: String,
         override val title: String = "Orientation",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class LanguagePicker(
+    public data class LanguagePicker(
         val current: String,
         override val title: String = "Language",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class FontPicker(
+    public data class FontPicker(
         val current: String,
         override val title: String = "Font",
         override val subtitle: String? = null,
     ) : NoxSheet
 
-    data class TranslatePicker(
+    public data class TranslatePicker(
         val currentLang: String,
         override val title: String = "Translate halaman",
         override val subtitle: String? = "Pilih bahasa tujuan terjemahan",
     ) : NoxSheet
 
-    data class ReportAbuseSheet(
+    public data class ReportAbuseSheet(
         val url: String,
         val domain: String,
         override val title: String = "Report abuse",
         override val subtitle: String? = "Laporkan situs berbahaya atau blokir domain",
     ) : NoxSheet
 
-    data class PageInfoSheet(
+    public data class PageInfoSheet(
         val pageTitle: String,
         val url: String,
         val domain: String,
@@ -434,13 +434,13 @@ sealed interface NoxSheet {
     ) : NoxSheet
 }
 
-data class NoxToastState(
+public data class NoxToastState(
     val id: Long = 0L,
     val message: String,
     val canUndo: Boolean = false,
 )
 
-enum class ReaderBlockType {
+public enum class ReaderBlockType {
     HEADING,
     SUBHEADING,
     PARAGRAPH,
@@ -449,12 +449,12 @@ enum class ReaderBlockType {
     CODE,
 }
 
-data class ReaderBlock(
+public data class ReaderBlock(
     val type: ReaderBlockType,
     val text: String,
 )
 
-data class ReaderContent(
+public data class ReaderContent(
     val title: String,
     val byline: String,
     val paragraphs: List<String>,
@@ -467,7 +467,7 @@ data class ReaderContent(
     val isArticleExtracted: Boolean = true,
 )
 
-data class DnsTestState(
+public data class DnsTestState(
     val isLoading: Boolean = false,
     val domain: String = "",
     val addresses: List<String> = emptyList(),
@@ -476,36 +476,36 @@ data class DnsTestState(
     val error: String? = null,
 )
 
-data class GlobalLoadingState(
+public data class GlobalLoadingState(
     val isLoading: Boolean = false,
     val message: String = "",
     val blocksInput: Boolean = true,
 )
 
-data class CustomVideoViewState(
+public data class CustomVideoViewState(
     val tabId: Long,
     val view: android.view.View,
     val callback: android.webkit.WebChromeClient.CustomViewCallback,
 )
 
-data class PendingFileChooserRequest(
+public data class PendingFileChooserRequest(
     val id: Long,
     val params: android.webkit.WebChromeClient.FileChooserParams?,
 )
 
-data class PendingPopupRequest(
+public data class PendingPopupRequest(
     val sourceTabId: Long,
     val isIncognito: Boolean,
     val url: String,
 )
 
-data class PendingWebPermissionRequest(
+public data class PendingWebPermissionRequest(
     val id: Long,
     val androidPermissions: List<String>,
     val onResult: (Map<String, Boolean>) -> Unit,
 )
 
-data class PendingExternalAppRequest(
+public data class PendingExternalAppRequest(
     val tabId: Long,
     val url: String,
 )

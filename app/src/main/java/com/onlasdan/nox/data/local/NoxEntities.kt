@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "bookmarks")
-data class BookmarkEntity(
+public data class BookmarkEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val url: String,
@@ -13,10 +13,10 @@ data class BookmarkEntity(
     val tags: String = "",
     val createdAt: Long = System.currentTimeMillis(),
 ) {
-    fun tagList(): List<String> = normalizeBookmarkTags(tags.split(','))
+    public fun tagList(): List<String> = normalizeBookmarkTags(tags.split(','))
 }
 
-fun normalizeBookmarkTags(raw: Iterable<String>): List<String> {
+public fun normalizeBookmarkTags(raw: Iterable<String>): List<String> {
     val seen = LinkedHashSet<String>()
     val result = mutableListOf<String>()
     raw.forEach { token ->
@@ -28,10 +28,10 @@ fun normalizeBookmarkTags(raw: Iterable<String>): List<String> {
     return result
 }
 
-fun encodeBookmarkTags(raw: Iterable<String>): String = normalizeBookmarkTags(raw).joinToString(",")
+public fun encodeBookmarkTags(raw: Iterable<String>): String = normalizeBookmarkTags(raw).joinToString(",")
 
 @Entity(tableName = "history")
-data class HistoryEntity(
+public data class HistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val url: String,
@@ -40,7 +40,7 @@ data class HistoryEntity(
 )
 
 @Entity(tableName = "downloads")
-data class DownloadEntity(
+public data class DownloadEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val fileName: String,
     val url: String,
@@ -52,7 +52,7 @@ data class DownloadEntity(
 )
 
 @Entity(tableName = "tabs")
-data class TabEntity(
+public data class TabEntity(
     @PrimaryKey val id: Long,
     val title: String,
     val url: String,
@@ -65,14 +65,14 @@ data class TabEntity(
 )
 
 @Entity(tableName = "search_history")
-data class SearchHistoryEntity(
+public data class SearchHistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val query: String,
     val searchedAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "saved_passwords")
-data class SavedPasswordEntity(
+public data class SavedPasswordEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val domain: String,
@@ -84,7 +84,7 @@ data class SavedPasswordEntity(
 )
 
 @Entity(tableName = "user_scripts")
-data class UserScriptEntity(
+public data class UserScriptEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val matchPattern: String = "*://*/*",
@@ -95,7 +95,7 @@ data class UserScriptEntity(
 )
 
 @Entity(tableName = "saved_pages")
-data class SavedPageEntity(
+public data class SavedPageEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val url: String,
@@ -106,7 +106,7 @@ data class SavedPageEntity(
 )
 
 @Entity(tableName = "ad_filter_subscriptions")
-data class AdFilterSubscriptionEntity(
+public data class AdFilterSubscriptionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val url: String,

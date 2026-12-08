@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
-enum class NoxDrawerSide {
+public enum class NoxDrawerSide {
     Left,
     Right,
 }
@@ -41,7 +41,7 @@ enum class NoxDrawerSide {
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun BoxScope.NoxSideDrawer(
+public fun BoxScope.NoxSideDrawer(
     visible: Boolean,
     side: NoxDrawerSide,
     onDismiss: () -> Unit,

@@ -76,7 +76,7 @@ private enum class DrawerBookmarkFilter {
 }
 
 @Composable
-fun NoxBookmarksDrawerSheet(
+public fun NoxBookmarksDrawerSheet(
     activeTab: BrowserTab?,
     favorites: List<BookmarkEntity>,
     bookmarks: List<BookmarkEntity>,
@@ -690,7 +690,7 @@ private fun DrawerBookmarkRow(
 }
 
 @Composable
-fun NoxAddBookmarkDialog(
+public fun NoxAddBookmarkDialog(
     initialUrl: String = "",
     initialTitle: String = "",
     defaultFavorite: Boolean = true,

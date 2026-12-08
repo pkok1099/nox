@@ -8,13 +8,13 @@ import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.HttpsURLConnection
 
-data class DnsDiagnosticsResult(
+public data class DnsDiagnosticsResult(
     val addresses: List<String>,
     val latencyMs: Long,
     val usedDoh: Boolean,
 )
 
-class DnsOverHttpsResolver {
+public class DnsOverHttpsResolver {
     private data class CacheEntry(
         val addresses: List<InetAddress>,
         val expiresAtMs: Long,
@@ -22,11 +22,11 @@ class DnsOverHttpsResolver {
 
     private val cache = ConcurrentHashMap<String, CacheEntry>()
 
-    fun clearCache() {
+    public fun clearCache() {
         cache.clear()
     }
 
-    fun resolve(hostname: String, dohEndpoint: String): List<InetAddress> {
+    public fun resolve(hostname: String, dohEndpoint: String): List<InetAddress> {
         val cleanHost = hostname.trim().trimEnd('.')
         if (cleanHost.isEmpty()) return emptyList()
 
@@ -71,7 +71,7 @@ class DnsOverHttpsResolver {
         return InetAddress.getAllByName(cleanHost).toList()
     }
 
-    fun lookupForDiagnostics(hostname: String, dohEndpoint: String?): DnsDiagnosticsResult {
+    public fun lookupForDiagnostics(hostname: String, dohEndpoint: String?): DnsDiagnosticsResult {
         val cleanHost = hostname.trim().trimEnd('.')
         require(cleanHost.isNotEmpty()) { "Domain tidak boleh kosong." }
 
@@ -236,7 +236,7 @@ class DnsOverHttpsResolver {
         return ipv4.matches(clean) || clean.contains(':')
     }
 
-    companion object {
+    public companion object {
         private const val RECORD_TYPE_A = 1
         private const val RECORD_TYPE_AAAA = 28
     }
