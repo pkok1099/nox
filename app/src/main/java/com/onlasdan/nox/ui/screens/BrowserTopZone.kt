@@ -9,7 +9,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
@@ -135,3 +138,23 @@ internal fun topChromeColor(backdropState: FrostedBackdropState): Color =
     } else {
         NoxPalette.GlassMenu
     }
+
+/**
+ * Address row: drawer button, address pill and the right button.
+ */
+@Composable
+internal fun BrowserTopZoneAddressRow(scope: BrowserTopZoneScope) {
+    val state = scope.state
+    val activeTab = state.activeTab
+    if (activeTab != null && !activeTab.isHomepage) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BrowserDrawerButton(scope)
+            BrowserAddressBarPill(scope, activeTab)
+            BrowserAddressBarRightButton(scope)
+        }
+    }
+}

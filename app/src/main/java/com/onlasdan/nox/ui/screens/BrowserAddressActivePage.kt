@@ -6,7 +6,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -174,11 +173,7 @@ internal fun AddressActivePageCopyButton(
  * Share button of the active page card.
  */
 @Composable
-internal fun AddressActivePageShareButton(
-    editState: AddressEditState,
-    activeTab: BrowserTab,
-    glassColors: NoxColors,
-) {
+internal fun AddressActivePageShareButton(editState: AddressEditState, glassColors: NoxColors) {
     AddressActivePageActionButton(
         onClick = {
             editState.finishEditing()
@@ -217,24 +212,5 @@ internal fun AddressActivePageEditUrlButton(
                 tint = glassColors.accentLabel,
             )
         }
-    }
-}
-
-/**
- * Copy, share and edit-URL actions of the active page card.
- */
-@Composable
-internal fun AddressActivePageActions(
-    editState: AddressEditState,
-    activeTab: BrowserTab,
-    glassColors: NoxColors,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        AddressActivePageCopyButton(editState, activeTab, glassColors)
-        AddressActivePageShareButton(editState, activeTab, glassColors)
-        AddressActivePageEditUrlButton(editState, activeTab, glassColors)
     }
 }

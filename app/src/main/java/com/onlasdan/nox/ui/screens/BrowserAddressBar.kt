@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -97,26 +96,6 @@ internal fun BrowserDrawerButton(scope: BrowserTopZoneScope) {
 }
 
 /**
- * Address row: drawer button, address pill and the right button.
- */
-@Composable
-internal fun BrowserTopZoneAddressRow(scope: BrowserTopZoneScope) {
-    val state = scope.state
-    val activeTab = state.activeTab
-    if (activeTab != null && !activeTab.isHomepage) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            BrowserDrawerButton(scope)
-            BrowserAddressBarPill(scope, activeTab)
-            BrowserAddressBarRightButton(scope)
-        }
-    }
-}
-
-/**
  * Animated loading progress of the address bar pill.
  */
 @Composable
@@ -166,7 +145,7 @@ internal fun RowScope.BrowserAddressBarPill(scope: BrowserTopZoneScope, activeTa
         Box(modifier = Modifier.fillMaxWidth()) {
             GlassMenuBackdrop()
             BrowserAddressBarPillContent(scope, activeTab)
-            BrowserAddressBarProgress(scope.state, animatedProgress, isPageLoading)
+            BrowserAddressBarProgress(animatedProgress, isPageLoading)
         }
     }
 }

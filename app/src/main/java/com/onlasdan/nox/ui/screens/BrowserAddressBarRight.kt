@@ -37,11 +37,7 @@ internal fun openAddressBarRightTarget(ext: ExtendedFeaturesBundle, isHistory: B
  * Content of the address bar right button: history icon or the tab count.
  */
 @Composable
-internal fun BrowserAddressBarRightContent(
-    scope: BrowserTopZoneScope,
-    ext: ExtendedFeaturesBundle,
-    isHistory: Boolean,
-) {
+internal fun BrowserAddressBarRightContent(scope: BrowserTopZoneScope, isHistory: Boolean) {
     Box(contentAlignment = Alignment.Center) {
         GlassMenuBackdrop()
         if (isHistory) {
@@ -81,6 +77,6 @@ internal fun BrowserAddressBarRightButton(scope: BrowserTopZoneScope) {
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
         shadowElevation = 8.dp,
     ) {
-        BrowserAddressBarRightContent(scope, addrRightExt, addrIsHistory)
+        BrowserAddressBarRightContent(scope, addrIsHistory)
     }
 }

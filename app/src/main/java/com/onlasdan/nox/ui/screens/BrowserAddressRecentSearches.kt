@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.SearchHistoryEntity
+import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.theme.NoxColors
 
 /**
@@ -188,5 +189,24 @@ internal fun AddressRecentSearchesCard(editState: AddressEditState, glassColors:
                 }
             }
         }
+    }
+}
+
+/**
+ * Copy, share and edit-URL actions of the active page card.
+ */
+@Composable
+internal fun AddressActivePageActions(
+    editState: AddressEditState,
+    activeTab: BrowserTab,
+    glassColors: NoxColors,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        AddressActivePageCopyButton(editState, activeTab, glassColors)
+        AddressActivePageShareButton(editState, glassColors)
+        AddressActivePageEditUrlButton(editState, activeTab, glassColors)
     }
 }

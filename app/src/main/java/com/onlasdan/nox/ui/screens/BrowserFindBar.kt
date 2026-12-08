@@ -123,7 +123,12 @@ internal fun BrowserFindBarStepButton(scope: BrowserTopZoneScope, forward: Boole
                 } else {
                     Icons.AutoMirrored.Filled.KeyboardArrowLeft
                 },
-            contentDescription = if (forward) "Berikutnya" else "Sebelumnya",
+            contentDescription =
+                if (forward) {
+                    "Berikutnya"
+                } else {
+                    "Sebelumnya"
+                },
             tint = colors.ink,
         )
     }

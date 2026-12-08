@@ -52,11 +52,7 @@ internal fun AddressBarProgressIndicator(animatedProgress: Float) {
  * Loading progress of the address bar pill, shown while the page loads.
  */
 @Composable
-internal fun BoxScope.BrowserAddressBarProgress(
-    state: BrowserScreenState,
-    animatedProgress: Float,
-    isPageLoading: Boolean,
-) {
+internal fun BoxScope.BrowserAddressBarProgress(animatedProgress: Float, isPageLoading: Boolean) {
     val motionScheme = MaterialTheme.motionScheme
     androidx.compose.animation.AnimatedVisibility(
         visible = isPageLoading,
