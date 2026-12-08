@@ -15,19 +15,20 @@ import java.util.Locale
 data class ResolvedInput(
     val url: String,
     val isSearch: Boolean,
-    val searchQuery: String? = null
+    val searchQuery: String? = null,
 )
 
 data class SuggestionQueryTarget(
     val engine: SearchEngine,
     val query: String,
-    val shortcutPrefix: String = ""
+    val shortcutPrefix: String = "",
 )
 
 object UrlHelper {
-    private val domainRegex = Regex(
-        "^(localhost|[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+)(:\\d+)?(/.*)?$"
-    )
+    private val domainRegex =
+        Regex(
+            "^(localhost|[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+)(:\\d+)?(/.*)?$",
+        )
     private val ipRegex = Regex("^\\d{1,3}(\\.\\d{1,3}){3}(:\\d+)?(/.*)?$")
 
     fun extractDomain(url: String): String {
@@ -65,15 +66,16 @@ object UrlHelper {
         if (spaceIdx > 0) {
             val prefix = trimmed.substring(0, spaceIdx).lowercase(Locale.ROOT)
             val query = trimmed.substring(spaceIdx + 1).trim()
-            val matchedEngine = allSearchEngines(settings).firstOrNull {
-                it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
-            }
+            val matchedEngine =
+                allSearchEngines(settings).firstOrNull {
+                    it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
+                }
             if (matchedEngine != null) {
                 return if (query.isNotEmpty()) {
                     SuggestionQueryTarget(
                         engine = matchedEngine,
                         query = query,
-                        shortcutPrefix = "$prefix "
+                        shortcutPrefix = "$prefix ",
                     )
                 } else {
                     null
@@ -83,7 +85,7 @@ object UrlHelper {
 
         return SuggestionQueryTarget(
             engine = activeSearchEngine(settings),
-            query = trimmed
+            query = trimmed,
         )
     }
 
@@ -107,14 +109,15 @@ object UrlHelper {
         if (spaceIdx > 0) {
             val prefix = trimmed.substring(0, spaceIdx).lowercase(Locale.ROOT)
             val query = trimmed.substring(spaceIdx + 1).trim()
-            val matchedEngine = allSearchEngines(settings).firstOrNull {
-                it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
-            }
+            val matchedEngine =
+                allSearchEngines(settings).firstOrNull {
+                    it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
+                }
             if (matchedEngine != null && query.isNotEmpty()) {
                 return ResolvedInput(
                     url = buildSearchUrl(matchedEngine, query),
                     isSearch = true,
-                    searchQuery = query
+                    searchQuery = query,
                 )
             }
         }
@@ -123,12 +126,16 @@ object UrlHelper {
         if (!trimmed.contains(' ') && (domainRegex.matches(trimmed) || ipRegex.matches(trimmed))) {
             val guessed = URLUtil.guessUrl(trimmed)
             return ResolvedInput(
-                url = if (guessed.startsWith("http://") && !trimmed.startsWith("localhost") && !ipRegex.matches(trimmed)) {
-                    "https://$trimmed"
-                } else {
-                    guessed
-                },
-                isSearch = false
+                url =
+                    if (guessed.startsWith("http://") &&
+                        !trimmed.startsWith("localhost") &&
+                        !ipRegex.matches(trimmed)
+                    ) {
+                        "https://$trimmed"
+                    } else {
+                        guessed
+                    },
+                isSearch = false,
             )
         }
 
@@ -137,7 +144,7 @@ object UrlHelper {
         return ResolvedInput(
             url = buildSearchUrl(engine, trimmed),
             isSearch = true,
-            searchQuery = trimmed
+            searchQuery = trimmed,
         )
     }
 
@@ -160,9 +167,10 @@ object UrlHelper {
         }
         val all = NoxDefaults.builtinUserAgents + settings.customUserAgents
         val chosen = all.firstOrNull { it.name == settings.userAgentName }
-        val resolvedUa = chosen?.userAgentString?.takeIf { it.isNotBlank() }
-            ?: NoxDefaults.builtinUserAgents.firstOrNull { it.name == "Default" }?.userAgentString
-            ?: return null
+        val resolvedUa =
+            chosen?.userAgentString?.takeIf { it.isNotBlank() }
+                ?: NoxDefaults.builtinUserAgents.firstOrNull { it.name == "Default" }?.userAgentString
+                ?: return null
         return if (settings.userAgentReduction) {
             // Keep major OS/engine version without detailed device hardware model
             resolvedUa.replace(Regex("SAMSUNG SM-[A-Z0-9]+"), "Android 14")
@@ -181,10 +189,17 @@ object UrlHelper {
         val targetYear = target.get(Calendar.YEAR)
 
         return when {
-            todayYear == targetYear && todayDay == targetDay ->
+            todayYear == targetYear && todayDay == targetDay -> {
                 SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
-            todayYear == targetYear && todayDay - targetDay == 1 -> "Kemarin"
-            else -> SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(millis))
+            }
+
+            todayYear == targetYear && todayDay - targetDay == 1 -> {
+                "Kemarin"
+            }
+
+            else -> {
+                SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(millis))
+            }
         }
     }
 

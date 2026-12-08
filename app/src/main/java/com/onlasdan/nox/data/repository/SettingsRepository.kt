@@ -15,7 +15,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.onlasdan.nox.data.model.DEFAULT_CONTEXT_MENU_ITEMS
 import com.onlasdan.nox.data.model.NoxSettings
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,13 +31,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 private const val DATASTORE_NAME = "nox_settings"
 private const val CURRENT_SCHEMA_VERSION = 2
 
 private val Context.noxDataStore: DataStore<Preferences> by preferencesDataStore(
     name = DATASTORE_NAME,
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
 /**
@@ -50,7 +50,7 @@ data class AppPreferences(
     val lastActiveTabId: Long? = null,
     val totalAdsBlocked: Long = 0L,
     val lastFilterUpdateAt: Long = 0L,
-    val lastScriptUpdateAt: Long = 0L
+    val lastScriptUpdateAt: Long = 0L,
 )
 
 /**
@@ -63,9 +63,8 @@ data class AppPreferences(
  */
 class SettingsRepository private constructor(
     private val dataStore: DataStore<Preferences>,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
-
     object Keys {
         val SCHEMA_VERSION = intPreferencesKey("schema_version")
         val SETTINGS_JSON = stringPreferencesKey("nox_settings_json")
@@ -96,19 +95,21 @@ class SettingsRepository private constructor(
 
     private val writeMutex = Mutex()
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
-
-    private val safeData: Flow<Preferences> = dataStore.data
-        .catch { cause ->
-            if (cause is IOException) {
-                emit(emptyPreferences())
-            } else {
-                throw cause
-            }
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
         }
+
+    private val safeData: Flow<Preferences> =
+        dataStore.data
+            .catch { cause ->
+                if (cause is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw cause
+                }
+            }
 
     private val _settings = MutableStateFlow(NoxSettings())
     val settings: StateFlow<NoxSettings> = _settings.asStateFlow()
@@ -158,49 +159,55 @@ class SettingsRepository private constructor(
     suspend fun updateSettingsAndReturn(transform: (NoxSettings) -> NoxSettings): NoxSettings =
         writeMutex.withLock {
             var committed = _settings.value
-            val resultingPrefs = dataStore.edit { prefs ->
-                val current = decodeSettings(prefs)
-                val updated = transform(current)
-                committed = writeSettings(prefs, updated)
-            }
+            val resultingPrefs =
+                dataStore.edit { prefs ->
+                    val current = decodeSettings(prefs)
+                    val updated = transform(current)
+                    committed = writeSettings(prefs, updated)
+                }
             publishFromPreferences(resultingPrefs)
             committed
         }
 
-    suspend fun resetSettings(): NoxSettings = writeMutex.withLock {
-        val resultingPrefs = dataStore.edit { prefs ->
-            prefs[Keys.DYNAMIC_COLOR_ENABLED] = false
-            prefs[Keys.DYNAMIC_COLOR_USER_SET] = false
-            writeSettings(prefs, NoxSettings())
+    suspend fun resetSettings(): NoxSettings =
+        writeMutex.withLock {
+            val resultingPrefs =
+                dataStore.edit { prefs ->
+                    prefs[Keys.DYNAMIC_COLOR_ENABLED] = false
+                    prefs[Keys.DYNAMIC_COLOR_USER_SET] = false
+                    writeSettings(prefs, NoxSettings())
+                }
+            publishFromPreferences(resultingPrefs)
+            _settings.value
         }
-        publishFromPreferences(resultingPrefs)
-        _settings.value
-    }
 
     suspend fun setDynamicColorEnabled(enabled: Boolean) {
         writeMutex.withLock {
-            val resultingPrefs = dataStore.edit { prefs ->
-                prefs[Keys.DYNAMIC_COLOR_ENABLED] = enabled
-                prefs[Keys.DYNAMIC_COLOR_USER_SET] = true
-                val current = decodeSettings(prefs).copy(dynamicColorEnabled = enabled)
-                writeSettings(prefs, current)
-            }
+            val resultingPrefs =
+                dataStore.edit { prefs ->
+                    prefs[Keys.DYNAMIC_COLOR_ENABLED] = enabled
+                    prefs[Keys.DYNAMIC_COLOR_USER_SET] = true
+                    val current = decodeSettings(prefs).copy(dynamicColorEnabled = enabled)
+                    writeSettings(prefs, current)
+                }
             publishFromPreferences(resultingPrefs)
         }
     }
 
-    suspend fun toggleDynamicColor(): Boolean = writeMutex.withLock {
-        var next = false
-        val resultingPrefs = dataStore.edit { prefs ->
-            next = !resolveDynamicColor(prefs)
-            prefs[Keys.DYNAMIC_COLOR_ENABLED] = next
-            prefs[Keys.DYNAMIC_COLOR_USER_SET] = true
-            val current = decodeSettings(prefs).copy(dynamicColorEnabled = next)
-            writeSettings(prefs, current)
+    suspend fun toggleDynamicColor(): Boolean =
+        writeMutex.withLock {
+            var next = false
+            val resultingPrefs =
+                dataStore.edit { prefs ->
+                    next = !resolveDynamicColor(prefs)
+                    prefs[Keys.DYNAMIC_COLOR_ENABLED] = next
+                    prefs[Keys.DYNAMIC_COLOR_USER_SET] = true
+                    val current = decodeSettings(prefs).copy(dynamicColorEnabled = next)
+                    writeSettings(prefs, current)
+                }
+            publishFromPreferences(resultingPrefs)
+            next
         }
-        publishFromPreferences(resultingPrefs)
-        next
-    }
 
     // --- Typed setters for simple key-value preferences ---
 
@@ -215,13 +222,14 @@ class SettingsRepository private constructor(
 
     suspend fun setLastActiveTabId(tabId: Long?) {
         writeMutex.withLock {
-            val resultingPrefs = dataStore.edit { prefs ->
-                if (tabId == null) {
-                    prefs.remove(Keys.LAST_ACTIVE_TAB_ID)
-                } else {
-                    prefs[Keys.LAST_ACTIVE_TAB_ID] = tabId
+            val resultingPrefs =
+                dataStore.edit { prefs ->
+                    if (tabId == null) {
+                        prefs.remove(Keys.LAST_ACTIVE_TAB_ID)
+                    } else {
+                        prefs[Keys.LAST_ACTIVE_TAB_ID] = tabId
+                    }
                 }
-            }
             publishFromPreferences(resultingPrefs)
         }
     }
@@ -229,10 +237,11 @@ class SettingsRepository private constructor(
     suspend fun incrementAdsBlocked(delta: Long = 1L) {
         if (delta <= 0L) return
         writeMutex.withLock {
-            val resultingPrefs = dataStore.edit { prefs ->
-                val current = prefs[Keys.TOTAL_ADS_BLOCKED] ?: 0L
-                prefs[Keys.TOTAL_ADS_BLOCKED] = current + delta
-            }
+            val resultingPrefs =
+                dataStore.edit { prefs ->
+                    val current = prefs[Keys.TOTAL_ADS_BLOCKED] ?: 0L
+                    prefs[Keys.TOTAL_ADS_BLOCKED] = current + delta
+                }
             publishFromPreferences(resultingPrefs)
         }
     }
@@ -313,22 +322,24 @@ class SettingsRepository private constructor(
 
     private fun decodeSettings(
         prefs: Preferences,
-        resolvedDynamicColor: Boolean = resolveDynamicColor(prefs)
+        resolvedDynamicColor: Boolean = resolveDynamicColor(prefs),
     ): NoxSettings {
         val raw = prefs[Keys.SETTINGS_JSON]
-        val base = if (raw.isNullOrBlank()) {
-            NoxSettings()
-        } else {
-            runCatching { json.decodeFromString<NoxSettings>(raw) }
-                .getOrDefault(NoxSettings())
-        }
+        val base =
+            if (raw.isNullOrBlank()) {
+                NoxSettings()
+            } else {
+                runCatching { json.decodeFromString<NoxSettings>(raw) }
+                    .getOrDefault(NoxSettings())
+            }
         val existingIds = base.contextMenuItems.mapTo(HashSet()) { it.id }
         val missingContextItems = DEFAULT_CONTEXT_MENU_ITEMS.filter { it.id !in existingIds }
-        val mergedContext = if (missingContextItems.isEmpty()) {
-            base
-        } else {
-            base.copy(contextMenuItems = base.contextMenuItems + missingContextItems)
-        }
+        val mergedContext =
+            if (missingContextItems.isEmpty()) {
+                base
+            } else {
+                base.copy(contextMenuItems = base.contextMenuItems + missingContextItems)
+            }
         return if (mergedContext.dynamicColorEnabled == resolvedDynamicColor) {
             mergedContext
         } else {
@@ -337,16 +348,18 @@ class SettingsRepository private constructor(
     }
 
     private fun writeSettings(prefs: MutablePreferences, settings: NoxSettings): NoxSettings {
-        val effectiveDynamic = if (prefs[Keys.DYNAMIC_COLOR_USER_SET] == true) {
-            settings.dynamicColorEnabled
-        } else {
-            false
-        }
-        val normalized = if (settings.dynamicColorEnabled == effectiveDynamic) {
-            settings
-        } else {
-            settings.copy(dynamicColorEnabled = effectiveDynamic)
-        }
+        val effectiveDynamic =
+            if (prefs[Keys.DYNAMIC_COLOR_USER_SET] == true) {
+                settings.dynamicColorEnabled
+            } else {
+                false
+            }
+        val normalized =
+            if (settings.dynamicColorEnabled == effectiveDynamic) {
+                settings
+            } else {
+                settings.copy(dynamicColorEnabled = effectiveDynamic)
+            }
         prefs[Keys.SCHEMA_VERSION] = CURRENT_SCHEMA_VERSION
         prefs[Keys.SETTINGS_JSON] = json.encodeToString(normalized)
         // Mirror core scalar keys for lightweight key-level inspection/observation
@@ -365,14 +378,15 @@ class SettingsRepository private constructor(
         return normalized
     }
 
-    private fun decodeAppPreferences(prefs: Preferences): AppPreferences = AppPreferences(
-        readAloudSpeechRate = (prefs[Keys.READ_ALOUD_SPEECH_RATE] ?: 1.0f).coerceIn(0.5f, 2.5f),
-        gameModeEnabled = prefs[Keys.GAME_MODE_ENABLED] ?: false,
-        lastActiveTabId = prefs[Keys.LAST_ACTIVE_TAB_ID],
-        totalAdsBlocked = prefs[Keys.TOTAL_ADS_BLOCKED] ?: 0L,
-        lastFilterUpdateAt = prefs[Keys.LAST_FILTER_UPDATE_AT] ?: 0L,
-        lastScriptUpdateAt = prefs[Keys.LAST_SCRIPT_UPDATE_AT] ?: 0L
-    )
+    private fun decodeAppPreferences(prefs: Preferences): AppPreferences =
+        AppPreferences(
+            readAloudSpeechRate = (prefs[Keys.READ_ALOUD_SPEECH_RATE] ?: 1.0f).coerceIn(0.5f, 2.5f),
+            gameModeEnabled = prefs[Keys.GAME_MODE_ENABLED] ?: false,
+            lastActiveTabId = prefs[Keys.LAST_ACTIVE_TAB_ID],
+            totalAdsBlocked = prefs[Keys.TOTAL_ADS_BLOCKED] ?: 0L,
+            lastFilterUpdateAt = prefs[Keys.LAST_FILTER_UPDATE_AT] ?: 0L,
+            lastScriptUpdateAt = prefs[Keys.LAST_SCRIPT_UPDATE_AT] ?: 0L,
+        )
 
     companion object {
         @Volatile
@@ -381,7 +395,7 @@ class SettingsRepository private constructor(
         fun getInstance(context: Context): SettingsRepository =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: SettingsRepository(
-                    dataStore = context.applicationContext.noxDataStore
+                    dataStore = context.applicationContext.noxDataStore,
                 ).also { INSTANCE = it }
             }
     }

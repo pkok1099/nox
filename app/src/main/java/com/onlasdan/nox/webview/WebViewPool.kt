@@ -23,9 +23,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
-import android.webkit.JavascriptInterface
 import android.webkit.ServiceWorkerController
 import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
@@ -63,61 +63,120 @@ import java.util.concurrent.Executor
 
 interface WebViewCallbacks {
     fun onPageStarted(tabId: Long, url: String)
-    fun onPageFinished(tabId: Long, url: String, title: String, canGoBack: Boolean, canGoForward: Boolean)
+
+    fun onPageFinished(
+        tabId: Long,
+        url: String,
+        title: String,
+        canGoBack: Boolean,
+        canGoForward: Boolean,
+    )
+
     fun onProgressChanged(tabId: Long, progress: Int)
+
     fun onTitleChanged(tabId: Long, title: String)
-    fun onFaviconReceived(tabId: Long, domain: String, icon: Bitmap)
+
+    fun onFaviconReceived(
+        tabId: Long,
+        domain: String,
+        icon: Bitmap,
+    )
+
     fun onPageError(tabId: Long, description: String)
-    fun onDownloadRequested(url: String, userAgent: String, contentDisposition: String, mimeType: String)
-    fun onFindResult(tabId: Long, activeIndex: Int, totalMatches: Int)
+
+    fun onDownloadRequested(
+        url: String,
+        userAgent: String,
+        contentDisposition: String,
+        mimeType: String,
+    )
+
+    fun onFindResult(
+        tabId: Long,
+        activeIndex: Int,
+        totalMatches: Int,
+    )
+
     fun onScrollDirectionChanged(scrollingDown: Boolean)
-    fun onNetworkRequest(tabId: Long, method: String, url: String, resourceType: String, blocked: Boolean)
-    fun onResourceSniffed(tabId: Long, url: String, title: String, category: SniffedCategory, mimeHint: String)
+
+    fun onNetworkRequest(
+        tabId: Long,
+        method: String,
+        url: String,
+        resourceType: String,
+        blocked: Boolean,
+    )
+
+    fun onResourceSniffed(
+        tabId: Long,
+        url: String,
+        title: String,
+        category: SniffedCategory,
+        mimeHint: String,
+    )
+
     fun onAdElementMarked(domain: String, cssSelector: String)
-    fun onPasswordFormSubmitted(domain: String, url: String, username: String, password: String)
+
+    fun onPasswordFormSubmitted(
+        domain: String,
+        url: String,
+        username: String,
+        password: String,
+    )
+
     fun onWebLongPress(tabId: Long, target: WebContextMenuTarget)
+
     fun onShowFileChooser(
         filePathCallback: ValueCallback<Array<Uri>>,
-        fileChooserParams: WebChromeClient.FileChooserParams?
+        fileChooserParams: WebChromeClient.FileChooserParams?,
     ): Boolean
+
     fun onShowCustomView(
         tabId: Long,
         view: View,
-        callback: WebChromeClient.CustomViewCallback
+        callback: WebChromeClient.CustomViewCallback,
     )
+
     fun onHideCustomView(tabId: Long)
+
     fun onCreateWindowRequested(
         sourceTabId: Long,
         isIncognito: Boolean,
         url: String,
         isUserGesture: Boolean,
-        popupsMode: String
+        popupsMode: String,
     )
+
     fun onGeolocationPermissionRequested(
         origin: String,
         isIncognito: Boolean,
-        callback: GeolocationPermissions.Callback
+        callback: GeolocationPermissions.Callback,
     )
+
     fun onWebPermissionRequested(
         request: PermissionRequest,
         requiredAndroidPermissions: List<String>,
-        grantedResources: List<String>
+        grantedResources: List<String>,
     )
+
     fun onOpenExternalAppRequested(tabId: Long, url: String)
+
     fun onRenderProcessGone(tabId: Long, didCrash: Boolean)
 }
 
 class WebViewPool(
     private val context: Context,
-    private val callbacks: WebViewCallbacks
+    private val callbacks: WebViewCallbacks,
 ) {
     private val views = mutableMapOf<Long, WebView>()
     private val tabDomains = ConcurrentHashMap<Long, String>()
     private val pageBridgeTokens = ConcurrentHashMap<Long, String>()
     private val bridgeTokenRandom = SecureRandom()
     private val scrollObservers = ConcurrentHashMap<Long, (Int, Int) -> Unit>()
+
     @Volatile
     private var currentSettings: NoxSettings = NoxSettings()
+
     @Volatile
     private var activeScripts: List<UserScriptEntity> = emptyList()
     private val adBlocker = AdBlockerEngine()
@@ -131,14 +190,14 @@ class WebViewPool(
         includeBuiltin: Boolean,
         customFilters: List<String>,
         customCosmeticByDomain: Map<String, List<String>>,
-        subscriptionRulesTexts: List<String>
+        subscriptionRulesTexts: List<String>,
     ) {
         adBlocker.rebuild(
             enabled = enabled,
             includeBuiltin = includeBuiltin,
             customFilters = customFilters,
             customCosmeticByDomain = customCosmeticByDomain,
-            subscriptionRulesTexts = subscriptionRulesTexts
+            subscriptionRulesTexts = subscriptionRulesTexts,
         )
     }
 
@@ -174,22 +233,27 @@ class WebViewPool(
         return token
     }
 
-    private fun getOrCreatePageBridgeToken(tabId: Long): String {
-        return pageBridgeTokens.computeIfAbsent(tabId) { generateBridgeToken() }
-    }
+    private fun getOrCreatePageBridgeToken(tabId: Long): String =
+        pageBridgeTokens.computeIfAbsent(tabId) {
+            generateBridgeToken()
+        }
 
     private fun isValidBridgeToken(tabId: Long, token: String?): Boolean {
         if (token.isNullOrEmpty()) return false
         val expected = pageBridgeTokens[tabId] ?: return false
         return MessageDigest.isEqual(
             expected.toByteArray(Charsets.UTF_8),
-            token.toByteArray(Charsets.UTF_8)
+            token.toByteArray(Charsets.UTF_8),
         )
     }
 
     private inner class NoxJsBridge(private val tabId: Long) {
         @JavascriptInterface
-        fun onMarkAdSelector(token: String, domain: String, selector: String) {
+        fun onMarkAdSelector(
+            token: String,
+            domain: String,
+            selector: String,
+        ) {
             if (!isValidBridgeToken(tabId, token)) return
             if (domain.isNotBlank() && selector.isNotBlank()) {
                 mainHandler.post {
@@ -199,7 +263,12 @@ class WebViewPool(
         }
 
         @JavascriptInterface
-        fun onFormCredentials(token: String, url: String, username: String, password: String) {
+        fun onFormCredentials(
+            token: String,
+            url: String,
+            username: String,
+            password: String,
+        ) {
             if (!isValidBridgeToken(tabId, token)) return
             if (password.isBlank()) return
             val dom = UrlHelper.extractDomain(url).lowercase()
@@ -220,12 +289,13 @@ class WebViewPool(
                     val kind = obj.optString("kind")
                     val title = obj.optString("title").ifBlank { url.substringAfterLast('/').substringBefore('?') }
                     if (url.startsWith("http://") || url.startsWith("https://")) {
-                        val cat = when (kind) {
-                            "video" -> SniffedCategory.VIDEO
-                            "audio" -> SniffedCategory.AUDIO
-                            "image" -> SniffedCategory.IMAGE
-                            else -> SniffedCategory.OTHER
-                        }
+                        val cat =
+                            when (kind) {
+                                "video" -> SniffedCategory.VIDEO
+                                "audio" -> SniffedCategory.AUDIO
+                                "image" -> SniffedCategory.IMAGE
+                                else -> SniffedCategory.OTHER
+                            }
                         mainHandler.post {
                             callbacks.onResourceSniffed(tabId, url, title, cat, kind)
                         }
@@ -244,586 +314,684 @@ class WebViewPool(
             return existing
         }
 
-        val webView = WebView(context).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            addJavascriptInterface(NoxJsBridge(tab.id), "NoxBridge")
-            setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
-                callbacks.onFindResult(tab.id, activeMatchOrdinal, numberOfMatches)
-            }
-            setOnScrollChangeListener { _, scrollX, scrollY, _, oldScrollY ->
-                val dy = scrollY - oldScrollY
-                if (dy > 16) {
-                    callbacks.onScrollDirectionChanged(true)
-                } else if (dy < -16 || scrollY <= 0) {
-                    callbacks.onScrollDirectionChanged(false)
+        val webView =
+            WebView(context).apply {
+                layoutParams =
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                addJavascriptInterface(NoxJsBridge(tab.id), "NoxBridge")
+                setFindListener { activeMatchOrdinal, numberOfMatches, _ ->
+                    callbacks.onFindResult(tab.id, activeMatchOrdinal, numberOfMatches)
                 }
-                scrollObservers[tab.id]?.invoke(scrollX, scrollY)
-            }
-            var lastTouchX = 0f
-            var lastTouchY = 0f
-            setOnTouchListener { _, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                        lastTouchX = event.x
-                        lastTouchY = event.y
+                setOnScrollChangeListener { _, scrollX, scrollY, _, oldScrollY ->
+                    val dy = scrollY - oldScrollY
+                    if (dy > 16) {
+                        callbacks.onScrollDirectionChanged(true)
+                    } else if (dy < -16 || scrollY <= 0) {
+                        callbacks.onScrollDirectionChanged(false)
                     }
+                    scrollObservers[tab.id]?.invoke(scrollX, scrollY)
                 }
-                false
-            }
-            isLongClickable = true
-            isHapticFeedbackEnabled = true
-            setOnLongClickListener { view ->
-                val wv = view as? WebView ?: return@setOnLongClickListener false
-                if (allowNextNativeLongPress) {
-                    allowNextNativeLongPress = false
-                    return@setOnLongClickListener false
-                }
-                val hit = wv.hitTestResult
-                if (hit.type == WebView.HitTestResult.EDIT_TEXT_TYPE) {
-                    return@setOnLongClickListener false
-                }
-                wv.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                val extra = hit.extra?.takeIf { it.isNotBlank() }
-                val pageUrl = wv.url?.takeIf { it.isNotBlank() }
-                val pageTitle = wv.title?.takeIf { it.isNotBlank() }
-
-                val baseTarget = when (hit.type) {
-                    WebView.HitTestResult.SRC_ANCHOR_TYPE -> WebContextMenuTarget(
-                        linkUrl = extra,
-                        hitTypeLabel = "Tautan",
-                        pageUrl = pageUrl,
-                        pageTitle = pageTitle
-                    )
-                    WebView.HitTestResult.IMAGE_TYPE -> WebContextMenuTarget(
-                        imageUrl = extra,
-                        hitTypeLabel = "Gambar",
-                        pageUrl = pageUrl,
-                        pageTitle = pageTitle
-                    )
-                    WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> WebContextMenuTarget(
-                        imageUrl = extra,
-                        hitTypeLabel = "Gambar & Tautan",
-                        pageUrl = pageUrl,
-                        pageTitle = pageTitle
-                    )
-                    WebView.HitTestResult.EMAIL_TYPE -> WebContextMenuTarget(
-                        linkUrl = extra?.let { if (it.startsWith("mailto:", ignoreCase = true)) it else "mailto:$it" },
-                        extraText = extra,
-                        hitTypeLabel = "Email",
-                        pageUrl = pageUrl,
-                        pageTitle = pageTitle
-                    )
-                    WebView.HitTestResult.PHONE_TYPE -> WebContextMenuTarget(
-                        linkUrl = extra?.let { if (it.startsWith("tel:", ignoreCase = true)) it else "tel:$it" },
-                        extraText = extra,
-                        hitTypeLabel = "Telepon",
-                        pageUrl = pageUrl,
-                        pageTitle = pageTitle
-                    )
-                    WebView.HitTestResult.GEO_TYPE -> WebContextMenuTarget(
-                        linkUrl = extra?.let { if (it.startsWith("geo:", ignoreCase = true)) it else "geo:0,0?q=${Uri.encode(it)}" },
-                        extraText = extra,
-                        hitTypeLabel = "Lokasi",
-                        pageUrl = pageUrl,
-                        pageTitle = pageTitle
-                    )
-                    else -> WebContextMenuTarget(
-                        hitTypeLabel = "Halaman",
-                        pageUrl = pageUrl,
-                        pageTitle = pageTitle
-                    )
-                }
-
-                if (hit.type == WebView.HitTestResult.EMAIL_TYPE ||
-                    hit.type == WebView.HitTestResult.PHONE_TYPE ||
-                    hit.type == WebView.HitTestResult.GEO_TYPE
-                ) {
-                    callbacks.onWebLongPress(tab.id, baseTarget)
-                    return@setOnLongClickListener true
-                }
-
-                val density = wv.resources.displayMetrics.density.coerceAtLeast(1f)
-                val cssX = (lastTouchX / density)
-                val cssY = (lastTouchY / density)
-
-                if (wv.settings.javaScriptEnabled) {
-                    val inspectJs = """
-                        (function() {
-                          try {
-                            var el = document.elementFromPoint($cssX, $cssY);
-                            if (!el) return null;
-                            var a = el.closest ? el.closest('a[href]') : null;
-                            var img = (el.tagName === 'IMG') ? el : (el.closest ? el.closest('img') : null);
-                            var media = (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') ? el : (el.closest ? el.closest('video,audio') : null);
-                            var href = a ? (a.href || a.getAttribute('href') || '') : '';
-                            var imgSrc = img ? (img.currentSrc || img.src || '') : '';
-                            var mediaSrc = media ? (media.currentSrc || media.src || '') : '';
-                            var txt = '';
-                            if (a && a.innerText) {
-                              txt = a.innerText.trim();
-                            } else if (img && (img.alt || img.title)) {
-                              txt = (img.alt || img.title || '').trim();
-                            } else if (el.innerText && el.tagName !== 'BODY' && el.tagName !== 'HTML') {
-                              txt = el.innerText.trim();
-                            }
-                            if (txt.length > 220) txt = txt.substring(0, 220);
-                            return JSON.stringify({
-                              href: href,
-                              img: imgSrc,
-                              media: mediaSrc,
-                              text: txt
-                            });
-                          } catch (e) {
-                            return null;
-                          }
-                        })();
-                    """.trimIndent()
-                    wv.evaluateJavascript(inspectJs) { rawResult ->
-                        val parsed = parseLongPressJson(rawResult)
-                        val resolvedLink = baseTarget.linkUrl
-                            ?: parsed?.optString("href")?.takeIf { it.isNotBlank() }
-                            ?: parsed?.optString("media")?.takeIf { it.isNotBlank() }
-                        val resolvedImg = baseTarget.imageUrl
-                            ?: parsed?.optString("img")?.takeIf { it.isNotBlank() }
-                        val resolvedText = parsed?.optString("text")?.takeIf { it.isNotBlank() }
-                            ?: baseTarget.extraText
-                        val hasMedia = !parsed?.optString("media").isNullOrBlank() &&
-                            baseTarget.linkUrl == null &&
-                            parsed?.optString("href").isNullOrBlank()
-                        val label = when {
-                            !resolvedLink.isNullOrBlank() && !resolvedImg.isNullOrBlank() -> "Gambar & Tautan"
-                            hasMedia -> "Media"
-                            !resolvedImg.isNullOrBlank() -> "Gambar"
-                            !resolvedLink.isNullOrBlank() -> "Tautan"
-                            else -> "Halaman"
-                        }
-                        callbacks.onWebLongPress(
-                            tab.id,
-                            baseTarget.copy(
-                                linkUrl = resolvedLink,
-                                imageUrl = resolvedImg,
-                                extraText = resolvedText,
-                                hitTypeLabel = label
-                            )
-                        )
-                    }
-                } else if (hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
-                    val hrefHandler = Handler(Looper.getMainLooper()) { msg ->
-                        val href = msg.data?.getString("url")?.takeIf { it.isNotBlank() }
-                        val title = msg.data?.getString("title")?.takeIf { it.isNotBlank() }
-                        callbacks.onWebLongPress(
-                            tab.id,
-                            baseTarget.copy(linkUrl = href, extraText = title)
-                        )
-                        true
-                    }
-                    wv.requestFocusNodeHref(hrefHandler.obtainMessage())
-                } else {
-                    callbacks.onWebLongPress(tab.id, baseTarget)
-                }
-                true
-            }
-            setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-                callbacks.onDownloadRequested(url, userAgent, contentDisposition, mimeType)
-            }
-            webChromeClient = object : WebChromeClient() {
-                override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                    callbacks.onProgressChanged(tab.id, newProgress)
-                }
-
-                override fun onReceivedTitle(view: WebView?, title: String?) {
-                    if (!title.isNullOrBlank()) {
-                        callbacks.onTitleChanged(tab.id, title)
-                    }
-                }
-
-                override fun onReceivedIcon(view: WebView?, icon: Bitmap?) {
-                    super.onReceivedIcon(view, icon)
-                    if (icon != null && !icon.isRecycled) {
-                        val dom = UrlHelper.extractDomain(view?.url.orEmpty()).ifBlank { tabDomains[tab.id].orEmpty() }
-                        if (dom.isNotBlank()) {
-                            callbacks.onFaviconReceived(tab.id, dom, icon)
+                var lastTouchX = 0f
+                var lastTouchY = 0f
+                setOnTouchListener { _, event ->
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                            lastTouchX = event.x
+                            lastTouchY = event.y
                         }
                     }
+                    false
                 }
-
-                override fun onShowFileChooser(
-                    webView: WebView?,
-                    filePathCallback: ValueCallback<Array<Uri>>?,
-                    fileChooserParams: FileChooserParams?
-                ): Boolean {
-                    if (filePathCallback == null) return false
-                    return callbacks.onShowFileChooser(filePathCallback, fileChooserParams)
-                }
-
-                override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
-                    if (view == null || callback == null) return
-                    callbacks.onShowCustomView(tab.id, view, callback)
-                }
-
-                override fun onHideCustomView() {
-                    callbacks.onHideCustomView(tab.id)
-                }
-
-                override fun onGeolocationPermissionsShowPrompt(
-                    origin: String?,
-                    callback: GeolocationPermissions.Callback?
-                ) {
-                    if (callback == null) return
-                    val currentDomain = tabDomains[tab.id] ?: tab.domain
-                    val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
-                    if (!siteCfg.locationAllowed) {
-                        callback.invoke(origin, false, false)
-                        return
+                isLongClickable = true
+                isHapticFeedbackEnabled = true
+                setOnLongClickListener { view ->
+                    val wv = view as? WebView ?: return@setOnLongClickListener false
+                    if (allowNextNativeLongPress) {
+                        allowNextNativeLongPress = false
+                        return@setOnLongClickListener false
                     }
-                    callbacks.onGeolocationPermissionRequested(
-                        origin = origin.orEmpty(),
-                        isIncognito = tab.isIncognito,
-                        callback = callback
-                    )
-                }
+                    val hit = wv.hitTestResult
+                    if (hit.type == WebView.HitTestResult.EDIT_TEXT_TYPE) {
+                        return@setOnLongClickListener false
+                    }
+                    wv.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    val extra = hit.extra?.takeIf { it.isNotBlank() }
+                    val pageUrl = wv.url?.takeIf { it.isNotBlank() }
+                    val pageTitle = wv.title?.takeIf { it.isNotBlank() }
 
-                override fun onPermissionRequest(request: PermissionRequest?) {
-                    if (request == null) return
-                    val currentDomain = tabDomains[tab.id] ?: tab.domain
-                    val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
-                    val allowedResources = mutableListOf<String>()
-                    val neededPerms = mutableListOf<String>()
-                    for (res in request.resources) {
-                        when (res) {
-                            PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
-                                if (siteCfg.cameraAllowed) {
-                                    allowedResources.add(res)
-                                    neededPerms.add(Manifest.permission.CAMERA)
-                                }
-                            }
-                            PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
-                                if (siteCfg.microphoneAllowed) {
-                                    allowedResources.add(res)
-                                    neededPerms.add(Manifest.permission.RECORD_AUDIO)
-                                }
-                            }
-                            PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> {
-                                allowedResources.add(res)
-                            }
-                        }
-                    }
-                    if (allowedResources.isEmpty()) {
-                        request.deny()
-                        return
-                    }
-                    callbacks.onWebPermissionRequested(
-                        request = request,
-                        requiredAndroidPermissions = neededPerms.distinct(),
-                        grantedResources = allowedResources
-                    )
-                }
-
-                override fun onCreateWindow(
-                    view: WebView?,
-                    isDialog: Boolean,
-                    isUserGesture: Boolean,
-                    resultMsg: Message?
-                ): Boolean {
-                    val currentDomain = tabDomains[tab.id] ?: tab.domain
-                    val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
-                    if (siteCfg.popupsMode == "Blocked") {
-                        callbacks.onCreateWindowRequested(
-                            sourceTabId = tab.id,
-                            isIncognito = tab.isIncognito,
-                            url = "",
-                            isUserGesture = isUserGesture,
-                            popupsMode = siteCfg.popupsMode
-                        )
-                        return false
-                    }
-
-                    val hitUrl = view?.hitTestResult?.extra?.takeIf {
-                        it.startsWith("http://", ignoreCase = true) ||
-                            it.startsWith("https://", ignoreCase = true)
-                    }
-                    if (hitUrl != null && isUserGesture) {
-                        callbacks.onCreateWindowRequested(
-                            sourceTabId = tab.id,
-                            isIncognito = tab.isIncognito,
-                            url = hitUrl,
-                            isUserGesture = true,
-                            popupsMode = siteCfg.popupsMode
-                        )
-                        return false
-                    }
-
-                    val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-                    var dispatched = false
-                    val tempWebView = WebView(context)
-                    tempWebView.settings.javaScriptEnabled = siteCfg.javascriptAllowed
-                    val cleanupRunnable = Runnable {
-                        if (!dispatched) {
-                            dispatched = true
-                            runCatching {
-                                tempWebView.stopLoading()
-                                tempWebView.destroy()
-                            }
-                        }
-                    }
-                    mainHandler.postDelayed(cleanupRunnable, 2500L)
-                    tempWebView.webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(
-                            v: WebView?,
-                            request: WebResourceRequest?
-                        ): Boolean {
-                            val targetUrl = request?.url?.toString().orEmpty()
-                            if (!dispatched && targetUrl.isNotBlank()) {
-                                dispatched = true
-                                mainHandler.removeCallbacks(cleanupRunnable)
-                                callbacks.onCreateWindowRequested(
-                                    sourceTabId = tab.id,
-                                    isIncognito = tab.isIncognito,
-                                    url = targetUrl,
-                                    isUserGesture = isUserGesture,
-                                    popupsMode = siteCfg.popupsMode
+                    val baseTarget =
+                        when (hit.type) {
+                            WebView.HitTestResult.SRC_ANCHOR_TYPE -> {
+                                WebContextMenuTarget(
+                                    linkUrl = extra,
+                                    hitTypeLabel = "Tautan",
+                                    pageUrl = pageUrl,
+                                    pageTitle = pageTitle,
                                 )
-                                runCatching {
-                                    tempWebView.stopLoading()
-                                    tempWebView.destroy()
-                                }
                             }
-                            return true
-                        }
 
-                        override fun onPageStarted(v: WebView?, url: String?, favicon: Bitmap?) {
-                            val targetUrl = url.orEmpty()
-                            if (!dispatched && targetUrl.isNotBlank() && targetUrl != "about:blank") {
-                                dispatched = true
-                                mainHandler.removeCallbacks(cleanupRunnable)
-                                callbacks.onCreateWindowRequested(
-                                    sourceTabId = tab.id,
-                                    isIncognito = tab.isIncognito,
-                                    url = targetUrl,
-                                    isUserGesture = isUserGesture,
-                                    popupsMode = siteCfg.popupsMode
+                            WebView.HitTestResult.IMAGE_TYPE -> {
+                                WebContextMenuTarget(
+                                    imageUrl = extra,
+                                    hitTypeLabel = "Gambar",
+                                    pageUrl = pageUrl,
+                                    pageTitle = pageTitle,
                                 )
-                                runCatching {
-                                    tempWebView.stopLoading()
-                                    tempWebView.destroy()
-                                }
+                            }
+
+                            WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+                                WebContextMenuTarget(
+                                    imageUrl = extra,
+                                    hitTypeLabel = "Gambar & Tautan",
+                                    pageUrl = pageUrl,
+                                    pageTitle = pageTitle,
+                                )
+                            }
+
+                            WebView.HitTestResult.EMAIL_TYPE -> {
+                                WebContextMenuTarget(
+                                    linkUrl =
+                                        extra?.let {
+                                            if (it.startsWith(
+                                                    "mailto:",
+                                                    ignoreCase = true,
+                                                )
+                                            ) {
+                                                it
+                                            } else {
+                                                "mailto:$it"
+                                            }
+                                        },
+                                    extraText = extra,
+                                    hitTypeLabel = "Email",
+                                    pageUrl = pageUrl,
+                                    pageTitle = pageTitle,
+                                )
+                            }
+
+                            WebView.HitTestResult.PHONE_TYPE -> {
+                                WebContextMenuTarget(
+                                    linkUrl =
+                                        extra?.let {
+                                            if (it.startsWith(
+                                                    "tel:",
+                                                    ignoreCase = true,
+                                                )
+                                            ) {
+                                                it
+                                            } else {
+                                                "tel:$it"
+                                            }
+                                        },
+                                    extraText = extra,
+                                    hitTypeLabel = "Telepon",
+                                    pageUrl = pageUrl,
+                                    pageTitle = pageTitle,
+                                )
+                            }
+
+                            WebView.HitTestResult.GEO_TYPE -> {
+                                WebContextMenuTarget(
+                                    linkUrl =
+                                        extra?.let {
+                                            if (it.startsWith(
+                                                    "geo:",
+                                                    ignoreCase = true,
+                                                )
+                                            ) {
+                                                it
+                                            } else {
+                                                "geo:0,0?q=${Uri.encode(it)}"
+                                            }
+                                        },
+                                    extraText = extra,
+                                    hitTypeLabel = "Lokasi",
+                                    pageUrl = pageUrl,
+                                    pageTitle = pageTitle,
+                                )
+                            }
+
+                            else -> {
+                                WebContextMenuTarget(
+                                    hitTypeLabel = "Halaman",
+                                    pageUrl = pageUrl,
+                                    pageTitle = pageTitle,
+                                )
                             }
                         }
-                    }
-                    transport.webView = tempWebView
-                    resultMsg.sendToTarget()
-                    return true
-                }
-            }
-            webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(
-                    view: WebView?,
-                    request: WebResourceRequest?
-                ): WebResourceResponse? {
-                    val req = request ?: return null
-                    val reqUri = req.url ?: return null
-                    val scheme = reqUri.scheme?.lowercase()
-                    if (scheme != "http" && scheme != "https") return null
 
-                    val reqUrl = reqUri.toString()
-                    val accept = req.requestHeaders["Accept"].orEmpty().lowercase()
-                    val resourceType = classifyResourceType(reqUrl, accept, req.isForMainFrame)
-                    val cfg = currentSettings
-                    val pageDomain = tabDomains[tab.id] ?: tab.domain
-                    val overrideBlock = cfg.siteConfigOverrides[pageDomain.lowercase()]?.adBlocking
-                    val effectiveBlock = overrideBlock ?: (cfg.adBlockingEnabled || cfg.siteConfig.adBlocking)
-                    val blocked = adBlocker.shouldBlockUri(
-                        uri = reqUri,
-                        isMainFrame = req.isForMainFrame,
-                        pageDomain = pageDomain,
-                        siteOverrideBlocking = effectiveBlock
-                    )
-
-                    callbacks.onNetworkRequest(
-                        tabId = tab.id,
-                        method = req.method ?: "GET",
-                        url = reqUrl,
-                        resourceType = resourceType,
-                        blocked = blocked
-                    )
-
-                    if (blocked) {
-                        val redirectTarget = adBlocker.resolveRedirectTarget(reqUri, effectiveBlock)
-                        return if (redirectTarget != null) {
-                            buildRedirectResponse(redirectTarget, resourceType)
-                        } else {
-                            buildBlockedResponse(resourceType)
-                        }
-                    }
-
-                    detectSniffableMedia(reqUrl, accept)?.let { (cat, hint) ->
-                        val name = reqUrl.substringAfterLast('/').substringBefore('?').ifBlank { cat.label }
-                        callbacks.onResourceSniffed(tab.id, reqUrl, name, cat, hint)
-                    }
-                    return null
-                }
-
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val uri = request?.url ?: return false
-                    val scheme = uri.scheme?.lowercase() ?: return false
-                    val currentDomain = tabDomains[tab.id] ?: tab.domain
-                    val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
-                    if (scheme == "http" || scheme == "https") {
-                        val effectiveBlock = siteCfg.adBlocking || currentSettings.adBlockingEnabled
-                        val cleanedUri = adBlocker.stripTrackingParams(uri, effectiveBlock)
-                        if (cleanedUri != null && cleanedUri.toString() != uri.toString()) {
-                            view?.post { view.loadUrl(cleanedUri.toString()) }
-                            return true
-                        }
-                    }
-                    if (scheme == "http" || scheme == "https" || scheme == "about" || scheme == "file") {
-                        if (siteCfg.pageRedirectionMode == "Blocked" && request.isRedirect) {
-                            return true
-                        }
-                        return false
-                    }
-                    if (scheme in setOf("javascript", "data", "blob", "content", "vbscript")) {
-                        return true
-                    }
-                    when (siteCfg.openAppMode) {
-                        "Blocked" -> Unit
-                        "Allowed" -> runCatching {
-                            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                                addCategory(Intent.CATEGORY_BROWSABLE)
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            context.startActivity(intent)
-                        }
-                        else -> callbacks.onOpenExternalAppRequested(tab.id, uri.toString())
-                    }
-                    return true
-                }
-
-                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                    rotatePageBridgeToken(tab.id)
-                    val safeUrl = url ?: return
-                    if (safeUrl == "about:blank") return
-                    val dom = UrlHelper.extractDomain(safeUrl)
-                    if (dom.isNotBlank()) {
-                        tabDomains[tab.id] = dom
-                        injectCosmeticAdRules(view, dom)
-                        if (favicon != null && !favicon.isRecycled) {
-                            callbacks.onFaviconReceived(tab.id, dom, favicon)
-                        }
-                    }
-                    callbacks.onPageStarted(tab.id, safeUrl)
-                }
-
-                override fun onPageCommitVisible(view: WebView?, url: String?) {
-                    super.onPageCommitVisible(view, url)
-                    val safeUrl = url ?: view?.url.orEmpty()
-                    if (safeUrl == "about:blank") return
-                    val dom = UrlHelper.extractDomain(safeUrl).ifBlank { tabDomains[tab.id].orEmpty() }
-                    if (dom.isNotBlank()) {
-                        injectCosmeticAdRules(view, dom)
-                    }
-                }
-
-                override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
-                    super.doUpdateVisitedHistory(view, url, isReload)
-                    val safeUrl = url ?: view?.url.orEmpty()
-                    if (safeUrl == "about:blank") return
-                    val safeTitle = view?.title?.takeIf { it.isNotBlank() } ?: UrlHelper.extractDomain(safeUrl)
-                    callbacks.onPageFinished(
-                        tabId = tab.id,
-                        url = safeUrl,
-                        title = safeTitle,
-                        canGoBack = view?.canGoBack() == true,
-                        canGoForward = view?.canGoForward() == true
-                    )
-                }
-
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    val safeUrl = url ?: view?.url.orEmpty()
-                    if (safeUrl == "about:blank") return
-                    val safeTitle = view?.title?.takeIf { it.isNotBlank() } ?: UrlHelper.extractDomain(safeUrl)
-                    val pageDomain = UrlHelper.extractDomain(safeUrl)
-                    if (pageDomain.isNotBlank()) tabDomains[tab.id] = pageDomain
-                    callbacks.onPageFinished(
-                        tabId = tab.id,
-                        url = safeUrl,
-                        title = safeTitle,
-                        canGoBack = view?.canGoBack() == true,
-                        canGoForward = view?.canGoForward() == true
-                    )
-                    val shouldForceDark = currentSettings.nightMode && currentSettings.forceDarkWeb
-                    syncNightModeCss(view, shouldForceDark)
-                    if (currentSettings.privacy.disableWebRtc) {
-                        view?.evaluateJavascript(
-                            "try{Object.defineProperty(window,'RTCPeerConnection',{value:undefined});Object.defineProperty(window,'webkitRTCPeerConnection',{value:undefined});}catch(e){}",
-                            null
-                        )
-                    }
-                    injectCosmeticAdRules(view, pageDomain)
-                    val siteAdBlock = currentSettings.siteConfigOverrides[pageDomain.lowercase()]?.adBlocking
-                        ?: (currentSettings.adBlockingEnabled || currentSettings.siteConfig.adBlocking)
-                    if (siteAdBlock && isYouTubeDomain(pageDomain)) {
-                        injectYouTubeAdSkipper(view)
-                    }
-                    if (currentSettings.scriptsEnabled) {
-                        injectMatchingUserScripts(view, safeUrl)
-                    }
-                    if (currentSettings.offerToSavePasswords && !tab.isIncognito &&
-                        safeUrl.startsWith("http") &&
-                        pageDomain.lowercase() !in currentSettings.neverSavePasswordDomains.map { it.lowercase() }
+                    if (hit.type == WebView.HitTestResult.EMAIL_TYPE ||
+                        hit.type == WebView.HitTestResult.PHONE_TYPE ||
+                        hit.type == WebView.HitTestResult.GEO_TYPE
                     ) {
-                        injectPasswordCaptureHook(tab.id, view)
+                        callbacks.onWebLongPress(tab.id, baseTarget)
+                        return@setOnLongClickListener true
                     }
-                    if (safeUrl.startsWith("http")) {
-                        scanDomMedia(tab.id, view)
-                    }
-                }
 
-                override fun onReceivedError(
-                    view: WebView?,
-                    request: WebResourceRequest?,
-                    error: WebResourceError?
-                ) {
-                    if (request?.isForMainFrame == true) {
-                        callbacks.onPageError(
-                            tab.id,
-                            error?.description?.toString() ?: "Gagal memuat halaman."
-                        )
-                    }
-                }
+                    val density =
+                        wv.resources.displayMetrics.density
+                            .coerceAtLeast(1f)
+                    val cssX = (lastTouchX / density)
+                    val cssY = (lastTouchY / density)
 
-                @SuppressLint("WebViewClientOnReceivedSslError")
-                override fun onReceivedSslError(
-                    view: WebView?,
-                    handler: SslErrorHandler?,
-                    error: SslError?
-                ) {
-                    if (currentSettings.advanced.ignoreSslWarnings) {
-                        handler?.proceed()
+                    if (wv.settings.javaScriptEnabled) {
+                        val inspectJs =
+                            """
+                            (function() {
+                              try {
+                                var el = document.elementFromPoint($cssX, $cssY);
+                                if (!el) return null;
+                                var a = el.closest ? el.closest('a[href]') : null;
+                                var img = (el.tagName === 'IMG') ? el : (el.closest ? el.closest('img') : null);
+                                var media = (el.tagName === 'VIDEO' || el.tagName === 'AUDIO') ? el : (el.closest ? el.closest('video,audio') : null);
+                                var href = a ? (a.href || a.getAttribute('href') || '') : '';
+                                var imgSrc = img ? (img.currentSrc || img.src || '') : '';
+                                var mediaSrc = media ? (media.currentSrc || media.src || '') : '';
+                                var txt = '';
+                                if (a && a.innerText) {
+                                  txt = a.innerText.trim();
+                                } else if (img && (img.alt || img.title)) {
+                                  txt = (img.alt || img.title || '').trim();
+                                } else if (el.innerText && el.tagName !== 'BODY' && el.tagName !== 'HTML') {
+                                  txt = el.innerText.trim();
+                                }
+                                if (txt.length > 220) txt = txt.substring(0, 220);
+                                return JSON.stringify({
+                                  href: href,
+                                  img: imgSrc,
+                                  media: mediaSrc,
+                                  text: txt
+                                });
+                              } catch (e) {
+                                return null;
+                              }
+                            })();
+                            """.trimIndent()
+                        wv.evaluateJavascript(inspectJs) { rawResult ->
+                            val parsed = parseLongPressJson(rawResult)
+                            val resolvedLink =
+                                baseTarget.linkUrl
+                                    ?: parsed?.optString("href")?.takeIf { it.isNotBlank() }
+                                    ?: parsed?.optString("media")?.takeIf { it.isNotBlank() }
+                            val resolvedImg =
+                                baseTarget.imageUrl
+                                    ?: parsed?.optString("img")?.takeIf { it.isNotBlank() }
+                            val resolvedText =
+                                parsed?.optString("text")?.takeIf { it.isNotBlank() }
+                                    ?: baseTarget.extraText
+                            val hasMedia =
+                                !parsed?.optString("media").isNullOrBlank() &&
+                                    baseTarget.linkUrl == null &&
+                                    parsed?.optString("href").isNullOrBlank()
+                            val label =
+                                when {
+                                    !resolvedLink.isNullOrBlank() && !resolvedImg.isNullOrBlank() -> "Gambar & Tautan"
+                                    hasMedia -> "Media"
+                                    !resolvedImg.isNullOrBlank() -> "Gambar"
+                                    !resolvedLink.isNullOrBlank() -> "Tautan"
+                                    else -> "Halaman"
+                                }
+                            callbacks.onWebLongPress(
+                                tab.id,
+                                baseTarget.copy(
+                                    linkUrl = resolvedLink,
+                                    imageUrl = resolvedImg,
+                                    extraText = resolvedText,
+                                    hitTypeLabel = label,
+                                ),
+                            )
+                        }
+                    } else if (hit.type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE) {
+                        val hrefHandler =
+                            Handler(Looper.getMainLooper()) { msg ->
+                                val href = msg.data?.getString("url")?.takeIf { it.isNotBlank() }
+                                val title = msg.data?.getString("title")?.takeIf { it.isNotBlank() }
+                                callbacks.onWebLongPress(
+                                    tab.id,
+                                    baseTarget.copy(linkUrl = href, extraText = title),
+                                )
+                                true
+                            }
+                        wv.requestFocusNodeHref(hrefHandler.obtainMessage())
                     } else {
-                        handler?.cancel()
-                        callbacks.onPageError(tab.id, "Koneksi tidak aman (SSL Error).")
+                        callbacks.onWebLongPress(tab.id, baseTarget)
                     }
+                    true
                 }
+                setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+                    callbacks.onDownloadRequested(url, userAgent, contentDisposition, mimeType)
+                }
+                webChromeClient =
+                    object : WebChromeClient() {
+                        override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                            callbacks.onProgressChanged(tab.id, newProgress)
+                        }
 
-                override fun onRenderProcessGone(
-                    view: WebView?,
-                    detail: RenderProcessGoneDetail?
-                ): Boolean {
-                    if (views[tab.id] === view) {
-                        views.remove(tab.id)
+                        override fun onReceivedTitle(view: WebView?, title: String?) {
+                            if (!title.isNullOrBlank()) {
+                                callbacks.onTitleChanged(tab.id, title)
+                            }
+                        }
+
+                        override fun onReceivedIcon(view: WebView?, icon: Bitmap?) {
+                            super.onReceivedIcon(view, icon)
+                            if (icon != null && !icon.isRecycled) {
+                                val dom =
+                                    UrlHelper
+                                        .extractDomain(
+                                            view?.url.orEmpty(),
+                                        ).ifBlank { tabDomains[tab.id].orEmpty() }
+                                if (dom.isNotBlank()) {
+                                    callbacks.onFaviconReceived(tab.id, dom, icon)
+                                }
+                            }
+                        }
+
+                        override fun onShowFileChooser(
+                            webView: WebView?,
+                            filePathCallback: ValueCallback<Array<Uri>>?,
+                            fileChooserParams: FileChooserParams?,
+                        ): Boolean {
+                            if (filePathCallback == null) return false
+                            return callbacks.onShowFileChooser(filePathCallback, fileChooserParams)
+                        }
+
+                        override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                            if (view == null || callback == null) return
+                            callbacks.onShowCustomView(tab.id, view, callback)
+                        }
+
+                        override fun onHideCustomView() {
+                            callbacks.onHideCustomView(tab.id)
+                        }
+
+                        override fun onGeolocationPermissionsShowPrompt(
+                            origin: String?,
+                            callback: GeolocationPermissions.Callback?,
+                        ) {
+                            if (callback == null) return
+                            val currentDomain = tabDomains[tab.id] ?: tab.domain
+                            val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
+                            if (!siteCfg.locationAllowed) {
+                                callback.invoke(origin, false, false)
+                                return
+                            }
+                            callbacks.onGeolocationPermissionRequested(
+                                origin = origin.orEmpty(),
+                                isIncognito = tab.isIncognito,
+                                callback = callback,
+                            )
+                        }
+
+                        override fun onPermissionRequest(request: PermissionRequest?) {
+                            if (request == null) return
+                            val currentDomain = tabDomains[tab.id] ?: tab.domain
+                            val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
+                            val allowedResources = mutableListOf<String>()
+                            val neededPerms = mutableListOf<String>()
+                            for (res in request.resources) {
+                                when (res) {
+                                    PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
+                                        if (siteCfg.cameraAllowed) {
+                                            allowedResources.add(res)
+                                            neededPerms.add(Manifest.permission.CAMERA)
+                                        }
+                                    }
+
+                                    PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
+                                        if (siteCfg.microphoneAllowed) {
+                                            allowedResources.add(res)
+                                            neededPerms.add(Manifest.permission.RECORD_AUDIO)
+                                        }
+                                    }
+
+                                    PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID -> {
+                                        allowedResources.add(res)
+                                    }
+                                }
+                            }
+                            if (allowedResources.isEmpty()) {
+                                request.deny()
+                                return
+                            }
+                            callbacks.onWebPermissionRequested(
+                                request = request,
+                                requiredAndroidPermissions = neededPerms.distinct(),
+                                grantedResources = allowedResources,
+                            )
+                        }
+
+                        override fun onCreateWindow(
+                            view: WebView?,
+                            isDialog: Boolean,
+                            isUserGesture: Boolean,
+                            resultMsg: Message?,
+                        ): Boolean {
+                            val currentDomain = tabDomains[tab.id] ?: tab.domain
+                            val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
+                            if (siteCfg.popupsMode == "Blocked") {
+                                callbacks.onCreateWindowRequested(
+                                    sourceTabId = tab.id,
+                                    isIncognito = tab.isIncognito,
+                                    url = "",
+                                    isUserGesture = isUserGesture,
+                                    popupsMode = siteCfg.popupsMode,
+                                )
+                                return false
+                            }
+
+                            val hitUrl =
+                                view?.hitTestResult?.extra?.takeIf {
+                                    it.startsWith("http://", ignoreCase = true) ||
+                                        it.startsWith("https://", ignoreCase = true)
+                                }
+                            if (hitUrl != null && isUserGesture) {
+                                callbacks.onCreateWindowRequested(
+                                    sourceTabId = tab.id,
+                                    isIncognito = tab.isIncognito,
+                                    url = hitUrl,
+                                    isUserGesture = true,
+                                    popupsMode = siteCfg.popupsMode,
+                                )
+                                return false
+                            }
+
+                            val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                            var dispatched = false
+                            val tempWebView = WebView(context)
+                            tempWebView.settings.javaScriptEnabled = siteCfg.javascriptAllowed
+                            val cleanupRunnable =
+                                Runnable {
+                                    if (!dispatched) {
+                                        dispatched = true
+                                        runCatching {
+                                            tempWebView.stopLoading()
+                                            tempWebView.destroy()
+                                        }
+                                    }
+                                }
+                            mainHandler.postDelayed(cleanupRunnable, 2500L)
+                            tempWebView.webViewClient =
+                                object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(
+                                        v: WebView?,
+                                        request: WebResourceRequest?,
+                                    ): Boolean {
+                                        val targetUrl = request?.url?.toString().orEmpty()
+                                        if (!dispatched && targetUrl.isNotBlank()) {
+                                            dispatched = true
+                                            mainHandler.removeCallbacks(cleanupRunnable)
+                                            callbacks.onCreateWindowRequested(
+                                                sourceTabId = tab.id,
+                                                isIncognito = tab.isIncognito,
+                                                url = targetUrl,
+                                                isUserGesture = isUserGesture,
+                                                popupsMode = siteCfg.popupsMode,
+                                            )
+                                            runCatching {
+                                                tempWebView.stopLoading()
+                                                tempWebView.destroy()
+                                            }
+                                        }
+                                        return true
+                                    }
+
+                                    override fun onPageStarted(
+                                        v: WebView?,
+                                        url: String?,
+                                        favicon: Bitmap?,
+                                    ) {
+                                        val targetUrl = url.orEmpty()
+                                        if (!dispatched && targetUrl.isNotBlank() && targetUrl != "about:blank") {
+                                            dispatched = true
+                                            mainHandler.removeCallbacks(cleanupRunnable)
+                                            callbacks.onCreateWindowRequested(
+                                                sourceTabId = tab.id,
+                                                isIncognito = tab.isIncognito,
+                                                url = targetUrl,
+                                                isUserGesture = isUserGesture,
+                                                popupsMode = siteCfg.popupsMode,
+                                            )
+                                            runCatching {
+                                                tempWebView.stopLoading()
+                                                tempWebView.destroy()
+                                            }
+                                        }
+                                    }
+                                }
+                            transport.webView = tempWebView
+                            resultMsg.sendToTarget()
+                            return true
+                        }
                     }
-                    pageBridgeTokens.remove(tab.id)
-                    (view?.parent as? ViewGroup)?.removeView(view)
-                    runCatching { view?.destroy() }
-                    callbacks.onRenderProcessGone(tab.id, detail?.didCrash() == true)
-                    return true
-                }
+                webViewClient =
+                    object : WebViewClient() {
+                        override fun shouldInterceptRequest(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                        ): WebResourceResponse? {
+                            val req = request ?: return null
+                            val reqUri = req.url ?: return null
+                            val scheme = reqUri.scheme?.lowercase()
+                            if (scheme != "http" && scheme != "https") return null
+
+                            val reqUrl = reqUri.toString()
+                            val accept = req.requestHeaders["Accept"].orEmpty().lowercase()
+                            val resourceType = classifyResourceType(reqUrl, accept, req.isForMainFrame)
+                            val cfg = currentSettings
+                            val pageDomain = tabDomains[tab.id] ?: tab.domain
+                            val overrideBlock = cfg.siteConfigOverrides[pageDomain.lowercase()]?.adBlocking
+                            val effectiveBlock = overrideBlock ?: (cfg.adBlockingEnabled || cfg.siteConfig.adBlocking)
+                            val blocked =
+                                adBlocker.shouldBlockUri(
+                                    uri = reqUri,
+                                    isMainFrame = req.isForMainFrame,
+                                    pageDomain = pageDomain,
+                                    siteOverrideBlocking = effectiveBlock,
+                                )
+
+                            callbacks.onNetworkRequest(
+                                tabId = tab.id,
+                                method = req.method ?: "GET",
+                                url = reqUrl,
+                                resourceType = resourceType,
+                                blocked = blocked,
+                            )
+
+                            if (blocked) {
+                                val redirectTarget = adBlocker.resolveRedirectTarget(reqUri, effectiveBlock)
+                                return if (redirectTarget != null) {
+                                    buildRedirectResponse(redirectTarget, resourceType)
+                                } else {
+                                    buildBlockedResponse(resourceType)
+                                }
+                            }
+
+                            detectSniffableMedia(reqUrl, accept)?.let { (cat, hint) ->
+                                val name = reqUrl.substringAfterLast('/').substringBefore('?').ifBlank { cat.label }
+                                callbacks.onResourceSniffed(tab.id, reqUrl, name, cat, hint)
+                            }
+                            return null
+                        }
+
+                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                            val uri = request?.url ?: return false
+                            val scheme = uri.scheme?.lowercase() ?: return false
+                            val currentDomain = tabDomains[tab.id] ?: tab.domain
+                            val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
+                            if (scheme == "http" || scheme == "https") {
+                                val effectiveBlock = siteCfg.adBlocking || currentSettings.adBlockingEnabled
+                                val cleanedUri = adBlocker.stripTrackingParams(uri, effectiveBlock)
+                                if (cleanedUri != null && cleanedUri.toString() != uri.toString()) {
+                                    view?.post { view.loadUrl(cleanedUri.toString()) }
+                                    return true
+                                }
+                            }
+                            if (scheme == "http" || scheme == "https" || scheme == "about" || scheme == "file") {
+                                if (siteCfg.pageRedirectionMode == "Blocked" && request.isRedirect) {
+                                    return true
+                                }
+                                return false
+                            }
+                            if (scheme in setOf("javascript", "data", "blob", "content", "vbscript")) {
+                                return true
+                            }
+                            when (siteCfg.openAppMode) {
+                                "Blocked" -> {
+                                    Unit
+                                }
+
+                                "Allowed" -> {
+                                    runCatching {
+                                        val intent =
+                                            Intent(Intent.ACTION_VIEW, uri).apply {
+                                                addCategory(Intent.CATEGORY_BROWSABLE)
+                                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            }
+                                        context.startActivity(intent)
+                                    }
+                                }
+
+                                else -> {
+                                    callbacks.onOpenExternalAppRequested(tab.id, uri.toString())
+                                }
+                            }
+                            return true
+                        }
+
+                        override fun onPageStarted(
+                            view: WebView?,
+                            url: String?,
+                            favicon: Bitmap?,
+                        ) {
+                            rotatePageBridgeToken(tab.id)
+                            val safeUrl = url ?: return
+                            if (safeUrl == "about:blank") return
+                            val dom = UrlHelper.extractDomain(safeUrl)
+                            if (dom.isNotBlank()) {
+                                tabDomains[tab.id] = dom
+                                injectCosmeticAdRules(view, dom)
+                                if (favicon != null && !favicon.isRecycled) {
+                                    callbacks.onFaviconReceived(tab.id, dom, favicon)
+                                }
+                            }
+                            callbacks.onPageStarted(tab.id, safeUrl)
+                        }
+
+                        override fun onPageCommitVisible(view: WebView?, url: String?) {
+                            super.onPageCommitVisible(view, url)
+                            val safeUrl = url ?: view?.url.orEmpty()
+                            if (safeUrl == "about:blank") return
+                            val dom = UrlHelper.extractDomain(safeUrl).ifBlank { tabDomains[tab.id].orEmpty() }
+                            if (dom.isNotBlank()) {
+                                injectCosmeticAdRules(view, dom)
+                            }
+                        }
+
+                        override fun doUpdateVisitedHistory(
+                            view: WebView?,
+                            url: String?,
+                            isReload: Boolean,
+                        ) {
+                            super.doUpdateVisitedHistory(view, url, isReload)
+                            val safeUrl = url ?: view?.url.orEmpty()
+                            if (safeUrl == "about:blank") return
+                            val safeTitle = view?.title?.takeIf { it.isNotBlank() } ?: UrlHelper.extractDomain(safeUrl)
+                            callbacks.onPageFinished(
+                                tabId = tab.id,
+                                url = safeUrl,
+                                title = safeTitle,
+                                canGoBack = view?.canGoBack() == true,
+                                canGoForward = view?.canGoForward() == true,
+                            )
+                        }
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            val safeUrl = url ?: view?.url.orEmpty()
+                            if (safeUrl == "about:blank") return
+                            val safeTitle = view?.title?.takeIf { it.isNotBlank() } ?: UrlHelper.extractDomain(safeUrl)
+                            val pageDomain = UrlHelper.extractDomain(safeUrl)
+                            if (pageDomain.isNotBlank()) tabDomains[tab.id] = pageDomain
+                            callbacks.onPageFinished(
+                                tabId = tab.id,
+                                url = safeUrl,
+                                title = safeTitle,
+                                canGoBack = view?.canGoBack() == true,
+                                canGoForward = view?.canGoForward() == true,
+                            )
+                            val shouldForceDark = currentSettings.nightMode && currentSettings.forceDarkWeb
+                            syncNightModeCss(view, shouldForceDark)
+                            if (currentSettings.privacy.disableWebRtc) {
+                                view?.evaluateJavascript(
+                                    "try{Object.defineProperty(window,'RTCPeerConnection',{value:undefined});Object.defineProperty(window,'webkitRTCPeerConnection',{value:undefined});}catch(e){}",
+                                    null,
+                                )
+                            }
+                            injectCosmeticAdRules(view, pageDomain)
+                            val siteAdBlock =
+                                currentSettings.siteConfigOverrides[pageDomain.lowercase()]?.adBlocking
+                                    ?: (currentSettings.adBlockingEnabled || currentSettings.siteConfig.adBlocking)
+                            if (siteAdBlock && isYouTubeDomain(pageDomain)) {
+                                injectYouTubeAdSkipper(view)
+                            }
+                            if (currentSettings.scriptsEnabled) {
+                                injectMatchingUserScripts(view, safeUrl)
+                            }
+                            if (currentSettings.offerToSavePasswords &&
+                                !tab.isIncognito &&
+                                safeUrl.startsWith("http") &&
+                                pageDomain.lowercase() !in
+                                currentSettings.neverSavePasswordDomains.map { it.lowercase() }
+                            ) {
+                                injectPasswordCaptureHook(tab.id, view)
+                            }
+                            if (safeUrl.startsWith("http")) {
+                                scanDomMedia(tab.id, view)
+                            }
+                        }
+
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: WebResourceError?,
+                        ) {
+                            if (request?.isForMainFrame == true) {
+                                callbacks.onPageError(
+                                    tab.id,
+                                    error?.description?.toString() ?: "Gagal memuat halaman.",
+                                )
+                            }
+                        }
+
+                        @SuppressLint("WebViewClientOnReceivedSslError")
+                        override fun onReceivedSslError(
+                            view: WebView?,
+                            handler: SslErrorHandler?,
+                            error: SslError?,
+                        ) {
+                            if (currentSettings.advanced.ignoreSslWarnings) {
+                                handler?.proceed()
+                            } else {
+                                handler?.cancel()
+                                callbacks.onPageError(tab.id, "Koneksi tidak aman (SSL Error).")
+                            }
+                        }
+
+                        override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                            if (views[tab.id] === view) {
+                                views.remove(tab.id)
+                            }
+                            pageBridgeTokens.remove(tab.id)
+                            (view?.parent as? ViewGroup)?.removeView(view)
+                            runCatching { view?.destroy() }
+                            callbacks.onRenderProcessGone(tab.id, detail?.didCrash() == true)
+                            return true
+                        }
+                    }
             }
-        }
 
         applySettings(webView, tab, settings)
         views[tab.id] = webView
@@ -840,7 +1008,8 @@ class WebViewPool(
         val css = selectors.joinToString(", ") + " { display: none !important; visibility: hidden !important; }"
         val escapedCss = JSONObject.quote(css)
         val escapedCombinedSelector = JSONObject.quote(selectors.take(250).joinToString(", "))
-        val js = """
+        val js =
+            """
             (function(){
               var cssText = $escapedCss;
               function ensureStyle() {
@@ -883,7 +1052,7 @@ class WebViewPool(
                 observer.observe(document.documentElement, { childList: true, subtree: true });
               }
             })();
-        """.trimIndent()
+            """.trimIndent()
         view.evaluateJavascript(js, null)
     }
 
@@ -901,7 +1070,8 @@ class WebViewPool(
      */
     private fun injectYouTubeAdSkipper(view: WebView?) {
         if (view == null) return
-        val js = """
+        val js =
+            """
             (function(){
               if (window.__noxYtAdSkipperInstalled) return;
               window.__noxYtAdSkipperInstalled = true;
@@ -951,7 +1121,7 @@ class WebViewPool(
               setInterval(trySkipYouTubeAd, 500);
               trySkipYouTubeAd();
             })();
-        """.trimIndent()
+            """.trimIndent()
         view.evaluateJavascript(js, null)
     }
 
@@ -971,17 +1141,18 @@ class WebViewPool(
         val clean = pattern.trim()
         if (clean.isEmpty() || clean == "*" || clean == "*://*/*" || clean == "<all_urls>") return true
         return clean.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.any { p ->
-            val regexStr = buildString {
-                append("^")
-                p.forEach { ch ->
-                    when (ch) {
-                        '*' -> append(".*")
-                        '.', '?', '+', '(', ')', '[', ']', '{', '}', '^', '$', '|', '\\' -> append("\\$ch")
-                        else -> append(ch)
+            val regexStr =
+                buildString {
+                    append("^")
+                    p.forEach { ch ->
+                        when (ch) {
+                            '*' -> append(".*")
+                            '.', '?', '+', '(', ')', '[', ']', '{', '}', '^', '$', '|', '\\' -> append("\\$ch")
+                            else -> append(ch)
+                        }
                     }
+                    append("$")
                 }
-                append("$")
-            }
             runCatching { Regex(regexStr, RegexOption.IGNORE_CASE).containsMatchIn(url) }
                 .getOrElse { url.contains(p.replace("*", ""), ignoreCase = true) }
         }
@@ -990,7 +1161,8 @@ class WebViewPool(
     private fun injectPasswordCaptureHook(tabId: Long, view: WebView?) {
         if (view == null) return
         val token = getOrCreatePageBridgeToken(tabId)
-        val js = """
+        val js =
+            """
             (function(){
               if (window.__noxPwHooked) return;
               window.__noxPwHooked = true;
@@ -1009,14 +1181,15 @@ class WebViewPool(
                 } catch(e){}
               }, true);
             })();
-        """.trimIndent()
+            """.trimIndent()
         view.evaluateJavascript(js, null)
     }
 
     private fun scanDomMedia(tabId: Long, view: WebView?) {
         if (view == null) return
         val token = getOrCreatePageBridgeToken(tabId)
-        val js = """
+        val js =
+            """
             (function(){
               try {
                 var noxToken = '$token';
@@ -1043,7 +1216,7 @@ class WebViewPool(
                 }
               } catch(e){}
             })();
-        """.trimIndent()
+            """.trimIndent()
         view.evaluateJavascript(js, null)
     }
 
@@ -1054,7 +1227,8 @@ class WebViewPool(
     fun startMarkAsAdPicker(tabId: Long): Boolean {
         val wv = views[tabId] ?: return false
         val token = getOrCreatePageBridgeToken(tabId)
-        val js = """
+        val js =
+            """
             (function(){
               if (window.__noxAdPickerCleanup) { window.__noxAdPickerCleanup(); return; }
               var noxToken = '$token';
@@ -1091,12 +1265,16 @@ class WebViewPool(
               window.__noxAdPickerCleanup = cleanup;
               document.addEventListener('click', onClick, true);
             })();
-        """.trimIndent()
+            """.trimIndent()
         wv.evaluateJavascript(js, null)
         return true
     }
 
-    fun saveWebArchive(tabId: Long, filePath: String, onDone: (String?) -> Unit) {
+    fun saveWebArchive(
+        tabId: Long,
+        filePath: String,
+        onDone: (String?) -> Unit,
+    ) {
         val wv = views[tabId]
         if (wv == null) {
             onDone(null)
@@ -1107,21 +1285,50 @@ class WebViewPool(
         }
     }
 
-    private fun classifyResourceType(url: String, accept: String, isMainFrame: Boolean): String {
+    private fun classifyResourceType(
+        url: String,
+        accept: String,
+        isMainFrame: Boolean,
+    ): String {
         if (isMainFrame) return "Document"
         val clean = url.substringBefore('?').lowercase()
         return when {
             clean.endsWith(".js") || clean.endsWith(".mjs") || accept.contains("javascript") -> "Script"
+
             clean.endsWith(".css") || accept.contains("text/css") -> "Stylesheet"
-            clean.endsWith(".mp4") || clean.endsWith(".m3u8") || clean.endsWith(".webm") || clean.endsWith(".mpd") -> "Video"
-            clean.endsWith(".mp3") || clean.endsWith(".m4a") || clean.endsWith(".ogg") || clean.endsWith(".wav") -> "Audio"
-            clean.endsWith(".png") || clean.endsWith(".jpg") || clean.endsWith(".jpeg") ||
-                clean.endsWith(".webp") || clean.endsWith(".gif") || clean.endsWith(".svg") || clean.endsWith(".ico") -> "Image"
+
+            clean.endsWith(
+                ".mp4",
+            ) ||
+                clean.endsWith(".m3u8") ||
+                clean.endsWith(".webm") ||
+                clean.endsWith(".mpd") -> "Video"
+
+            clean.endsWith(
+                ".mp3",
+            ) ||
+                clean.endsWith(".m4a") ||
+                clean.endsWith(".ogg") ||
+                clean.endsWith(".wav") -> "Audio"
+
+            clean.endsWith(".png") ||
+                clean.endsWith(".jpg") ||
+                clean.endsWith(".jpeg") ||
+                clean.endsWith(".webp") ||
+                clean.endsWith(".gif") ||
+                clean.endsWith(".svg") ||
+                clean.endsWith(".ico") -> "Image"
+
             clean.endsWith(".woff") || clean.endsWith(".woff2") || clean.endsWith(".ttf") -> "Font"
+
             accept.contains("application/json") || clean.contains("/api/") -> "XHR/API"
+
             accept.contains("image/") -> "Image"
+
             accept.contains("video/") -> "Video"
+
             accept.contains("audio/") -> "Audio"
+
             else -> "Other"
         }
     }
@@ -1129,84 +1336,113 @@ class WebViewPool(
     private fun buildRedirectResponse(target: String, resourceType: String): WebResourceResponse {
         val lower = target.lowercase()
         return when {
-            lower.contains("js") || lower == "noopjs" -> WebResourceResponse(
-                "application/javascript",
-                "utf-8",
-                200,
-                "OK",
-                BLOCKED_RESPONSE_HEADERS,
-                ByteArrayInputStream("/* no-op */".toByteArray(Charsets.UTF_8))
-            )
-            lower.contains("css") || lower == "noopcss" -> WebResourceResponse(
-                "text/css",
-                "utf-8",
-                200,
-                "OK",
-                BLOCKED_RESPONSE_HEADERS,
-                ByteArrayInputStream(EMPTY_BYTES)
-            )
-            lower.contains("gif") || lower.contains("png") || lower.contains("1x1") -> WebResourceResponse(
-                "image/gif",
-                null,
-                200,
-                "OK",
-                BLOCKED_RESPONSE_HEADERS,
-                ByteArrayInputStream(TRANSPARENT_GIF_BYTES)
-            )
-            lower.contains("html") || lower == "noopframe" -> WebResourceResponse(
-                "text/html",
-                "utf-8",
-                200,
-                "OK",
-                BLOCKED_RESPONSE_HEADERS,
-                ByteArrayInputStream(EMPTY_BYTES)
-            )
-            else -> buildBlockedResponse(resourceType)
+            lower.contains("js") || lower == "noopjs" -> {
+                WebResourceResponse(
+                    "application/javascript",
+                    "utf-8",
+                    200,
+                    "OK",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream("/* no-op */".toByteArray(Charsets.UTF_8)),
+                )
+            }
+
+            lower.contains("css") || lower == "noopcss" -> {
+                WebResourceResponse(
+                    "text/css",
+                    "utf-8",
+                    200,
+                    "OK",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream(EMPTY_BYTES),
+                )
+            }
+
+            lower.contains("gif") || lower.contains("png") || lower.contains("1x1") -> {
+                WebResourceResponse(
+                    "image/gif",
+                    null,
+                    200,
+                    "OK",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream(TRANSPARENT_GIF_BYTES),
+                )
+            }
+
+            lower.contains("html") || lower == "noopframe" -> {
+                WebResourceResponse(
+                    "text/html",
+                    "utf-8",
+                    200,
+                    "OK",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream(EMPTY_BYTES),
+                )
+            }
+
+            else -> {
+                buildBlockedResponse(resourceType)
+            }
         }
     }
 
-    private fun buildBlockedResponse(resourceType: String): WebResourceResponse = when (resourceType) {
-        "Script" -> WebResourceResponse(
-            "application/javascript",
-            "utf-8",
-            200,
-            "OK",
-            BLOCKED_RESPONSE_HEADERS,
-            ByteArrayInputStream(BLOCKED_JS_BYTES)
-        )
-        "Stylesheet" -> WebResourceResponse(
-            "text/css",
-            "utf-8",
-            200,
-            "OK",
-            BLOCKED_RESPONSE_HEADERS,
-            ByteArrayInputStream(EMPTY_BYTES)
-        )
-        "XHR/API" -> WebResourceResponse(
-            "application/json",
-            "utf-8",
-            200,
-            "OK",
-            BLOCKED_RESPONSE_HEADERS,
-            ByteArrayInputStream(BLOCKED_JSON_BYTES)
-        )
-        "Image" -> WebResourceResponse(
-            "image/gif",
-            null,
-            200,
-            "OK",
-            BLOCKED_RESPONSE_HEADERS,
-            ByteArrayInputStream(TRANSPARENT_GIF_BYTES)
-        )
-        else -> WebResourceResponse(
-            "text/plain",
-            "utf-8",
-            204,
-            "Blocked by Nox",
-            BLOCKED_RESPONSE_HEADERS,
-            ByteArrayInputStream(EMPTY_BYTES)
-        )
-    }
+    private fun buildBlockedResponse(resourceType: String): WebResourceResponse =
+        when (resourceType) {
+            "Script" -> {
+                WebResourceResponse(
+                    "application/javascript",
+                    "utf-8",
+                    200,
+                    "OK",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream(BLOCKED_JS_BYTES),
+                )
+            }
+
+            "Stylesheet" -> {
+                WebResourceResponse(
+                    "text/css",
+                    "utf-8",
+                    200,
+                    "OK",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream(EMPTY_BYTES),
+                )
+            }
+
+            "XHR/API" -> {
+                WebResourceResponse(
+                    "application/json",
+                    "utf-8",
+                    200,
+                    "OK",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream(BLOCKED_JSON_BYTES),
+                )
+            }
+
+            "Image" -> {
+                WebResourceResponse(
+                    "image/gif",
+                    null,
+                    200,
+                    "OK",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream(TRANSPARENT_GIF_BYTES),
+                )
+            }
+
+            else -> {
+                WebResourceResponse(
+                    "text/plain",
+                    "utf-8",
+                    204,
+                    "Blocked by Nox",
+                    BLOCKED_RESPONSE_HEADERS,
+                    ByteArrayInputStream(EMPTY_BYTES),
+                )
+            }
+        }
 
     private fun detectSniffableMedia(url: String, accept: String): Pair<SniffedCategory, String>? {
         val clean = url.substringBefore('?').lowercase()
@@ -1234,7 +1470,11 @@ class WebViewPool(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun applySettings(webView: WebView, tab: BrowserTab, settings: NoxSettings) {
+    fun applySettings(
+        webView: WebView,
+        tab: BrowserTab,
+        settings: NoxSettings,
+    ) {
         currentSettings = settings
         if (tab.domain.isNotBlank()) tabDomains[tab.id] = tab.domain
         val ws = webView.settings
@@ -1270,10 +1510,11 @@ class WebViewPool(
             }
         }
 
-        val customUa = UrlHelper.resolveUserAgentString(
-            settings = settings,
-            desktopSite = tab.isDesktopSite || site.desktopSite
-        )
+        val customUa =
+            UrlHelper.resolveUserAgentString(
+                settings = settings,
+                desktopSite = tab.isDesktopSite || site.desktopSite,
+            )
         ws.userAgentString = customUa
             ?: WebSettings.getDefaultUserAgent(webView.context).replace("; wv)", ")")
 
@@ -1282,8 +1523,11 @@ class WebViewPool(
         }
 
         webView.setBackgroundColor(
-            if (settings.nightMode) android.graphics.Color.parseColor("#17191C")
-            else android.graphics.Color.WHITE
+            if (settings.nightMode) {
+                android.graphics.Color.parseColor("#17191C")
+            } else {
+                android.graphics.Color.WHITE
+            },
         )
 
         val shouldForceDark = settings.nightMode && settings.forceDarkWeb
@@ -1295,7 +1539,7 @@ class WebViewPool(
             @Suppress("DEPRECATION")
             WebSettingsCompat.setForceDark(
                 ws,
-                if (shouldForceDark) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
+                if (shouldForceDark) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF,
             )
         }
         syncNightModeCss(webView, shouldForceDark)
@@ -1308,10 +1552,12 @@ class WebViewPool(
                 cookieManager.setAcceptCookie(false)
                 cookieManager.setAcceptThirdPartyCookies(webView, false)
             }
+
             "Allowed" -> {
                 cookieManager.setAcceptCookie(!tab.isIncognito)
                 cookieManager.setAcceptThirdPartyCookies(webView, !tab.isIncognito)
             }
+
             else -> {
                 cookieManager.setAcceptCookie(!tab.isIncognito)
                 cookieManager.setAcceptThirdPartyCookies(webView, false)
@@ -1327,18 +1573,20 @@ class WebViewPool(
     }
 
     private fun isNetworkAvailable(context: Context): Boolean {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return true
+        val cm =
+            context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return true
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun resolveCacheMode(context: Context, isIncognito: Boolean): Int = when {
-        isIncognito -> WebSettings.LOAD_NO_CACHE
-        !isNetworkAvailable(context) -> WebSettings.LOAD_CACHE_ELSE_NETWORK
-        else -> WebSettings.LOAD_DEFAULT
-    }
+    private fun resolveCacheMode(context: Context, isIncognito: Boolean): Int =
+        when {
+            isIncognito -> WebSettings.LOAD_NO_CACHE
+            !isNetworkAvailable(context) -> WebSettings.LOAD_CACHE_ELSE_NETWORK
+            else -> WebSettings.LOAD_DEFAULT
+        }
 
     fun hasWebView(tabId: Long): Boolean = views.containsKey(tabId)
 
@@ -1347,14 +1595,22 @@ class WebViewPool(
         destroyTab(tabId)
     }
 
-    fun loadUrl(tab: BrowserTab, url: String, settings: NoxSettings) {
+    fun loadUrl(
+        tab: BrowserTab,
+        url: String,
+        settings: NoxSettings,
+    ) {
         val wv = getOrCreateWebView(tab, settings)
         wv.onResume()
         wv.settings.cacheMode = resolveCacheMode(wv.context, tab.isIncognito)
         loadUrlWithPrivacyHeaders(wv, url, settings)
     }
 
-    private fun loadUrlWithPrivacyHeaders(webView: WebView, url: String, settings: NoxSettings) {
+    private fun loadUrlWithPrivacyHeaders(
+        webView: WebView,
+        url: String,
+        settings: NoxSettings,
+    ) {
         if (url.startsWith("file://")) {
             webView.loadUrl(url)
             return
@@ -1384,11 +1640,12 @@ class WebViewPool(
         val wv = views[tabId] ?: return false
         val isIncognito = !wv.settings.domStorageEnabled
         return if (wv.canGoBack()) {
-            wv.settings.cacheMode = if (withoutReloading && !isIncognito) {
-                WebSettings.LOAD_CACHE_ELSE_NETWORK
-            } else {
-                resolveCacheMode(wv.context, isIncognito)
-            }
+            wv.settings.cacheMode =
+                if (withoutReloading && !isIncognito) {
+                    WebSettings.LOAD_CACHE_ELSE_NETWORK
+                } else {
+                    resolveCacheMode(wv.context, isIncognito)
+                }
             wv.goBack()
             if (!withoutReloading) {
                 wv.postDelayed({ wv.reload() }, 180L)
@@ -1407,11 +1664,12 @@ class WebViewPool(
         val wv = views[tabId] ?: return false
         val isIncognito = !wv.settings.domStorageEnabled
         return if (wv.canGoForward()) {
-            wv.settings.cacheMode = if (withoutReloading && !isIncognito) {
-                WebSettings.LOAD_CACHE_ELSE_NETWORK
-            } else {
-                resolveCacheMode(wv.context, isIncognito)
-            }
+            wv.settings.cacheMode =
+                if (withoutReloading && !isIncognito) {
+                    WebSettings.LOAD_CACHE_ELSE_NETWORK
+                } else {
+                    resolveCacheMode(wv.context, isIncognito)
+                }
             wv.goForward()
             if (!withoutReloading) {
                 wv.postDelayed({ wv.reload() }, 180L)
@@ -1451,9 +1709,10 @@ class WebViewPool(
             return
         }
         wv.evaluateJavascript("document.documentElement.outerHTML") { raw ->
-            val unescaped = runCatching {
-                JSONObject("{\"v\":$raw}").getString("v")
-            }.getOrElse { raw ?: "<!-- Sumber kosong -->" }
+            val unescaped =
+                runCatching {
+                    JSONObject("{\"v\":$raw}").getString("v")
+                }.getOrElse { raw ?: "<!-- Sumber kosong -->" }
             onResult(unescaped)
         }
     }
@@ -1466,8 +1725,8 @@ class WebViewPool(
                     title = "Reader mode",
                     byline = "",
                     paragraphs = listOf("Tidak ada konten untuk dibaca."),
-                    isArticleExtracted = false
-                )
+                    isArticleExtracted = false,
+                ),
             )
             return
         }
@@ -1476,42 +1735,43 @@ class WebViewPool(
                 ReaderExtractor.parseResult(
                     rawEvalResult = raw,
                     fallbackTitle = wv.title,
-                    fallbackUrl = wv.url
-                )
+                    fallbackUrl = wv.url,
+                ),
             )
         }
     }
 
     private fun syncNightModeCss(view: WebView?, enable: Boolean) {
         if (view == null) return
-        val script = if (!enable) {
-            """
-            (function(){
-              var old = document.getElementById('nox-night-style');
-              if (old) old.remove();
-              var root = document.documentElement;
-              if (root) {
-                root.style.colorScheme = '';
-              }
-            })();
-            """.trimIndent()
-        } else {
-            // Do NOT set `root.style.colorScheme = 'dark'` or inject `filter: invert(...)`:
-            // forcing `colorScheme = 'dark'` tricks WebView ALGORITHMIC_DARKENING into
-            // thinking light-only pages (like Google reCAPTCHA / unusual traffic) already
-            // handle dark mode, leaving dark-gray text on a dark background.
-            // Let native ALGORITHMIC_DARKENING / FORCE_DARK darken pages cleanly.
-            """
-            (function(){
-              var old = document.getElementById('nox-night-style');
-              if (old) old.remove();
-              var root = document.documentElement;
-              if (root && root.style.colorScheme === 'dark') {
-                root.style.colorScheme = '';
-              }
-            })();
-            """.trimIndent()
-        }
+        val script =
+            if (!enable) {
+                """
+                (function(){
+                  var old = document.getElementById('nox-night-style');
+                  if (old) old.remove();
+                  var root = document.documentElement;
+                  if (root) {
+                    root.style.colorScheme = '';
+                  }
+                })();
+                """.trimIndent()
+            } else {
+                // Do NOT set `root.style.colorScheme = 'dark'` or inject `filter: invert(...)`:
+                // forcing `colorScheme = 'dark'` tricks WebView ALGORITHMIC_DARKENING into
+                // thinking light-only pages (like Google reCAPTCHA / unusual traffic) already
+                // handle dark mode, leaving dark-gray text on a dark background.
+                // Let native ALGORITHMIC_DARKENING / FORCE_DARK darken pages cleanly.
+                """
+                (function(){
+                  var old = document.getElementById('nox-night-style');
+                  if (old) old.remove();
+                  var root = document.documentElement;
+                  if (root && root.style.colorScheme === 'dark') {
+                    root.style.colorScheme = '';
+                  }
+                })();
+                """.trimIndent()
+            }
         view.evaluateJavascript(script, null)
     }
 
@@ -1523,10 +1783,12 @@ class WebViewPool(
         }
         if (settings.proxyEnabled && settings.proxyHost.isNotBlank() && settings.proxyPort in 1..65535) {
             dohProxyServer.stop()
-            val config = ProxyConfig.Builder()
-                .addProxyRule("${settings.proxyHost}:${settings.proxyPort}")
-                .addDirect()
-                .build()
+            val config =
+                ProxyConfig
+                    .Builder()
+                    .addProxyRule("${settings.proxyHost}:${settings.proxyPort}")
+                    .addDirect()
+                    .build()
             ProxyController.getInstance().setProxyOverride(config, mainExecutor) {}
         } else {
             val dohEndpoint = settings.dnsProvider.resolveEndpoint(settings.customDohUrl)
@@ -1536,10 +1798,12 @@ class WebViewPool(
                 dohProxyServer.startOrUpdate(dohEndpoint) { localPort ->
                     mainHandler.post {
                         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return@post
-                        val config = ProxyConfig.Builder()
-                            .addProxyRule("127.0.0.1:$localPort")
-                            .addDirect()
-                            .build()
+                        val config =
+                            ProxyConfig
+                                .Builder()
+                                .addProxyRule("127.0.0.1:$localPort")
+                                .addDirect()
+                                .build()
                         ProxyController.getInstance().setProxyOverride(config, mainExecutor) {}
                     }
                 }
@@ -1550,13 +1814,22 @@ class WebViewPool(
         }
     }
 
-    fun applyProxy(enabled: Boolean, host: String, port: Int) {
+    fun applyProxy(
+        enabled: Boolean,
+        host: String,
+        port: Int,
+    ) {
         applyNetworkSettings(
-            currentSettings.copy(proxyEnabled = enabled, proxyHost = host, proxyPort = port)
+            currentSettings.copy(proxyEnabled = enabled, proxyHost = host, proxyPort = port),
         )
     }
 
-    fun clearWebData(cache: Boolean, formData: Boolean, webStorage: Boolean, cookies: Boolean) {
+    fun clearWebData(
+        cache: Boolean,
+        formData: Boolean,
+        webStorage: Boolean,
+        cookies: Boolean,
+    ) {
         if (cache) {
             dohResolver.clearCache()
             views.values.forEach { it.clearCache(true) }
@@ -1605,7 +1878,7 @@ class WebViewPool(
     fun destroyTab(
         tabId: Long,
         clearPrivacyData: Boolean = false,
-        clearSharedStorageAndCookies: Boolean = false
+        clearSharedStorageAndCookies: Boolean = false,
     ) {
         callbacks.onHideCustomView(tabId)
         tabDomains.remove(tabId)
@@ -1668,17 +1941,57 @@ class WebViewPool(
 
     companion object {
         private val EMPTY_BYTES = ByteArray(0)
-        private val TRANSPARENT_GIF_BYTES = byteArrayOf(
-            0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x01, 0x00, 0x01, 0x00,
-            0x80.toByte(), 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(),
-            0x21, 0xF9.toByte(), 0x04, 0x01, 0x00, 0x00, 0x00, 0x00,
-            0x2C, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x01, 0x44, 0x00, 0x3B
-        )
+        private val TRANSPARENT_GIF_BYTES =
+            byteArrayOf(
+                0x47,
+                0x49,
+                0x46,
+                0x38,
+                0x39,
+                0x61,
+                0x01,
+                0x00,
+                0x01,
+                0x00,
+                0x80.toByte(),
+                0x00,
+                0x00,
+                0x00,
+                0x00,
+                0x00,
+                0xFF.toByte(),
+                0xFF.toByte(),
+                0xFF.toByte(),
+                0x21,
+                0xF9.toByte(),
+                0x04,
+                0x01,
+                0x00,
+                0x00,
+                0x00,
+                0x00,
+                0x2C,
+                0x00,
+                0x00,
+                0x00,
+                0x00,
+                0x01,
+                0x00,
+                0x01,
+                0x00,
+                0x00,
+                0x02,
+                0x01,
+                0x44,
+                0x00,
+                0x3B,
+            )
         private val BLOCKED_JS_BYTES = "/* blocked by Nox */".toByteArray(Charsets.UTF_8)
         private val BLOCKED_JSON_BYTES = "{}".toByteArray(Charsets.UTF_8)
-        private val BLOCKED_RESPONSE_HEADERS = mapOf(
-            "Access-Control-Allow-Origin" to "*",
-            "Cache-Control" to "max-age=300"
-        )
+        private val BLOCKED_RESPONSE_HEADERS =
+            mapOf(
+                "Access-Control-Allow-Origin" to "*",
+                "Cache-Control" to "max-age=300",
+            )
     }
 }

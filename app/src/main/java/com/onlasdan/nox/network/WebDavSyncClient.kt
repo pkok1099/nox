@@ -17,26 +17,33 @@ object WebDavSyncClient {
     }
 
     private fun authHeader(username: String, password: String): String {
-        val token = Base64.encodeToString(
-            "$username:$password".toByteArray(Charsets.UTF_8),
-            Base64.NO_WRAP
-        )
+        val token =
+            Base64.encodeToString(
+                "$username:$password".toByteArray(Charsets.UTF_8),
+                Base64.NO_WRAP,
+            )
         return "Basic $token"
     }
 
-    fun uploadBackup(serverUrl: String, username: String, password: String, jsonBody: String): Int {
+    fun uploadBackup(
+        serverUrl: String,
+        username: String,
+        password: String,
+        jsonBody: String,
+    ): Int {
         val target = resolveTargetUrl(serverUrl)
-        val conn = (URL(target).openConnection() as HttpURLConnection).apply {
-            requestMethod = "PUT"
-            doOutput = true
-            connectTimeout = 10_000
-            readTimeout = 15_000
-            setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            setRequestProperty("User-Agent", "NoxBrowser/1.0")
-            if (username.isNotBlank() || password.isNotBlank()) {
-                setRequestProperty("Authorization", authHeader(username, password))
+        val conn =
+            (URL(target).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PUT"
+                doOutput = true
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("User-Agent", "NoxBrowser/1.0")
+                if (username.isNotBlank() || password.isNotBlank()) {
+                    setRequestProperty("Authorization", authHeader(username, password))
+                }
             }
-        }
         try {
             val bytes = jsonBody.toByteArray(Charsets.UTF_8)
             conn.setFixedLengthStreamingMode(bytes.size)
@@ -51,18 +58,23 @@ object WebDavSyncClient {
         }
     }
 
-    fun downloadBackup(serverUrl: String, username: String, password: String): String {
+    fun downloadBackup(
+        serverUrl: String,
+        username: String,
+        password: String,
+    ): String {
         val target = resolveTargetUrl(serverUrl)
-        val conn = (URL(target).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 10_000
-            readTimeout = 15_000
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "NoxBrowser/1.0")
-            if (username.isNotBlank() || password.isNotBlank()) {
-                setRequestProperty("Authorization", authHeader(username, password))
+        val conn =
+            (URL(target).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "NoxBrowser/1.0")
+                if (username.isNotBlank() || password.isNotBlank()) {
+                    setRequestProperty("Authorization", authHeader(username, password))
+                }
             }
-        }
         try {
             val code = conn.responseCode
             if (code !in 200..299) {

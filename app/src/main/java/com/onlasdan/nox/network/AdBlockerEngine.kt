@@ -8,7 +8,7 @@ data class RemoveParamRule(
     val host: String? = null,
     val urlSubstring: String? = null,
     val paramName: String? = null,
-    val paramRegex: Regex? = null
+    val paramRegex: Regex? = null,
 )
 
 data class ParsedFilterRules(
@@ -24,7 +24,7 @@ data class ParsedFilterRules(
     val exceptionHosts: Set<String> = emptySet(),
     val globalCosmeticSelectors: List<String> = emptyList(),
     val domainCosmeticSelectors: Map<String, List<String>> = emptyMap(),
-    val totalRuleCount: Int = 0
+    val totalRuleCount: Int = 0,
 )
 
 class AdBlockerEngine {
@@ -37,10 +37,10 @@ class AdBlockerEngine {
     @Volatile
     private var rulesGeneration: Long = 0L
 
-    private val decisionCache = object : LinkedHashMap<String, Boolean>(512, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean =
-            size > 512
-    }
+    private val decisionCache =
+        object : LinkedHashMap<String, Boolean>(512, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean = size > 512
+        }
     private val cacheLock = Any()
 
     fun rebuild(
@@ -48,7 +48,7 @@ class AdBlockerEngine {
         includeBuiltin: Boolean,
         customFilters: List<String>,
         customCosmeticByDomain: Map<String, List<String>>,
-        subscriptionRulesTexts: List<String>
+        subscriptionRulesTexts: List<String>,
     ) {
         masterEnabled = enabled
         val hosts = HashSet<String>(4096)
@@ -67,8 +67,12 @@ class AdBlockerEngine {
 
         fun compileSafeRegex(pattern: String): Regex? {
             if (pattern.length !in 2..160) return null
-            if (pattern.contains("+*") || pattern.contains("*+") || pattern.contains("++") ||
-                pattern.contains("(.*)*") || pattern.contains("(.+)+") || pattern.contains("([^/]+)+")
+            if (pattern.contains("+*") ||
+                pattern.contains("*+") ||
+                pattern.contains("++") ||
+                pattern.contains("(.*)*") ||
+                pattern.contains("(.+)+") ||
+                pattern.contains("([^/]+)+")
             ) {
                 return null
             }
@@ -109,13 +113,15 @@ class AdBlockerEngine {
 
             // Exception rule: @@||example.com^
             if (line.startsWith("@@||")) {
-                val host = line.removePrefix("@@||")
-                    .substringBefore("^")
-                    .substringBefore("/")
-                    .substringBefore("$")
-                    .trim()
-                    .lowercase()
-                    .removePrefix("www.")
+                val host =
+                    line
+                        .removePrefix("@@||")
+                        .substringBefore("^")
+                        .substringBefore("/")
+                        .substringBefore("$")
+                        .trim()
+                        .lowercase()
+                        .removePrefix("www.")
                 if (host.contains('.')) {
                     exceptions.add(host)
                     count++
@@ -151,23 +157,45 @@ class AdBlockerEngine {
 
             // Handle $removeparam=... rules (strip tracking query parameters)
             if (!removeParamRaw.isNullOrEmpty() && removeParamRules.size < 300) {
-                val hostScope = if (rulePart.startsWith("||")) {
-                    rulePart.removePrefix("||").substringBefore("^").substringBefore("/").trim().lowercase().removePrefix("www.")
-                        .takeIf { it.contains('.') && !it.contains('*') }
-                } else null
-                val subScope = if (hostScope == null && rulePart != "*" && rulePart.length >= 3) {
-                    rulePart.replace("*", "").replace("^", "").trim().lowercase().takeIf { it.length >= 3 }
-                } else null
+                val hostScope =
+                    if (rulePart.startsWith("||")) {
+                        rulePart
+                            .removePrefix(
+                                "||",
+                            ).substringBefore("^")
+                            .substringBefore("/")
+                            .trim()
+                            .lowercase()
+                            .removePrefix("www.")
+                            .takeIf { it.contains('.') && !it.contains('*') }
+                    } else {
+                        null
+                    }
+                val subScope =
+                    if (hostScope == null && rulePart != "*" && rulePart.length >= 3) {
+                        rulePart
+                            .replace("*", "")
+                            .replace("^", "")
+                            .trim()
+                            .lowercase()
+                            .takeIf { it.length >= 3 }
+                    } else {
+                        null
+                    }
 
                 if (removeParamRaw.startsWith("/") && removeParamRaw.endsWith("/") && removeParamRaw.length >= 3) {
                     val rx = compileSafeRegex(removeParamRaw.substring(1, removeParamRaw.length - 1))
                     if (rx != null) {
-                        removeParamRules.add(RemoveParamRule(host = hostScope, urlSubstring = subScope, paramRegex = rx))
+                        removeParamRules.add(
+                            RemoveParamRule(host = hostScope, urlSubstring = subScope, paramRegex = rx),
+                        )
                         count++
                     }
                 } else {
                     removeParamRaw.split('|').map { it.trim() }.filter { it.isNotEmpty() }.forEach { param ->
-                        removeParamRules.add(RemoveParamRule(host = hostScope, urlSubstring = subScope, paramName = param))
+                        removeParamRules.add(
+                            RemoveParamRule(host = hostScope, urlSubstring = subScope, paramName = param),
+                        )
                         count++
                     }
                 }
@@ -196,7 +224,13 @@ class AdBlockerEngine {
             // Adblock Plus domain rule: ||ads.example.com^
             if (rulePart.startsWith("||")) {
                 val body = rulePart.removePrefix("||")
-                val cleanHost = body.substringBefore("^").substringBefore("/").trim().lowercase().removePrefix("www.")
+                val cleanHost =
+                    body
+                        .substringBefore("^")
+                        .substringBefore("/")
+                        .trim()
+                        .lowercase()
+                        .removePrefix("www.")
                 if (cleanHost.isNotEmpty() && cleanHost.contains('.') && !cleanHost.contains('*')) {
                     if (!body.contains('/') || body.endsWith("^") || body.endsWith("/")) {
                         if (!redirectTarget.isNullOrEmpty()) {
@@ -211,7 +245,12 @@ class AdBlockerEngine {
                         return
                     }
                 }
-                val pattern = body.replace("^", "").replace("*", "").trim().lowercase()
+                val pattern =
+                    body
+                        .replace("^", "")
+                        .replace("*", "")
+                        .trim()
+                        .lowercase()
                 if (pattern.length >= 4) {
                     if (!redirectTarget.isNullOrEmpty() && redirectSubstrings.size < 300) {
                         redirectSubstrings.add(pattern to redirectTarget)
@@ -229,7 +268,13 @@ class AdBlockerEngine {
 
             // Hosts file format: 0.0.0.0 ads.example.com or 127.0.0.1 tracker.net
             if (rulePart.startsWith("0.0.0.0 ") || rulePart.startsWith("127.0.0.1 ")) {
-                val host = rulePart.substringAfter(' ').substringBefore('#').trim().lowercase().removePrefix("www.")
+                val host =
+                    rulePart
+                        .substringAfter(' ')
+                        .substringBefore('#')
+                        .trim()
+                        .lowercase()
+                        .removePrefix("www.")
                 if (host.contains('.') && host != "localhost") {
                     hosts.add(host)
                     count++
@@ -271,21 +316,22 @@ class AdBlockerEngine {
             }
         }
 
-        snapshot = ParsedFilterRules(
-            blockedHosts = hosts,
-            thirdPartyBlockedHosts = thirdPartyHosts,
-            urlSubstrings = substrings.distinct(),
-            thirdPartyUrlSubstrings = thirdPartySubstrings.distinct(),
-            urlRegexes = urlRegexes,
-            thirdPartyUrlRegexes = thirdPartyUrlRegexes,
-            redirectHosts = redirectHosts,
-            redirectSubstrings = redirectSubstrings,
-            removeParamRules = removeParamRules,
-            exceptionHosts = exceptions,
-            globalCosmeticSelectors = globalCosmetic,
-            domainCosmeticSelectors = domainCosmetic,
-            totalRuleCount = count
-        )
+        snapshot =
+            ParsedFilterRules(
+                blockedHosts = hosts,
+                thirdPartyBlockedHosts = thirdPartyHosts,
+                urlSubstrings = substrings.distinct(),
+                thirdPartyUrlSubstrings = thirdPartySubstrings.distinct(),
+                urlRegexes = urlRegexes,
+                thirdPartyUrlRegexes = thirdPartyUrlRegexes,
+                redirectHosts = redirectHosts,
+                redirectSubstrings = redirectSubstrings,
+                removeParamRules = removeParamRules,
+                exceptionHosts = exceptions,
+                globalCosmeticSelectors = globalCosmetic,
+                domainCosmeticSelectors = domainCosmetic,
+                totalRuleCount = count,
+            )
         rulesGeneration += 1L
         synchronized(cacheLock) {
             decisionCache.clear()
@@ -296,13 +342,17 @@ class AdBlockerEngine {
 
     fun totalActiveRules(): Int = snapshot.totalRuleCount
 
-    fun shouldBlock(requestUrl: String, isMainFrame: Boolean, siteOverrideBlocking: Boolean? = null): Boolean {
+    fun shouldBlock(
+        requestUrl: String,
+        isMainFrame: Boolean,
+        siteOverrideBlocking: Boolean? = null,
+    ): Boolean {
         val uri = runCatching { Uri.parse(requestUrl) }.getOrNull() ?: return false
         return shouldBlockUri(
             uri = uri,
             isMainFrame = isMainFrame,
             pageDomain = "",
-            siteOverrideBlocking = siteOverrideBlocking
+            siteOverrideBlocking = siteOverrideBlocking,
         )
     }
 
@@ -310,7 +360,7 @@ class AdBlockerEngine {
         uri: Uri,
         isMainFrame: Boolean,
         pageDomain: String = "",
-        siteOverrideBlocking: Boolean? = null
+        siteOverrideBlocking: Boolean? = null,
     ): Boolean {
         val active = siteOverrideBlocking ?: masterEnabled
         if (!active || isMainFrame) return false
@@ -320,17 +370,18 @@ class AdBlockerEngine {
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return false
         val cleanPageDomain = pageDomain.lowercase().removePrefix("www.")
         val rawUrl = uri.toString()
-        val cacheKey = "${rulesGeneration}|$cleanPageDomain|$rawUrl"
+        val cacheKey = "$rulesGeneration|$cleanPageDomain|$rawUrl"
         synchronized(cacheLock) {
             decisionCache[cacheKey]?.let { return it }
         }
 
-        val blocked = evaluateRuleMatch(
-            host = host,
-            lowerUrl = rawUrl.lowercase(),
-            cleanPageDomain = cleanPageDomain,
-            rules = current
-        )
+        val blocked =
+            evaluateRuleMatch(
+                host = host,
+                lowerUrl = rawUrl.lowercase(),
+                cleanPageDomain = cleanPageDomain,
+                rules = current,
+            )
 
         synchronized(cacheLock) {
             decisionCache[cacheKey] = blocked
@@ -342,7 +393,7 @@ class AdBlockerEngine {
         host: String,
         lowerUrl: String,
         cleanPageDomain: String,
-        rules: ParsedFilterRules
+        rules: ParsedFilterRules,
     ): Boolean {
         if (matchesHostSet(host, rules.exceptionHosts)) return false
         if (matchesHostSet(host, rules.blockedHosts)) return true
@@ -369,10 +420,7 @@ class AdBlockerEngine {
         return false
     }
 
-    fun resolveRedirectTarget(
-        uri: Uri,
-        siteOverrideBlocking: Boolean? = null
-    ): String? {
+    fun resolveRedirectTarget(uri: Uri, siteOverrideBlocking: Boolean? = null): String? {
         val active = siteOverrideBlocking ?: masterEnabled
         if (!active) return null
         val current = snapshot
@@ -394,10 +442,7 @@ class AdBlockerEngine {
         return null
     }
 
-    fun stripTrackingParams(
-        uri: Uri,
-        siteOverrideBlocking: Boolean? = null
-    ): Uri? {
+    fun stripTrackingParams(uri: Uri, siteOverrideBlocking: Boolean? = null): Uri? {
         val active = siteOverrideBlocking ?: masterEnabled
         if (!active) return null
         val current = snapshot
@@ -406,11 +451,12 @@ class AdBlockerEngine {
         if (matchesHostSet(host, current.exceptionHosts)) return null
 
         val lowerUrl = uri.toString().lowercase()
-        val matchingRules = current.removeParamRules.filter { rule ->
-            val hostOk = rule.host == null || host == rule.host || host.endsWith("." + rule.host)
-            val subOk = rule.urlSubstring == null || lowerUrl.contains(rule.urlSubstring)
-            hostOk && subOk
-        }
+        val matchingRules =
+            current.removeParamRules.filter { rule ->
+                val hostOk = rule.host == null || host == rule.host || host.endsWith("." + rule.host)
+                val subOk = rule.urlSubstring == null || lowerUrl.contains(rule.urlSubstring)
+                hostOk && subOk
+            }
         if (matchingRules.isEmpty()) return null
 
         val paramNames = runCatching { uri.queryParameterNames }.getOrNull() ?: return null
@@ -419,10 +465,11 @@ class AdBlockerEngine {
         var removedAny = false
         val builder = uri.buildUpon().clearQuery()
         for (name in paramNames) {
-            val shouldStrip = matchingRules.any { rule ->
-                (rule.paramName != null && rule.paramName.equals(name, ignoreCase = true)) ||
-                    (rule.paramRegex != null && rule.paramRegex.containsMatchIn(name))
-            }
+            val shouldStrip =
+                matchingRules.any { rule ->
+                    (rule.paramName != null && rule.paramName.equals(name, ignoreCase = true)) ||
+                        (rule.paramRegex != null && rule.paramRegex.containsMatchIn(name))
+                }
             if (shouldStrip) {
                 removedAny = true
             } else {
@@ -479,30 +526,32 @@ class AdBlockerEngine {
 
     companion object {
         fun downloadFilterList(url: String): Pair<String, Int> {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 10_000
-                readTimeout = 15_000
-                setRequestProperty("User-Agent", "NoxBrowser/1.0")
-            }
+            val conn =
+                (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 10_000
+                    readTimeout = 15_000
+                    setRequestProperty("User-Agent", "NoxBrowser/1.0")
+                }
             try {
                 val code = conn.responseCode
                 if (code !in 200..299) {
                     throw IllegalStateException("HTTP $code saat mengunduh filter.")
                 }
-                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                    val sb = StringBuilder()
-                    var lines = 0
-                    while (lines < 50_000) {
-                        val line = reader.readLine() ?: break
-                        val trimmed = line.trim()
-                        if (trimmed.isNotEmpty() && !trimmed.startsWith("!") && !trimmed.startsWith("[")) {
-                            sb.appendLine(trimmed)
-                            lines++
+                val text =
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                        val sb = StringBuilder()
+                        var lines = 0
+                        while (lines < 50_000) {
+                            val line = reader.readLine() ?: break
+                            val trimmed = line.trim()
+                            if (trimmed.isNotEmpty() && !trimmed.startsWith("!") && !trimmed.startsWith("[")) {
+                                sb.appendLine(trimmed)
+                                lines++
+                            }
                         }
+                        sb.toString()
                     }
-                    sb.toString()
-                }
                 val count = text.lineSequence().count { it.isNotBlank() }
                 return text to count
             } finally {
@@ -510,185 +559,190 @@ class AdBlockerEngine {
             }
         }
 
-        val PRESET_SUBSCRIPTIONS = listOf(
-            "EasyList (Adblock Plus)" to "https://easylist.to/easylist/easylist.txt",
-            "EasyPrivacy (Trackers)" to "https://easylist.to/easylist/easyprivacy.txt",
-            "Peter Lowe's Ad & Tracker List" to "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
-            "ABPindo (Indonesia)" to "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt"
-        )
+        val PRESET_SUBSCRIPTIONS =
+            listOf(
+                "EasyList (Adblock Plus)" to "https://easylist.to/easylist/easylist.txt",
+                "EasyPrivacy (Trackers)" to "https://easylist.to/easylist/easyprivacy.txt",
+                "Peter Lowe's Ad & Tracker List" to
+                    "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
+                "ABPindo (Indonesia)" to
+                    "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
+            )
 
-        val BUILTIN_AD_HOSTS = setOf(
-            // Google Ads, Tag Manager, Analytics & Funding
-            "doubleclick.net",
-            "googlesyndication.com",
-            "googleadservices.com",
-            "adservice.google.com",
-            "pagead2.googlesyndication.com",
-            "tpc.googlesyndication.com",
-            "googletagservices.com",
-            "google-analytics.com",
-            "ssl.google-analytics.com",
-            "www.google-analytics.com",
-            "googletagmanager.com",
-            "fundingchoicesmessages.google.com",
-            // Social Ad Trackers & Pixels
-            "connect.facebook.net",
-            "pixel.facebook.com",
-            "an.facebook.com",
-            "analytics.tiktok.com",
-            "ads.tiktok.com",
-            "business-api.tiktok.com",
-            "ads-twitter.com",
-            "analytics.twitter.com",
-            "static.ads-twitter.com",
-            "snap.licdn.com",
-            "px.ads.linkedin.com",
-            "sc-static.net",
-            "tr.snapchat.com",
-            "ct.pinterest.com",
-            "trk.pinterest.com",
-            "events.reddit.com",
-            "alb.reddit.com",
-            "ads.yahoo.com",
-            // Programmatic Ad Exchanges, SSPs & Native Ad Networks
-            "adnxs.com",
-            "adsrvr.org",
-            "amazon-adsystem.com",
-            "taboola.com",
-            "outbrain.com",
-            "criteo.com",
-            "criteo.net",
-            "pubmatic.com",
-            "rubiconproject.com",
-            "openx.net",
-            "casalemedia.com",
-            "mgid.com",
-            "revcontent.com",
-            "advertising.com",
-            "bidswitch.net",
-            "smartadserver.com",
-            "teads.tv",
-            "sharethrough.com",
-            "media.net",
-            "yieldmo.com",
-            "33across.com",
-            "triplelift.com",
-            "adroll.com",
-            "zedo.com",
-            "undertone.com",
-            "adform.net",
-            "serving-sys.com",
-            "sizmek.com",
-            "flashtalking.com",
-            "innovid.com",
-            "adsafeprotected.com",
-            "doubleverify.com",
-            "moatads.com",
-            "zemanta.com",
-            "indexww.com",
-            "lijit.com",
-            "sovrn.com",
-            "sonobi.com",
-            "gumgum.com",
-            "kargo.com",
-            "spotxchange.com",
-            "springserve.com",
-            "mediavine.com",
-            "adthrive.com",
-            "ezoic.net",
-            "setupad.com",
-            "freestar.com",
-            // Popunders & Mobile Ad SDK Domains
-            "popads.net",
-            "popcash.net",
-            "propellerads.com",
-            "adsterra.com",
-            "exoclick.com",
-            "juicyads.com",
-            "hilltopads.net",
-            "clickadu.com",
-            "admaven.com",
-            "onclasrv.com",
-            "trafficjunky.net",
-            "trafficstars.com",
-            "unityads.unity3d.com",
-            "applovin.com",
-            "inmobi.com",
-            "vungle.com",
-            "adcolony.com",
-            "ironsrc.com",
-            "chartboost.com",
-            "tapjoy.com",
-            "startappservice.com",
-            // Analytics, Telemetry, Session Replay & Fingerprinting
-            "scorecardresearch.com",
-            "quantserve.com",
-            "chartbeat.net",
-            "hotjar.com",
-            "clarity.ms",
-            "mixpanel.com",
-            "segment.io",
-            "segment.com",
-            "amplitude.com",
-            "heapanalytics.com",
-            "fullstory.com",
-            "logrocket.io",
-            "mouseflow.com",
-            "crazyegg.com",
-            "luckyorange.com",
-            "kissmetrics.com",
-            "optimizely.com",
-            "pendo.io",
-            "braze.com",
-            "onesignal.com",
-            "appsflyer.com",
-            "adjust.com",
-            "branch.io",
-            "kochava.com",
-            "singular.net",
-            "bat.bing.com",
-            "mc.yandex.ru",
-            "hm.baidu.com",
-            "omtrdc.net",
-            "demdex.net",
-            "2o7.net",
-            "everesttech.net",
-            "krxd.net",
-            "bluekai.com",
-            "rlcdn.com",
-            "adsymptotic.com",
-            "mathtag.com",
-            "eyeota.net",
-            "tapad.com",
-            "id5-sync.com",
-            "crwdcntrl.net",
-            "sentry.io",
-            "bugsnag.com",
-            "newrelic.com",
-            "nr-data.net",
-            "fpjs.io",
-            "fingerprintjs.com"
-        )
+        val BUILTIN_AD_HOSTS =
+            setOf(
+                // Google Ads, Tag Manager, Analytics & Funding
+                "doubleclick.net",
+                "googlesyndication.com",
+                "googleadservices.com",
+                "adservice.google.com",
+                "pagead2.googlesyndication.com",
+                "tpc.googlesyndication.com",
+                "googletagservices.com",
+                "google-analytics.com",
+                "ssl.google-analytics.com",
+                "www.google-analytics.com",
+                "googletagmanager.com",
+                "fundingchoicesmessages.google.com",
+                // Social Ad Trackers & Pixels
+                "connect.facebook.net",
+                "pixel.facebook.com",
+                "an.facebook.com",
+                "analytics.tiktok.com",
+                "ads.tiktok.com",
+                "business-api.tiktok.com",
+                "ads-twitter.com",
+                "analytics.twitter.com",
+                "static.ads-twitter.com",
+                "snap.licdn.com",
+                "px.ads.linkedin.com",
+                "sc-static.net",
+                "tr.snapchat.com",
+                "ct.pinterest.com",
+                "trk.pinterest.com",
+                "events.reddit.com",
+                "alb.reddit.com",
+                "ads.yahoo.com",
+                // Programmatic Ad Exchanges, SSPs & Native Ad Networks
+                "adnxs.com",
+                "adsrvr.org",
+                "amazon-adsystem.com",
+                "taboola.com",
+                "outbrain.com",
+                "criteo.com",
+                "criteo.net",
+                "pubmatic.com",
+                "rubiconproject.com",
+                "openx.net",
+                "casalemedia.com",
+                "mgid.com",
+                "revcontent.com",
+                "advertising.com",
+                "bidswitch.net",
+                "smartadserver.com",
+                "teads.tv",
+                "sharethrough.com",
+                "media.net",
+                "yieldmo.com",
+                "33across.com",
+                "triplelift.com",
+                "adroll.com",
+                "zedo.com",
+                "undertone.com",
+                "adform.net",
+                "serving-sys.com",
+                "sizmek.com",
+                "flashtalking.com",
+                "innovid.com",
+                "adsafeprotected.com",
+                "doubleverify.com",
+                "moatads.com",
+                "zemanta.com",
+                "indexww.com",
+                "lijit.com",
+                "sovrn.com",
+                "sonobi.com",
+                "gumgum.com",
+                "kargo.com",
+                "spotxchange.com",
+                "springserve.com",
+                "mediavine.com",
+                "adthrive.com",
+                "ezoic.net",
+                "setupad.com",
+                "freestar.com",
+                // Popunders & Mobile Ad SDK Domains
+                "popads.net",
+                "popcash.net",
+                "propellerads.com",
+                "adsterra.com",
+                "exoclick.com",
+                "juicyads.com",
+                "hilltopads.net",
+                "clickadu.com",
+                "admaven.com",
+                "onclasrv.com",
+                "trafficjunky.net",
+                "trafficstars.com",
+                "unityads.unity3d.com",
+                "applovin.com",
+                "inmobi.com",
+                "vungle.com",
+                "adcolony.com",
+                "ironsrc.com",
+                "chartboost.com",
+                "tapjoy.com",
+                "startappservice.com",
+                // Analytics, Telemetry, Session Replay & Fingerprinting
+                "scorecardresearch.com",
+                "quantserve.com",
+                "chartbeat.net",
+                "hotjar.com",
+                "clarity.ms",
+                "mixpanel.com",
+                "segment.io",
+                "segment.com",
+                "amplitude.com",
+                "heapanalytics.com",
+                "fullstory.com",
+                "logrocket.io",
+                "mouseflow.com",
+                "crazyegg.com",
+                "luckyorange.com",
+                "kissmetrics.com",
+                "optimizely.com",
+                "pendo.io",
+                "braze.com",
+                "onesignal.com",
+                "appsflyer.com",
+                "adjust.com",
+                "branch.io",
+                "kochava.com",
+                "singular.net",
+                "bat.bing.com",
+                "mc.yandex.ru",
+                "hm.baidu.com",
+                "omtrdc.net",
+                "demdex.net",
+                "2o7.net",
+                "everesttech.net",
+                "krxd.net",
+                "bluekai.com",
+                "rlcdn.com",
+                "adsymptotic.com",
+                "mathtag.com",
+                "eyeota.net",
+                "tapad.com",
+                "id5-sync.com",
+                "crwdcntrl.net",
+                "sentry.io",
+                "bugsnag.com",
+                "newrelic.com",
+                "nr-data.net",
+                "fpjs.io",
+                "fingerprintjs.com",
+            )
 
-        val BUILTIN_URL_PATTERNS = listOf(
-            "/pagead/js/adsbygoogle",
-            "/pagead/conversion",
-            "/gtag/js",
-            "/gtm.js",
-            "/fbevents.js",
-            "/analytics.js",
-            "/ads/banner",
-            "/adserver/",
-            "/adservice/",
-            "/popunder",
-            "prebid.js",
-            "pubads_impl",
-            "googlesyndication.com/pagead",
-            "doubleclick.net/gampad",
-            "doubleclick.net/pagead",
-            "/tracker.js",
-            "/pixel.gif",
-            "/collect?v="
-        )
+        val BUILTIN_URL_PATTERNS =
+            listOf(
+                "/pagead/js/adsbygoogle",
+                "/pagead/conversion",
+                "/gtag/js",
+                "/gtm.js",
+                "/fbevents.js",
+                "/analytics.js",
+                "/ads/banner",
+                "/adserver/",
+                "/adservice/",
+                "/popunder",
+                "prebid.js",
+                "pubads_impl",
+                "googlesyndication.com/pagead",
+                "doubleclick.net/gampad",
+                "doubleclick.net/pagead",
+                "/tracker.js",
+                "/pixel.gif",
+                "/collect?v=",
+            )
     }
 }

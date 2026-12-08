@@ -42,7 +42,7 @@ data class ExtendedFeaturesState(
     val pendingReaderConfirm: Boolean = false,
     val readAloudState: ReadAloudState = ReadAloudState(),
     val pendingPasswordSave: PendingPasswordSave? = null,
-    val contextMenuTarget: WebContextMenuTarget? = null
+    val contextMenuTarget: WebContextMenuTarget? = null,
 )
 
 data class ExtendedFeaturesActions(
@@ -162,12 +162,12 @@ data class ExtendedFeaturesActions(
     val onToggleTabDisplayForm: () -> Unit = {},
     val onRequestTabThumbnail: (Long) -> Unit = {},
     val onDropTabOnTab: (Long, Long) -> Unit = { _, _ -> },
-    val onReorderTabInList: (Long, Long?, Long?) -> Unit = { _, _, _ -> }
+    val onReorderTabInList: (Long, Long?, Long?) -> Unit = { _, _, _ -> },
 )
 
 data class ExtendedFeaturesBundle(
     val state: ExtendedFeaturesState = ExtendedFeaturesState(),
-    val actions: ExtendedFeaturesActions = ExtendedFeaturesActions()
+    val actions: ExtendedFeaturesActions = ExtendedFeaturesActions(),
 )
 
 val LocalExtendedFeatures = compositionLocalOf { ExtendedFeaturesBundle() }

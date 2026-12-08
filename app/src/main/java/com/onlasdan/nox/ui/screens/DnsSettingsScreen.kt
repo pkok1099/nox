@@ -29,8 +29,8 @@ import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -70,7 +70,7 @@ fun DnsSettingsScreen(
     onApplyDns: (DnsProviderMode, String) -> Unit,
     onTestDns: (String, DnsProviderMode, String) -> Unit,
     inSheet: Boolean = false,
-    onCloseSheet: (() -> Unit)? = null
+    onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
     var selectedProvider by remember(settings.dnsProvider) { mutableStateOf(settings.dnsProvider) }
@@ -83,90 +83,102 @@ fun DnsSettingsScreen(
     val isProxyBlockingDoh = settings.proxyEnabled && settings.proxyHost.isNotBlank()
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                if (inSheet) Modifier
-                else Modifier
-                    .background(colors.background)
-                    .navigationBarsPadding()
-            )
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (inSheet) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .background(colors.background)
+                            .navigationBarsPadding()
+                    },
+                ),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
             title = stringResource(R.string.dns_title),
-                onBack = onBack,
-                onCloseSheet = onCloseSheet
+            onBack = onBack,
+            onCloseSheet = onCloseSheet,
         )
 
         Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .align(Alignment.CenterHorizontally)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .widthIn(max = 600.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Active DNS Status Card
             Surface(
                 shape = RoundedCornerShape(4.dp),
-                color = if (settings.dnsProvider != DnsProviderMode.SYSTEM && !isProxyBlockingDoh) {
-                    colors.accentSoft
-                } else {
-                    colors.softSurface
-                },
-                border = BorderStroke(
-                    1.dp,
+                color =
                     if (settings.dnsProvider != DnsProviderMode.SYSTEM && !isProxyBlockingDoh) {
-                        colors.accent.copy(alpha = 0.5f)
+                        colors.accentSoft
                     } else {
-                        colors.hairline
-                    }
-                )
+                        colors.softSurface
+                    },
+                border =
+                    BorderStroke(
+                        1.dp,
+                        if (settings.dnsProvider != DnsProviderMode.SYSTEM && !isProxyBlockingDoh) {
+                            colors.accent.copy(alpha = 0.5f)
+                        } else {
+                            colors.hairline
+                        },
+                    ),
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Icon(
-                        imageVector = if (settings.dnsProvider != DnsProviderMode.SYSTEM) {
-                            Icons.Outlined.Lock
-                        } else {
-                            Icons.Outlined.Dns
-                        },
+                        imageVector =
+                            if (settings.dnsProvider != DnsProviderMode.SYSTEM) {
+                                Icons.Outlined.Lock
+                            } else {
+                                Icons.Outlined.Dns
+                            },
                         contentDescription = null,
-                        tint = if (settings.dnsProvider != DnsProviderMode.SYSTEM && !isProxyBlockingDoh) {
-                            colors.accentLabel
-                        } else {
-                            colors.muted
-                        },
-                        modifier = Modifier.size(24.dp)
+                        tint =
+                            if (settings.dnsProvider != DnsProviderMode.SYSTEM && !isProxyBlockingDoh) {
+                                colors.accentLabel
+                            } else {
+                                colors.muted
+                            },
+                        modifier = Modifier.size(24.dp),
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = when {
-                                isProxyBlockingDoh -> "In-app proxy sedang aktif"
-                                settings.dnsProvider == DnsProviderMode.SYSTEM -> "DNS Sistem Bawaan"
-                                else -> "DoH Aktif · ${settings.dnsProvider.displayName}"
-                            },
+                            text =
+                                when {
+                                    isProxyBlockingDoh -> "In-app proxy sedang aktif"
+                                    settings.dnsProvider == DnsProviderMode.SYSTEM -> "DNS Sistem Bawaan"
+                                    else -> "DoH Aktif · ${settings.dnsProvider.displayName}"
+                                },
                             style = MaterialTheme.typography.titleMedium,
-                            color = colors.ink
+                            color = colors.ink,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = when {
-                                isProxyBlockingDoh -> "Matikan In-app proxy agar tunnel DNS-over-HTTPS WebView dapat mengambil alih trafik."
-                                settings.dnsProvider == DnsProviderMode.SYSTEM -> "Resolusi nama domain mengikuti DNS jaringan atau Private DNS OS."
-                                else -> activeEndpoint.ifBlank { "Menunggu URL DoH kustom…" }
-                            },
+                            text =
+                                when {
+                                    isProxyBlockingDoh -> "Matikan In-app proxy agar tunnel DNS-over-HTTPS WebView dapat mengambil alih trafik."
+                                    settings.dnsProvider == DnsProviderMode.SYSTEM -> "Resolusi nama domain mengikuti DNS jaringan atau Private DNS OS."
+                                    else -> activeEndpoint.ifBlank { "Menunggu URL DoH kustom…" }
+                                },
                             style = MaterialTheme.typography.bodyMedium,
                             fontSize = 12.sp,
                             color = colors.muted,
-                            maxLines = 2
+                            maxLines = 2,
                         )
                     }
                 }
@@ -178,42 +190,45 @@ fun DnsSettingsScreen(
                 color = colors.accentLabel,
                 letterSpacing = 0.8.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.padding(top = 4.dp),
             )
 
             DnsProviderMode.entries.forEach { mode ->
                 val isSelected = selectedProvider == mode
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(4.dp))
-                        .clickable {
-                            selectedProvider = mode
-                            if (mode != DnsProviderMode.CUSTOM) {
-                                onApplyDns(mode, customUrl)
-                            }
-                        }
-                        .testTag("dns_provider_${mode.id}"),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable {
+                                selectedProvider = mode
+                                if (mode != DnsProviderMode.CUSTOM) {
+                                    onApplyDns(mode, customUrl)
+                                }
+                            }.testTag("dns_provider_${mode.id}"),
                     shape = RoundedCornerShape(4.dp),
                     color = if (isSelected) colors.accentSoft else colors.surface,
-                    border = BorderStroke(
-                        1.dp,
-                        if (isSelected) colors.accent else colors.hairline
-                    )
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            if (isSelected) colors.accent else colors.hairline,
+                        ),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
                             selected = isSelected,
                             onClick = null,
-                            colors = RadioButtonDefaults.colors(
-                                selectedColor = colors.accentLabel,
-                                unselectedColor = colors.muted
-                            )
+                            colors =
+                                RadioButtonDefaults.colors(
+                                    selectedColor = colors.accentLabel,
+                                    unselectedColor = colors.muted,
+                                ),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -221,13 +236,13 @@ fun DnsSettingsScreen(
                                 text = mode.displayName,
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                color = colors.ink
+                                color = colors.ink,
                             )
                             Text(
                                 text = mode.description,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontSize = 12.sp,
-                                color = colors.muted
+                                color = colors.muted,
                             )
                         }
                         if (settings.dnsProvider == mode && mode != DnsProviderMode.SYSTEM) {
@@ -235,7 +250,7 @@ fun DnsSettingsScreen(
                                 imageVector = Icons.Outlined.CheckCircle,
                                 contentDescription = "Aktif",
                                 tint = colors.accentLabel,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
@@ -250,30 +265,34 @@ fun DnsSettingsScreen(
                         label = { Text("Endpoint DoH (https://…)") },
                         placeholder = { Text("https://dns.quad9.net/dns-query") },
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = colors.ink,
-                            unfocusedTextColor = colors.ink,
-                            focusedBorderColor = colors.accent,
-                            unfocusedBorderColor = colors.hairline,
-                            focusedLabelColor = colors.accentLabel,
-                            unfocusedLabelColor = colors.muted,
-                            cursorColor = colors.accent
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("dns_custom_url_input")
+                        colors =
+                            OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = colors.ink,
+                                unfocusedTextColor = colors.ink,
+                                focusedBorderColor = colors.accent,
+                                unfocusedBorderColor = colors.hairline,
+                                focusedLabelColor = colors.accentLabel,
+                                unfocusedLabelColor = colors.muted,
+                                cursorColor = colors.accent,
+                            ),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .testTag("dns_custom_url_input"),
                     )
                     Button(
                         onClick = { onApplyDns(DnsProviderMode.CUSTOM, customUrl) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.accentDeep,
-                            contentColor = Color.White
-                        ),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = colors.accentDeep,
+                                contentColor = Color.White,
+                            ),
                         shape = RoundedCornerShape(4.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("dns_custom_save_button")
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("dns_custom_save_button"),
                     ) {
                         Text("Terapkan Custom DoH", fontWeight = FontWeight.Bold)
                     }
@@ -287,24 +306,25 @@ fun DnsSettingsScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.accentLabel,
                 letterSpacing = 0.8.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
             )
 
             Surface(
                 shape = RoundedCornerShape(4.dp),
                 color = colors.softSurface,
-                border = BorderStroke(1.dp, colors.hairline)
+                border = BorderStroke(1.dp, colors.hairline),
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OutlinedTextField(
                             value = testDomain,
@@ -315,22 +335,24 @@ fun DnsSettingsScreen(
                                     imageVector = Icons.Outlined.Public,
                                     contentDescription = null,
                                     tint = colors.muted,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp),
                                 )
                             },
                             singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = colors.ink,
-                                unfocusedTextColor = colors.ink,
-                                focusedBorderColor = colors.accent,
-                                unfocusedBorderColor = colors.hairline,
-                                focusedLabelColor = colors.accentLabel,
-                                unfocusedLabelColor = colors.muted,
-                                cursorColor = colors.accent
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("dns_test_domain_input")
+                            colors =
+                                OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = colors.ink,
+                                    unfocusedTextColor = colors.ink,
+                                    focusedBorderColor = colors.accent,
+                                    unfocusedBorderColor = colors.hairline,
+                                    focusedLabelColor = colors.accentLabel,
+                                    unfocusedLabelColor = colors.muted,
+                                    cursorColor = colors.accent,
+                                ),
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .testTag("dns_test_domain_input"),
                         )
                         OutlinedButton(
                             onClick = { onTestDns(testDomain, selectedProvider, customUrl) },
@@ -338,14 +360,15 @@ fun DnsSettingsScreen(
                             shape = RoundedCornerShape(4.dp),
                             border = BorderStroke(1.dp, colors.accentLabel),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.accentLabel),
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("dns_test_button")
+                            modifier =
+                                Modifier
+                                    .height(48.dp)
+                                    .testTag("dns_test_button"),
                         ) {
                             if (dnsTestState.isLoading) {
                                 LoadingIndicator(
                                     modifier = Modifier.size(22.dp),
-                                    color = colors.accentLabel
+                                    color = colors.accentLabel,
                                 )
                             } else {
                                 Text("Uji DNS", fontWeight = FontWeight.SemiBold)
@@ -357,32 +380,32 @@ fun DnsSettingsScreen(
                         Text(
                             text = dnsTestState.error,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = colors.accentLabel
+                            color = colors.accentLabel,
                         )
                     } else if (dnsTestState.addresses.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Speed,
                                     contentDescription = null,
                                     tint = colors.accentLabel,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(18.dp),
                                 )
                                 Text(
                                     text = "${dnsTestState.domain} · ${dnsTestState.endpointLabel} (${dnsTestState.latencyMs} ms)",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontSize = 13.sp,
-                                    color = colors.ink
+                                    color = colors.ink,
                                 )
                             }
                             Text(
                                 text = dnsTestState.addresses.joinToString(", "),
                                 fontFamily = JetBrainsMono,
                                 fontSize = 12.sp,
-                                color = colors.muted
+                                color = colors.muted,
                             )
                         }
                     }

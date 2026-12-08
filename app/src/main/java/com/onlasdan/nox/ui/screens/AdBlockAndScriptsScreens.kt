@@ -13,16 +13,16 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -77,9 +77,9 @@ import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.network.AdBlockerEngine
+import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxCheckboxRow
 import com.onlasdan.nox.ui.components.NoxRowItem
-import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -109,7 +109,7 @@ fun AdBlockingScreen(
     onUpdateAllSubscriptions: () -> Unit,
     onStartMarkAsAd: () -> Unit,
     inSheet: Boolean = false,
-    onCloseSheet: (() -> Unit)? = null
+    onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
     if (!inSheet) BackHandler { onBack() }
@@ -120,107 +120,118 @@ fun AdBlockingScreen(
     var subUrl by remember { mutableStateOf("") }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                if (inSheet) Modifier
-                else Modifier
-                    .background(colors.background)
-                    .navigationBarsPadding()
-            )
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (inSheet) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .background(colors.background)
+                            .navigationBarsPadding()
+                    },
+                ),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
             title = "Ad blocking",
-                onBack = onBack,
-                onCloseSheet = onCloseSheet,
-                trailing = {
-                    IconButton(
-                        onClick = onUpdateAllSubscriptions,
-                        enabled = !isUpdatingFilters && subscriptions.isNotEmpty()
-                    ) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Perbarui filter", tint = colors.ink)
-                    }
+            onBack = onBack,
+            onCloseSheet = onCloseSheet,
+            trailing = {
+                IconButton(
+                    onClick = onUpdateAllSubscriptions,
+                    enabled = !isUpdatingFilters && subscriptions.isNotEmpty(),
+                ) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Perbarui filter", tint = colors.ink)
                 }
+            },
         )
 
         Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .align(Alignment.CenterHorizontally)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .widthIn(max = 600.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
                 shape = RoundedCornerShape(4.dp),
                 color = if (settings.adBlockingEnabled) colors.accentSoft else colors.softSurface,
-                border = BorderStroke(
-                    1.dp,
-                    if (settings.adBlockingEnabled) colors.accent.copy(alpha = 0.45f) else colors.hairline
-                )
+                border =
+                    BorderStroke(
+                        1.dp,
+                        if (settings.adBlockingEnabled) colors.accent.copy(alpha = 0.45f) else colors.hairline,
+                    ),
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Shield,
                             contentDescription = null,
                             tint = if (settings.adBlockingEnabled) colors.accentLabel else colors.muted,
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(24.dp),
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = stringResource(
-                                    if (settings.adBlockingEnabled) R.string.blocker_active_title
-                                    else R.string.blocker_inactive_title
-                                ),
+                                text =
+                                    stringResource(
+                                        if (settings.adBlockingEnabled) {
+                                            R.string.blocker_active_title
+                                        } else {
+                                            R.string.blocker_inactive_title
+                                        },
+                                    ),
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
-                                color = colors.ink
+                                color = colors.ink,
                             )
                             Text(
                                 text = stringResource(R.string.blocker_interception_subtitle, activeRuleCount),
                                 fontSize = 12.sp,
-                                color = colors.muted
+                                color = colors.muted,
                             )
                         }
                         NoxToggleSwitch(
                             checked = settings.adBlockingEnabled,
                             onCheckedChange = { onToggleEnabled() },
-                            modifier = Modifier.testTag("adblock_master_toggle")
+                            modifier = Modifier.testTag("adblock_master_toggle"),
                         )
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         BlockerStatChip(
                             label = stringResource(R.string.blocker_stat_tab),
                             value = activeTabBlockedCount.toString(),
                             highlighted = settings.adBlockingEnabled && activeTabBlockedCount > 0,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         BlockerStatChip(
                             label = stringResource(R.string.blocker_stat_session),
                             value = blockedSessionCount.toString(),
                             highlighted = settings.adBlockingEnabled && blockedSessionCount > 0,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         BlockerStatChip(
                             label = stringResource(R.string.blocker_stat_total),
                             value = totalAdsBlocked.toString(),
                             highlighted = false,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -235,9 +246,9 @@ fun AdBlockingScreen(
                     NoxToggleSwitch(
                         checked = settings.adBlockBuiltinFilters,
                         onCheckedChange = { onToggleBuiltin() },
-                        modifier = Modifier.testTag("adblock_builtin_toggle")
+                        modifier = Modifier.testTag("adblock_builtin_toggle"),
                     )
-                }
+                },
             )
 
             NoxRowItem(
@@ -245,7 +256,7 @@ fun AdBlockingScreen(
                 subtitle = "Ketuk langsung elemen iklan pada tab aktif untuk menyembunyikannya",
                 leadingIcon = Icons.Outlined.Edit,
                 onClick = onStartMarkAsAd,
-                modifier = Modifier.testTag("adblock_mark_as_ad_row")
+                modifier = Modifier.testTag("adblock_mark_as_ad_row"),
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -253,13 +264,13 @@ fun AdBlockingScreen(
                 text = "Custom filters & marked ads",
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.ink,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedTextField(
                     value = newFilterRule,
@@ -267,9 +278,10 @@ fun AdBlockingScreen(
                     placeholder = { Text(stringResource(R.string.adblock_rule_placeholder), fontSize = 12.sp) },
                     singleLine = true,
                     textStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.sp, color = colors.ink),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("adblock_custom_rule_input")
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .testTag("adblock_custom_rule_input"),
                 )
                 Button(
                     onClick = {
@@ -278,10 +290,15 @@ fun AdBlockingScreen(
                             newFilterRule = ""
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentDeep, contentColor = Color.White),
-                    modifier = Modifier
-                        .height(48.dp)
-                        .testTag("adblock_add_rule_button")
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.accentDeep,
+                            contentColor = Color.White,
+                        ),
+                    modifier =
+                        Modifier
+                            .height(48.dp)
+                            .testTag("adblock_add_rule_button"),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.adblock_add_rule))
                 }
@@ -292,16 +309,17 @@ fun AdBlockingScreen(
                     text = stringResource(R.string.adblock_no_custom_filters),
                     fontSize = 12.sp,
                     color = colors.muted,
-                    modifier = Modifier.padding(vertical = 4.dp)
+                    modifier = Modifier.padding(vertical = 4.dp),
                 )
             } else {
                 settings.customAdFilters.forEach { rule ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(colors.softSurface, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(colors.softSurface, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = rule,
@@ -310,21 +328,27 @@ fun AdBlockingScreen(
                             color = colors.ink,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
                         )
                         IconButton(onClick = { onRemoveCustomFilter(rule) }, modifier = Modifier.size(44.dp)) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus filter", tint = colors.muted, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = "Hapus filter",
+                                tint = colors.muted,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }
                 settings.customCosmeticAdSelectors.forEach { (domain, selectors) ->
                     selectors.forEach { sel ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(colors.softSurface, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .background(colors.softSurface, RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = "$domain##$sel",
@@ -333,13 +357,18 @@ fun AdBlockingScreen(
                                 color = colors.accentLabel,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
                             )
                             IconButton(
                                 onClick = { onRemoveCosmeticSelector(domain, sel) },
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(44.dp),
                             ) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus marked ad", tint = colors.muted, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    Icons.Outlined.DeleteOutline,
+                                    contentDescription = "Hapus marked ad",
+                                    tint = colors.muted,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
                     }
@@ -350,18 +379,18 @@ fun AdBlockingScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = "Filter subscriptions (Adblock Plus)",
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.ink,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 TextButton(
                     onClick = { showAddSubDialog = true },
-                    modifier = Modifier.testTag("adblock_add_subscription_button")
+                    modifier = Modifier.testTag("adblock_add_subscription_button"),
                 ) {
                     Text("+ Tambah URL", color = colors.accentLabel, fontWeight = FontWeight.SemiBold)
                 }
@@ -372,13 +401,13 @@ fun AdBlockingScreen(
                     text = "Mengunduh daftar filter…",
                     fontSize = 12.sp,
                     color = colors.accentLabel,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
                 )
             }
 
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 AdBlockerEngine.PRESET_SUBSCRIPTIONS.forEach { (name, url) ->
                     val alreadyAdded = subscriptions.any { it.url == url }
@@ -386,18 +415,20 @@ fun AdBlockingScreen(
                         shape = RoundedCornerShape(8.dp),
                         color = if (alreadyAdded) colors.accentSoft else colors.softSurface,
                         border = BorderStroke(1.dp, if (alreadyAdded) colors.accent else colors.hairline),
-                        modifier = Modifier.height(44.dp).clickable(enabled = !alreadyAdded && !isUpdatingFilters) {
-                            onAddSubscription(name, url)
-                        }
+                        modifier =
+                            Modifier.height(44.dp).clickable(enabled = !alreadyAdded && !isUpdatingFilters) {
+                                onAddSubscription(name, url)
+                            },
                     ) {
                         Text(
                             text = if (alreadyAdded) "✓ $name" else "+ $name",
                             fontSize = 12.sp,
                             color = if (alreadyAdded) colors.accentLabel else colors.ink,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .wrapContentHeight(Alignment.CenterVertically)
-                                .padding(horizontal = 12.dp)
+                            modifier =
+                                Modifier
+                                    .fillMaxHeight()
+                                    .wrapContentHeight(Alignment.CenterVertically)
+                                    .padding(horizontal = 12.dp),
                         )
                     }
                 }
@@ -407,29 +438,35 @@ fun AdBlockingScreen(
                 Surface(
                     shape = RoundedCornerShape(4.dp),
                     color = colors.softSurface,
-                    border = BorderStroke(1.dp, colors.hairline)
+                    border = BorderStroke(1.dp, colors.hairline),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(sub.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink)
                             Text(
                                 text = "${sub.ruleCount} aturan · ${formatTimestamp(sub.lastUpdatedAt)}",
                                 fontSize = 12.sp,
-                                color = colors.muted
+                                color = colors.muted,
                             )
                         }
                         NoxToggleSwitch(
                             checked = sub.enabled,
-                            onCheckedChange = { onToggleSubscription(sub.id, it) }
+                            onCheckedChange = { onToggleSubscription(sub.id, it) },
                         )
                         IconButton(onClick = { onDeleteSubscription(sub.id) }, modifier = Modifier.size(44.dp)) {
-                            Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus langganan", tint = colors.muted, modifier = Modifier.size(18.dp))
+                            Icon(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = "Hapus langganan",
+                                tint = colors.muted,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }
@@ -450,14 +487,14 @@ fun AdBlockingScreen(
                         onValueChange = { subName = it },
                         label = { Text("Nama daftar") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = subUrl,
                         onValueChange = { subUrl = it },
                         label = { Text("URL (.txt Adblock Plus / hosts)") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
@@ -470,12 +507,12 @@ fun AdBlockingScreen(
                             subUrl = ""
                             showAddSubDialog = false
                         }
-                    }
+                    },
                 ) { Text("Unduh & Simpan") }
             },
             dismissButton = {
                 TextButton(onClick = { showAddSubDialog = false }) { Text("Batal") }
-            }
+            },
         )
     }
 }
@@ -485,32 +522,32 @@ private fun BlockerStatChip(
     label: String,
     value: String,
     highlighted: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(4.dp),
         color = if (highlighted) colors.surface else colors.background.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, if (highlighted) colors.accent.copy(alpha = 0.45f) else colors.hairline)
+        border = BorderStroke(1.dp, if (highlighted) colors.accent.copy(alpha = 0.45f) else colors.hairline),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = value,
                 fontFamily = JetBrainsMono,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = if (highlighted) colors.accentLabel else colors.ink
+                color = if (highlighted) colors.accentLabel else colors.ink,
             )
             Text(
                 text = label,
                 fontSize = 12.sp,
                 color = colors.muted,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -529,7 +566,7 @@ fun ScriptsScreen(
     onToggleScript: (Long, Boolean) -> Unit,
     onDeleteScript: (Long) -> Unit,
     inSheet: Boolean = false,
-    onCloseSheet: (() -> Unit)? = null
+    onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
     if (!inSheet) BackHandler { onBack() }
@@ -538,27 +575,31 @@ fun ScriptsScreen(
     var isEditorOpen by remember { mutableStateOf(false) }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                if (inSheet) Modifier
-                else Modifier
-                    .background(colors.background)
-                    .navigationBarsPadding()
-            )
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (inSheet) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .background(colors.background)
+                            .navigationBarsPadding()
+                    },
+                ),
     ) {
         val headerTrailing: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(
                     onClick = onUpdateAllScripts,
                     enabled = !isUpdatingScripts,
-                    modifier = Modifier.testTag("scripts_update_button")
+                    modifier = Modifier.testTag("scripts_update_button"),
                 ) {
                     Text(
                         text = if (isUpdatingScripts) "…" else "UPDATE",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = colors.accentLabel
+                        color = colors.accentLabel,
                     )
                 }
                 IconButton(
@@ -566,7 +607,7 @@ fun ScriptsScreen(
                         editingScript = null
                         isEditorOpen = true
                     },
-                    modifier = Modifier.testTag("scripts_add_button")
+                    modifier = Modifier.testTag("scripts_add_button"),
                 ) {
                     Icon(Icons.Outlined.Add, contentDescription = "Tambah userscript", tint = colors.ink)
                 }
@@ -576,19 +617,20 @@ fun ScriptsScreen(
         NoxAdaptiveHeader(
             inSheet = inSheet,
             title = "Scripts",
-                onBack = onBack,
-                onCloseSheet = onCloseSheet,
-                trailing = headerTrailing
+            onBack = onBack,
+            onCloseSheet = onCloseSheet,
+            trailing = headerTrailing,
         )
 
         Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .align(Alignment.CenterHorizontally)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier =
+                Modifier
+                    .widthIn(max = 600.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             NoxRowItem(
                 title = "Enable scripts",
@@ -599,16 +641,16 @@ fun ScriptsScreen(
                     NoxToggleSwitch(
                         checked = settings.scriptsEnabled,
                         onCheckedChange = { onToggleScriptsEnabled() },
-                        modifier = Modifier.testTag("scripts_master_toggle")
+                        modifier = Modifier.testTag("scripts_master_toggle"),
                     )
-                }
+                },
             )
             NoxRowItem(
                 title = stringResource(R.string.scripts_update_interval),
                 value = settings.scriptsUpdateInterval,
                 leadingIcon = Icons.Outlined.Refresh,
                 onClick = onCycleUpdateInterval,
-                modifier = Modifier.testTag("scripts_interval_row")
+                modifier = Modifier.testTag("scripts_interval_row"),
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -618,20 +660,30 @@ fun ScriptsScreen(
                     shape = RoundedCornerShape(4.dp),
                     color = colors.softSurface,
                     border = BorderStroke(1.dp, colors.hairline),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(Icons.Outlined.Code, contentDescription = null, tint = colors.muted, modifier = Modifier.size(24.dp))
-                        Text(stringResource(R.string.scripts_empty_title), fontWeight = FontWeight.SemiBold, color = colors.ink, textAlign = TextAlign.Center)
+                        Icon(
+                            Icons.Outlined.Code,
+                            contentDescription = null,
+                            tint = colors.muted,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            stringResource(R.string.scripts_empty_title),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.ink,
+                            textAlign = TextAlign.Center,
+                        )
                         Text(
                             stringResource(R.string.scripts_empty_hint),
                             fontSize = 12.sp,
                             color = colors.muted,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -641,35 +693,47 @@ fun ScriptsScreen(
                         shape = RoundedCornerShape(4.dp),
                         color = colors.softSurface,
                         border = BorderStroke(1.dp, colors.hairline),
-                        modifier = Modifier.clickable {
-                            editingScript = script
-                            isEditorOpen = true
-                        }
+                        modifier =
+                            Modifier.clickable {
+                                editingScript = script
+                                isEditorOpen = true
+                            },
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(script.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink)
+                                Text(
+                                    script.name,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    color = colors.ink,
+                                )
                                 Text(
                                     text = "@match ${script.matchPattern}",
                                     fontFamily = JetBrainsMono,
                                     fontSize = 12.sp,
                                     color = colors.muted,
                                     maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             NoxToggleSwitch(
                                 checked = script.enabled,
-                                onCheckedChange = { onToggleScript(script.id, it) }
+                                onCheckedChange = { onToggleScript(script.id, it) },
                             )
                             IconButton(onClick = { onDeleteScript(script.id) }, modifier = Modifier.size(44.dp)) {
-                                Icon(Icons.Outlined.DeleteOutline, contentDescription = "Hapus script", tint = colors.muted, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    Icons.Outlined.DeleteOutline,
+                                    contentDescription = "Hapus script",
+                                    tint = colors.muted,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
                     }
@@ -687,18 +751,28 @@ fun ScriptsScreen(
 
         AlertDialog(
             onDismissRequest = { isEditorOpen = false },
-            title = { Text(if (editingScript == null) stringResource(R.string.scripts_editor_add_title) else stringResource(R.string.scripts_editor_edit_title)) },
+            title = {
+                Text(
+                    if (editingScript ==
+                        null
+                    ) {
+                        stringResource(R.string.scripts_editor_add_title)
+                    } else {
+                        stringResource(R.string.scripts_editor_edit_title)
+                    },
+                )
+            },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text(stringResource(R.string.scripts_name_label)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = match,
@@ -707,14 +781,14 @@ fun ScriptsScreen(
                         placeholder = { Text("*://*.example.com/*") },
                         singleLine = true,
                         textStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.sp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = sourceUrl,
                         onValueChange = { sourceUrl = it },
                         label = { Text(stringResource(R.string.scripts_source_url_label)) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = code,
@@ -723,7 +797,7 @@ fun ScriptsScreen(
                         minLines = 5,
                         maxLines = 10,
                         textStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.sp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             },
@@ -739,17 +813,17 @@ fun ScriptsScreen(
                                     code = code,
                                     sourceUrl = sourceUrl.trim(),
                                     enabled = editingScript?.enabled ?: true,
-                                    updatedAt = System.currentTimeMillis()
-                                )
+                                    updatedAt = System.currentTimeMillis(),
+                                ),
                             )
                             isEditorOpen = false
                         }
-                    }
+                    },
                 ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
                 TextButton(onClick = { isEditorOpen = false }) { Text(stringResource(R.string.action_cancel)) }
-            }
+            },
         )
     }
 }
@@ -765,7 +839,7 @@ fun WebDavSyncScreen(
     onExportFullDataUri: (Uri) -> Unit,
     onImportFullDataUri: (Uri) -> Unit,
     inSheet: Boolean = false,
-    onCloseSheet: (() -> Unit)? = null
+    onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
     if (!inSheet) BackHandler { onBack() }
@@ -782,52 +856,62 @@ fun WebDavSyncScreen(
     var syncBookmarks by remember(cfg.syncBookmarks) { mutableStateOf(cfg.syncBookmarks) }
     var syncSettings by remember(cfg.syncSettings) { mutableStateOf(cfg.syncSettings) }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> if (uri != null) onExportFullDataUri(uri) }
+    val exportLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json"),
+        ) { uri -> if (uri != null) onExportFullDataUri(uri) }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> if (uri != null) onImportFullDataUri(uri) }
+    val importLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument(),
+        ) { uri -> if (uri != null) onImportFullDataUri(uri) }
 
-    fun currentDraft(): WebDavSyncSettings = cfg.copy(
-        serverUrl = serverUrl.trim(),
-        username = username.trim(),
-        autoSync = autoSync,
-        syncFavorites = syncFavorites,
-        syncBookmarks = syncBookmarks,
-        syncSettings = syncSettings
-    )
+    fun currentDraft(): WebDavSyncSettings =
+        cfg.copy(
+            serverUrl = serverUrl.trim(),
+            username = username.trim(),
+            autoSync = autoSync,
+            syncFavorites = syncFavorites,
+            syncBookmarks = syncBookmarks,
+            syncSettings = syncSettings,
+        )
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                if (inSheet) Modifier
-                else Modifier
-                    .background(colors.background)
-                    .navigationBarsPadding()
-            )
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .then(
+                    if (inSheet) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .background(colors.background)
+                            .navigationBarsPadding()
+                    },
+                ),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
-            title = "Sync & Backup", onBack = onBack, onCloseSheet = onCloseSheet
+            title = "Sync & Backup",
+            onBack = onBack,
+            onCloseSheet = onCloseSheet,
         )
 
         Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .align(Alignment.CenterHorizontally)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier =
+                Modifier
+                    .widthIn(max = 600.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = "WebDAV Sync",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = colors.ink
+                color = colors.ink,
             )
             OutlinedTextField(
                 value = serverUrl,
@@ -835,16 +919,17 @@ fun WebDavSyncScreen(
                 label = { Text("Server URL WebDAV") },
                 placeholder = { Text("https://cloud.example.com/remote.php/dav/files/user/Nox") },
                 singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("webdav_url_input")
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .testTag("webdav_url_input"),
             )
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
                 label = { Text("Username") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = plainPassword,
@@ -856,41 +941,52 @@ fun WebDavSyncScreen(
                     IconButton(onClick = { showPassword = !showPassword }) {
                         Icon(
                             imageVector = if (showPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                            contentDescription = "Tampilkan password"
+                            contentDescription = "Tampilkan password",
                         )
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
 
             NoxRowItem(
                 title = "Auto sync",
                 subtitle = "Sinkronkan otomatis saat konfigurasi WebDAV terisi",
                 showChevron = false,
-                trailing = { NoxToggleSwitch(checked = autoSync, onCheckedChange = { autoSync = it }) }
+                trailing = { NoxToggleSwitch(checked = autoSync, onCheckedChange = { autoSync = it }) },
             )
             NoxCheckboxRow(label = "Favorites", checked = syncFavorites, onToggle = { syncFavorites = !syncFavorites })
             NoxCheckboxRow(label = "Bookmarks", checked = syncBookmarks, onToggle = { syncBookmarks = !syncBookmarks })
             NoxCheckboxRow(label = "Settings", checked = syncSettings, onToggle = { syncSettings = !syncSettings })
 
             Text(
-                text = "Status: ${cfg.lastSyncStatus}${if (cfg.lastSyncAt > 0L) " · ${formatTimestamp(cfg.lastSyncAt)}" else ""}",
+                text = "Status: ${cfg.lastSyncStatus}${if (cfg.lastSyncAt > 0L) {
+                    " · ${formatTimestamp(
+                        cfg.lastSyncAt,
+                    )}"
+                } else {
+                    ""
+                }}",
                 fontSize = 12.sp,
-                color = colors.muted
+                color = colors.muted,
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(
                     onClick = { onUploadSync(currentDraft(), plainPassword) },
                     enabled = !isSyncing && serverUrl.trim().startsWith("http"),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentDeep, contentColor = Color.White),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("webdav_upload_button")
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = colors.accentDeep,
+                            contentColor = Color.White,
+                        ),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("webdav_upload_button"),
                 ) {
                     Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -899,10 +995,11 @@ fun WebDavSyncScreen(
                 OutlinedButton(
                     onClick = { onDownloadSync(currentDraft(), plainPassword) },
                     enabled = !isSyncing && serverUrl.trim().startsWith("http"),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("webdav_download_button")
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("webdav_download_button"),
                 ) {
                     Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -912,7 +1009,7 @@ fun WebDavSyncScreen(
 
             TextButton(
                 onClick = { onSaveWebDavConfig(currentDraft(), plainPassword) },
-                modifier = Modifier.align(Alignment.End)
+                modifier = Modifier.align(Alignment.End),
             ) {
                 Text("Simpan pengaturan WebDAV", color = colors.accentLabel)
             }
@@ -923,26 +1020,26 @@ fun WebDavSyncScreen(
                 text = "Backup & Restore Lokal",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = colors.ink
+                color = colors.ink,
             )
             Text(
                 text = "Mencakup bookmarks, favorites, settings, userscripts, dan ad filters dalam satu file JSON.",
                 fontSize = 12.sp,
-                color = colors.muted
+                color = colors.muted,
             )
             NoxRowItem(
                 title = "Export data",
                 subtitle = "Simpan bookmarks, settings, scripts, ad filters",
                 leadingIcon = Icons.Outlined.Upload,
                 onClick = { exportLauncher.launch("nox-backup.json") },
-                modifier = Modifier.testTag("export_full_data_row")
+                modifier = Modifier.testTag("export_full_data_row"),
             )
             NoxRowItem(
                 title = "Import data",
                 subtitle = "Pulihkan dari file backup JSON Nox",
                 leadingIcon = Icons.Outlined.Download,
                 onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                modifier = Modifier.testTag("import_full_data_row")
+                modifier = Modifier.testTag("import_full_data_row"),
             )
             Spacer(modifier = Modifier.height(24.dp))
         }
