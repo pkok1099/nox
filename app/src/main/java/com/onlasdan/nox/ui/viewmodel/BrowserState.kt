@@ -35,6 +35,7 @@ import com.onlasdan.nox.ui.state.ReaderContent
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
 import com.onlasdan.nox.webview.ReadAloudEngine
 import com.onlasdan.nox.webview.WebViewPool
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

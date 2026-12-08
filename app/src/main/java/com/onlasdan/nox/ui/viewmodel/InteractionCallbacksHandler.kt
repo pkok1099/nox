@@ -8,6 +8,7 @@ import com.onlasdan.nox.ui.state.CustomVideoViewState
 import com.onlasdan.nox.ui.state.PendingFileChooserRequest
 import com.onlasdan.nox.ui.state.PendingPasswordSave
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
+import com.onlasdan.nox.webview.WebViewInteractionCallbacks
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
