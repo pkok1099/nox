@@ -120,6 +120,16 @@ import java.net.URLEncoder
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
+/** Duplicated string literals extracted as constants. */
+private const val TOAST_OPEN_PAGE_FIRST = "Buka halaman web terlebih dahulu."
+private const val TOAST_ADDED_TO_FAVORITES = "Ditambahkan ke Favorit."
+private const val TOAST_PREFIX_FAILED = "Gagal"
+private const val TOAST_ENCRYPTION_FAILED = "Gagal mengenkripsi, kata sandi tidak disimpan."
+private const val CHARSET_UTF_8 = "UTF-8"
+private const val HTTP_HEADER_USER_AGENT = "User-Agent"
+private const val HTTP_SCHEME_PREFIX = "http://"
+private const val HTTPS_SCHEME_PREFIX = "https://"
+
 private const val STATE_IN_TIMEOUT_MS = 5000L
 private const val UPDATING_SCRIPTS_INDEX = 3
 private const val REFRESHING_LOCAL_INDEX = 4
@@ -2201,7 +2211,7 @@ public class BrowserViewModel(
      * @param url the raw url.
      */
     private fun ensureHttpScheme(url: String): String =
-        if (url.startsWith("http://") || url.startsWith("https://")) {
+        if (url.startsWith(HTTP_SCHEME_PREFIX) || url.startsWith(HTTPS_SCHEME_PREFIX)) {
             url
         } else {
             "https://$url"
@@ -3029,7 +3039,7 @@ public class BrowserViewModel(
     public fun openActivePageExternally(context: Context) {
         val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            showToast("Buka halaman web terlebih dahulu.")
+            showToast(TOAST_OPEN_PAGE_FIRST)
             return
         }
         val opened =
@@ -3058,7 +3068,7 @@ public class BrowserViewModel(
         if (asFavorite) {
             showToast(
                 if (inserted) {
-                    "Ditambahkan ke Favorit."
+                    TOAST_ADDED_TO_FAVORITES
                 } else {
                     "Sudah ada di Favorit."
                 },
@@ -3081,7 +3091,7 @@ public class BrowserViewModel(
     public fun addActiveTabToBookmarks(asFavorite: Boolean = false) {
         val tab = activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
-            showToast("Buka halaman web terlebih dahulu.")
+            showToast(TOAST_OPEN_PAGE_FIRST)
             return
         }
         viewModelScope.launch {
@@ -3102,7 +3112,7 @@ public class BrowserViewModel(
     public fun toggleBookmarkForActiveTab() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
-            showToast("Buka halaman web terlebih dahulu.")
+            showToast(TOAST_OPEN_PAGE_FIRST)
             return
         }
         viewModelScope.launch {
@@ -3128,7 +3138,7 @@ public class BrowserViewModel(
     public fun toggleFavoriteForActiveTab() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
-            showToast("Buka halaman web terlebih dahulu.")
+            showToast(TOAST_OPEN_PAGE_FIRST)
             return
         }
         viewModelScope.launch {
@@ -3140,7 +3150,7 @@ public class BrowserViewModel(
                 )
             showToast(
                 if (isNowFavorite) {
-                    "Ditambahkan ke Favorit."
+                    TOAST_ADDED_TO_FAVORITES
                 } else {
                     "Dihapus dari Favorit."
                 },
@@ -3158,7 +3168,7 @@ public class BrowserViewModel(
             repository.setBookmarkFavorite(id, isFavorite)
             showToast(
                 if (isFavorite) {
-                    "Ditambahkan ke Favorit."
+                    TOAST_ADDED_TO_FAVORITES
                 } else {
                     "Dihapus dari Favorit."
                 },
@@ -4427,7 +4437,7 @@ public class BrowserViewModel(
      */
     public fun applyDnsSettings(provider: DnsProviderMode, customUrl: String) {
         val cleanUrl = customUrl.trim()
-        if (provider == DnsProviderMode.CUSTOM && !cleanUrl.startsWith("https://", ignoreCase = true)) {
+        if (provider == DnsProviderMode.CUSTOM && !cleanUrl.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)) {
             showToast("URL DoH kustom harus diawali https://")
             return
         }
@@ -4527,8 +4537,8 @@ public class BrowserViewModel(
     private fun normalizedDnsDomain(domainInput: String): String =
         domainInput
             .trim()
-            .removePrefix("https://")
-            .removePrefix("http://")
+            .removePrefix(HTTPS_SCHEME_PREFIX)
+            .removePrefix(HTTP_SCHEME_PREFIX)
             .substringBefore("/")
 
     /**
@@ -4545,7 +4555,7 @@ public class BrowserViewModel(
             return
         }
         val endpoint = provider.resolveEndpoint(customUrl)
-        if (provider == DnsProviderMode.CUSTOM && !endpoint.startsWith("https://", ignoreCase = true)) {
+        if (provider == DnsProviderMode.CUSTOM && !endpoint.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)) {
             _dnsTestState.value =
                 DnsTestState(
                     domain = domain,
@@ -4586,7 +4596,9 @@ public class BrowserViewModel(
      * @param url the url being loaded.
      */
     private fun resetBlockedCountForTab(tabId: Long, url: String) {
-        if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) {
+        if (!url.startsWith(HTTP_SCHEME_PREFIX, ignoreCase = true) &&
+            !url.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)
+        ) {
             return
         }
         synchronized(networkLock) {
@@ -4793,7 +4805,7 @@ public class BrowserViewModel(
             connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
             readTimeout = DOWNLOAD_READ_TIMEOUT_MS
             if (userAgent.isNotBlank()) {
-                setRequestProperty("User-Agent", userAgent)
+                setRequestProperty(HTTP_HEADER_USER_AGENT, userAgent)
             }
             val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
             if (!cookie.isNullOrBlank()) {
@@ -4895,7 +4907,7 @@ public class BrowserViewModel(
                 repository.updateDownloadStatus(rowId, "Selesai", bytesWritten)
                 showToast("Selesai: ${request.fileName}")
             } else {
-                repository.updateDownloadStatus(rowId, "Gagal", 0L)
+                repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
                 showToast("Gagal menyimpan ${request.fileName} ke folder pilihan")
             }
         }
@@ -4952,7 +4964,7 @@ public class BrowserViewModel(
             }
 
             DownloadManager.STATUS_FAILED -> {
-                "Gagal"
+                TOAST_PREFIX_FAILED
             }
 
             DownloadManager.STATUS_PAUSED -> {
@@ -4995,7 +5007,7 @@ public class BrowserViewModel(
                     setDescription("Nox Download")
                     setMimeType(request.mimeType)
                     if (request.userAgent.isNotBlank()) {
-                        addRequestHeader("User-Agent", request.userAgent)
+                        addRequestHeader(HTTP_HEADER_USER_AGENT, request.userAgent)
                     }
                     setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                     setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, request.fileName)
@@ -5030,7 +5042,7 @@ public class BrowserViewModel(
                     }
                 }
             } else {
-                repository.updateDownloadStatus(rowId, "Gagal", 0L)
+                repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
                 showToast("Gagal memulai unduhan ${request.fileName}")
             }
         }
@@ -5489,8 +5501,8 @@ public class BrowserViewModel(
      */
     public fun openUrlInNewTab(url: String, isIncognito: Boolean) {
         val cleanUrl =
-            if (url.startsWith("http://", ignoreCase = true) ||
-                url.startsWith("https://", ignoreCase = true)
+            if (url.startsWith(HTTP_SCHEME_PREFIX, ignoreCase = true) ||
+                url.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)
             ) {
                 url
             } else {
@@ -5832,7 +5844,7 @@ public class BrowserViewModel(
     public fun startMarkAsAd() {
         val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            showToast("Buka halaman web terlebih dahulu.")
+            showToast(TOAST_OPEN_PAGE_FIRST)
             return
         }
         collapsePillPanel()
@@ -5958,7 +5970,7 @@ public class BrowserViewModel(
                 (URL(urlStr).openConnection() as HttpURLConnection).apply {
                     connectTimeout = FILTER_LIST_CONNECT_TIMEOUT_MS
                     readTimeout = FILTER_LIST_READ_TIMEOUT_MS
-                    setRequestProperty("User-Agent", "NoxBrowser/1.0")
+                    setRequestProperty(HTTP_HEADER_USER_AGENT, "NoxBrowser/1.0")
                 }
             try {
                 if (conn.responseCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
@@ -5987,7 +5999,7 @@ public class BrowserViewModel(
         viewModelScope.launch {
             repository.updateSettings { it.copy(translateTargetLang = targetLang) }
         }
-        val encoded = URLEncoder.encode(tab.url, "UTF-8")
+        val encoded = URLEncoder.encode(tab.url, CHARSET_UTF_8)
         val translateUrl = "https://translate.google.com/translate?sl=auto&tl=$targetLang&u=$encoded"
         loadUrlInTab(tab.id, translateUrl, "Translate: ${tab.title}")
         collapsePillPanel()
@@ -6280,7 +6292,7 @@ public class BrowserViewModel(
             if (res.isSuccess) {
                 showToast("Kata sandi tersimpan aman.")
             } else {
-                showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
+                showToast(TOAST_ENCRYPTION_FAILED)
             }
         }
     }
@@ -6302,8 +6314,8 @@ public class BrowserViewModel(
             domain
                 .trim()
                 .lowercase()
-                .removePrefix("https://")
-                .removePrefix("http://")
+                .removePrefix(HTTPS_SCHEME_PREFIX)
+                .removePrefix(HTTP_SCHEME_PREFIX)
                 .substringBefore("/")
         if (clean.isEmpty()) {
             return
@@ -6432,7 +6444,7 @@ public class BrowserViewModel(
         viewModelScope.launch {
             val encrypted = PasswordCrypto.encrypt(plainPassword).getOrNull()
             if (encrypted == null) {
-                showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
+                showToast(TOAST_ENCRYPTION_FAILED)
             } else {
                 repository.updateSettings { cfg ->
                     cfg.copy(webDavSync = draft.copy(encryptedPassword = encrypted))
@@ -6449,7 +6461,7 @@ public class BrowserViewModel(
     private fun encryptWebDavPassword(plainPassword: String): String? =
         PasswordCrypto.encrypt(plainPassword).getOrElse {
             _isSyncingWebDav.value = false
-            showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
+            showToast(TOAST_ENCRYPTION_FAILED)
             null
         }
 
@@ -6702,7 +6714,7 @@ public class BrowserViewModel(
     public fun addActivePageToHomeScreen(context: Context) {
         val tab = activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            showToast("Buka halaman web terlebih dahulu.")
+            showToast(TOAST_OPEN_PAGE_FIRST)
             return
         }
         if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
@@ -6803,7 +6815,7 @@ public class BrowserViewModel(
      * @param url the url.
      */
     public fun openSafeBrowsingReport(url: String) {
-        val encoded = URLEncoder.encode(url, "UTF-8")
+        val encoded = URLEncoder.encode(url, CHARSET_UTF_8)
         openOrSwitchToUrl(
             url = "https://safebrowsing.google.com/safebrowsing/report_badware/?url=$encoded",
             title = "Report Abuse",
@@ -6825,7 +6837,7 @@ public class BrowserViewModel(
                 pageTitle = tab.title,
                 url = tab.url.ifBlank { "nox://home" },
                 domain = tab.domain,
-                isHttps = tab.url.startsWith("https://", ignoreCase = true),
+                isHttps = tab.url.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true),
                 blockedCount = tabBlocked,
                 sessionBlockedCount = _blockedSessionCount.value,
                 isAdBlockActive = effectiveBlock,
@@ -6957,7 +6969,7 @@ public class BrowserViewModel(
      * @param img the image url.
      */
     private fun searchImageByUrl(img: String) {
-        val enc = URLEncoder.encode(img, "UTF-8")
+        val enc = URLEncoder.encode(img, CHARSET_UTF_8)
         openOrSwitchToUrl(
             "https://lens.google.com/uploadbyurl?url=$enc",
             title = "Search by image",

@@ -13,6 +13,9 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
+/** Duplicated string literals extracted as constants. */
+private const val HTTP_REASON_BAD_REQUEST = "Bad Request"
+
 private const val LOOPBACK_FIRST_OCTET: Byte = 127
 
 private const val SERVER_BACKLOG = 64
@@ -120,7 +123,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             }
 
             parts == null || parts.size < MIN_REQUEST_PARTS -> {
-                writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
+                writeError(clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
                 client.close()
                 null
             }
@@ -154,7 +157,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
     ): Socket? {
         val (host, port) = parseHostPort(target, defaultPort = 443)
         if (host.isEmpty()) {
-            writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
+            writeError(clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
             client.close()
             return null
         }
@@ -201,7 +204,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             }
         val (host, port) = parseHostPort(rawHostPort, defaultPort = 80)
         if (host.isEmpty()) {
-            writeError(clientOut, HTTP_BAD_REQUEST, "Bad Request")
+            writeError(clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
             client.close()
             return null
         }

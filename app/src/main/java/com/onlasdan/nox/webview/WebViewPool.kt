@@ -63,6 +63,16 @@ import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 
+/** Duplicated string literals extracted as constants. */
+private const val PERMISSION_LABEL_BLOCKED = "Blocked"
+private const val RESOURCE_TYPE_IMAGE_LABEL = "Image"
+private const val NOX_TOKEN_PLACEHOLDER = "__NOX_TOKEN__"
+private const val ABOUT_BLANK_URL = "about:blank"
+private const val HTTPS_SCHEME_PREFIX = "https://"
+private const val MIME_TYPE_IMAGE_GIF = "image/gif"
+private const val MIME_TYPE_TEXT_CSS = "text/css"
+private const val CHARSET_UTF_8_LOWER = "utf-8"
+
 /**
  * Defines the contract for web view callbacks.
  */
@@ -418,7 +428,7 @@ public class WebViewPool(
             val url = obj.optString("url")
             val kind = obj.optString("kind")
             val title = obj.optString("title").ifBlank { url.substringAfterLast('/').substringBefore('?') }
-            val isHttpUrl = url.startsWith("http://") || url.startsWith("https://")
+            val isHttpUrl = url.startsWith("http://") || url.startsWith(HTTPS_SCHEME_PREFIX)
             if (!isHttpUrl) {
                 return
             }
@@ -451,7 +461,7 @@ public class WebViewPool(
         val webView = createWebView(tab)
         applySettings(webView, tab, settings)
         views[tab.id] = webView
-        val shouldLoadInitialUrl = !tab.isHomepage && tab.url.isNotBlank() && tab.url != "about:blank"
+        val shouldLoadInitialUrl = !tab.isHomepage && tab.url.isNotBlank() && tab.url != ABOUT_BLANK_URL
         if (shouldLoadInitialUrl) {
             loadUrlWithPrivacyHeaders(webView, tab.url, settings)
         }
@@ -880,7 +890,7 @@ public class WebViewPool(
             val hitUrl = extractPopupHitUrl(view)
             val transport = resultMsg?.obj as? WebView.WebViewTransport
             return when {
-                siteCfg.popupsMode == "Blocked" -> {
+                siteCfg.popupsMode == PERMISSION_LABEL_BLOCKED -> {
                     requestPopupWindow("", isUserGesture, siteCfg.popupsMode)
                     false
                 }
@@ -906,7 +916,7 @@ public class WebViewPool(
         private fun extractPopupHitUrl(view: WebView?): String? =
             view?.hitTestResult?.extra?.takeIf {
                 it.startsWith("http://", ignoreCase = true) ||
-                    it.startsWith("https://", ignoreCase = true)
+                    it.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)
             }
 
         /** Forwards a popup request to the UI callbacks. */
@@ -960,7 +970,7 @@ public class WebViewPool(
                     favicon: Bitmap?,
                 ) {
                     val targetUrl = url.orEmpty()
-                    if (shouldDispatchPopupUrl(targetUrl) && targetUrl != "about:blank") {
+                    if (shouldDispatchPopupUrl(targetUrl) && targetUrl != ABOUT_BLANK_URL) {
                         dispatchPopupUrl(targetUrl, isUserGesture, popupsMode)
                     }
                 }
@@ -1007,7 +1017,7 @@ public class WebViewPool(
         ) {
             rotatePageBridgeToken(tab.id)
             val safeUrl = url ?: return
-            if (safeUrl == "about:blank") {
+            if (safeUrl == ABOUT_BLANK_URL) {
                 return
             }
             val dom = UrlHelper.extractDomain(safeUrl)
@@ -1024,7 +1034,7 @@ public class WebViewPool(
         override fun onPageCommitVisible(view: WebView?, url: String?) {
             super.onPageCommitVisible(view, url)
             val safeUrl = url ?: view?.url.orEmpty()
-            if (safeUrl == "about:blank") {
+            if (safeUrl == ABOUT_BLANK_URL) {
                 return
             }
             val dom = UrlHelper.extractDomain(safeUrl).ifBlank { tabDomains[tab.id].orEmpty() }
@@ -1040,7 +1050,7 @@ public class WebViewPool(
         ) {
             super.doUpdateVisitedHistory(view, url, isReload)
             val safeUrl = url ?: view?.url.orEmpty()
-            if (safeUrl == "about:blank") {
+            if (safeUrl == ABOUT_BLANK_URL) {
                 return
             }
             val safeTitle = view?.title?.takeIf { it.isNotBlank() } ?: UrlHelper.extractDomain(safeUrl)
@@ -1245,7 +1255,7 @@ public class WebViewPool(
 
     /** Returns whether a redirect is blocked for this site configuration. */
     private fun isRedirectBlocked(siteCfg: SiteConfig, request: WebResourceRequest?): Boolean =
-        siteCfg.pageRedirectionMode == "Blocked" && request?.isRedirect == true
+        siteCfg.pageRedirectionMode == PERMISSION_LABEL_BLOCKED && request?.isRedirect == true
 
     /** Handles a non-web URL scheme according to the site's external-app mode. */
     private fun handleExternalScheme(
@@ -1254,7 +1264,7 @@ public class WebViewPool(
         siteCfg: SiteConfig,
     ) {
         when (siteCfg.openAppMode) {
-            "Blocked" -> {
+            PERMISSION_LABEL_BLOCKED -> {
                 Unit
             }
 
@@ -1282,7 +1292,7 @@ public class WebViewPool(
         url: String?,
     ) {
         val safeUrl = url ?: view?.url.orEmpty()
-        if (safeUrl == "about:blank") {
+        if (safeUrl == ABOUT_BLANK_URL) {
             return
         }
         val (safeTitle, pageDomain) = pageFinishedInfo(view, safeUrl)
@@ -1449,7 +1459,7 @@ public class WebViewPool(
             return
         }
         val token = getOrCreatePageBridgeToken(tabId)
-        val js = PASSWORD_CAPTURE_HOOK_JS.replace("__NOX_TOKEN__", token)
+        val js = PASSWORD_CAPTURE_HOOK_JS.replace(NOX_TOKEN_PLACEHOLDER, token)
         view.evaluateJavascript(js, null)
     }
 
@@ -1458,7 +1468,7 @@ public class WebViewPool(
             return
         }
         val token = getOrCreatePageBridgeToken(tabId)
-        val js = DOM_MEDIA_SCAN_JS.replace("__NOX_TOKEN__", token)
+        val js = DOM_MEDIA_SCAN_JS.replace(NOX_TOKEN_PLACEHOLDER, token)
         view.evaluateJavascript(js, null)
     }
 
@@ -1478,7 +1488,7 @@ public class WebViewPool(
     public fun startMarkAsAdPicker(tabId: Long): Boolean {
         val wv = views[tabId] ?: return false
         val token = getOrCreatePageBridgeToken(tabId)
-        val js = MARK_AS_AD_PICKER_JS.replace("__NOX_TOKEN__", token)
+        val js = MARK_AS_AD_PICKER_JS.replace(NOX_TOKEN_PLACEHOLDER, token)
         wv.evaluateJavascript(js, null)
         return true
     }
@@ -1525,7 +1535,7 @@ public class WebViewPool(
     private fun classifyScriptOrStyle(clean: String, accept: String): String? =
         when {
             clean.endsWith(".js") || clean.endsWith(".mjs") || accept.contains("javascript") -> "Script"
-            clean.endsWith(".css") || accept.contains("text/css") -> "Stylesheet"
+            clean.endsWith(".css") || accept.contains(MIME_TYPE_TEXT_CSS) -> "Stylesheet"
             else -> null
         }
 
@@ -1540,7 +1550,7 @@ public class WebViewPool(
     /** Classifies an image or font resource, or null. */
     private fun classifyImageOrFont(clean: String): String? =
         when {
-            IMAGE_EXTENSIONS.any { clean.endsWith(it) } -> "Image"
+            IMAGE_EXTENSIONS.any { clean.endsWith(it) } -> RESOURCE_TYPE_IMAGE_LABEL
             FONT_EXTENSIONS.any { clean.endsWith(it) } -> "Font"
             else -> null
         }
@@ -1549,7 +1559,7 @@ public class WebViewPool(
     private fun classifyByAcceptHeader(accept: String, clean: String): String? =
         when {
             accept.contains("application/json") || clean.contains("/api/") -> "XHR/API"
-            accept.contains("image/") -> "Image"
+            accept.contains("image/") -> RESOURCE_TYPE_IMAGE_LABEL
             accept.contains("video/") -> "Video"
             accept.contains("audio/") -> "Audio"
             else -> null
@@ -1571,7 +1581,7 @@ public class WebViewPool(
             lower.contains("js") || lower == "noopjs" -> {
                 ResponseSpec(
                     "application/javascript",
-                    "utf-8",
+                    CHARSET_UTF_8_LOWER,
                     HTTP_OK,
                     "OK",
                     "/* no-op */".toByteArray(Charsets.UTF_8),
@@ -1579,7 +1589,7 @@ public class WebViewPool(
             }
 
             lower.contains("css") || lower == "noopcss" -> {
-                ResponseSpec("text/css", "utf-8", HTTP_OK, "OK", EMPTY_BYTES)
+                ResponseSpec(MIME_TYPE_TEXT_CSS, CHARSET_UTF_8_LOWER, HTTP_OK, "OK", EMPTY_BYTES)
             }
 
             else -> {
@@ -1591,11 +1601,11 @@ public class WebViewPool(
     private fun redirectMediaOrFrameSpec(lower: String): ResponseSpec? =
         when {
             lower.contains("gif") || lower.contains("png") || lower.contains("1x1") -> {
-                ResponseSpec("image/gif", null, HTTP_OK, "OK", TRANSPARENT_GIF_BYTES)
+                ResponseSpec(MIME_TYPE_IMAGE_GIF, null, HTTP_OK, "OK", TRANSPARENT_GIF_BYTES)
             }
 
             lower.contains("html") || lower == "noopframe" -> {
-                ResponseSpec("text/html", "utf-8", HTTP_OK, "OK", EMPTY_BYTES)
+                ResponseSpec("text/html", CHARSET_UTF_8_LOWER, HTTP_OK, "OK", EMPTY_BYTES)
             }
 
             else -> {
@@ -1609,11 +1619,11 @@ public class WebViewPool(
     /** Returns the response specification for a blocked resource type. */
     private fun blockedResponseSpec(resourceType: String): ResponseSpec =
         when (resourceType) {
-            "Script" -> ResponseSpec("application/javascript", "utf-8", HTTP_OK, "OK", BLOCKED_JS_BYTES)
-            "Stylesheet" -> ResponseSpec("text/css", "utf-8", HTTP_OK, "OK", EMPTY_BYTES)
-            "XHR/API" -> ResponseSpec("application/json", "utf-8", HTTP_OK, "OK", BLOCKED_JSON_BYTES)
-            "Image" -> ResponseSpec("image/gif", null, HTTP_OK, "OK", TRANSPARENT_GIF_BYTES)
-            else -> ResponseSpec("text/plain", "utf-8", HTTP_NO_CONTENT, "Blocked by Nox", EMPTY_BYTES)
+            "Script" -> ResponseSpec("application/javascript", CHARSET_UTF_8_LOWER, HTTP_OK, "OK", BLOCKED_JS_BYTES)
+            "Stylesheet" -> ResponseSpec(MIME_TYPE_TEXT_CSS, CHARSET_UTF_8_LOWER, HTTP_OK, "OK", EMPTY_BYTES)
+            "XHR/API" -> ResponseSpec("application/json", CHARSET_UTF_8_LOWER, HTTP_OK, "OK", BLOCKED_JSON_BYTES)
+            RESOURCE_TYPE_IMAGE_LABEL -> ResponseSpec(MIME_TYPE_IMAGE_GIF, null, HTTP_OK, "OK", TRANSPARENT_GIF_BYTES)
+            else -> ResponseSpec("text/plain", CHARSET_UTF_8_LOWER, HTTP_NO_CONTENT, "Blocked by Nox", EMPTY_BYTES)
         }
 
     /** Builds a WebResourceResponse from a response specification. */
@@ -1681,7 +1691,7 @@ public class WebViewPool(
             clean.endsWith(".jpg") || clean.endsWith(".jpeg") -> SniffedCategory.IMAGE to "image/jpeg"
             clean.endsWith(".png") -> SniffedCategory.IMAGE to "image/png"
             clean.endsWith(".webp") -> SniffedCategory.IMAGE to "image/webp"
-            clean.endsWith(".gif") -> SniffedCategory.IMAGE to "image/gif"
+            clean.endsWith(".gif") -> SniffedCategory.IMAGE to MIME_TYPE_IMAGE_GIF
             else -> null
         }
 
@@ -1760,7 +1770,7 @@ public class WebViewPool(
         ws.allowFileAccess = true
         ws.allowContentAccess = true
         ws.setSupportMultipleWindows(true)
-        ws.javaScriptCanOpenWindowsAutomatically = site.popupsMode != "Blocked"
+        ws.javaScriptCanOpenWindowsAutomatically = site.popupsMode != PERMISSION_LABEL_BLOCKED
         ws.cacheMode = resolveCacheMode(webView.context, tab.isIncognito)
     }
 
@@ -1820,7 +1830,7 @@ public class WebViewPool(
     ) {
         val cookieManager = CookieManager.getInstance()
         when (site.cookiesMode) {
-            "Blocked" -> {
+            PERMISSION_LABEL_BLOCKED -> {
                 cookieManager.setAcceptCookie(false)
                 cookieManager.setAcceptThirdPartyCookies(webView, false)
             }
@@ -2136,7 +2146,7 @@ public class WebViewPool(
         val dohEndpoint = settings.dnsProvider.resolveEndpoint(settings.customDohUrl)
         val useDoh =
             settings.dnsProvider != DnsProviderMode.SYSTEM &&
-                dohEndpoint.startsWith("https://", ignoreCase = true)
+                dohEndpoint.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)
         if (useDoh) {
             dohProxyServer.startOrUpdate(dohEndpoint) { localPort ->
                 mainHandler.post {

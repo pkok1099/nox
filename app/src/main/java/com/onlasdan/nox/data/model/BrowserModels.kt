@@ -2,6 +2,13 @@ package com.onlasdan.nox.data.model
 
 import kotlinx.serialization.Serializable
 
+/** Duplicated string literals extracted as constants. */
+private const val MENU_ITEM_ADD_BOOKMARK = "Add bookmark"
+private const val POPUP_MODE_ASK_FIRST_LABEL = "Ask first"
+private const val MENU_LABEL_BOOKMARKS = "Bookmarks"
+private const val HOMEPAGE_MODE_DEFAULT_LABEL = "Default"
+private const val MENU_ITEM_SHARE = "Share"
+
 private const val DEFAULT_TEXT_SIZE_PERCENT = 100
 private const val DEFAULT_LOGO_HEIGHT_PX = 127
 private const val DEFAULT_SEARCH_CORNER_RADIUS_PERCENT = 100
@@ -38,7 +45,7 @@ public enum class HomepageMode(public val label: String) {
     /**
      * The default entry.
      */
-    DEFAULT("Default"),
+    DEFAULT(HOMEPAGE_MODE_DEFAULT_LABEL),
 
     /**
      * The blank entry.
@@ -48,7 +55,7 @@ public enum class HomepageMode(public val label: String) {
     /**
      * The bookmarks entry.
      */
-    BOOKMARKS("Bookmarks"),
+    BOOKMARKS(MENU_LABEL_BOOKMARKS),
 
     /**
      * The webpage entry.
@@ -271,7 +278,7 @@ public data class SiteConfig(
     /**
      * The user agent name of the site.
      */
-    val userAgentName: String = "Default",
+    val userAgentName: String = HOMEPAGE_MODE_DEFAULT_LABEL,
     /**
      * Whether it has desktop site.
      */
@@ -291,7 +298,7 @@ public data class SiteConfig(
     /**
      * The popups mode of the site.
      */
-    val popupsMode: String = "Ask first",
+    val popupsMode: String = POPUP_MODE_ASK_FIRST_LABEL,
     /**
      * Whether it has ad blocking.
      */
@@ -303,7 +310,7 @@ public data class SiteConfig(
     /**
      * The open app mode of the site.
      */
-    val openAppMode: String = "Ask first",
+    val openAppMode: String = POPUP_MODE_ASK_FIRST_LABEL,
     /**
      * Whether it has location allowed.
      */
@@ -319,7 +326,7 @@ public data class SiteConfig(
     /**
      * The page redirection mode of the site.
      */
-    val pageRedirectionMode: String = "Ask first",
+    val pageRedirectionMode: String = POPUP_MODE_ASK_FIRST_LABEL,
     /**
      * Whether it has vibrate allowed.
      */
@@ -642,7 +649,7 @@ public data class NoxSettings(
     /**
      * The user agent name of the nox.
      */
-    val userAgentName: String = "Default",
+    val userAgentName: String = HOMEPAGE_MODE_DEFAULT_LABEL,
     /**
      * Whether it has user agent reduction.
      */
@@ -904,7 +911,7 @@ public object NoxDefaults {
     public val builtinUserAgents: List<UserAgentPreset> =
         listOf(
             UserAgentPreset(
-                "Default",
+                HOMEPAGE_MODE_DEFAULT_LABEL,
                 "Mozilla/5.0 (Linux; Android 14; Mobile) " +
                     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
             ),
@@ -969,12 +976,12 @@ public object NoxDefaults {
     public val allCustomizeMenuItems: List<String> =
         listOf(
             "Night mode",
-            "Bookmarks",
+            MENU_LABEL_BOOKMARKS,
             "History",
             "Downloads",
             "Incognito mode",
-            "Share",
-            "Add bookmark",
+            MENU_ITEM_SHARE,
+            MENU_ITEM_ADD_BOOKMARK,
             "Desktop site",
             "Tools",
             "Settings",
@@ -1015,12 +1022,12 @@ public object NoxDefaults {
 public val DEFAULT_MVP_MENU_ITEMS: List<String> =
     listOf(
         "Night mode",
-        "Bookmarks",
+        MENU_LABEL_BOOKMARKS,
         "History",
         "Downloads",
         "Incognito mode",
-        "Share",
-        "Add bookmark",
+        MENU_ITEM_SHARE,
+        MENU_ITEM_ADD_BOOKMARK,
         "Desktop site",
         "Tools",
         "Settings",
@@ -1042,13 +1049,13 @@ public val DEFAULT_CONTEXT_MENU_ITEMS: List<ContextMenuItem> =
         ContextMenuItem("pic_mode", "Picture mode", true),
         ContextMenuItem("reload_page", "Reload page", true),
         ContextMenuItem("copy_page_url", "Copy page URL", true),
-        ContextMenuItem("bookmark_page", "Add bookmark", true),
+        ContextMenuItem("bookmark_page", MENU_ITEM_ADD_BOOKMARK, true),
         ContextMenuItem("reader_mode", "Reader mode", true),
         ContextMenuItem("page_info", "Page info", true),
         ContextMenuItem("mark_ad", "Mark as ad", true),
         ContextMenuItem("select_text", "Select text", true),
         ContextMenuItem("copy_link", "Copy link", true),
-        ContextMenuItem("share", "Share", true),
+        ContextMenuItem("share", MENU_ITEM_SHARE, true),
         ContextMenuItem("save_img", "Save image", false),
         ContextMenuItem("copy_link_text", "Copy link text", true),
     )

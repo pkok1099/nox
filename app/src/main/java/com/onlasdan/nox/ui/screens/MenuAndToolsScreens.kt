@@ -147,6 +147,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/** Duplicated string literals extracted as constants. */
+private const val TOGGLE_LABEL_AD_BLOCKING = "Ad blocking"
+private const val TOGGLE_LABEL_DESKTOP_SITE = "Desktop site"
+private const val TOGGLE_LABEL_GAME_MODE = "Game mode"
+private const val TOGGLE_LABEL_INCOGNITO_MODE = "Incognito mode"
+private const val TOGGLE_LABEL_NIGHT_MODE = "Night mode"
+private const val TOGGLE_LABEL_READ_ALOUD = "Read aloud"
+private const val TOGGLE_LABEL_SHOW_IMAGES = "Show images"
+private const val MENU_ITEM_SITE_CONFIGURATION = "Site configuration"
+
 private const val FRAME_DELAY_MS = 16L
 private const val MENU_GRID_COLUMNS = 5
 private const val LONG_PRESS_BLOCK_MS = 5000L
@@ -822,13 +832,13 @@ private fun menuTileContentType(label: String): String =
 /** Checks whether a menu label is active in the current grid status. */
 private fun toggleStatusActive(status: MenuGridStatus, label: String): Boolean =
     mapOf(
-        "Night mode" to status.settings.nightMode,
-        "Desktop site" to status.isDesktopActive,
-        "Incognito mode" to status.isIncognitoNext,
-        "Show images" to status.settings.showImages,
-        "Ad blocking" to status.settings.adBlockingEnabled,
-        "Game mode" to status.isGameModeActive,
-        "Read aloud" to status.isReadAloudActive,
+        TOGGLE_LABEL_NIGHT_MODE to status.settings.nightMode,
+        TOGGLE_LABEL_DESKTOP_SITE to status.isDesktopActive,
+        TOGGLE_LABEL_INCOGNITO_MODE to status.isIncognitoNext,
+        TOGGLE_LABEL_SHOW_IMAGES to status.settings.showImages,
+        TOGGLE_LABEL_AD_BLOCKING to status.settings.adBlockingEnabled,
+        TOGGLE_LABEL_GAME_MODE to status.isGameModeActive,
+        TOGGLE_LABEL_READ_ALOUD to status.isReadAloudActive,
     )[label] ?: false
 
 /** Builds the visual state of a menu grid tile. */
@@ -1074,46 +1084,46 @@ private fun MenuGridTooltip(state: MenuPanelState) {
 
 /** Tile dengan dot status (toggle) vs tile biasa — dipakai contentType grid + item. */
 private fun isToggleMenuItem(label: String): Boolean =
-    label == "Night mode" ||
-        label == "Desktop site" ||
-        label == "Incognito mode" ||
-        label == "Show images" ||
-        label == "Ad blocking" ||
-        label == "Game mode" ||
-        label == "Read aloud"
+    label == TOGGLE_LABEL_NIGHT_MODE ||
+        label == TOGGLE_LABEL_DESKTOP_SITE ||
+        label == TOGGLE_LABEL_INCOGNITO_MODE ||
+        label == TOGGLE_LABEL_SHOW_IMAGES ||
+        label == TOGGLE_LABEL_AD_BLOCKING ||
+        label == TOGGLE_LABEL_GAME_MODE ||
+        label == TOGGLE_LABEL_READ_ALOUD
 
 /** Label pendek untuk grid menu (kunci item tetap label penuh, hanya tampilan dipendekkan). */
 private fun displayLabelForMenuItem(label: String): String =
     when (label) {
         "Add to home screen" -> "Add to home"
-        "Site configuration" -> "Site config"
+        MENU_ITEM_SITE_CONFIGURATION -> "Site config"
         else -> label
     }
 
 /** Icons of the menu items by label. */
 private val MENU_ICONS: Map<String, ImageVector> =
     mapOf(
-        "Night mode" to Icons.Outlined.DarkMode,
+        TOGGLE_LABEL_NIGHT_MODE to Icons.Outlined.DarkMode,
         "Bookmarks" to Icons.Outlined.BookmarkBorder,
         "History" to Icons.Outlined.History,
         "Downloads" to Icons.Outlined.Download,
-        "Incognito mode" to Icons.Outlined.VisibilityOff,
+        TOGGLE_LABEL_INCOGNITO_MODE to Icons.Outlined.VisibilityOff,
         "Share" to Icons.Outlined.Share,
         "Add bookmark" to Icons.Outlined.AddCircleOutline,
         "Add favorite" to Icons.Outlined.StarOutline,
-        "Desktop site" to Icons.Outlined.DesktopWindows,
+        TOGGLE_LABEL_DESKTOP_SITE to Icons.Outlined.DesktopWindows,
         "Tools" to Icons.Outlined.Build,
         "Settings" to Icons.Outlined.Settings,
         "Find in page" to Icons.Outlined.Search,
         "Translate" to Icons.Outlined.Translate,
         "View source" to Icons.Outlined.Code,
         "Scripts" to Icons.Outlined.Code,
-        "Show images" to Icons.Outlined.Image,
+        TOGGLE_LABEL_SHOW_IMAGES to Icons.Outlined.Image,
         "Resource sniffer" to Icons.Outlined.Layers,
         "User-agent" to Icons.Outlined.Devices,
         "Network log" to Icons.Outlined.Terminal,
-        "Site configuration" to Icons.Outlined.Tune,
-        "Read aloud" to Icons.AutoMirrored.Outlined.VolumeUp,
+        MENU_ITEM_SITE_CONFIGURATION to Icons.Outlined.Tune,
+        TOGGLE_LABEL_READ_ALOUD to Icons.AutoMirrored.Outlined.VolumeUp,
         "Reload" to Icons.Outlined.Refresh,
         "Reader mode" to Icons.Outlined.Book,
         "AI" to Icons.Outlined.AutoAwesome,
@@ -1127,10 +1137,10 @@ private val MENU_ICONS: Map<String, ImageVector> =
         "Report abuse" to Icons.Outlined.Flag,
         "Full-screen" to Icons.Outlined.Fullscreen,
         "Mark as ad" to Icons.Outlined.Block,
-        "Ad blocking" to Icons.Outlined.Shield,
+        TOGGLE_LABEL_AD_BLOCKING to Icons.Outlined.Shield,
         "Orientation" to Icons.Outlined.ScreenRotation,
         "Clear data" to Icons.Outlined.DeleteSweep,
-        "Game mode" to Icons.Outlined.SportsEsports,
+        TOGGLE_LABEL_GAME_MODE to Icons.Outlined.SportsEsports,
     )
 
 /** Returns the icon of a menu item, or a folder icon for unknown items. */
@@ -1236,7 +1246,7 @@ private fun ToolsRowsB(
 ) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxRowItem(
-        title = "Read aloud",
+        title = TOGGLE_LABEL_READ_ALOUD,
         subtitle = readAloudSubtitle(ext.state.readAloudState.isActive),
         leadingIcon = Icons.AutoMirrored.Outlined.VolumeUp,
         onClick = ext.actions.onStartReadAloud,
@@ -1249,7 +1259,7 @@ private fun ToolsRowsB(
         modifier = Modifier.testTag("tool_reader_mode"),
     )
     NoxRowItem(
-        title = "Show images",
+        title = TOGGLE_LABEL_SHOW_IMAGES,
         subtitle = showImagesSubtitle(settings.showImages),
         leadingIcon = Icons.Outlined.Image,
         showChevron = false,
@@ -1326,7 +1336,7 @@ private fun scriptsSubtitle(scriptsEnabled: Boolean, activeCount: Int): String =
 @Composable
 private fun ToolsAdBlockingRow(settings: NoxSettings, ext: com.onlasdan.nox.ui.state.ExtendedFeaturesBundle) {
     NoxRowItem(
-        title = "Ad blocking",
+        title = TOGGLE_LABEL_AD_BLOCKING,
         subtitle = adBlockingSubtitle(settings.adBlockingEnabled, ext.state.blockedSessionCount),
         value = adBlockingValue(settings.adBlockingEnabled),
         leadingIcon = Icons.Outlined.Shield,
@@ -1377,7 +1387,7 @@ private fun ToolsRowsF(
         modifier = Modifier.testTag("tool_user_agent"),
     )
     NoxRowItem(
-        title = "Site configuration",
+        title = MENU_ITEM_SITE_CONFIGURATION,
         subtitle = "All sites & per-situs",
         leadingIcon = Icons.Outlined.Tune,
         onClick = onOpenSiteConfig,

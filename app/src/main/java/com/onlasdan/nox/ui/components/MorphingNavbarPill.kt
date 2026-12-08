@@ -185,6 +185,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/** Duplicated string literals extracted as constants. */
+private const val BACKDROP_STYLE_TRANSPARENT_LABEL = "Transparan"
+
 private const val SCRIM_ALPHA = 0.62f
 private const val SCRIM_ALPHA_EPSILON = 0.001f
 private const val SCRIM_INPUT_DELAY_MS = 140L
@@ -885,7 +888,7 @@ private data class PillSurfaceLayoutInputs(
  */
 @Composable
 private fun pillSurfaceColor(): Color =
-    if (LocalFrostedBackdropState.current?.backdropStyle == "Transparan") {
+    if (LocalFrostedBackdropState.current?.backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
         Color.Transparent
     } else {
         NoxPalette.Glass
@@ -1459,7 +1462,7 @@ private fun collapsedPillSurfaceModifier(scopes: MorphTransitionScopes, state: C
  */
 @Composable
 private fun collapsedPillSurfaceColor(): Color =
-    if (LocalFrostedBackdropState.current?.backdropStyle == "Transparan") {
+    if (LocalFrostedBackdropState.current?.backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
         Color.Transparent
     } else {
         NoxPalette.GlassMenu
@@ -3410,7 +3413,7 @@ private fun ExpandedPillContainer(
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
-                    if (backdropStyle == "Blur" || backdropStyle == "Transparan") {
+                    if (backdropStyle == "Blur" || backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
                         FrostedGlassBackdrop(
                             tintColor = NoxPalette.GlassFrostedSheet,
                             blurRadius = 30.dp,

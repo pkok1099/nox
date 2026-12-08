@@ -110,6 +110,11 @@ import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 import java.util.Locale
 import kotlin.math.roundToInt
 
+/** Duplicated string literals extracted as constants. */
+private const val PERMISSION_LABEL_ALLOWED = "Allowed"
+private const val PERMISSION_LABEL_BLOCKED = "Blocked"
+private const val SETTINGS_SECTION_BROWSER_INTERFACE = "Browser & interface"
+
 private const val TEXT_SIZE_100_PERCENT = 100
 private const val TEXT_SIZE_90_PERCENT = 90
 private const val TEXT_SIZE_110_PERCENT = 110
@@ -348,9 +353,9 @@ private fun onOffLabel(checked: Boolean): String =
  */
 private fun allowedLabel(checked: Boolean): String =
     if (checked) {
-        "Allowed"
+        PERMISSION_LABEL_ALLOWED
     } else {
-        "Blocked"
+        PERMISSION_LABEL_BLOCKED
     }
 
 /**
@@ -360,8 +365,9 @@ private fun nextMode(current: String, modes: List<String>): String = modes[(mode
 
 private val SITE_CONFIG_TEXT_SIZES =
     listOf(TEXT_SIZE_100_PERCENT, TEXT_SIZE_90_PERCENT, TEXT_SIZE_110_PERCENT, TEXT_SIZE_125_PERCENT)
-private val SITE_CONFIG_COOKIE_MODES = listOf("Allowed, except third party", "Blocked", "Allowed")
-private val SITE_CONFIG_ASK_MODES = listOf("Ask first", "Allowed", "Blocked")
+private val SITE_CONFIG_COOKIE_MODES =
+    listOf("Allowed, except third party", PERMISSION_LABEL_BLOCKED, PERMISSION_LABEL_ALLOWED)
+private val SITE_CONFIG_ASK_MODES = listOf("Ask first", PERMISSION_LABEL_ALLOWED, PERMISSION_LABEL_BLOCKED)
 
 /**
  * Next text size when cycling through the site config text sizes.
@@ -938,7 +944,7 @@ private fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions)
             testTag = "setting_reader_mode",
             onClick = actions.onOpenReaderMode,
         ),
-    ).map { it.copy(section = "Browser & interface") }
+    ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }
 
 /**
  * Customization entries of the browser section.
@@ -990,7 +996,7 @@ private fun browserCustomizeEntries(settings: NoxSettings, interfaceActions: Int
             testTag = "setting_customization",
             onClick = interfaceActions.onOpenCustomization,
         ),
-    ).map { it.copy(section = "Browser & interface") }
+    ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }
 }
 
 /**
@@ -1014,7 +1020,7 @@ private fun browserMenuEntries(settings: NoxSettings, actions: InterfaceActions)
             testTag = "setting_customize_context",
             onClick = actions.onOpenCustomizeContext,
         ),
-    ).map { it.copy(section = "Browser & interface") }
+    ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }
 
 /**
  * DNS provider label of the settings panel.

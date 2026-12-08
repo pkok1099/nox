@@ -90,6 +90,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Duplicated string literals extracted as constants. */
+private const val NETWORK_LOG_MODE_BLOCKED = "BLOCKED"
+private const val NETWORK_LOG_MODE_MEDIA = "MEDIA"
+private const val NETWORK_LOG_MODE_SCRIPT = "SCRIPT"
+
 private const val BYTES_PER_KB = 1024L
 
 /**
@@ -653,9 +658,9 @@ private fun filterNetworkLogEntries(
 /** Checks whether a network log entry matches the selected filter mode. */
 private fun networkLogModeMatches(entry: NetworkLogEntry, filterMode: String): Boolean =
     when (filterMode) {
-        "BLOCKED" -> entry.blocked
-        "SCRIPT" -> entry.resourceType == "Script" || entry.resourceType == "XHR/API"
-        "MEDIA" -> entry.resourceType in listOf("Video", "Audio", "Image")
+        NETWORK_LOG_MODE_BLOCKED -> entry.blocked
+        NETWORK_LOG_MODE_SCRIPT -> entry.resourceType == "Script" || entry.resourceType == "XHR/API"
+        NETWORK_LOG_MODE_MEDIA -> entry.resourceType in listOf("Video", "Audio", "Image")
         else -> true
     }
 
@@ -700,11 +705,14 @@ private fun NetworkLogFilterRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterPillChip("Semua (${entries.size})", filterMode == "ALL") { onFilterModeChange("ALL") }
-        FilterPillChip("Diblokir (${entries.count { it.blocked }})", filterMode == "BLOCKED") {
-            onFilterModeChange("BLOCKED")
+        FilterPillChip("Diblokir (${entries.count { it.blocked }})", filterMode == NETWORK_LOG_MODE_BLOCKED) {
+            onFilterModeChange(NETWORK_LOG_MODE_BLOCKED)
         }
-        FilterPillChip("Script/API", filterMode == "SCRIPT") { onFilterModeChange("SCRIPT") }
-        FilterPillChip("Media", filterMode == "MEDIA") { onFilterModeChange("MEDIA") }
+        FilterPillChip(
+            "Script/API",
+            filterMode == NETWORK_LOG_MODE_SCRIPT,
+        ) { onFilterModeChange(NETWORK_LOG_MODE_SCRIPT) }
+        FilterPillChip("Media", filterMode == NETWORK_LOG_MODE_MEDIA) { onFilterModeChange(NETWORK_LOG_MODE_MEDIA) }
     }
 }
 
@@ -790,7 +798,7 @@ private fun NetworkLogEntryCardMeta(entry: NetworkLogEntry, timeFmt: SimpleDateF
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "BLOCKED".takeIf { entry.blocked } ?: entry.method,
+            text = NETWORK_LOG_MODE_BLOCKED.takeIf { entry.blocked } ?: entry.method,
             fontFamily = JetBrainsMono,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,

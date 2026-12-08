@@ -168,6 +168,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.outlined.ContentCopy as OutlinedContentCopy
 
+/** Duplicated string literals extracted as constants. */
+private const val MENU_LABEL_HISTORY = "History"
+private const val BACKDROP_STYLE_TRANSPARENT_LABEL = "Transparan"
+
 private const val POST_EDIT_COOLDOWN_MS = 150L
 private const val SOURCE_INPUT_DELAY_MS = 150L
 private const val DEFAULT_ROOT_WIDTH_PX = 1080f
@@ -1183,7 +1187,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                             ) {
                                 val topChromeColor =
                                     if (backdropState.backdropStyle ==
-                                        "Transparan"
+                                        BACKDROP_STYLE_TRANSPARENT_LABEL
                                     ) {
                                         Color.Transparent
                                     } else {
@@ -1411,7 +1415,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                     }
                                 }
                                 val addrRightExt = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-                                val addrIsHistory = state.settings.addressBarButton == "History"
+                                val addrIsHistory = state.settings.addressBarButton == MENU_LABEL_HISTORY
                                 Surface(
                                     modifier =
                                         Modifier
@@ -1441,7 +1445,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                         if (addrIsHistory) {
                                             Icon(
                                                 imageVector = Icons.Outlined.History,
-                                                contentDescription = "History",
+                                                contentDescription = MENU_LABEL_HISTORY,
                                                 tint = Color.White,
                                                 modifier = Modifier.size(20.dp),
                                             )
@@ -2192,7 +2196,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
 
         val computedShowHistory =
             rightExt.state.rightSidebarForceHistory ||
-                (!rightExt.state.rightSidebarForceTabs && state.settings.rightSidebarContent == "History")
+                (!rightExt.state.rightSidebarForceTabs && state.settings.rightSidebarContent == MENU_LABEL_HISTORY)
         var latchedShowHistory by remember { mutableStateOf(computedShowHistory) }
         SideEffect {
             if (isRightDrawerOpen) {
@@ -2300,7 +2304,7 @@ private fun AddressEditOverlay(
     val frostedBackdrop = LocalFrostedBackdropState.current
     val backdropStyle = frostedBackdrop?.backdropStyle ?: "Solid"
     val glassContainerColor =
-        if (backdropStyle == "Transparan") {
+        if (backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
             Color.Transparent
         } else {
             NoxPalette.Glass
@@ -2333,7 +2337,7 @@ private fun AddressEditOverlay(
         shadowElevation = 12.dp,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (backdropStyle == "Blur" || backdropStyle == "Transparan") {
+            if (backdropStyle == "Blur" || backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
                 FrostedGlassBackdrop(
                     tintColor = NoxPalette.GlassFrostedSheet,
                     blurRadius = 30.dp,
