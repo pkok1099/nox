@@ -104,32 +104,66 @@ public class AdBlockerEngine {
         }
     private val cacheLock = Any()
 
-    /**
-     * Accumulates parsed filter rules while a rebuild is in progress.
-     */
-    private class FilterRuleCollector {
-        private val hosts = HashSet<String>(HOSTS_INITIAL_CAPACITY)
-        private val thirdPartyHosts = HashSet<String>(THIRD_PARTY_HOSTS_INITIAL_CAPACITY)
-        private val exceptions = HashSet<String>(DEFAULT_RULE_CAPACITY)
-        private val substrings = ArrayList<String>(DEFAULT_RULE_CAPACITY)
-        private val thirdPartySubstrings = ArrayList<String>(DEFAULT_RULE_CAPACITY)
-        private val urlRegexes = ArrayList<Regex>(REGEX_INITIAL_CAPACITY)
-        private val thirdPartyUrlRegexes = ArrayList<Regex>(REGEX_INITIAL_CAPACITY)
-        private val redirectHosts = HashMap<String, String>(REDIRECT_RULE_CAPACITY)
-        private val redirectSubstrings = ArrayList<Pair<String, String>>(REDIRECT_RULE_CAPACITY)
-        private val removeParamRules = ArrayList<RemoveParamRule>(REDIRECT_RULE_CAPACITY)
-        private val globalCosmetic = ArrayList<String>(REDIRECT_RULE_CAPACITY)
-        private val domainCosmetic = HashMap<String, MutableList<String>>()
-        private var count = 0
-        private val plainDomainRegex = Regex("^[a-z0-9.-]+\\.[a-z]{2,}$")
+    /** The pattern part of a rule line together with its parsed `$options`. */
+    private data class RuleOptions(
+        val rulePart: String,
+        val redirectTarget: String?,
+        val removeParamRaw: String?,
+        val isThirdPartyOnly: Boolean,
+    )
 
-        /** Adds the bundled hosts and URL patterns. */
-        fun addBuiltin() {
-            hosts.addAll(BUILTIN_AD_HOSTS)
-            substrings.addAll(BUILTIN_URL_PATTERNS)
-            count += BUILTIN_AD_HOSTS.size + BUILTIN_URL_PATTERNS.size
+    /** The mutable rule sets accumulated while a rebuild is in progress. */
+    private class FilterRuleState {
+        val hosts = HashSet<String>(HOSTS_INITIAL_CAPACITY)
+        val thirdPartyHosts = HashSet<String>(THIRD_PARTY_HOSTS_INITIAL_CAPACITY)
+        val exceptions = HashSet<String>(DEFAULT_RULE_CAPACITY)
+        val substrings = ArrayList<String>(DEFAULT_RULE_CAPACITY)
+        val thirdPartySubstrings = ArrayList<String>(DEFAULT_RULE_CAPACITY)
+        val urlRegexes = ArrayList<Regex>(REGEX_INITIAL_CAPACITY)
+        val thirdPartyUrlRegexes = ArrayList<Regex>(REGEX_INITIAL_CAPACITY)
+        val redirectHosts = HashMap<String, String>(REDIRECT_RULE_CAPACITY)
+        val redirectSubstrings = ArrayList<Pair<String, String>>(REDIRECT_RULE_CAPACITY)
+        val removeParamRules = ArrayList<RemoveParamRule>(REDIRECT_RULE_CAPACITY)
+        val globalCosmetic = ArrayList<String>(REDIRECT_RULE_CAPACITY)
+        val domainCosmetic = HashMap<String, MutableList<String>>()
+        var count = 0
+        val plainDomainRegex = Regex("^[a-z0-9.-]+\\.[a-z]{2,}$")
+
+        /** Adds a host to the matching set and counts it. */
+        fun addHostAndCount(host: String, isThirdPartyOnly: Boolean) {
+            if (isThirdPartyOnly) {
+                thirdPartyHosts.add(host)
+            } else {
+                hosts.add(host)
+            }
+            count++
         }
 
+        /** Adds a URL substring when under the cap and counts it. */
+        fun addSubstringAndCount(pattern: String, isThirdPartyOnly: Boolean) {
+            if (isThirdPartyOnly && thirdPartySubstrings.size < MAX_SUBSTRING_RULES) {
+                thirdPartySubstrings.add(pattern)
+                count++
+            } else if (!isThirdPartyOnly && substrings.size < MAX_SUBSTRING_RULES) {
+                substrings.add(pattern)
+                count++
+            }
+        }
+
+        /** Adds a compiled URL regex to the matching list when under the cap. */
+        fun addUrlRegex(rx: Regex, isThirdPartyOnly: Boolean) {
+            if (isThirdPartyOnly && thirdPartyUrlRegexes.size < MAX_URL_REGEXES) {
+                thirdPartyUrlRegexes.add(rx)
+                count++
+            } else if (!isThirdPartyOnly && urlRegexes.size < MAX_URL_REGEXES) {
+                urlRegexes.add(rx)
+                count++
+            }
+        }
+    }
+
+    /** Compiles filter regexes, rejecting patterns that risk catastrophic backtracking. */
+    private object RuleRegexCompiler {
         /** Compiles a filter regex, rejecting patterns that risk catastrophic backtracking. */
         fun compileSafeRegex(pattern: String): Regex? {
             if (pattern.length !in 2..MAX_PATTERN_LENGTH) {
@@ -149,105 +183,26 @@ public class AdBlockerEngine {
                 pattern.contains("(.*)*") ||
                 pattern.contains("(.+)+") ||
                 pattern.contains("([^/]+)+")
+    }
 
-        /** Ingests one filter-list line into the accumulated rules. */
-        fun ingestLine(rawLine: String) {
-            val line = rawLine.trim()
-            if (isSkippedLine(line)) {
-                return
-            }
-            if (ingestCosmetic(line) || ingestException(line)) {
-                return
-            }
-            val options = splitRuleOptions(line) ?: return
-            if (!ingestRuleOptions(options)) {
-                ingestFallbackRule(options.rulePart, options.isThirdPartyOnly)
-            }
-        }
-
-        /** Returns whether a line is a comment, a header, or blank. */
-        private fun isSkippedLine(line: String): Boolean =
-            line.isEmpty() ||
-                line.startsWith("!") ||
-                line.startsWith("[") ||
-                (line.startsWith("#") && !line.startsWith("##"))
-
-        /** Ingests the rule options of a line, returning true when the line was consumed. */
-        private fun ingestRuleOptions(options: RuleOptions): Boolean =
-            ingestRemoveParam(options) || ingestRegexPattern(options) || ingestDomainRule(options)
-
-        /** Handles a cosmetic `##selector` rule, returning true when the line was consumed. */
-        private fun ingestCosmetic(line: String): Boolean {
-            val cosmeticIdx = line.indexOf("##")
-            if (cosmeticIdx < 0 || line.contains("#@#")) {
-                return false
-            }
-            val domainsPart = line.substring(0, cosmeticIdx).trim()
-            val selector = line.substring(cosmeticIdx + 2).trim()
-            val isUsableSelector = selector.isNotEmpty() && selector.length <= MAX_SELECTOR_LENGTH
-            if (isUsableSelector) {
-                addCosmeticSelector(domainsPart, selector)
-                count++
-            }
-            return true
-        }
-
-        /** Adds a usable cosmetic selector globally or for its domains. */
-        private fun addCosmeticSelector(domainsPart: String, selector: String) {
-            if (domainsPart.isEmpty()) {
-                if (globalCosmetic.size < MAX_GLOBAL_COSMETIC_RULES) {
-                    globalCosmetic.add(selector)
-                }
-            } else {
-                addDomainCosmetic(domainsPart, selector)
-            }
-        }
-
-        /** Adds a cosmetic selector for its comma-separated domains. */
-        private fun addDomainCosmetic(domainsPart: String, selector: String) {
-            domainsPart.split(',').forEach { rawDom ->
-                val domain = rawDom.trim().lowercase().removePrefix("www.")
-                if (domain.isNotEmpty() && !domain.startsWith("~")) {
-                    domainCosmetic.getOrPut(domain) { mutableListOf() }.add(selector)
-                }
-            }
-        }
-
-        /** Handles an `@@||host` exception rule, returning true when the line was consumed. */
-        private fun ingestException(line: String): Boolean {
-            if (!line.startsWith("@@||")) {
-                return false
-            }
-            val host =
-                line
-                    .removePrefix("@@||")
-                    .substringBefore("^")
-                    .substringBefore("/")
-                    .substringBefore("$")
-                    .trim()
-                    .lowercase()
-                    .removePrefix("www.")
-            if (host.contains('.')) {
-                exceptions.add(host)
-                count++
-            }
-            return true
-        }
-
+    /** Splits rule lines into their pattern part and parsed `$options`. */
+    private object RuleOptionsParser {
         /** Splits a rule line into its pattern part and `$options`, or null when the line is skipped. */
-        private fun splitRuleOptions(line: String): RuleOptions? {
+        fun splitRuleOptions(line: String): RuleOptions? {
             val (rulePart, rawOptionsPart) = splitRuleAtOptions(line)
             val optionsPart = rawOptionsPart.lowercase()
-            if (optionsPart.isEmpty()) {
-                return RuleOptions(rulePart, null, null, false)
-            }
             val opts = optionsPart.split(',').map { it.trim() }
-            if (isSkippedOptions(opts)) {
-                return null
-            }
-            val (redirectTarget, removeParamRaw) = extractRedirectAndRemoveParam(rawOptionsPart)
-            val isThirdPartyOnly = opts.any { it == "third-party" }
-            return RuleOptions(rulePart, redirectTarget, removeParamRaw, isThirdPartyOnly)
+            val result =
+                if (optionsPart.isEmpty()) {
+                    RuleOptions(rulePart, null, null, false)
+                } else if (isSkippedOptions(opts)) {
+                    null
+                } else {
+                    val (redirectTarget, removeParamRaw) = extractRedirectAndRemoveParam(rawOptionsPart)
+                    val isThirdPartyOnly = opts.any { it == "third-party" }
+                    RuleOptions(rulePart, redirectTarget, removeParamRaw, isThirdPartyOnly)
+                }
+            return result
         }
 
         /** Splits a rule line at its `$options` marker into (pattern, raw options). */
@@ -281,11 +236,73 @@ public class AdBlockerEngine {
             }
             return redirectTarget to removeParamRaw
         }
+    }
 
+    /** Ingests cosmetic `##selector` rules into the accumulated rules. */
+    private class CosmeticRuleCollector(private val state: FilterRuleState) {
+        /** Handles a cosmetic `##selector` rule, returning true when the line was consumed. */
+        fun ingestCosmetic(line: String): Boolean {
+            val cosmeticIdx = line.indexOf("##")
+            if (cosmeticIdx < 0 || line.contains("#@#")) {
+                return false
+            }
+            val domainsPart = line.substring(0, cosmeticIdx).trim()
+            val selector = line.substring(cosmeticIdx + 2).trim()
+            val isUsableSelector = selector.isNotEmpty() && selector.length <= MAX_SELECTOR_LENGTH
+            if (isUsableSelector) {
+                addCosmeticSelector(domainsPart, selector)
+                state.count++
+            }
+            return true
+        }
+
+        /** Adds a usable cosmetic selector globally or for its domains. */
+        private fun addCosmeticSelector(domainsPart: String, selector: String) {
+            if (domainsPart.isEmpty()) {
+                if (state.globalCosmetic.size < MAX_GLOBAL_COSMETIC_RULES) {
+                    state.globalCosmetic.add(selector)
+                }
+            } else {
+                addDomainCosmetic(domainsPart, selector)
+            }
+        }
+
+        /** Adds a cosmetic selector for its comma-separated domains. */
+        private fun addDomainCosmetic(domainsPart: String, selector: String) {
+            domainsPart.split(',').forEach { rawDom ->
+                val domain = rawDom.trim().lowercase().removePrefix("www.")
+                if (domain.isNotEmpty() && !domain.startsWith("~")) {
+                    state.domainCosmetic.getOrPut(domain) { mutableListOf() }.add(selector)
+                }
+            }
+        }
+
+        /** Ingests caller-provided cosmetic selectors grouped by domain. */
+        fun ingestCustomCosmetic(customCosmeticByDomain: Map<String, List<String>>) {
+            customCosmeticByDomain.forEach { (dom, selectors) ->
+                val key = dom.lowercase().removePrefix("www.")
+                val list = state.domainCosmetic.getOrPut(key) { mutableListOf() }
+                addCosmeticSelectors(list, selectors)
+            }
+        }
+
+        /** Adds blank-filtered, deduplicated cosmetic selectors to [list]. */
+        private fun addCosmeticSelectors(list: MutableList<String>, selectors: List<String>) {
+            selectors.forEach { sel ->
+                if (sel.isNotBlank() && sel !in list) {
+                    list.add(sel)
+                    state.count++
+                }
+            }
+        }
+    }
+
+    /** Ingests `$removeparam` rules into the accumulated rules. */
+    private class RemoveParamRuleCollector(private val state: FilterRuleState) {
         /** Handles a `$removeparam` rule, returning true when the line was consumed. */
-        private fun ingestRemoveParam(options: RuleOptions): Boolean {
+        fun ingestRemoveParam(options: RuleOptions): Boolean {
             val removeParamRaw = options.removeParamRaw
-            if (removeParamRaw.isNullOrEmpty() || removeParamRules.size >= MAX_REMOVE_PARAM_RULES) {
+            if (removeParamRaw.isNullOrEmpty() || state.removeParamRules.size >= MAX_REMOVE_PARAM_RULES) {
                 return false
             }
             val (hostScope, subScope) = removeParamScope(options.rulePart)
@@ -323,19 +340,19 @@ public class AdBlockerEngine {
                     removeParamRaw.endsWith("/") &&
                     removeParamRaw.length >= MIN_RULE_LENGTH
             if (isRegexParam) {
-                val rx = compileSafeRegex(removeParamRaw.substring(1, removeParamRaw.length - 1))
+                val rx = RuleRegexCompiler.compileSafeRegex(removeParamRaw.substring(1, removeParamRaw.length - 1))
                 if (rx != null) {
-                    removeParamRules.add(
+                    state.removeParamRules.add(
                         RemoveParamRule(host = hostScope, urlSubstring = subScope, paramRegex = rx),
                     )
-                    count++
+                    state.count++
                 }
             } else {
                 removeParamRaw.split('|').map { it.trim() }.filter { it.isNotEmpty() }.forEach { param ->
-                    removeParamRules.add(
+                    state.removeParamRules.add(
                         RemoveParamRule(host = hostScope, urlSubstring = subScope, paramName = param),
                     )
-                    count++
+                    state.count++
                 }
             }
         }
@@ -354,55 +371,58 @@ public class AdBlockerEngine {
                 .removePrefix("www.")
                 .takeIf { it.contains('.') && !it.contains('*') }
         }
+    }
 
+    /** Ingests URL pattern rules (`/regex/`, `||domain`, hosts lines) into the accumulated rules. */
+    private class PatternRuleCollector(private val state: FilterRuleState) {
         /** Handles a `/regex/` URL pattern, returning true when the line was consumed. */
-        private fun ingestRegexPattern(options: RuleOptions): Boolean {
-            val rulePart = options.rulePart
-            val isRegexPattern =
-                rulePart.length >= MIN_PATTERN_LENGTH && rulePart.startsWith("/") && rulePart.endsWith("/")
-            if (!isRegexPattern) {
-                return false
+        fun ingestRegexPattern(options: RuleOptions): Boolean {
+            val (consumed, compiled) = compileRegexPattern(options.rulePart)
+            if (compiled != null) {
+                state.addUrlRegex(compiled, options.isThirdPartyOnly)
             }
-            val inner = rulePart.substring(1, rulePart.length - 1)
-            val hasRegexMeta = inner.any { it in ".*+?[]()\\^$|{}" }
-            if (!hasRegexMeta) {
-                return false
-            }
-            val rx = compileSafeRegex(inner) ?: return true
-            addUrlRegex(rx, options.isThirdPartyOnly)
-            return true
+            return consumed
         }
 
-        /** Adds a compiled URL regex to the matching list when under the cap. */
-        private fun addUrlRegex(rx: Regex, isThirdPartyOnly: Boolean) {
-            if (isThirdPartyOnly && thirdPartyUrlRegexes.size < MAX_URL_REGEXES) {
-                thirdPartyUrlRegexes.add(rx)
-                count++
-            } else if (!isThirdPartyOnly && urlRegexes.size < MAX_URL_REGEXES) {
-                urlRegexes.add(rx)
-                count++
-            }
+        /** Compiles a `/regex/` rule part into (consumed, compiled regex). */
+        private fun compileRegexPattern(rulePart: String): Pair<Boolean, Regex?> {
+            val isPattern =
+                rulePart.length >= MIN_PATTERN_LENGTH && rulePart.startsWith("/") && rulePart.endsWith("/")
+            val inner =
+                if (isPattern) {
+                    rulePart.substring(1, rulePart.length - 1)
+                } else {
+                    ""
+                }
+            val hasMeta = inner.any { it in ".*+?[]()\\^$|{}" }
+            val compiled =
+                if (hasMeta) {
+                    RuleRegexCompiler.compileSafeRegex(inner)
+                } else {
+                    null
+                }
+            return (isPattern && hasMeta) to compiled
         }
 
         /** Handles an Adblock Plus `||domain` rule, returning true when the line was consumed. */
-        private fun ingestDomainRule(options: RuleOptions): Boolean {
+        fun ingestDomainRule(options: RuleOptions): Boolean {
             val rulePart = options.rulePart
-            if (!rulePart.startsWith("||")) {
-                return false
+            return if (!rulePart.startsWith("||")) {
+                false
+            } else {
+                val body = rulePart.removePrefix("||")
+                val cleanHost =
+                    body
+                        .substringBefore("^")
+                        .substringBefore("/")
+                        .trim()
+                        .lowercase()
+                        .removePrefix("www.")
+                if (!ingestDomainHostRule(body, cleanHost, options)) {
+                    addDomainPattern(body, options)
+                }
+                true
             }
-            val body = rulePart.removePrefix("||")
-            val cleanHost =
-                body
-                    .substringBefore("^")
-                    .substringBefore("/")
-                    .trim()
-                    .lowercase()
-                    .removePrefix("www.")
-            if (ingestDomainHostRule(body, cleanHost, options)) {
-                return true
-            }
-            addDomainPattern(body, options)
-            return true
         }
 
         /** Handles the plain-host form of a `||domain` rule; returns true when it applied. */
@@ -415,9 +435,9 @@ public class AdBlockerEngine {
                 return false
             }
             if (!options.redirectTarget.isNullOrEmpty()) {
-                redirectHosts[cleanHost] = options.redirectTarget
+                state.redirectHosts[cleanHost] = options.redirectTarget
             }
-            addHostAndCount(cleanHost, options.isThirdPartyOnly)
+            state.addHostAndCount(cleanHost, options.isThirdPartyOnly)
             return true
         }
 
@@ -437,24 +457,24 @@ public class AdBlockerEngine {
                     .trim()
                     .lowercase()
             if (pattern.length >= MIN_PATTERN_LENGTH) {
-                if (!options.redirectTarget.isNullOrEmpty() && redirectSubstrings.size < MAX_REDIRECT_RULES) {
-                    redirectSubstrings.add(pattern to options.redirectTarget)
+                if (!options.redirectTarget.isNullOrEmpty() && state.redirectSubstrings.size < MAX_REDIRECT_RULES) {
+                    state.redirectSubstrings.add(pattern to options.redirectTarget)
                 }
-                addSubstringAndCount(pattern, options.isThirdPartyOnly)
+                state.addSubstringAndCount(pattern, options.isThirdPartyOnly)
             }
         }
 
         /** Handles a hosts-file line or a plain domain/substring rule. */
-        private fun ingestFallbackRule(rulePart: String, isThirdPartyOnly: Boolean) {
+        fun ingestFallbackRule(rulePart: String, isThirdPartyOnly: Boolean) {
             if (ingestHostsLine(rulePart)) {
                 return
             }
             val clean = rulePart.trim().lowercase()
-            if (clean.matches(plainDomainRegex)) {
-                addHostAndCount(clean.removePrefix("www."), isThirdPartyOnly)
+            if (clean.matches(state.plainDomainRegex)) {
+                state.addHostAndCount(clean.removePrefix("www."), isThirdPartyOnly)
             } else if (clean.length >= MIN_PATTERN_LENGTH && !clean.startsWith("@@")) {
                 val normalized = clean.removePrefix("*").removeSuffix("*")
-                addSubstringAndCount(normalized, isThirdPartyOnly)
+                state.addSubstringAndCount(normalized, isThirdPartyOnly)
             }
         }
 
@@ -472,77 +492,97 @@ public class AdBlockerEngine {
                     .lowercase()
                     .removePrefix("www.")
             if (host.contains('.') && host != "localhost") {
-                hosts.add(host)
-                count++
+                state.hosts.add(host)
+                state.count++
+            }
+            return true
+        }
+    }
+
+    /**
+     * Accumulates parsed filter rules while a rebuild is in progress.
+     */
+    private class FilterRuleCollector {
+        private val state = FilterRuleState()
+        private val cosmetic = CosmeticRuleCollector(state)
+        private val removeParam = RemoveParamRuleCollector(state)
+        private val pattern = PatternRuleCollector(state)
+
+        /** Adds the bundled hosts and URL patterns. */
+        fun addBuiltin() {
+            state.hosts.addAll(BUILTIN_AD_HOSTS)
+            state.substrings.addAll(BUILTIN_URL_PATTERNS)
+            state.count += BUILTIN_AD_HOSTS.size + BUILTIN_URL_PATTERNS.size
+        }
+
+        /** Ingests one filter-list line into the accumulated rules. */
+        fun ingestLine(rawLine: String) {
+            val line = rawLine.trim()
+            val isRuleLine = !isSkippedLine(line) && !cosmetic.ingestCosmetic(line)
+            if (isRuleLine && !ingestException(line)) {
+                val options = RuleOptionsParser.splitRuleOptions(line)
+                if (options != null && !ingestRuleOptions(options)) {
+                    pattern.ingestFallbackRule(options.rulePart, options.isThirdPartyOnly)
+                }
+            }
+        }
+
+        /** Returns whether a line is a comment, a header, or blank. */
+        private fun isSkippedLine(line: String): Boolean =
+            line.isEmpty() ||
+                line.startsWith("!") ||
+                line.startsWith("[") ||
+                (line.startsWith("#") && !line.startsWith("##"))
+
+        /** Ingests the rule options of a line, returning true when the line was consumed. */
+        private fun ingestRuleOptions(options: RuleOptions): Boolean =
+            removeParam.ingestRemoveParam(options) ||
+                pattern.ingestRegexPattern(options) ||
+                pattern.ingestDomainRule(options)
+
+        /** Handles an `@@||host` exception rule, returning true when the line was consumed. */
+        private fun ingestException(line: String): Boolean {
+            if (!line.startsWith("@@||")) {
+                return false
+            }
+            val host =
+                line
+                    .removePrefix("@@||")
+                    .substringBefore("^")
+                    .substringBefore("/")
+                    .substringBefore("$")
+                    .trim()
+                    .lowercase()
+                    .removePrefix("www.")
+            if (host.contains('.')) {
+                state.exceptions.add(host)
+                state.count++
             }
             return true
         }
 
-        /** Adds a host to the matching set and counts it. */
-        private fun addHostAndCount(host: String, isThirdPartyOnly: Boolean) {
-            if (isThirdPartyOnly) {
-                thirdPartyHosts.add(host)
-            } else {
-                hosts.add(host)
-            }
-            count++
-        }
-
-        /** Adds a URL substring when under the cap and counts it. */
-        private fun addSubstringAndCount(pattern: String, isThirdPartyOnly: Boolean) {
-            if (isThirdPartyOnly && thirdPartySubstrings.size < MAX_SUBSTRING_RULES) {
-                thirdPartySubstrings.add(pattern)
-                count++
-            } else if (!isThirdPartyOnly && substrings.size < MAX_SUBSTRING_RULES) {
-                substrings.add(pattern)
-                count++
-            }
-        }
-
         /** Ingests caller-provided cosmetic selectors grouped by domain. */
         fun ingestCustomCosmetic(customCosmeticByDomain: Map<String, List<String>>) {
-            customCosmeticByDomain.forEach { (dom, selectors) ->
-                val key = dom.lowercase().removePrefix("www.")
-                val list = domainCosmetic.getOrPut(key) { mutableListOf() }
-                addCosmeticSelectors(list, selectors)
-            }
-        }
-
-        /** Adds blank-filtered, deduplicated cosmetic selectors to [list]. */
-        private fun addCosmeticSelectors(list: MutableList<String>, selectors: List<String>) {
-            selectors.forEach { sel ->
-                if (sel.isNotBlank() && sel !in list) {
-                    list.add(sel)
-                    count++
-                }
-            }
+            cosmetic.ingestCustomCosmetic(customCosmeticByDomain)
         }
 
         /** Builds the immutable snapshot from the accumulated rules. */
         fun buildRules(): ParsedFilterRules =
             ParsedFilterRules(
-                blockedHosts = hosts,
-                thirdPartyBlockedHosts = thirdPartyHosts,
-                urlSubstrings = substrings.distinct(),
-                thirdPartyUrlSubstrings = thirdPartySubstrings.distinct(),
-                urlRegexes = urlRegexes,
-                thirdPartyUrlRegexes = thirdPartyUrlRegexes,
-                redirectHosts = redirectHosts,
-                redirectSubstrings = redirectSubstrings,
-                removeParamRules = removeParamRules,
-                exceptionHosts = exceptions,
-                globalCosmeticSelectors = globalCosmetic,
-                domainCosmeticSelectors = domainCosmetic,
-                totalRuleCount = count,
+                blockedHosts = state.hosts,
+                thirdPartyBlockedHosts = state.thirdPartyHosts,
+                urlSubstrings = state.substrings.distinct(),
+                thirdPartyUrlSubstrings = state.thirdPartySubstrings.distinct(),
+                urlRegexes = state.urlRegexes,
+                thirdPartyUrlRegexes = state.thirdPartyUrlRegexes,
+                redirectHosts = state.redirectHosts,
+                redirectSubstrings = state.redirectSubstrings,
+                removeParamRules = state.removeParamRules,
+                exceptionHosts = state.exceptions,
+                globalCosmeticSelectors = state.globalCosmetic,
+                domainCosmeticSelectors = state.domainCosmetic,
+                totalRuleCount = state.count,
             )
-
-        /** The pattern part of a rule line together with its parsed `$options`. */
-        private data class RuleOptions(
-            val rulePart: String,
-            val redirectTarget: String?,
-            val removeParamRaw: String?,
-            val isThirdPartyOnly: Boolean,
-        )
     }
 
     /**
@@ -551,9 +591,9 @@ public class AdBlockerEngine {
     public fun rebuild(
         enabled: Boolean,
         includeBuiltin: Boolean,
-        customFilters: List<String>,
-        customCosmeticByDomain: Map<String, List<String>>,
-        subscriptionRulesTexts: List<String>,
+        customFilters: List<String> = emptyList(),
+        customCosmeticByDomain: Map<String, List<String>> = emptyMap(),
+        subscriptionRulesTexts: List<String> = emptyList(),
     ) {
         masterEnabled = enabled
         val collector = FilterRuleCollector()
@@ -616,7 +656,9 @@ public class AdBlockerEngine {
         val cleanPageDomain = pageDomain.lowercase().removePrefix("www.")
         val rawUrl = uri.toString()
         val cacheKey = "$rulesGeneration|$cleanPageDomain|$rawUrl"
-        return if (isBlockingInactive(active, isMainFrame, current)) {
+        val isInactive = !active || isMainFrame
+        val hasNoRules = current.totalRuleCount == 0
+        return if (isInactive || hasNoRules) {
             false
         } else {
             decideBlockedUri(
@@ -626,61 +668,14 @@ public class AdBlockerEngine {
         }
     }
 
-    /** Returns whether blocking is inactive for a request. */
-    private fun isBlockingInactive(
-        active: Boolean,
-        isMainFrame: Boolean,
-        current: ParsedFilterRules,
-    ): Boolean = !active || isMainFrame || current.totalRuleCount == 0
-
     /** Returns the cached or freshly evaluated blocking decision for a URI. */
     private fun decideBlockedUri(input: RuleMatchInput, cacheKey: String): Boolean {
         val cached = synchronized(cacheLock) { decisionCache[cacheKey] }
-        return cached ?: evaluateRuleMatch(input).also { blocked ->
+        return cached ?: RuleMatcher.evaluateRuleMatch(input).also { blocked ->
             synchronized(cacheLock) {
                 decisionCache[cacheKey] = blocked
             }
         }
-    }
-
-    /** The inputs needed to evaluate one URL against the parsed filter rules. */
-    private data class RuleMatchInput(
-        val host: String,
-        val lowerUrl: String,
-        val cleanPageDomain: String,
-        val rules: ParsedFilterRules,
-    )
-
-    /** Returns whether any of the URL substrings occurs in the lower-cased URL. */
-    private fun matchesAnySubstring(lowerUrl: String, patterns: List<String>): Boolean =
-        patterns.any { pattern -> pattern.isNotEmpty() && lowerUrl.contains(pattern) }
-
-    /** Returns whether any of the URL regexes matches the lower-cased URL. */
-    private fun matchesAnyRegex(lowerUrl: String, regexes: List<Regex>): Boolean =
-        regexes.any { rx -> rx.containsMatchIn(lowerUrl) }
-
-    private fun evaluateRuleMatch(input: RuleMatchInput): Boolean {
-        val rules = input.rules
-        return when {
-            matchesHostSet(input.host, rules.exceptionHosts) -> false
-            matchesHostSet(input.host, rules.blockedHosts) -> true
-            matchesAnySubstring(input.lowerUrl, rules.urlSubstrings) -> true
-            matchesAnyRegex(input.lowerUrl, rules.urlRegexes) -> true
-            matchesThirdPartyRules(input) -> true
-            else -> false
-        }
-    }
-
-    /** Returns whether any third-party-only rule matches this request. */
-    private fun matchesThirdPartyRules(input: RuleMatchInput): Boolean {
-        val isThirdParty = input.cleanPageDomain.isNotEmpty() && !isSameSite(input.host, input.cleanPageDomain)
-        if (!isThirdParty) {
-            return false
-        }
-        val rules = input.rules
-        return matchesHostSet(input.host, rules.thirdPartyBlockedHosts) ||
-            matchesAnySubstring(input.lowerUrl, rules.thirdPartyUrlSubstrings) ||
-            matchesAnyRegex(input.lowerUrl, rules.thirdPartyUrlRegexes)
     }
 
     /**
@@ -693,29 +688,16 @@ public class AdBlockerEngine {
         val active = siteOverrideBlocking ?: masterEnabled
         val current = snapshot
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
-        val isExempt = matchesHostSet(host, current.exceptionHosts)
+        val isExempt = RuleMatcher.matchesHostSet(host, current.exceptionHosts)
         val lowerUrl = uri.toString().lowercase()
         return if (!active || isExempt) {
             null
         } else {
-            findRedirectForHost(host, current.redirectHosts)
+            RuleMatcher.findRedirectForHost(host, current.redirectHosts)
                 ?: current.redirectSubstrings
                     .firstOrNull { (pattern, _) ->
                         lowerUrl.contains(pattern)
                     }?.second
-        }
-    }
-
-    /** Returns the redirect target for a host or one of its parent domains, or null. */
-    private fun findRedirectForHost(host: String, redirectHosts: Map<String, String>): String? {
-        var current = host
-        while (true) {
-            redirectHosts[current]?.let { return it }
-            val dotIdx = current.indexOf('.')
-            if (dotIdx < 0 || dotIdx >= current.length - 1) {
-                return null
-            }
-            current = current.substring(dotIdx + 1)
         }
     }
 
@@ -727,86 +709,12 @@ public class AdBlockerEngine {
      */
     public fun stripTrackingParams(uri: Uri, siteOverrideBlocking: Boolean? = null): Uri? {
         val current = snapshot
-        val matchingRules = matchingRulesForStrip(uri, siteOverrideBlocking, current)
+        val active = siteOverrideBlocking ?: masterEnabled
+        val matchingRules = RemoveParamStripper.matchingRulesForStrip(uri, active, current)
         return if (matchingRules.isEmpty()) {
             null
         } else {
-            rebuildUriWithoutTrackedParams(uri, matchingRules)
-        }
-    }
-
-    /** Returns the remove-param rules that apply to this URI. */
-    private fun matchingRulesForStrip(
-        uri: Uri,
-        siteOverrideBlocking: Boolean?,
-        current: ParsedFilterRules,
-    ): List<RemoveParamRule> {
-        val active = siteOverrideBlocking ?: masterEnabled
-        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return emptyList()
-        val skipStrip = !active || !hasRemoveParamWork(uri, current) || isExemptHost(host, current)
-        if (skipStrip) {
-            return emptyList()
-        }
-        return matchingRemoveParamRules(host, uri.toString().lowercase(), current.removeParamRules)
-    }
-
-    /** Returns whether a URI has remove-param rules and a query to strip. */
-    private fun hasRemoveParamWork(uri: Uri, current: ParsedFilterRules): Boolean =
-        current.removeParamRules.isNotEmpty() && !uri.query.isNullOrEmpty()
-
-    /** Returns whether a host is exempt from remove-param rules. */
-    private fun isExemptHost(host: String?, current: ParsedFilterRules): Boolean =
-        host != null && matchesHostSet(host, current.exceptionHosts)
-
-    /** Returns the remove-param rules that apply to this host and URL. */
-    private fun matchingRemoveParamRules(
-        host: String,
-        lowerUrl: String,
-        rules: List<RemoveParamRule>,
-    ): List<RemoveParamRule> =
-        rules.filter { rule ->
-            val hostOk = rule.host == null || host == rule.host || host.endsWith("." + rule.host)
-            val subOk = rule.urlSubstring == null || lowerUrl.contains(rule.urlSubstring)
-            hostOk && subOk
-        }
-
-    /** Returns whether a query parameter name is stripped by any matching rule. */
-    private fun shouldStripParam(name: String, matchingRules: List<RemoveParamRule>): Boolean =
-        matchingRules.any { rule ->
-            (rule.paramName != null && rule.paramName.equals(name, ignoreCase = true)) ||
-                (rule.paramRegex != null && rule.paramRegex.containsMatchIn(name))
-        }
-
-    /** Rebuilds the URI without tracked parameters, or null when nothing was removed. */
-    private fun rebuildUriWithoutTrackedParams(uri: Uri, matchingRules: List<RemoveParamRule>): Uri? {
-        val paramNames = runCatching { uri.queryParameterNames }.getOrNull().orEmpty()
-        var removedAny = false
-        val builder = uri.buildUpon().clearQuery()
-        for (name in paramNames) {
-            if (shouldStripParam(name, matchingRules)) {
-                removedAny = true
-            } else {
-                appendKeptParam(builder, uri, name)
-            }
-        }
-        return if (removedAny) {
-            builder.build()
-        } else {
-            null
-        }
-    }
-
-    /** Appends one kept query parameter and its values to a URI builder. */
-    private fun appendKeptParam(
-        builder: Uri.Builder,
-        uri: Uri,
-        name: String,
-    ) {
-        val values = uri.getQueryParameters(name)
-        if (values.isEmpty()) {
-            builder.appendQueryParameter(name, null)
-        } else {
-            values.forEach { value -> builder.appendQueryParameter(name, value) }
+            RemoveParamStripper.rebuildUriWithoutTrackedParams(uri, matchingRules)
         }
     }
 
@@ -830,41 +738,6 @@ public class AdBlockerEngine {
             current.domainCosmeticSelectors[root]?.let { result.addAll(it) }
         }
         return result.distinct()
-    }
-
-    private fun isSameSite(requestHost: String, pageDomain: String): Boolean {
-        if (requestHost == pageDomain) {
-            return true
-        }
-        if (requestHost.endsWith(".$pageDomain") || pageDomain.endsWith(".$requestHost")) {
-            return true
-        }
-        val reqParts = requestHost.split('.')
-        val pageParts = pageDomain.split('.')
-        if (reqParts.size >= 2 && pageParts.size >= 2) {
-            val reqRoot = reqParts.takeLast(2).joinToString(".")
-            val pageRoot = pageParts.takeLast(2).joinToString(".")
-            return reqRoot == pageRoot
-        }
-        return false
-    }
-
-    private fun matchesHostSet(host: String, set: Set<String>): Boolean {
-        if (set.isEmpty()) {
-            return false
-        }
-        if (host in set) {
-            return true
-        }
-        var idx = host.indexOf('.')
-        while (idx > 0 && idx < host.length - 1) {
-            val parent = host.substring(idx + 1)
-            if (parent in set) {
-                return true
-            }
-            idx = host.indexOf('.', idx + 1)
-        }
-        return false
     }
 
     /**
