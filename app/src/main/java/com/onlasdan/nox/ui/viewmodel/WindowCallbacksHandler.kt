@@ -1,0 +1,144 @@
+package com.onlasdan.nox.ui.viewmodel
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
+import androidx.core.content.ContextCompat
+import com.onlasdan.nox.ui.state.PendingExternalAppRequest
+import com.onlasdan.nox.ui.state.PendingWebPermissionRequest
+import kotlinx.coroutines.flow.map
+
+/**
+ * Handles WebView window and permission callbacks.
+ */
+internal class WindowCallbacksHandler(
+    private val state: BrowserState,
+    private val tabLifecycleHandler: TabLifecycleHandler,
+    private val webPermissionHandler: WebPermissionHandler,
+) : WebViewWindowCallbacks {
+    override fun onCreateWindowRequested(
+        sourceTabId: Long,
+        isIncognito: Boolean,
+        url: String,
+        isUserGesture: Boolean,
+        popupsMode: String,
+    ) {
+        if (popupsMode == "Blocked") {
+            state.showToast("Pop-up diblokir oleh pengaturan situs.")
+            return
+        }
+        val clean = url.trim()
+        if (clean.isBlank()) {
+            return
+        }
+        if (popupsMode == "Allowed" || isUserGesture) {
+            tabLifecycleHandler.openUrlInNewTab(clean, isIncognito = isIncognito)
+        } else {
+            webPermissionHandler.deferPopupRequest(sourceTabId, isIncognito, clean)
+        }
+    }
+
+    override fun onGeolocationPermissionRequested(
+        origin: String,
+        isIncognito: Boolean,
+        callback: GeolocationPermissions.Callback,
+    ) {
+        val ctx = state.application
+        val hasFine =
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        val hasCoarse =
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        if (hasFine || hasCoarse) {
+            callback.invoke(origin, true, !isIncognito)
+            return
+        }
+        webPermissionHandler.requestGeolocationPermission(origin, isIncognito, callback)
+    }
+
+    override fun onWebPermissionRequested(
+        request: PermissionRequest,
+        requiredAndroidPermissions: List<String>,
+        grantedResources: List<String>,
+    ) {
+        val ctx = state.application
+        val missing =
+            requiredAndroidPermissions.filter { perm ->
+                ContextCompat.checkSelfPermission(ctx, perm) != PackageManager.PERMISSION_GRANTED
+            }
+        if (missing.isEmpty()) {
+            request.grant(grantedResources.toTypedArray())
+            return
+        }
+        state.pendingWebPermissionMutable.value
+            ?.onResult
+            ?.invoke(emptyMap())
+        state.pendingWebPermissionMutable.value =
+            PendingWebPermissionRequest(
+                id = System.nanoTime(),
+                androidPermissions = missing,
+                onResult = { _ -> webPermissionHandler.grantWebResources(request, grantedResources, ctx) },
+            )
+    }
+
+    override fun onOpenExternalAppRequested(tabId: Long, url: String) {
+        if (tabId == state.activeTabIdMutable.value) {
+            state.pendingExternalAppRequestMutable.value = PendingExternalAppRequest(tabId = tabId, url = url)
+        }
+    }
+
+    override fun onRenderProcessGone(tabId: Long, didCrash: Boolean) {
+        val msg =
+            if (didCrash) {
+                "Proses halaman terhenti. Ketuk Muat ulang untuk memulihkan tab."
+            } else {
+                "Halaman dibersihkan sistem untuk menghemat memori. Ketuk Muat ulang."
+            }
+        state.tabsMutable.value =
+            state.tabsMutable.value.map { tab ->
+                if (tab.id == tabId) {
+                    tab.copy(isLoading = false, errorMessage = msg)
+                } else {
+                    tab
+                }
+            }
+        if (tabId == state.activeTabIdMutable.value) {
+            state.showToast(msg)
+        }
+    }
+
+    /**
+     * Performs the approve pending popup operation.
+     */
+    public fun approvePendingPopup() {
+        val req = state.pendingPopupRequestMutable.value ?: return
+        state.pendingPopupRequestMutable.value = null
+        tabLifecycleHandler.openUrlInNewTab(req.url, isIncognito = req.isIncognito)
+    }
+
+    /**
+     * Performs the dismiss pending popup operation.
+     */
+    public fun dismissPendingPopup() {
+        state.pendingPopupRequestMutable.value = null
+    }
+
+    /**
+     * Performs the complete web permission operation.
+     * @param results the results.
+     */
+    public fun completeWebPermission(results: Map<String, Boolean>) {
+        val req = state.pendingWebPermissionMutable.value ?: return
+        state.pendingWebPermissionMutable.value = null
+        req.onResult(results)
+    }
+
+    /**
+     * Performs the dismiss pending external app operation.
+     */
+    public fun dismissPendingExternalApp() {
+        state.pendingExternalAppRequestMutable.value = null
+    }
+}
