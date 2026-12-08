@@ -203,7 +203,12 @@ internal class WebViewFactory(
             notifyScrollDirection(scrollY - oldScrollY, scrollY)
             state.scrollObservers[tab.id]?.invoke(scrollX, scrollY)
         }
-        wv.setOnTouchListener { _, event -> trackTouch(event, lastTouch) }
+        wv.setOnTouchListener { view, event ->
+            if (event.actionMasked == MotionEvent.ACTION_UP) {
+                view.performClick()
+            }
+            trackTouch(event, lastTouch)
+        }
         wv.setOnLongClickListener(LongPressHandler(tab, lastTouch, state, callbacks).createListener())
         wv.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             callbacks.onDownloadRequested(url, userAgent, contentDisposition, mimeType)
