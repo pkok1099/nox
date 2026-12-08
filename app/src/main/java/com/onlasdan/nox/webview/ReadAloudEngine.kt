@@ -61,6 +61,15 @@ public class ReadAloudEngine(private val context: Context) {
                                 }
                             }
 
+                            // False positive (OVERRIDE_DEPRECATION): the rule claims
+                            // this override "is not marked as deprecated itself",
+                            // but it IS marked with @Deprecated directly below.
+                            // The compiler does not recognize the annotation here
+                            // (verified: warning persists with the annotation
+                            // present, with or without the 2-arg overload), and
+                            // the 1-arg onError is abstract in
+                            // UtteranceProgressListener so it must be overridden.
+                            @Suppress("OVERRIDE_DEPRECATION")
                             @Deprecated("Deprecated in Java")
                             override fun onError(utteranceId: String?) {
                                 mainHandler.post { stop() }
