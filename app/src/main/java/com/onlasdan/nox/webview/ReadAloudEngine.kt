@@ -40,6 +40,51 @@ public class ReadAloudEngine(private val context: Context) {
      */
     public val state: StateFlow<ReadAloudState> = _state.asStateFlow()
 
+    /**
+     * Listens for TextToSpeech progress and mirrors it into the read-aloud state.
+     */
+    private inner class TtsProgressListener : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String?) {
+            mainHandler.post {
+                _state.value =
+                    _state.value.copy(
+                        isActive = true,
+                        isSpeaking = true,
+                        isPaused = false,
+                        currentChunk = (currentIndex + 1).coerceAtMost(chunks.size),
+                    )
+            }
+        }
+
+        override fun onDone(utteranceId: String?) {
+            mainHandler.post {
+                if (!_state.value.isActive || _state.value.isPaused) {
+                    return@post
+                }
+                if (currentIndex + 1 < chunks.size) {
+                    currentIndex++
+                    speakCurrentChunk()
+                } else {
+                    stop()
+                }
+            }
+        }
+
+        // False positive (OVERRIDE_DEPRECATION): the rule claims
+        // this override "is not marked as deprecated itself",
+        // but it IS marked with @Deprecated directly below.
+        // The compiler does not recognize the annotation here
+        // (verified: warning persists with the annotation
+        // present, with or without the 2-arg overload), and
+        // the 1-arg onError is abstract in
+        // UtteranceProgressListener so it must be overridden.
+        @Suppress("OVERRIDE_DEPRECATION")
+        @Deprecated("Deprecated in Java")
+        override fun onError(utteranceId: String?) {
+            mainHandler.post { stop() }
+        }
+    }
+
     private fun ensureInitialized() {
         if (tts != null) {
             return
@@ -54,49 +99,7 @@ public class ReadAloudEngine(private val context: Context) {
                     if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                         engine?.setLanguage(Locale.US)
                     }
-                    engine?.setOnUtteranceProgressListener(
-                        object : UtteranceProgressListener() {
-                            override fun onStart(utteranceId: String?) {
-                                mainHandler.post {
-                                    _state.value =
-                                        _state.value.copy(
-                                            isActive = true,
-                                            isSpeaking = true,
-                                            isPaused = false,
-                                            currentChunk = (currentIndex + 1).coerceAtMost(chunks.size),
-                                        )
-                                }
-                            }
-
-                            override fun onDone(utteranceId: String?) {
-                                mainHandler.post {
-                                    if (!_state.value.isActive || _state.value.isPaused) {
-                                        return@post
-                                    }
-                                    if (currentIndex + 1 < chunks.size) {
-                                        currentIndex++
-                                        speakCurrentChunk()
-                                    } else {
-                                        stop()
-                                    }
-                                }
-                            }
-
-                            // False positive (OVERRIDE_DEPRECATION): the rule claims
-                            // this override "is not marked as deprecated itself",
-                            // but it IS marked with @Deprecated directly below.
-                            // The compiler does not recognize the annotation here
-                            // (verified: warning persists with the annotation
-                            // present, with or without the 2-arg overload), and
-                            // the 1-arg onError is abstract in
-                            // UtteranceProgressListener so it must be overridden.
-                            @Suppress("OVERRIDE_DEPRECATION")
-                            @Deprecated("Deprecated in Java")
-                            override fun onError(utteranceId: String?) {
-                                mainHandler.post { stop() }
-                            }
-                        },
-                    )
+                    engine?.setOnUtteranceProgressListener(TtsProgressListener())
                     pendingStart?.let { (title, list) ->
                         pendingStart = null
                         start(title, list)
@@ -118,30 +121,12 @@ public class ReadAloudEngine(private val context: Context) {
         ensureInitialized()
         if (!isReady) {
             pendingStart = title to cleaned
-            _state.value =
-                ReadAloudState(
-                    isActive = true,
-                    isSpeaking = false,
-                    isPaused = false,
-                    title = title,
-                    currentChunk = 0,
-                    totalChunks = cleaned.size,
-                    speechRate = speechRate,
-                )
+            _state.value = pendingReadAloudState(title, cleaned.size, speechRate)
             return
         }
         chunks = cleaned
         currentIndex = 0
-        _state.value =
-            ReadAloudState(
-                isActive = true,
-                isSpeaking = true,
-                isPaused = false,
-                title = title,
-                currentChunk = 1,
-                totalChunks = cleaned.size,
-                speechRate = speechRate,
-            )
+        _state.value = activeReadAloudState(title, cleaned.size, speechRate)
         speakCurrentChunk()
     }
 
@@ -237,25 +222,64 @@ public class ReadAloudEngine(private val context: Context) {
         tts = null
         isReady = false
     }
+}
 
-    private fun splitIntoChunks(text: String): List<String> {
-        val trimmed = text.trim()
-        if (trimmed.length <= MAX_SPEECH_CHUNK_LENGTH) {
-            return listOf(trimmed)
-        }
-        val out = mutableListOf<String>()
-        var remaining = trimmed
-        while (remaining.length > MAX_SPEECH_CHUNK_LENGTH) {
-            val cut =
-                remaining
-                    .lastIndexOfAny(charArrayOf('.', '!', '?', ';', ','), MAX_SPEECH_CHUNK_LENGTH)
-                    .takeIf { it > MIN_SPEECH_CHUNK_SPLIT } ?: MAX_SPEECH_CHUNK_LENGTH
-            out.add(remaining.substring(0, cut + 1).trim())
-            remaining = remaining.substring(cut + 1).trim()
-        }
-        if (remaining.isNotEmpty()) {
-            out.add(remaining)
-        }
-        return out
+/**
+ * Builds the pending read-aloud state used while TextToSpeech initializes.
+ */
+private fun pendingReadAloudState(
+    title: String,
+    totalChunks: Int,
+    speechRate: Float,
+): ReadAloudState =
+    ReadAloudState(
+        isActive = true,
+        isSpeaking = false,
+        isPaused = false,
+        title = title,
+        currentChunk = 0,
+        totalChunks = totalChunks,
+        speechRate = speechRate,
+    )
+
+/**
+ * Builds the active read-aloud state used once playback starts.
+ */
+private fun activeReadAloudState(
+    title: String,
+    totalChunks: Int,
+    speechRate: Float,
+): ReadAloudState =
+    ReadAloudState(
+        isActive = true,
+        isSpeaking = true,
+        isPaused = false,
+        title = title,
+        currentChunk = 1,
+        totalChunks = totalChunks,
+        speechRate = speechRate,
+    )
+
+/**
+ * Splits one paragraph into speech-sized chunks.
+ */
+private fun splitIntoChunks(text: String): List<String> {
+    val trimmed = text.trim()
+    if (trimmed.length <= MAX_SPEECH_CHUNK_LENGTH) {
+        return listOf(trimmed)
     }
+    val out = mutableListOf<String>()
+    var remaining = trimmed
+    while (remaining.length > MAX_SPEECH_CHUNK_LENGTH) {
+        val cut =
+            remaining
+                .lastIndexOfAny(charArrayOf('.', '!', '?', ';', ','), MAX_SPEECH_CHUNK_LENGTH)
+                .takeIf { it > MIN_SPEECH_CHUNK_SPLIT } ?: MAX_SPEECH_CHUNK_LENGTH
+        out.add(remaining.substring(0, cut + 1).trim())
+        remaining = remaining.substring(cut + 1).trim()
+    }
+    if (remaining.isNotEmpty()) {
+        out.add(remaining)
+    }
+    return out
 }
