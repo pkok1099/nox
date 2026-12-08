@@ -13,11 +13,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
+
+/**
+ * Holds the reader font choice pill arguments.
+ */
+internal data class ReaderFontChoicePillArgs(
+    val label: String,
+    val fontFamily: FontFamily,
+    val selected: Boolean,
+    val onClick: () -> Unit,
+    val panelFg: Color,
+    val panelMuted: Color,
+    val modifier: Modifier = Modifier,
+)
 
 /**
  * Displays a reader font choice pill.
