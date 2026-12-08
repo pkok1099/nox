@@ -108,9 +108,9 @@ private fun AnimatedVisibilityScope.SheetStackPanelSurface(args: SheetStackPanel
 private fun Modifier.sheetStackPanelSurfaceModifier(
     scope: AnimatedVisibilityScope,
     state: SheetStackSheetState,
-): Modifier =
+): Modifier {
     val dragOffsetY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
-    with(scope) {
+    return with(scope) {
         animateEnterExit(enter = sheetStackEnterTransition(), exit = sheetStackExitTransition())
             .graphicsLayer {
                 compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
@@ -124,6 +124,7 @@ private fun Modifier.sheetStackPanelSurfaceModifier(
                 indication = null,
             ) { /* consume click inside sheet */ }
     }
+}
 
 /** The expressive theme wrapper of the displayed sheet panel. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
