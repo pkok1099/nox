@@ -73,13 +73,16 @@ private fun Modifier.collapsedPillSurfaceModifier(
     state: CollapsedMorphPillState,
 ): Modifier =
     with(scopes.sharedTransitionScope) {
-        this@collapsedPillSurfaceModifier.sharedElement(
-            sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
-            animatedVisibilityScope = scopes.animatedVisibilityScope,
-            boundsTransform = scopes.boundsTransform,
-        ).graphicsLayer {
+        this@collapsedPillSurfaceModifier
+            .sharedElement(
+                sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
+                animatedVisibilityScope = scopes.animatedVisibilityScope,
+                boundsTransform = scopes.boundsTransform,
+            )
+            .graphicsLayer {
                 compositingStrategy = CompositingStrategy.Auto
-            }.width(state.collapsedWidth)
+            }
+            .width(state.collapsedWidth)
             .height(64.dp)
             .clip(RoundedCornerShape(999.dp))
             .testTag("morphing_navbar_pill")
