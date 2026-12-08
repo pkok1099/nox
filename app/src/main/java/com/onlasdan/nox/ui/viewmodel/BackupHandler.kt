@@ -7,7 +7,6 @@ import com.onlasdan.nox.data.model.WebDavSyncSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Exports and imports the full backup, WebDAV config and passwords.

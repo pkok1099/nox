@@ -2,10 +2,7 @@ package com.onlasdan.nox.ui.viewmodel
 
 import android.content.Context
 import android.net.Uri
-import android.view.View
 import kotlinx.coroutines.launch
-import java.io.File
-import java.net.URL
 
 /**
  * Adds, toggles and exports bookmarks.

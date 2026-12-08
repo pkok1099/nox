@@ -1,7 +1,6 @@
 package com.onlasdan.nox.webview
 
 import android.webkit.WebSettings
-import android.webkit.WebView
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.state.BrowserTab
 

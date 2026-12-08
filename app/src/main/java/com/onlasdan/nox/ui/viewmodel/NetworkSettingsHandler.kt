@@ -3,7 +3,6 @@ package com.onlasdan.nox.ui.viewmodel
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 import kotlinx.coroutines.launch
-import java.net.URL
 
 /**
  * Applies proxy and dns settings.

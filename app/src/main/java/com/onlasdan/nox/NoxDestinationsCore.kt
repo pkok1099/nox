@@ -6,7 +6,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.onlasdan.nox.data.model.NoxDefaults
-import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.screens.BookmarksScreen
 import com.onlasdan.nox.ui.screens.ClearDataScreen
 import com.onlasdan.nox.ui.screens.DownloadsScreen

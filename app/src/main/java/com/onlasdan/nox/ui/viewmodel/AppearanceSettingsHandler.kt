@@ -1,7 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import com.onlasdan.nox.data.model.ReaderTheme
-import com.onlasdan.nox.webview.WebViewCallbacks
 import kotlinx.coroutines.launch
 
 /**
