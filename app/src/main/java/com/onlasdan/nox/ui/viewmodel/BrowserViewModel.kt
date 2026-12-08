@@ -619,6 +619,19 @@ public class BrowserViewModel(
     private val userScriptHandler = UserScriptHandler(repository, viewModelScope, ::showToast)
     private val mediaPlayerHandler =
         MediaPlayerHandler({ settings.value.externalVideoPlayer }, ::showToast)
+    private val pageLifecycleHandler =
+        PageLifecycleHandler(
+            getApplication(),
+            repository,
+            viewModelScope,
+            TabPageState(
+                { _tabs.value },
+                { _tabs.value = it },
+                { loaded -> _tabFavicons.value = _tabFavicons.value + loaded },
+                { lastRecordedHistoryUrl },
+                { lastRecordedHistoryUrl = it },
+            ),
+        )
 
     private val _toolbarsHidden = MutableStateFlow(false)
 
@@ -3860,109 +3873,11 @@ public class BrowserViewModel(
         }
     }
 
-    /**
-     * Marks a tab as loading the given page.
-     * @param tabId the tab id.
-     * @param url the url being loaded.
-     * @param dom the url domain.
-     */
-    private fun markTabPageStarted(
-        tabId: Long,
-        url: String,
-        dom: String,
-    ) {
-        _tabs.value =
-            _tabs.value.map { tab ->
-                if (tab.id == tabId) {
-                    tab.copy(
-                        url = url,
-                        domain = dom,
-                        isHomepage = false,
-                        isLoading = true,
-                        progress = 15,
-                        errorMessage = null,
-                    )
-                } else {
-                    tab
-                }
-            }
-    }
-
-    /**
-     * Loads the favicon for a tab from memory or disk cache.
-     * @param tabId the tab id.
-     * @param dom the page domain.
-     */
-    private fun loadTabFavicon(tabId: Long, dom: String) {
-        if (dom.isBlank()) {
-            return
-        }
-        FaviconCache.getMemory(dom)?.let { cached ->
-            _tabFavicons.value = _tabFavicons.value + (tabId to cached)
-        } ?: run {
-            val app = getApplication<Application>()
-            viewModelScope.launch(Dispatchers.IO) {
-                FaviconCache.loadOrNull(app, dom)?.let { diskBmp ->
-                    _tabFavicons.value = _tabFavicons.value + (tabId to diskBmp)
-                }
-            }
-        }
-    }
-
     override fun onPageStarted(tabId: Long, url: String) {
         resetBlockedCountForTab(tabId, url)
         val dom = UrlHelper.extractDomain(url)
-        markTabPageStarted(tabId, url, dom)
-        loadTabFavicon(tabId, dom)
-    }
-
-    /**
-     * Applies a transform to one tab in the tab list.
-     * @param tabId the tab id.
-     * @param transform the tab transform.
-     */
-    private fun updateTab(tabId: Long, transform: (BrowserTab) -> BrowserTab) {
-        _tabs.value =
-            _tabs.value.map { tab ->
-                if (tab.id == tabId) {
-                    transform(tab)
-                } else {
-                    tab
-                }
-            }
-    }
-
-    /**
-     * Parameters for recording a finished page load in history.
-     * @param tabIsIncognito whether the tab is incognito.
-     * @param url the finished url.
-     * @param title the page title.
-     * @param dom the url domain.
-     */
-    private data class PageFinishedHistorySpec(
-        val tabIsIncognito: Boolean,
-        val url: String,
-        val title: String,
-        val dom: String,
-    )
-
-    /**
-     * Records a finished page load in history when it is a new entry.
-     * @param spec the finished page parameters.
-     */
-    private fun recordPageFinishedHistory(spec: PageFinishedHistorySpec) {
-        val titleDiffers = spec.title.isNotBlank() && spec.title != spec.dom && spec.title != spec.url
-        val isNewHistoryEntry =
-            !spec.tabIsIncognito &&
-                spec.url.isNotBlank() &&
-                (spec.url != lastRecordedHistoryUrl || titleDiffers)
-        if (!isNewHistoryEntry) {
-            return
-        }
-        lastRecordedHistoryUrl = spec.url
-        viewModelScope.launch {
-            repository.recordHistory(title = spec.title, url = spec.url, domain = spec.dom)
-        }
+        pageLifecycleHandler.markTabPageStarted(tabId, url, dom)
+        pageLifecycleHandler.loadTabFavicon(tabId, dom)
     }
 
     override fun onPageFinished(
@@ -3974,7 +3889,7 @@ public class BrowserViewModel(
     ) {
         val dom = UrlHelper.extractDomain(url)
         val tabIsIncognito = _tabs.value.firstOrNull { it.id == tabId }?.isIncognito == true
-        updateTab(tabId) { tab ->
+        pageLifecycleHandler.updateTab(tabId) { tab ->
             tab.copy(
                 url = url,
                 domain = dom,
@@ -3987,7 +3902,7 @@ public class BrowserViewModel(
             )
         }
         persistTabs()
-        recordPageFinishedHistory(PageFinishedHistorySpec(tabIsIncognito, url, title, dom))
+        pageLifecycleHandler.recordPageFinishedHistory(PageFinishedHistorySpec(tabIsIncognito, url, title, dom))
         cacheHandler.refreshCacheSize()
     }
 
