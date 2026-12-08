@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Nox lint config: Compose rules locked to error.
+     All code is written by AI agents, who frequently misuse Modifier
+     and Composable conventions, so these are explicit (not just covered
+     by warningsAsErrors) and cannot be silently relaxed. -->
+<lint>
+    <issue id="ComposableNaming" severity="error" />
+    <issue id="ModifierReused" severity="error" />
+    <issue id="ModifierMissing" severity="error" />
+    <issue id="MultipleContentEmitters" severity="error" />
+    <issue id="ContentTrailingLambda" severity="error" />
+    <issue id="ComposableParamOrder" severity="error" />
+    <issue id="UnrememberedMutableState" severity="error" />
+    <issue id="StateFlowValueCalledInComposition" severity="error" />
+</lint>

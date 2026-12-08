@@ -131,6 +131,11 @@ style:
       - value: 'STOPSHIP:'
   WildcardImport:
     active: true
+  ForbiddenImport:
+    active: true
+    imports:
+      - 'android.util.Log'
+      - 'kotlinx.android.synthetic.*'
   UnusedPrivateMember:
     active: true
   UnusedParameter:
@@ -167,6 +172,18 @@ comments:
     active: true
   UndocumentedPublicProperty:
     active: true
+
+# Ruleset tambahan: aktif eksplisit agar tidak bergantung diam-diam
+# pada default. AI sering menghasilkan blok kosong (placeholder),
+# pola boros, dan penamaan yang tidak konsisten.
+performance:
+  active: true
+
+empty-blocks:
+  active: true
+
+naming:
+  active: true
 
 # Jika ktlint dijalankan terpisah, JANGAN pasang detekt-formatting
 # agar tidak ada temuan ganda.
