@@ -8,8 +8,8 @@ package com.onlasdan.nox.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.snapTo
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -91,13 +91,12 @@ internal fun rememberPillFreeDragController(
     isMenuSheet: Boolean,
     sheetKey: String,
 ): PillFreeDragController {
-    val motionScheme = MaterialTheme.motionScheme
     val dragScope = rememberCoroutineScope()
     val topOffsetAnim = remember { Animatable(geometry.halfTopOffsetPx) }
     val slideDismissedFiredState = remember(isMenuSheet, sheetKey) { mutableStateOf(false) }
     val isActivelyDraggingState = remember(sheetKey) { mutableStateOf(false) }
     val nonMenuDragAnim = remember(sheetKey) { Animatable(0f) }
-    val expandSpring = remember(motionScheme) { motionScheme.fastSpatialSpec<Float>() }
+    val expandSpring = remember { spring<Float>(dampingRatio = 0.6f, stiffness = 220f) }
     val dragState = pillMenuDragState(topOffsetAnim, isMenuSheet, geometry)
     val pads = PillSheetPads(geometry.defaultBottomPadPx, geometry.halfHeightPx)
     return PillFreeDragController(
