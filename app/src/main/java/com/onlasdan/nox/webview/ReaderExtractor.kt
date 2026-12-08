@@ -291,17 +291,22 @@ public object ReaderExtractor {
         if (text.isEmpty()) {
             return null
         }
-        val type =
-            when (obj.optString("type")) {
-                "HEADING" -> ReaderBlockType.HEADING
-                "SUBHEADING" -> ReaderBlockType.SUBHEADING
-                "QUOTE" -> ReaderBlockType.QUOTE
-                "LIST_ITEM" -> ReaderBlockType.LIST_ITEM
-                "CODE" -> ReaderBlockType.CODE
-                else -> ReaderBlockType.PARAGRAPH
-            }
-        return ReaderBlock(type = type, text = text)
+        return ReaderBlock(type = readerBlockType(obj.optString("type")), text = text)
     }
+
+    /**
+     * Maps a raw block type name from the extractor JSON to a [ReaderBlockType].
+     * Unknown names fall back to [ReaderBlockType.PARAGRAPH].
+     */
+    private fun readerBlockType(typeName: String): ReaderBlockType =
+        when (typeName) {
+            "HEADING" -> ReaderBlockType.HEADING
+            "SUBHEADING" -> ReaderBlockType.SUBHEADING
+            "QUOTE" -> ReaderBlockType.QUOTE
+            "LIST_ITEM" -> ReaderBlockType.LIST_ITEM
+            "CODE" -> ReaderBlockType.CODE
+            else -> ReaderBlockType.PARAGRAPH
+        }
 
     /**
      * Parses the reader result JSON into reader content, with fallbacks when absent.

@@ -138,26 +138,33 @@ internal suspend fun decodeSampledImageBitmap(
         if (path.isBlank()) {
             null
         } else {
-            runCatching {
-                val file = File(path)
-                if (!file.exists()) {
-                    null
-                } else {
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeFile(path, bounds)
-                    val rawW = bounds.outWidth
-                    val rawH = bounds.outHeight
-                    if (rawW <= 0 || rawH <= 0) {
-                        null
-                    } else {
-                        val sampleSize = sampleSizeFor(IntSize(rawW, rawH), IntSize(reqWidth, reqHeight))
-                        val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-                        BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
-                    }
-                }
-            }.getOrNull()
+            runCatching { decodeSampledBitmapFile(path, reqWidth, reqHeight) }.getOrNull()
         }
     }
+
+/**
+ * Decodes the image file at [path] downsampled to fit [reqWidth] x [reqHeight].
+ * Returns null when the file is missing, unreadable, or has no usable dimensions.
+ */
+private fun decodeSampledBitmapFile(
+    path: String,
+    reqWidth: Int,
+    reqHeight: Int,
+): ImageBitmap? {
+    val file = File(path)
+    if (!file.exists()) {
+        return null
+    }
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    val rawSize = IntSize(bounds.outWidth, bounds.outHeight)
+    if (rawSize.width <= 0 || rawSize.height <= 0) {
+        return null
+    }
+    val sampleSize = sampleSizeFor(rawSize, IntSize(reqWidth, reqHeight))
+    val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    return BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+}
 
 /**
  * State shared by the homepage content sections.

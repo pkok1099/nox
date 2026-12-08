@@ -125,21 +125,24 @@ class IncognitoSessionCleanupTest {
         override fun onRenderProcessGone(tabId: Long, didCrash: Boolean) = Unit
     }
 
+    /** Builds the incognito tab used by the incognito tests. */
+    private fun buildIncognitoTab(): BrowserTab =
+        BrowserTab(
+            id = 101L,
+            title = "Tab Incognito",
+            url = "https://example.com",
+            domain = "example.com",
+            isHomepage = false,
+            isIncognito = true,
+        )
+
     @Test
     fun `incognito tab disables persistent storage and uses no-cache mode`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val callbacks = RecordingCallbacks()
         val pool = WebViewPool(context, callbacks)
 
-        val incognitoTab =
-            BrowserTab(
-                id = 101L,
-                title = "Tab Incognito",
-                url = "https://example.com",
-                domain = "example.com",
-                isHomepage = false,
-                isIncognito = true,
-            )
+        val incognitoTab = buildIncognitoTab()
 
         val webView = pool.getOrCreateWebView(incognitoTab, NoxSettings())
         assertFalse(webView.settings.domStorageEnabled)

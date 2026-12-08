@@ -365,17 +365,28 @@ private class MenuPanelState(
         itemSize: IntSize,
     ) {
         val center = (pointerPos - offsetInItem) + Offset(itemSize.width / 2f, itemSize.height / 2f)
-        val targetInfo =
-            dependencies.gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                val targetKey = info.key as? String
-                targetKey != null && targetKey != itemKey && isInsideCenter(center, info)
-            } ?: return
+        val targetInfo = findSwapTarget(center, itemKey) ?: return
         val targetKey = targetInfo.key as? String ?: return
         val currentList = orderedItems
         val fromIdx = orderedIndexMap[itemKey] ?: -1
         val toIdx = orderedIndexMap[targetKey] ?: -1
-        val canSwap = fromIdx in currentList.indices && toIdx in currentList.indices && fromIdx != toIdx
-        if (canSwap) {
+        applySwap(fromIdx, toIdx, currentList)
+    }
+
+    /** Finds the visible grid item under the dragged item center, excluding the dragged item. */
+    private fun findSwapTarget(center: Offset, itemKey: String): LazyGridItemInfo? =
+        dependencies.gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
+            val targetKey = info.key as? String
+            targetKey != null && targetKey != itemKey && isInsideCenter(center, info)
+        }
+
+    /** Applies the swap of two items when both indices are valid and different. */
+    private fun applySwap(
+        fromIdx: Int,
+        toIdx: Int,
+        currentList: List<String>,
+    ) {
+        if (fromIdx in currentList.indices && toIdx in currentList.indices && fromIdx != toIdx) {
             val updated = currentList.toMutableList()
             val moved = updated.removeAt(fromIdx)
             updated.add(toIdx, moved)
@@ -581,21 +592,26 @@ private fun MenuAutoScrollEffect(state: MenuPanelState) {
         if (activeKey == null) {
             state.autoScrollVelocity = 0f
         } else {
-            while (isActive) {
-                if (state.autoScrollVelocity != 0f) {
-                    val scrolled = state.dependencies.gridState.scrollBy(state.autoScrollVelocity)
-                    if (scrolled != 0f) {
-                        state.trySwapAtPosition(
-                            state.fingerPosition,
-                            activeKey,
-                            state.fingerOffsetInItem,
-                            state.draggedItemSize,
-                        )
-                    }
-                }
-                delay(FRAME_DELAY_MS)
+            autoScrollLoop(state, activeKey)
+        }
+    }
+}
+
+/** Scrolls the grid while a drag is active, re-checking the swap target after each scroll. */
+private suspend fun CoroutineScope.autoScrollLoop(state: MenuPanelState, activeKey: String) {
+    while (isActive) {
+        if (state.autoScrollVelocity != 0f) {
+            val scrolled = state.dependencies.gridState.scrollBy(state.autoScrollVelocity)
+            if (scrolled != 0f) {
+                state.trySwapAtPosition(
+                    state.fingerPosition,
+                    activeKey,
+                    state.fingerOffsetInItem,
+                    state.draggedItemSize,
+                )
             }
         }
+        delay(FRAME_DELAY_MS)
     }
 }
 

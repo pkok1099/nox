@@ -297,13 +297,7 @@ public class DnsOverHttpsResolver {
             pos = start
             var remainingAnswers = anCount
             while (remainingAnswers-- > 0) {
-                val read = readAnswer() ?: continue
-                read.address?.let { addr ->
-                    addresses.add(addr)
-                    if (read.ttl in 1 until minTtl) {
-                        minTtl = read.ttl
-                    }
-                }
+                minTtl = accumulateAnswer(readAnswer(), addresses, minTtl)
             }
             val effectiveTtl =
                 if (minTtl == Long.MAX_VALUE) {
@@ -312,6 +306,23 @@ public class DnsOverHttpsResolver {
                     minTtl
                 }
             return addresses to effectiveTtl
+        }
+
+        /**
+         * Adds one parsed answer address to [addresses] and folds its TTL into [minTtl].
+         * @param read the read answer, or null when truncated.
+         * @param addresses the collected addresses.
+         * @param minTtl the smallest TTL seen so far.
+         * @return the updated smallest TTL.
+         */
+        private fun accumulateAnswer(
+            read: AnswerRead?,
+            addresses: MutableList<InetAddress>,
+            minTtl: Long,
+        ): Long {
+            val address = read?.address ?: return minTtl
+            addresses.add(address)
+            return if (read.ttl in 1 until minTtl) read.ttl else minTtl
         }
 
         /**

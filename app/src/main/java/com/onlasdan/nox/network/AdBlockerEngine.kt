@@ -504,11 +504,16 @@ public class AdBlockerEngine {
             customCosmeticByDomain.forEach { (dom, selectors) ->
                 val key = dom.lowercase().removePrefix("www.")
                 val list = domainCosmetic.getOrPut(key) { mutableListOf() }
-                selectors.forEach { sel ->
-                    if (sel.isNotBlank() && sel !in list) {
-                        list.add(sel)
-                        count++
-                    }
+                addCosmeticSelectors(list, selectors)
+            }
+        }
+
+        /** Adds blank-filtered, deduplicated cosmetic selectors to [list]. */
+        private fun addCosmeticSelectors(list: MutableList<String>, selectors: List<String>) {
+            selectors.forEach { sel ->
+                if (sel.isNotBlank() && sel !in list) {
+                    list.add(sel)
+                    count++
                 }
             }
         }
@@ -687,10 +692,10 @@ public class AdBlockerEngine {
     public fun resolveRedirectTarget(uri: Uri, siteOverrideBlocking: Boolean? = null): String? {
         val active = siteOverrideBlocking ?: masterEnabled
         val current = snapshot
-        val host = uri.host?.lowercase()?.removePrefix("www.")
-        val isExempt = host != null && matchesHostSet(host, current.exceptionHosts)
+        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
+        val isExempt = matchesHostSet(host, current.exceptionHosts)
         val lowerUrl = uri.toString().lowercase()
-        return if (!active || host == null || isExempt) {
+        return if (!active || isExempt) {
             null
         } else {
             findRedirectForHost(host, current.redirectHosts)
@@ -738,7 +743,8 @@ public class AdBlockerEngine {
     ): List<RemoveParamRule> {
         val active = siteOverrideBlocking ?: masterEnabled
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return emptyList()
-        if (!active || !hasRemoveParamWork(uri, current) || isExemptHost(host, current)) {
+        val skipStrip = !active || !hasRemoveParamWork(uri, current) || isExemptHost(host, current)
+        if (skipStrip) {
             return emptyList()
         }
         return matchingRemoveParamRules(host, uri.toString().lowercase(), current.removeParamRules)

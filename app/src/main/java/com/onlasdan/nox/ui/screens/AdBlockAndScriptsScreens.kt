@@ -644,10 +644,22 @@ private fun AdBlockingCustomFiltersList(state: AdBlockingScreenState, actions: A
         state.settings.customAdFilters.forEach { rule ->
             AdBlockingCustomFilterRow(rule, actions.onRemoveCustomFilter)
         }
-        state.settings.customCosmeticAdSelectors.forEach { (domain, selectors) ->
-            selectors.forEach { sel ->
-                AdBlockingCosmeticFilterRow(domain, sel, actions.onRemoveCosmeticSelector)
-            }
+        AdBlockingCosmeticFiltersList(
+            state.settings.customCosmeticAdSelectors,
+            actions.onRemoveCosmeticSelector,
+        )
+    }
+}
+
+/** Renders the marked-ad rows of the ad blocking screen. */
+@Composable
+private fun AdBlockingCosmeticFiltersList(
+    selectorsByDomain: Map<String, List<String>>,
+    onRemove: (String, String) -> Unit,
+) {
+    selectorsByDomain.forEach { (domain, selectors) ->
+        selectors.forEach { sel ->
+            AdBlockingCosmeticFilterRow(domain, sel, onRemove)
         }
     }
 }
@@ -803,17 +815,23 @@ private fun AdBlockingPresetChip(preset: AdBlockingPreset, onAdd: () -> Unit) {
                 onAdd()
             },
     ) {
-        Text(
-            text = "✓ ${preset.name}".takeIf { preset.alreadyAdded } ?: "+ ${preset.name}",
-            fontSize = 12.sp,
-            color = textColor,
-            modifier =
-                Modifier
-                    .fillMaxHeight()
-                    .wrapContentHeight(Alignment.CenterVertically)
-                    .padding(horizontal = 12.dp),
-        )
+        AdBlockingPresetChipLabel(preset, textColor)
     }
+}
+
+/** The label of an ad blocking preset chip. */
+@Composable
+private fun AdBlockingPresetChipLabel(preset: AdBlockingPreset, textColor: Color) {
+    Text(
+        text = "✓ ${preset.name}".takeIf { preset.alreadyAdded } ?: "+ ${preset.name}",
+        fontSize = 12.sp,
+        color = textColor,
+        modifier =
+            Modifier
+                .fillMaxHeight()
+                .wrapContentHeight(Alignment.CenterVertically)
+                .padding(horizontal = 12.dp),
+    )
 }
 
 /** Renders the subscription cards of the ad blocking screen. */
@@ -874,28 +892,38 @@ private fun AdBlockingAddSubscriptionDialog(
         title = { Text("Tambah Filter Subscription") },
         text = { AdBlockingSubDialogFields(input.fields, input.onFieldsChange) },
         confirmButton = {
-            TextButton(
-                onClick = {
-                    if (input.fields.url
-                            .trim()
-                            .startsWith("http")
-                    ) {
-                        onAddSubscription(
-                            input.fields.name
-                                .trim()
-                                .ifBlank { "Custom List" },
-                            input.fields.url.trim(),
-                        )
-                        input.onFieldsChange(AdBlockingSubFields("", ""))
-                        onDismiss()
-                    }
-                },
-            ) { Text("Unduh & Simpan") }
+            AdBlockingSubDialogConfirmButton(input, onAddSubscription, onDismiss)
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Batal") }
         },
     )
+}
+
+/** The confirm button of the add-subscription dialog, saving only http(s) URLs. */
+@Composable
+private fun AdBlockingSubDialogConfirmButton(
+    input: AdBlockingSubDialogInput,
+    onAddSubscription: (String, String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    TextButton(
+        onClick = {
+            if (input.fields.url
+                    .trim()
+                    .startsWith("http")
+            ) {
+                onAddSubscription(
+                    input.fields.name
+                        .trim()
+                        .ifBlank { "Custom List" },
+                    input.fields.url.trim(),
+                )
+                input.onFieldsChange(AdBlockingSubFields("", ""))
+                onDismiss()
+            }
+        },
+    ) { Text("Unduh & Simpan") }
 }
 
 /** Renders the fields of the add-subscription dialog. */
@@ -1499,13 +1527,19 @@ private fun WebDavSyncContent(
         )
     Column(modifier = webDavOuterModifier(chrome.inSheet)) {
         WebDavSyncHeader(chrome)
-        Column(modifier = webDavContentModifier(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            WebDavFormFields(form)
-            WebDavFormActions(form, ops)
-            HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
-            WebDavBackupSection(ops)
-            Spacer(modifier = Modifier.height(24.dp))
-        }
+        WebDavSyncColumn(form, ops)
+    }
+}
+
+/** The content column of the WebDAV sync screen. */
+@Composable
+private fun WebDavSyncColumn(form: WebDavForm, ops: WebDavSyncOps) {
+    Column(modifier = webDavContentModifier(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        WebDavFormFields(form)
+        WebDavFormActions(form, ops)
+        HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
+        WebDavBackupSection(ops)
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -1671,14 +1705,16 @@ private fun RowScope.WebDavUploadButton(form: WebDavForm, ops: WebDavSyncOps) {
     ) {
         Icon(Icons.Outlined.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(
-            if (ops.isSyncing) {
-                "Sync…"
-            } else {
-                "Unggah"
-            },
-        )
+        WebDavUploadButtonLabel(ops.isSyncing)
     }
+}
+
+/** The label of the WebDAV upload button. */
+@Composable
+private fun WebDavUploadButtonLabel(isSyncing: Boolean) {
+    Text(
+        text = if (isSyncing) "Sync…" else "Unggah",
+    )
 }
 
 /** Renders the WebDAV download button. */

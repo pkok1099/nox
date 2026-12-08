@@ -1,6 +1,7 @@
 package com.onlasdan.nox.webview
 
 import com.onlasdan.nox.ui.state.ReaderBlockType
+import com.onlasdan.nox.ui.state.ReaderContent
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,43 +14,35 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ReaderExtractorTest {
-    @Test
-    fun `parseResult extracts structured article blocks and metadata`() {
-        val innerJson =
-            JSONObject()
-                .apply {
-                    put("title", "Arsitektur Browser Modern di Android")
-                    put("byline", "Tim Nox")
-                    put("siteName", "nox.dev")
-                    put("publishedTime", "2026-12-06")
-                    put("strippedCount", 12)
-                    put("extracted", true)
-                    put(
-                        "blocks",
-                        org.json.JSONArray().apply {
-                            put(JSONObject().put("type", "HEADING").put("text", "Pendahuluan"))
-                            put(
-                                JSONObject()
-                                    .put("type", "PARAGRAPH")
-                                    .put("text", "WebView modern mendukung isolasi proses dan mode baca yang bersih."),
-                            )
-                            put(JSONObject().put("type", "QUOTE").put("text", "Privasi adalah fondasi utama."))
-                            put(JSONObject().put("type", "LIST_ITEM").put("text", "Pemblokir pelacak bawaan"))
-                            put(JSONObject().put("type", "CODE").put("text", "webView.evaluateJavascript(...)"))
-                        },
-                    )
-                }.toString()
-
-        // WebView.evaluateJavascript wraps string results in JSON string quotes
-        val evalWrapped = JSONObject.quote(innerJson)
-
-        val result =
-            ReaderExtractor.parseResult(
-                rawEvalResult = evalWrapped,
-                fallbackTitle = "Fallback Title",
-                fallbackUrl = "https://www.nox.dev/article/1",
+    /** Builds the five sample article blocks of different types. */
+    private fun buildArticleBlocks(): org.json.JSONArray =
+        org.json.JSONArray().apply {
+            put(JSONObject().put("type", "HEADING").put("text", "Pendahuluan"))
+            put(
+                JSONObject()
+                    .put("type", "PARAGRAPH")
+                    .put("text", "WebView modern mendukung isolasi proses dan mode baca yang bersih."),
             )
+            put(JSONObject().put("type", "QUOTE").put("text", "Privasi adalah fondasi utama."))
+            put(JSONObject().put("type", "LIST_ITEM").put("text", "Pemblokir pelacak bawaan"))
+            put(JSONObject().put("type", "CODE").put("text", "webView.evaluateJavascript(...)"))
+        }
 
+    /** Builds the JSON of a sample article with five blocks of different types. */
+    private fun buildArticleJson(): String =
+        JSONObject()
+            .apply {
+                put("title", "Arsitektur Browser Modern di Android")
+                put("byline", "Tim Nox")
+                put("siteName", "nox.dev")
+                put("publishedTime", "2026-12-06")
+                put("strippedCount", 12)
+                put("extracted", true)
+                put("blocks", buildArticleBlocks())
+            }.toString()
+
+    /** Asserts the metadata and block types of the parsed sample article. */
+    private fun assertArticleResult(result: ReaderContent) {
         assertTrue(result.isArticleExtracted)
         assertEquals("Arsitektur Browser Modern di Android", result.title)
         assertEquals("Tim Nox", result.byline)
@@ -64,6 +57,21 @@ class ReaderExtractorTest {
         assertEquals(ReaderBlockType.CODE, result.blocks[4].type)
         assertTrue(result.wordCount > 10)
         assertTrue(result.estimatedReadMinutes >= 1)
+    }
+
+    @Test
+    fun `parseResult extracts structured article blocks and metadata`() {
+        // WebView.evaluateJavascript wraps string results in JSON string quotes
+        val evalWrapped = JSONObject.quote(buildArticleJson())
+
+        val result =
+            ReaderExtractor.parseResult(
+                rawEvalResult = evalWrapped,
+                fallbackTitle = "Fallback Title",
+                fallbackUrl = "https://www.nox.dev/article/1",
+            )
+
+        assertArticleResult(result)
     }
 
     @Test

@@ -54,24 +54,33 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             stop()
             return
         }
-        controlExecutor.execute {
-            if (activeDohEndpoint != cleanEndpoint) {
-                resolver.clearCache()
-                activeDohEndpoint = cleanEndpoint
-            }
-            val existing = serverSocket
-            if (existing != null && !existing.isClosed && running.get()) {
-                onReady(existing.localPort)
-            } else {
-                val bound = bindLoopbackServer()
-                if (bound != null) {
-                    serverSocket = bound
-                    running.set(true)
-                    startAcceptLoop(bound, running) { client -> clientExecutor.execute { handleClient(client) } }
-                    onReady(bound.localPort)
-                }
-            }
+        controlExecutor.execute { startOrUpdateOnControlThread(cleanEndpoint, onReady) }
+    }
+
+    /** Applies an endpoint change and (re)binds the loopback server on the control thread. */
+    private fun startOrUpdateOnControlThread(cleanEndpoint: String, onReady: (Int) -> Unit) {
+        if (activeDohEndpoint != cleanEndpoint) {
+            resolver.clearCache()
+            activeDohEndpoint = cleanEndpoint
         }
+        val existing = serverSocket
+        if (isServerRunning(existing)) {
+            existing?.let { onReady(it.localPort) }
+        } else {
+            bindAndStart(onReady)
+        }
+    }
+
+    /** Returns whether [server] is bound, open, and accepting clients. */
+    private fun isServerRunning(server: ServerSocket?): Boolean = server != null && !server.isClosed && running.get()
+
+    /** Binds a fresh loopback server and starts accepting clients on it. */
+    private fun bindAndStart(onReady: (Int) -> Unit) {
+        val bound = bindLoopbackServer() ?: return
+        serverSocket = bound
+        running.set(true)
+        startAcceptLoop(bound, running) { client -> clientExecutor.execute { handleClient(client) } }
+        onReady(bound.localPort)
     }
 
     /**
@@ -123,27 +132,34 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             }
 
             parts == null || parts.size < MIN_REQUEST_PARTS -> {
-                writeError(clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
-                client.close()
-                null
+                rejectMalformedRequest(client, clientOut)
             }
 
             else -> {
-                val method = parts[0].uppercase()
-                if (method == "CONNECT") {
-                    serveConnect(client, clientOut, parts[1], parts[2], activeDohEndpoint)
-                } else {
-                    servePlainRequest(
-                        client,
-                        clientOut,
-                        method,
-                        parts[1],
-                        parts[2],
-                        request.second,
-                        activeDohEndpoint,
-                    )
-                }
+                serveWithMethod(client, parts, request.second)
             }
+        }
+    }
+
+    /** Writes a 400 response for a malformed request line and closes the client. */
+    private fun rejectMalformedRequest(client: Socket, clientOut: OutputStream): Socket? {
+        writeError(clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
+        client.close()
+        return null
+    }
+
+    /** Dispatches a parsed request line to the CONNECT or plain-request handler. */
+    private fun serveWithMethod(
+        client: Socket,
+        parts: List<String>,
+        headers: List<String>,
+    ): Socket? {
+        val method = parts[0].uppercase()
+        val clientOut = client.getOutputStream()
+        return if (method == "CONNECT") {
+            serveConnect(client, clientOut, parts[1], parts[2], activeDohEndpoint)
+        } else {
+            servePlainRequest(client, clientOut, method, parts[1], parts[2], headers, activeDohEndpoint)
         }
     }
 
@@ -183,25 +199,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         endpoint: String,
     ): Socket? {
         val uri = runCatching { URI(target) }.getOrNull()
-        val hostHeader =
-            headers
-                .firstOrNull { it.startsWith("Host:", ignoreCase = true) }
-                ?.substringAfter(':')
-                ?.trim()
-                .orEmpty()
-        val uriHost = uri?.host.orEmpty()
-        val rawHostPort =
-            if (uriHost.isNotBlank()) {
-                val port =
-                    if (uri != null && uri.port > 0) {
-                        uri.port
-                    } else {
-                        DEFAULT_HTTP_PORT
-                    }
-                "$uriHost:$port"
-            } else {
-                hostHeader
-            }
+        val rawHostPort = plainRequestHostPort(uri, headers)
         val (host, port) = parseHostPort(rawHostPort, defaultPort = 80)
         if (host.isEmpty()) {
             writeError(clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
@@ -209,12 +207,41 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             return null
         }
         val remote = connectResolved(host, port, endpoint)
-        val remoteOut = remote.getOutputStream()
         val headerBlock = buildForwardedRequest(method, uri, target, version, headers)
+        relayToRemote(client, remote, headerBlock)
+        return remote
+    }
+
+    /** Resolves the host:port of a plain request from its URI, falling back to the Host header. */
+    private fun plainRequestHostPort(uri: URI?, headers: List<String>): String {
+        val uriHost = uri?.host.orEmpty()
+        return if (uriHost.isNotBlank()) {
+            val port =
+                if (uri != null && uri.port > 0) {
+                    uri.port
+                } else {
+                    DEFAULT_HTTP_PORT
+                }
+            "$uriHost:$port"
+        } else {
+            headers
+                .firstOrNull { it.startsWith("Host:", ignoreCase = true) }
+                ?.substringAfter(':')
+                ?.trim()
+                .orEmpty()
+        }
+    }
+
+    /** Writes the forwarded header block upstream and relays both directions. */
+    private fun relayToRemote(
+        client: Socket,
+        remote: Socket,
+        headerBlock: String,
+    ) {
+        val remoteOut = remote.getOutputStream()
         remoteOut.write(headerBlock.toByteArray(Charsets.ISO_8859_1))
         remoteOut.flush()
         relayFullDuplex(client, remote)
-        return remote
     }
 
     private fun connectResolved(
@@ -404,17 +431,7 @@ private fun buildForwardedRequest(
     version: String,
     headers: List<String>,
 ): String {
-    val originPath =
-        uri?.let { parsedUri ->
-            val path = parsedUri.rawPath.orEmpty().ifEmpty { "/" }
-            val query =
-                parsedUri.rawQuery
-                    .orEmpty()
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { "?$it" }
-                    .orEmpty()
-            "$path$query"
-        } ?: target
+    val originPath = forwardedOriginPath(uri) ?: target
     return buildString {
         append("$method $originPath $version\r\n")
         headers.forEach { header ->
@@ -428,3 +445,16 @@ private fun buildForwardedRequest(
         append("\r\n")
     }
 }
+
+/** Builds the origin-form path (path + query) for a parsed URI, or null when unparsed. */
+private fun forwardedOriginPath(uri: URI?): String? =
+    uri?.let { parsedUri ->
+        val path = parsedUri.rawPath.orEmpty().ifEmpty { "/" }
+        val query =
+            parsedUri.rawQuery
+                .orEmpty()
+                .takeIf { it.isNotEmpty() }
+                ?.let { "?$it" }
+                .orEmpty()
+        "$path$query"
+    }
