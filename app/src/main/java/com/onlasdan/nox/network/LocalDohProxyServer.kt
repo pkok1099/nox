@@ -35,6 +35,7 @@ private const val MAX_RESPONSE_BUFFER_SIZE = 8192
 public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = DnsOverHttpsResolver()) {
     private val controlExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val clientExecutor: ExecutorService = Executors.newCachedThreadPool()
+    private val requestHandler = DohProxyRequestHandler(resolver, clientExecutor)
     private val running = AtomicBoolean(false)
 
     @Volatile
@@ -114,17 +115,38 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         var remote: Socket? = null
         try {
             client.soTimeout = SOCKET_TIMEOUT_MS
-            remote = serveRequest(client)
+            remote = requestHandler.serveRequest(client) { activeDohEndpoint }
         } catch (_: Exception) {
             runCatching { remote?.close() }
             runCatching { client.close() }
         }
     }
+}
 
+/** The socket and output of one proxied client, with its captured DoH endpoint. */
+private data class RequestContext(
+    val client: Socket,
+    val clientOut: OutputStream,
+    val endpoint: String,
+)
+
+/** The parsed request line of one proxied client request. */
+private data class RequestHead(
+    val method: String,
+    val target: String,
+    val version: String,
+    val headers: List<String>,
+)
+
+/** Serves proxied client requests, resolving upstream hosts through DoH. */
+private class DohProxyRequestHandler(
+    private val resolver: DnsOverHttpsResolver,
+    private val clientExecutor: ExecutorService,
+) {
     /** Serves one client request and returns the connected remote socket, or null when rejected. */
-    private fun serveRequest(client: Socket): Socket? {
+    fun serveRequest(client: Socket, endpoint: () -> String): Socket? {
         val clientOut = client.getOutputStream()
-        val request = readHttpRequest(client)
+        val request = HttpRequestReader.readHttpRequest(client)
         val parts = request?.first?.split(' ')
         return when {
             request == null -> {
@@ -136,7 +158,8 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             }
 
             else -> {
-                serveWithMethod(client, parts, request.second)
+                val head = RequestHead(parts[0].uppercase(), parts[1], parts[2], request.second)
+                serveWithMethod(RequestContext(client, clientOut, endpoint()), head)
             }
         }
     }
@@ -149,66 +172,49 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
     }
 
     /** Dispatches a parsed request line to the CONNECT or plain-request handler. */
-    private fun serveWithMethod(
-        client: Socket,
-        parts: List<String>,
-        headers: List<String>,
-    ): Socket? {
-        val method = parts[0].uppercase()
-        val clientOut = client.getOutputStream()
-        return if (method == "CONNECT") {
-            serveConnect(client, clientOut, parts[1], parts[2], activeDohEndpoint)
+    private fun serveWithMethod(context: RequestContext, head: RequestHead): Socket? =
+        if (head.method == "CONNECT") {
+            serveConnect(context, head.target, head.version)
         } else {
-            servePlainRequest(client, clientOut, method, parts[1], parts[2], headers, activeDohEndpoint)
+            servePlainRequest(context, head)
         }
-    }
 
     /** Serves a CONNECT request: tunnels to the resolved host and relays both directions. */
     private fun serveConnect(
-        client: Socket,
-        clientOut: OutputStream,
+        context: RequestContext,
         target: String,
         version: String,
-        endpoint: String,
     ): Socket? {
         val (host, port) = parseHostPort(target, defaultPort = 443)
         if (host.isEmpty()) {
-            writeError(clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
-            client.close()
+            writeError(context.clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
+            context.client.close()
             return null
         }
-        val remote = connectResolved(host, port, endpoint)
-        clientOut.write(
+        val remote = connectResolved(host, port, context.endpoint)
+        context.clientOut.write(
             "$version 200 Connection Established\r\nProxy-Agent: NoxDoH/1.0\r\n\r\n".toByteArray(
                 Charsets.US_ASCII,
             ),
         )
-        clientOut.flush()
-        relayFullDuplex(client, remote)
+        context.clientOut.flush()
+        relayFullDuplex(context.client, remote)
         return remote
     }
 
     /** Serves a plain (non-CONNECT) request: forwards it upstream and relays both directions. */
-    private fun servePlainRequest(
-        client: Socket,
-        clientOut: OutputStream,
-        method: String,
-        target: String,
-        version: String,
-        headers: List<String>,
-        endpoint: String,
-    ): Socket? {
-        val uri = runCatching { URI(target) }.getOrNull()
-        val rawHostPort = plainRequestHostPort(uri, headers)
+    private fun servePlainRequest(context: RequestContext, head: RequestHead): Socket? {
+        val uri = runCatching { URI(head.target) }.getOrNull()
+        val rawHostPort = plainRequestHostPort(uri, head.headers)
         val (host, port) = parseHostPort(rawHostPort, defaultPort = 80)
         if (host.isEmpty()) {
-            writeError(clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
-            client.close()
+            writeError(context.clientOut, HTTP_BAD_REQUEST, HTTP_REASON_BAD_REQUEST)
+            context.client.close()
             return null
         }
-        val remote = connectResolved(host, port, endpoint)
-        val headerBlock = buildForwardedRequest(method, uri, target, version, headers)
-        relayToRemote(client, remote, headerBlock)
+        val remote = connectResolved(host, port, context.endpoint)
+        val headerBlock = buildForwardedRequest(head, uri)
+        relayToRemote(context.client, remote, headerBlock)
         return remote
     }
 
@@ -310,65 +316,68 @@ private fun startAcceptLoop(
     }
 }
 
-/**
- * Reads the request line and headers of one client request, closing the client and
- * returning null when the client sent nothing.
- */
-private fun readHttpRequest(client: Socket): Pair<String, List<String>>? {
-    val input = client.getInputStream()
-    val requestLine = readLineRaw(input) ?: return null.also { client.close() }
-    val headers = mutableListOf<String>()
-    var line = readLineRaw(input)
-    while (line != null && line.isNotEmpty()) {
-        headers.add(line)
-        line = readLineRaw(input)
+/** Reads raw HTTP request lines from a client socket. */
+private object HttpRequestReader {
+    /**
+     * Reads the request line and headers of one client request, closing the client and
+     * returning null when the client sent nothing.
+     */
+    fun readHttpRequest(client: Socket): Pair<String, List<String>>? {
+        val input = client.getInputStream()
+        val requestLine = readLineRaw(input) ?: return null.also { client.close() }
+        val headers = mutableListOf<String>()
+        var line = readLineRaw(input)
+        while (line != null && line.isNotEmpty()) {
+            headers.add(line)
+            line = readLineRaw(input)
+        }
+        return requestLine to headers
     }
-    return requestLine to headers
-}
 
-/** Reads one raw line, returning null at end-of-stream when nothing was read. */
-private fun readLineRaw(input: InputStream): String? {
-    val buf = ByteArrayOutputStream(INITIAL_OUTPUT_BUFFER_SIZE)
-    var prev = -1
-    while (true) {
-        val b = input.read()
-        if (b == -1 || b == '\n'.code) {
-            return finishLine(b, buf, prev)
+    /** Reads one raw line, returning null at end-of-stream when nothing was read. */
+    private fun readLineRaw(input: InputStream): String? {
+        val buf = ByteArrayOutputStream(INITIAL_OUTPUT_BUFFER_SIZE)
+        var prev = -1
+        while (true) {
+            val b = input.read()
+            if (b == -1 || b == '\n'.code) {
+                return finishLine(b, buf, prev)
+            }
+            buf.write(b)
+            prev = b
+            if (buf.size() > MAX_RESPONSE_BUFFER_SIZE) {
+                break
+            }
         }
-        buf.write(b)
-        prev = b
-        if (buf.size() > MAX_RESPONSE_BUFFER_SIZE) {
-            break
-        }
+        return buf.toString(Charsets.ISO_8859_1.name())
     }
-    return buf.toString(Charsets.ISO_8859_1.name())
-}
 
-/**
- * Returns the line buffered so far: null at end-of-stream with nothing read, otherwise
- * the buffered bytes without a trailing carriage return.
- */
-private fun finishLine(
-    b: Int,
-    buf: ByteArrayOutputStream,
-    prev: Int,
-): String? {
-    if (b == -1) {
-        return if (buf.size() == 0) {
-            null
-        } else {
-            buf.toString(Charsets.ISO_8859_1.name())
+    /**
+     * Returns the line buffered so far: null at end-of-stream with nothing read, otherwise
+     * the buffered bytes without a trailing carriage return.
+     */
+    private fun finishLine(
+        b: Int,
+        buf: ByteArrayOutputStream,
+        prev: Int,
+    ): String? {
+        if (b == -1) {
+            return if (buf.size() == 0) {
+                null
+            } else {
+                buf.toString(Charsets.ISO_8859_1.name())
+            }
         }
+        val raw = buf.toByteArray()
+        val endsWithCr = prev == '\r'.code && raw.isNotEmpty()
+        val end =
+            if (endsWithCr) {
+                raw.size - 1
+            } else {
+                raw.size
+            }
+        return String(raw, 0, end, Charsets.ISO_8859_1)
     }
-    val raw = buf.toByteArray()
-    val endsWithCr = prev == '\r'.code && raw.isNotEmpty()
-    val end =
-        if (endsWithCr) {
-            raw.size - 1
-        } else {
-            raw.size
-        }
-    return String(raw, 0, end, Charsets.ISO_8859_1)
 }
 
 /** Splits a host:port string, defaulting the port and returning an empty host when malformed. */
@@ -424,17 +433,11 @@ private fun pumpStream(input: InputStream, output: OutputStream) {
 }
 
 /** Builds the header block forwarded upstream, stripping proxy-only headers. */
-private fun buildForwardedRequest(
-    method: String,
-    uri: URI?,
-    target: String,
-    version: String,
-    headers: List<String>,
-): String {
-    val originPath = forwardedOriginPath(uri) ?: target
+private fun buildForwardedRequest(head: RequestHead, uri: URI?): String {
+    val originPath = forwardedOriginPath(uri) ?: head.target
     return buildString {
-        append("$method $originPath $version\r\n")
-        headers.forEach { header ->
+        append("${head.method} $originPath ${head.version}\r\n")
+        head.headers.forEach { header ->
             val isProxyHeader =
                 header.startsWith("Proxy-Connection:", ignoreCase = true) ||
                     header.startsWith("Proxy-Authorization:", ignoreCase = true)
