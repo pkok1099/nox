@@ -12,26 +12,26 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-data class ResolvedInput(
+public data class ResolvedInput(
     val url: String,
     val isSearch: Boolean,
     val searchQuery: String? = null,
 )
 
-data class SuggestionQueryTarget(
+public data class SuggestionQueryTarget(
     val engine: SearchEngine,
     val query: String,
     val shortcutPrefix: String = "",
 )
 
-object UrlHelper {
+public object UrlHelper {
     private val domainRegex =
         Regex(
             "^(localhost|[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+)(:\\d+)?(/.*)?$",
         )
     private val ipRegex = Regex("^\\d{1,3}(\\.\\d{1,3}){3}(:\\d+)?(/.*)?$")
 
-    fun extractDomain(url: String): String {
+    public fun extractDomain(url: String): String {
         if (url.isBlank() || url == "about:blank") return "nox."
         return runCatching {
             val host = Uri.parse(url).host
@@ -39,14 +39,14 @@ object UrlHelper {
         }.getOrDefault(url)
     }
 
-    fun allSearchEngines(settings: NoxSettings): List<SearchEngine> =
+    public fun allSearchEngines(settings: NoxSettings): List<SearchEngine> =
         NoxDefaults.builtinSearchEngines + settings.customSearchEngines
 
-    fun activeSearchEngine(settings: NoxSettings): SearchEngine =
+    public fun activeSearchEngine(settings: NoxSettings): SearchEngine =
         allSearchEngines(settings).firstOrNull { it.name == settings.searchEngineName }
             ?: NoxDefaults.builtinSearchEngines.first()
 
-    fun extractSuggestionQuery(rawInput: String, settings: NoxSettings): SuggestionQueryTarget? {
+    public fun extractSuggestionQuery(rawInput: String, settings: NoxSettings): SuggestionQueryTarget? {
         val trimmed = rawInput.trim()
         if (trimmed.isEmpty()) return null
 
@@ -89,7 +89,7 @@ object UrlHelper {
         )
     }
 
-    fun resolveAddressInput(rawInput: String, settings: NoxSettings): ResolvedInput {
+    public fun resolveAddressInput(rawInput: String, settings: NoxSettings): ResolvedInput {
         val trimmed = rawInput.trim()
         if (trimmed.isEmpty()) {
             return ResolvedInput(url = "", isSearch = false)
@@ -148,7 +148,7 @@ object UrlHelper {
         )
     }
 
-    fun buildSearchUrl(engine: SearchEngine, query: String): String {
+    public fun buildSearchUrl(engine: SearchEngine, query: String): String {
         val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
         return if (engine.searchUrlTemplate.contains("%s")) {
             engine.searchUrlTemplate.replace("%s", encoded)
@@ -157,7 +157,7 @@ object UrlHelper {
         }
     }
 
-    fun resolveUserAgentString(settings: NoxSettings, desktopSite: Boolean): String? {
+    public fun resolveUserAgentString(settings: NoxSettings, desktopSite: Boolean): String? {
         if (desktopSite) {
             return NoxDefaults.builtinUserAgents.firstOrNull { it.name == "desktop" }?.userAgentString
         }
@@ -179,7 +179,7 @@ object UrlHelper {
         }
     }
 
-    fun formatTimestamp(millis: Long): String {
+    public fun formatTimestamp(millis: Long): String {
         val cal = Calendar.getInstance()
         val todayDay = cal.get(Calendar.DAY_OF_YEAR)
         val todayYear = cal.get(Calendar.YEAR)
@@ -203,7 +203,7 @@ object UrlHelper {
         }
     }
 
-    fun formatBytes(bytes: Long): String {
+    public fun formatBytes(bytes: Long): String {
         if (bytes <= 0L) return "—"
         val kb = bytes / 1024.0
         val mb = kb / 1024.0

@@ -3,7 +3,7 @@ package com.onlasdan.nox.data.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class HomepageMode(val label: String) {
+public enum class HomepageMode(public val label: String) {
     DEFAULT("Default"),
     BLANK("Blank page"),
     BOOKMARKS("Bookmarks"),
@@ -11,17 +11,17 @@ enum class HomepageMode(val label: String) {
 }
 
 @Serializable
-enum class UrlFieldContent(val label: String) {
+public enum class UrlFieldContent(public val label: String) {
     DOMAIN("Domain"),
     FULL_URL("Full URL"),
 }
 
 @Serializable
-enum class DnsProviderMode(
-    val id: String,
-    val displayName: String,
-    val description: String,
-    val dohUrl: String,
+public enum class DnsProviderMode(
+    public val id: String,
+    public val displayName: String,
+    public val description: String,
+    public val dohUrl: String,
 ) {
     SYSTEM(
         id = "system",
@@ -61,15 +61,15 @@ enum class DnsProviderMode(
     ),
     ;
 
-    fun resolveEndpoint(customUrl: String): String = if (this == CUSTOM) customUrl.trim() else dohUrl
+    public fun resolveEndpoint(customUrl: String): String = if (this == CUSTOM) customUrl.trim() else dohUrl
 }
 
 @Serializable
-enum class ReaderTheme(
-    val displayName: String,
-    val bgHex: Long,
-    val fgHex: Long,
-    val mutedHex: Long,
+public enum class ReaderTheme(
+    public val displayName: String,
+    public val bgHex: Long,
+    public val fgHex: Long,
+    public val mutedHex: Long,
 ) {
     TERANG("Terang", 0xFFFFFFFF, 0xFF191919, 0xFF54575B),
     GELAP("Gelap", 0xFF17191C, 0xFFECE9E2, 0xFF9AA0A6),
@@ -79,7 +79,7 @@ enum class ReaderTheme(
 }
 
 @Serializable
-data class SearchEngine(
+public data class SearchEngine(
     val name: String,
     val shortcut: String,
     val searchUrlTemplate: String,
@@ -87,14 +87,14 @@ data class SearchEngine(
 )
 
 @Serializable
-data class UserAgentPreset(
+public data class UserAgentPreset(
     val name: String,
     val userAgentString: String,
     val isCustom: Boolean = false,
 )
 
 @Serializable
-data class SiteConfig(
+public data class SiteConfig(
     val textSizePercent: Int = 100,
     val userAgentName: String = "Default",
     val desktopSite: Boolean = false,
@@ -114,14 +114,14 @@ data class SiteConfig(
 )
 
 @Serializable
-data class PrivacySettings(
+public data class PrivacySettings(
     val doNotTrack: Boolean = true,
     val disableWebRtc: Boolean = true,
     val doNotSellOrShareData: Boolean = true,
 )
 
 @Serializable
-data class AdvancedSettings(
+public data class AdvancedSettings(
     val saveData: Boolean = true,
     val showSnifferButton: Boolean = true,
     val enableWebpageDebugging: Boolean = false,
@@ -132,7 +132,7 @@ data class AdvancedSettings(
 )
 
 @Serializable
-data class ClearDataSelection(
+public data class ClearDataSelection(
     val cache: Boolean = true,
     val formData: Boolean = false,
     val history: Boolean = false,
@@ -141,7 +141,7 @@ data class ClearDataSelection(
     val cookies: Boolean = false,
     val appCache: Boolean = true,
 ) {
-    fun checkedCount(): Int =
+    public fun checkedCount(): Int =
         listOf(
             cache,
             formData,
@@ -154,7 +154,7 @@ data class ClearDataSelection(
 }
 
 @Serializable
-data class CustomizationSettings(
+public data class CustomizationSettings(
     val logoWidthMode: String = "Adaptive",
     val logoHeightPx: Int = 127,
     val logoCornerRadiusPercent: Int = 0,
@@ -179,14 +179,14 @@ data class CustomizationSettings(
 )
 
 @Serializable
-data class ContextMenuItem(
+public data class ContextMenuItem(
     val id: String,
     val label: String,
     val enabled: Boolean,
 )
 
 @Serializable
-data class WebDavSyncSettings(
+public data class WebDavSyncSettings(
     val serverUrl: String = "",
     val username: String = "",
     val encryptedPassword: String = "",
@@ -199,7 +199,7 @@ data class WebDavSyncSettings(
 )
 
 @Serializable
-data class TabGroup(
+public data class TabGroup(
     val id: Long,
     val name: String,
     val colorHex: Long = 0xFFE4572E,
@@ -208,7 +208,7 @@ data class TabGroup(
 )
 
 @Serializable
-data class NoxSettings(
+public data class NoxSettings(
     val followSystemDarkMode: Boolean = true,
     val nightMode: Boolean = false,
     val dynamicColorEnabled: Boolean = false,
@@ -272,14 +272,14 @@ data class NoxSettings(
     val tabGroups: List<TabGroup> = emptyList(),
     val tabDisplayForm: String = "List",
 ) {
-    fun effectiveSiteConfigFor(domain: String?): SiteConfig {
+    public fun effectiveSiteConfigFor(domain: String?): SiteConfig {
         if (domain.isNullOrBlank()) return siteConfig
         return siteConfigOverrides[domain.lowercase()] ?: siteConfig
     }
 }
 
-object NoxDefaults {
-    val builtinSearchEngines =
+public object NoxDefaults {
+    public val builtinSearchEngines =
         listOf(
             SearchEngine("DuckDuckGo", "dd", "https://duckduckgo.com/?q=%s"),
             SearchEngine("Baidu", "bd", "https://www.baidu.com/s?wd=%s"),
@@ -289,7 +289,7 @@ object NoxDefaults {
             SearchEngine("Yandex", "yx", "https://yandex.com/search/?text=%s"),
         )
 
-    val builtinUserAgents =
+    public val builtinUserAgents =
         listOf(
             UserAgentPreset(
                 "Default",
@@ -341,7 +341,7 @@ object NoxDefaults {
             ),
         )
 
-    val allCustomizeMenuItems =
+    public val allCustomizeMenuItems =
         listOf(
             "Night mode",
             "Bookmarks",
@@ -384,7 +384,7 @@ object NoxDefaults {
         )
 }
 
-val DEFAULT_MVP_MENU_ITEMS =
+public val DEFAULT_MVP_MENU_ITEMS =
     listOf(
         "Night mode",
         "Bookmarks",
@@ -398,7 +398,7 @@ val DEFAULT_MVP_MENU_ITEMS =
         "Settings",
     )
 
-val DEFAULT_CONTEXT_MENU_ITEMS =
+public val DEFAULT_CONTEXT_MENU_ITEMS =
     listOf(
         ContextMenuItem("open_bg", "Open in background", true),
         ContextMenuItem("open_new", "Open in new tab", true),
@@ -422,7 +422,7 @@ val DEFAULT_CONTEXT_MENU_ITEMS =
         ContextMenuItem("copy_link_text", "Copy link text", true),
     )
 
-data class SuggestionItem(
+public data class SuggestionItem(
     val id: String,
     val title: String,
     val url: String,

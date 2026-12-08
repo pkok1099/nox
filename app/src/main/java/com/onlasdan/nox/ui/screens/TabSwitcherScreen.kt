@@ -90,7 +90,7 @@ import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 
 @Composable
-fun TabSwitcherScreen(
+public fun TabSwitcherScreen(
     tabs: List<BrowserTab>,
     activeTabId: Long?,
     onSelectTab: (Long) -> Unit,
@@ -178,7 +178,7 @@ fun TabSwitcherScreen(
 }
 
 @Composable
-fun TabSwitcherPanelContent(
+public fun TabSwitcherPanelContent(
     tabs: List<BrowserTab>,
     activeTabId: Long?,
     onSelectTab: (Long) -> Unit,

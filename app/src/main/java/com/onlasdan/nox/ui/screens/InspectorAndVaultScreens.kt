@@ -88,7 +88,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun ResourceSnifferScreen(
+public fun ResourceSnifferScreen(
     resources: List<SniffedResource>,
     onBack: () -> Unit,
     onRescan: () -> Unit,
@@ -288,7 +288,7 @@ fun ResourceSnifferScreen(
 }
 
 @Composable
-fun NetworkLogScreen(
+public fun NetworkLogScreen(
     entries: List<NetworkLogEntry>,
     onBack: () -> Unit,
     onCopyUrl: (String) -> Unit,
@@ -469,7 +469,7 @@ fun NetworkLogScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SavedPagesScreen(
+public fun SavedPagesScreen(
     savedPages: List<SavedPageEntity>,
     onBack: () -> Unit,
     onOpenSavedPage: (SavedPageEntity) -> Unit,
@@ -552,7 +552,7 @@ fun SavedPagesScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FullPasswordManagerScreen(
+public fun FullPasswordManagerScreen(
     offerToSave: Boolean,
     passwords: List<SavedPasswordEntity>,
     neverSaveDomains: List<String>,

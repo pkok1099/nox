@@ -4,14 +4,14 @@ import android.net.Uri
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class RemoveParamRule(
+public data class RemoveParamRule(
     val host: String? = null,
     val urlSubstring: String? = null,
     val paramName: String? = null,
     val paramRegex: Regex? = null,
 )
 
-data class ParsedFilterRules(
+public data class ParsedFilterRules(
     val blockedHosts: Set<String> = emptySet(),
     val thirdPartyBlockedHosts: Set<String> = emptySet(),
     val urlSubstrings: List<String> = emptyList(),
@@ -27,7 +27,7 @@ data class ParsedFilterRules(
     val totalRuleCount: Int = 0,
 )
 
-class AdBlockerEngine {
+public class AdBlockerEngine {
     @Volatile
     private var snapshot = ParsedFilterRules()
 
@@ -43,7 +43,7 @@ class AdBlockerEngine {
         }
     private val cacheLock = Any()
 
-    fun rebuild(
+    public fun rebuild(
         enabled: Boolean,
         includeBuiltin: Boolean,
         customFilters: List<String>,
@@ -338,11 +338,11 @@ class AdBlockerEngine {
         }
     }
 
-    fun isEnabled(): Boolean = masterEnabled
+    public fun isEnabled(): Boolean = masterEnabled
 
-    fun totalActiveRules(): Int = snapshot.totalRuleCount
+    public fun totalActiveRules(): Int = snapshot.totalRuleCount
 
-    fun shouldBlock(
+    public fun shouldBlock(
         requestUrl: String,
         isMainFrame: Boolean,
         siteOverrideBlocking: Boolean? = null,
@@ -356,7 +356,7 @@ class AdBlockerEngine {
         )
     }
 
-    fun shouldBlockUri(
+    public fun shouldBlockUri(
         uri: Uri,
         isMainFrame: Boolean,
         pageDomain: String = "",
@@ -420,7 +420,7 @@ class AdBlockerEngine {
         return false
     }
 
-    fun resolveRedirectTarget(uri: Uri, siteOverrideBlocking: Boolean? = null): String? {
+    public fun resolveRedirectTarget(uri: Uri, siteOverrideBlocking: Boolean? = null): String? {
         val active = siteOverrideBlocking ?: masterEnabled
         if (!active) return null
         val current = snapshot
@@ -442,7 +442,7 @@ class AdBlockerEngine {
         return null
     }
 
-    fun stripTrackingParams(uri: Uri, siteOverrideBlocking: Boolean? = null): Uri? {
+    public fun stripTrackingParams(uri: Uri, siteOverrideBlocking: Boolean? = null): Uri? {
         val active = siteOverrideBlocking ?: masterEnabled
         if (!active) return null
         val current = snapshot
@@ -484,7 +484,7 @@ class AdBlockerEngine {
         return if (removedAny) builder.build() else null
     }
 
-    fun cosmeticSelectorsForDomain(domain: String): List<String> {
+    public fun cosmeticSelectorsForDomain(domain: String): List<String> {
         if (!masterEnabled) return emptyList()
         val current = snapshot
         val cleanDom = domain.lowercase().removePrefix("www.")
@@ -524,8 +524,8 @@ class AdBlockerEngine {
         return false
     }
 
-    companion object {
-        fun downloadFilterList(url: String): Pair<String, Int> {
+    public companion object {
+        public fun downloadFilterList(url: String): Pair<String, Int> {
             val conn =
                 (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
@@ -559,7 +559,7 @@ class AdBlockerEngine {
             }
         }
 
-        val PRESET_SUBSCRIPTIONS =
+        public val PRESET_SUBSCRIPTIONS =
             listOf(
                 "EasyList (Adblock Plus)" to "https://easylist.to/easylist/easylist.txt",
                 "EasyPrivacy (Trackers)" to "https://easylist.to/easylist/easyprivacy.txt",
@@ -569,7 +569,7 @@ class AdBlockerEngine {
                     "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
             )
 
-        val BUILTIN_AD_HOSTS =
+        public val BUILTIN_AD_HOSTS =
             setOf(
                 // Google Ads, Tag Manager, Analytics & Funding
                 "doubleclick.net",
@@ -723,7 +723,7 @@ class AdBlockerEngine {
                 "fingerprintjs.com",
             )
 
-        val BUILTIN_URL_PATTERNS =
+        public val BUILTIN_URL_PATTERNS =
             listOf(
                 "/pagead/js/adsbygoogle",
                 "/pagead/conversion",

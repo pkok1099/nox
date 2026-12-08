@@ -107,7 +107,7 @@ private val TAB_GROUP_PALETTE =
     )
 
 @Composable
-fun NoxRightSidebarDrawerSheet(
+public fun NoxRightSidebarDrawerSheet(
     showHistory: Boolean,
     tabs: List<BrowserTab>,
     tabGroups: List<TabGroup> = emptyList(),

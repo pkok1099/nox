@@ -4,7 +4,7 @@ import android.util.Base64
 import java.net.HttpURLConnection
 import java.net.URL
 
-object WebDavSyncClient {
+public object WebDavSyncClient {
     private const val BACKUP_FILE_NAME = "nox-sync-backup.json"
 
     private fun resolveTargetUrl(serverUrl: String): String {
@@ -25,7 +25,7 @@ object WebDavSyncClient {
         return "Basic $token"
     }
 
-    fun uploadBackup(
+    public fun uploadBackup(
         serverUrl: String,
         username: String,
         password: String,
@@ -58,7 +58,7 @@ object WebDavSyncClient {
         }
     }
 
-    fun downloadBackup(
+    public fun downloadBackup(
         serverUrl: String,
         username: String,
         password: String,

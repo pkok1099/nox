@@ -135,7 +135,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
-fun MenuScreen(
+public fun MenuScreen(
     settings: NoxSettings,
     isDesktopActive: Boolean,
     isIncognitoNext: Boolean,
@@ -194,7 +194,7 @@ fun MenuScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MenuPanelContent(
+public fun MenuPanelContent(
     settings: NoxSettings,
     isDesktopActive: Boolean,
     isIncognitoNext: Boolean,
@@ -868,7 +868,7 @@ private fun iconForMenuItem(label: String): ImageVector =
     }
 
 @Composable
-fun ToolsScreen(
+public fun ToolsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
     onFindInPage: () -> Unit,

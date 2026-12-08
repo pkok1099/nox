@@ -123,7 +123,7 @@ import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.delay
 
 @Composable
-fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier) {
+public fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier) {
     val colors = LocalNoxColors.current
     Text(
         text =
@@ -139,7 +139,7 @@ fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun NoxScreenHeader(
+public fun NoxScreenHeader(
     title: String,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
@@ -196,7 +196,7 @@ fun NoxScreenHeader(
 }
 
 @Composable
-fun NoxSheetPanelHeader(
+public fun NoxSheetPanelHeader(
     title: String,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
@@ -272,7 +272,7 @@ fun NoxSheetPanelHeader(
 }
 
 @Composable
-fun NoxTabFavicon(
+public fun NoxTabFavicon(
     letter: String,
     favicon: Bitmap? = null,
     highlighted: Boolean = false,
@@ -301,7 +301,7 @@ fun NoxTabFavicon(
 }
 
 @Composable
-fun NoxFaviconLetter(
+public fun NoxFaviconLetter(
     letter: String,
     highlighted: Boolean = false,
     sizeDp: Int = 34,
@@ -332,7 +332,7 @@ fun NoxFaviconLetter(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun NoxToggleSwitch(
+public fun NoxToggleSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -384,7 +384,7 @@ fun NoxToggleSwitch(
 }
 
 @Composable
-fun NoxRowItem(
+public fun NoxRowItem(
     title: String,
     subtitle: String? = null,
     value: String? = null,
@@ -466,7 +466,7 @@ fun NoxRowItem(
 }
 
 @Composable
-fun NoxToastOverlay(
+public fun NoxToastOverlay(
     toast: NoxToastState?,
     onUndo: () -> Unit,
     onDismiss: () -> Unit,
@@ -537,7 +537,7 @@ fun NoxToastOverlay(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun NoxBottomSheetStack(
+public fun NoxBottomSheetStack(
     sheets: List<NoxSheet>,
     onDismissTop: () -> Unit,
     onConfirmPadam: () -> Unit,
@@ -841,7 +841,7 @@ fun NoxBottomSheetStack(
 }
 
 @Composable
-fun ColumnScope.NoxSheetContentBody(
+public fun ColumnScope.NoxSheetContentBody(
     sheet: NoxSheet,
     initialClearSelection: ClearDataSelection,
     onDismissTop: () -> Unit,
@@ -1393,7 +1393,7 @@ private fun PickerRow(
 }
 
 @Composable
-fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDataSelection) -> Unit) {
+public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDataSelection) -> Unit) {
     val items =
         listOf(
             Triple("Cache", selection.cache) { s: ClearDataSelection -> s.copy(cache = !s.cache) },
@@ -1417,7 +1417,7 @@ fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDataSelect
 }
 
 @Composable
-fun NoxCheckboxRow(
+public fun NoxCheckboxRow(
     label: String,
     checked: Boolean,
     onToggle: () -> Unit,
@@ -1463,7 +1463,7 @@ fun NoxCheckboxRow(
 }
 
 @Composable
-fun TabCountGlyphIcon(
+public fun TabCountGlyphIcon(
     tabCount: Int,
     tint: Color,
     modifier: Modifier = Modifier,
@@ -1496,7 +1496,7 @@ fun TabCountGlyphIcon(
 }
 
 @Composable
-fun NoxAdaptiveHeader(
+public fun NoxAdaptiveHeader(
     inSheet: Boolean,
     title: String,
     subtitle: String? = null,
@@ -1523,7 +1523,7 @@ fun NoxAdaptiveHeader(
 }
 
 @Composable
-fun NoxSearchField(
+public fun NoxSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholder: String,

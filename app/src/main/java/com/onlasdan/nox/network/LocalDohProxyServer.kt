@@ -12,7 +12,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = DnsOverHttpsResolver()) {
+public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = DnsOverHttpsResolver()) {
     private val controlExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val clientExecutor: ExecutorService = Executors.newCachedThreadPool()
     private val running = AtomicBoolean(false)
@@ -23,7 +23,7 @@ class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = DnsOverHt
     @Volatile
     private var activeDohEndpoint: String = ""
 
-    fun startOrUpdate(dohEndpoint: String, onReady: (Int) -> Unit) {
+    public fun startOrUpdate(dohEndpoint: String, onReady: (Int) -> Unit) {
         val cleanEndpoint = dohEndpoint.trim()
         if (cleanEndpoint.isEmpty()) {
             stop()
@@ -64,7 +64,7 @@ class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = DnsOverHt
         }
     }
 
-    fun stop() {
+    public fun stop() {
         controlExecutor.execute {
             running.set(false)
             activeDohEndpoint = ""
@@ -73,7 +73,7 @@ class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = DnsOverHt
         }
     }
 
-    fun shutdown() {
+    public fun shutdown() {
         running.set(false)
         activeDohEndpoint = ""
         runCatching { serverSocket?.close() }

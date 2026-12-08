@@ -25,32 +25,32 @@ import kotlinx.coroutines.launch
     version = 3,
     exportSchema = false,
 )
-abstract class AppDatabase : RoomDatabase() {
-    abstract fun bookmarkDao(): BookmarkDao
+public abstract class AppDatabase : RoomDatabase() {
+    public abstract fun bookmarkDao(): BookmarkDao
 
-    abstract fun historyDao(): HistoryDao
+    public abstract fun historyDao(): HistoryDao
 
-    abstract fun downloadDao(): DownloadDao
+    public abstract fun downloadDao(): DownloadDao
 
-    abstract fun tabDao(): TabDao
+    public abstract fun tabDao(): TabDao
 
-    abstract fun searchHistoryDao(): SearchHistoryDao
+    public abstract fun searchHistoryDao(): SearchHistoryDao
 
-    abstract fun savedPasswordDao(): SavedPasswordDao
+    public abstract fun savedPasswordDao(): SavedPasswordDao
 
-    abstract fun userScriptDao(): UserScriptDao
+    public abstract fun userScriptDao(): UserScriptDao
 
-    abstract fun savedPageDao(): SavedPageDao
+    public abstract fun savedPageDao(): SavedPageDao
 
-    abstract fun adFilterSubscriptionDao(): AdFilterSubscriptionDao
+    public abstract fun adFilterSubscriptionDao(): AdFilterSubscriptionDao
 
-    companion object {
-        const val DATABASE_NAME = "nox_browser.db"
+    public companion object {
+        public const val DATABASE_NAME: String = "nox_browser.db"
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-        val MIGRATION_1_2 =
+        public val MIGRATION_1_2 =
             object : Migration(1, 2) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL(
@@ -109,7 +109,7 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
-        val MIGRATION_2_3 =
+        public val MIGRATION_2_3 =
             object : Migration(2, 3) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL(
@@ -118,7 +118,7 @@ abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
-        fun getInstance(context: Context): AppDatabase =
+        public fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room
                     .databaseBuilder(

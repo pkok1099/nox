@@ -53,34 +53,34 @@ import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader as AndroidShader
 
 @Stable
-class FrostedBackdropState(val graphicsLayer: GraphicsLayer) {
-    var sourceOriginInRoot by mutableStateOf(Offset.Zero)
-    var captureTick by mutableLongStateOf(0L)
+public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
+    public var sourceOriginInRoot: Offset by mutableStateOf(Offset.Zero)
+    public var captureTick: Long by mutableLongStateOf(0L)
 
     /** True when capturing pure Compose UI via [GraphicsLayer] (e.g. Homepage). */
-    var useGraphicsLayer by mutableStateOf(true)
+    public var useGraphicsLayer: Boolean by mutableStateOf(true)
 
     /** Backdrop rendering mode: "Blur" (frosted glass), "Solid" (opaque flat), or "Transparan" (flat tint, no blur). */
-    var backdropStyle by mutableStateOf("Solid")
+    public var backdropStyle: String by mutableStateOf("Solid")
 
-    val isBlurEnabled: Boolean
+    public val isBlurEnabled: Boolean
         get() = backdropStyle == "Blur"
 
     /**
      * Separate downscaled software snapshots so scrolling the collapsed navbar pill
      * never overwrites the full-viewport backdrop needed by an expanding bottom sheet.
      */
-    var webViewViewportBitmap by mutableStateOf<ImageBitmap?>(null)
-    var webViewViewportLeftInRoot by mutableStateOf(0f)
-    var webViewViewportTopInRoot by mutableStateOf(0f)
-    var webViewViewportWidthPx by mutableStateOf(0f)
-    var webViewViewportHeightPx by mutableStateOf(0f)
+    public var webViewViewportBitmap: ImageBitmap? by mutableStateOf<ImageBitmap?>(null)
+    public var webViewViewportLeftInRoot: Float by mutableStateOf(0f)
+    public var webViewViewportTopInRoot: Float by mutableStateOf(0f)
+    public var webViewViewportWidthPx: Float by mutableStateOf(0f)
+    public var webViewViewportHeightPx: Float by mutableStateOf(0f)
 
-    var webViewStripBitmap by mutableStateOf<ImageBitmap?>(null)
-    var webViewStripLeftInRoot by mutableStateOf(0f)
-    var webViewStripTopInRoot by mutableStateOf(0f)
-    var webViewStripWidthPx by mutableStateOf(0f)
-    var webViewStripHeightPx by mutableStateOf(0f)
+    public var webViewStripBitmap: ImageBitmap? by mutableStateOf<ImageBitmap?>(null)
+    public var webViewStripLeftInRoot: Float by mutableStateOf(0f)
+    public var webViewStripTopInRoot: Float by mutableStateOf(0f)
+    public var webViewStripWidthPx: Float by mutableStateOf(0f)
+    public var webViewStripHeightPx: Float by mutableStateOf(0f)
 
     internal var viewportBmpA: Bitmap? = null
     internal var viewportBmpB: Bitmap? = null
@@ -89,18 +89,18 @@ class FrostedBackdropState(val graphicsLayer: GraphicsLayer) {
     internal var stripBmpB: Bitmap? = null
     internal var stripUseB: Boolean = false
 
-    fun invalidate() {
+    public fun invalidate() {
         captureTick++
     }
 }
 
 @Composable
-fun rememberFrostedBackdropState(): FrostedBackdropState {
+public fun rememberFrostedBackdropState(): FrostedBackdropState {
     val layer = rememberGraphicsLayer()
     return remember(layer) { FrostedBackdropState(layer) }
 }
 
-val LocalFrostedBackdropState = staticCompositionLocalOf<FrostedBackdropState?> { null }
+public val LocalFrostedBackdropState: ProvidableCompositionLocal<FrostedBackdropState?> = staticCompositionLocalOf<FrostedBackdropState?> { null }
 
 /**
  * Captures a lightweight downscaled (1/8) software snapshot of the visible [webView] viewport
@@ -124,7 +124,7 @@ private val pixelCopyMainHandler by lazy {
  * ping-pong bitmap so hardware-accelerated `<video>`, WebGL, and animated layers render with
  * real colors instead of solid black. Only call when no full-screen sheet/overlay covers WebView.
  */
-fun captureWebViewPixelCopy(
+public fun captureWebViewPixelCopy(
     webView: WebView,
     state: FrostedBackdropState,
     rootTopY: Float = 0f,
@@ -188,7 +188,7 @@ fun captureWebViewPixelCopy(
     }
 }
 
-fun captureWebViewSnapshot(
+public fun captureWebViewSnapshot(
     webView: WebView,
     state: FrostedBackdropState,
     rootTopY: Float = 0f,
@@ -266,7 +266,7 @@ fun captureWebViewSnapshot(
  * Records pure Compose UI into a shared [GraphicsLayer] so floating frosted-glass surfaces
  * can sample and GPU-blur the real pixels directly beneath them (strictly clipped to each surface).
  */
-fun Modifier.frostedBackdropSource(state: FrostedBackdropState): Modifier =
+public fun Modifier.frostedBackdropSource(state: FrostedBackdropState): Modifier =
     this
         .onPlaced { coords ->
             state.sourceOriginInRoot = coords.positionInRoot()
@@ -304,7 +304,7 @@ private val cachedFrostNoiseBitmap: ImageBitmap by lazy {
  * bottom sheet expansion, drag, and morph animations.
  */
 @Composable
-fun rememberHardwareBlurRenderEffect(blurRadius: Dp): RenderEffect? {
+public fun rememberHardwareBlurRenderEffect(blurRadius: Dp): RenderEffect? {
     val density = LocalDensity.current
     val blurPx =
         remember(blurRadius, density) {
@@ -334,7 +334,7 @@ fun rememberHardwareBlurRenderEffect(blurRadius: Dp): RenderEffect? {
  *    offscreen FBO allocations during morph animations).
  */
 @Composable
-fun FrostedGlassBackdrop(
+public fun FrostedGlassBackdrop(
     tintColor: Color = Color(0x800B0C0E),
     modifier: Modifier = Modifier,
     blurRadius: Dp = 26.dp,

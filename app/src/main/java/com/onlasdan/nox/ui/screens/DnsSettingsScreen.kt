@@ -63,7 +63,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun DnsSettingsScreen(
+public fun DnsSettingsScreen(
     settings: NoxSettings,
     dnsTestState: DnsTestState,
     onBack: () -> Unit,

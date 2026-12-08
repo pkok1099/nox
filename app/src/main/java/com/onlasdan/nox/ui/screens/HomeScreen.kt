@@ -70,7 +70,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-fun HomepageContent(
+public fun HomepageContent(
     settings: NoxSettings,
     tabCount: Int = 0,
     favorites: List<BookmarkEntity>,

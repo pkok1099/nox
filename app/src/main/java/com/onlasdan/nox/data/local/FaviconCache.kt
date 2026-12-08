@@ -7,7 +7,7 @@ import android.util.LruCache
 import java.io.File
 import java.io.FileOutputStream
 
-object FaviconCache {
+public object FaviconCache {
     private val memoryCache = LruCache<String, Bitmap>(96)
 
     private fun normalizeDomain(domain: String): String = domain.trim().lowercase().removePrefix("www.")
@@ -18,13 +18,13 @@ object FaviconCache {
         return File(dir, "$safeName.png")
     }
 
-    fun getMemory(domain: String): Bitmap? {
+    public fun getMemory(domain: String): Bitmap? {
         val key = normalizeDomain(domain)
         if (key.isEmpty()) return null
         return memoryCache.get(key)
     }
 
-    fun loadOrNull(context: Context, domain: String): Bitmap? {
+    public fun loadOrNull(context: Context, domain: String): Bitmap? {
         val key = normalizeDomain(domain)
         if (key.isEmpty()) return null
         memoryCache.get(key)?.let { return it }
@@ -35,7 +35,7 @@ object FaviconCache {
         return bmp
     }
 
-    fun put(
+    public fun put(
         context: Context,
         domain: String,
         bitmap: Bitmap,
@@ -54,7 +54,7 @@ object FaviconCache {
         }
     }
 
-    fun scaleForFavicon(bitmap: Bitmap): Bitmap {
+    public fun scaleForFavicon(bitmap: Bitmap): Bitmap {
         val maxSide = 64
         val w = bitmap.width.coerceAtLeast(1)
         val h = bitmap.height.coerceAtLeast(1)

@@ -11,7 +11,7 @@ import com.onlasdan.nox.data.local.SearchHistoryEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 
-data class ExtendedFeaturesState(
+public data class ExtendedFeaturesState(
     val savedPasswords: List<SavedPasswordEntity> = emptyList(),
     val searchHistory: List<SearchHistoryEntity> = emptyList(),
     val historySearchQuery: String = "",
@@ -45,7 +45,7 @@ data class ExtendedFeaturesState(
     val contextMenuTarget: WebContextMenuTarget? = null,
 )
 
-data class ExtendedFeaturesActions(
+public data class ExtendedFeaturesActions(
     // Ad blocking
     val onOpenAdBlocking: () -> Unit = {},
     val onToggleAdBlocking: () -> Unit = {},
@@ -165,9 +165,9 @@ data class ExtendedFeaturesActions(
     val onReorderTabInList: (Long, Long?, Long?) -> Unit = { _, _, _ -> },
 )
 
-data class ExtendedFeaturesBundle(
+public data class ExtendedFeaturesBundle(
     val state: ExtendedFeaturesState = ExtendedFeaturesState(),
     val actions: ExtendedFeaturesActions = ExtendedFeaturesActions(),
 )
 
-val LocalExtendedFeatures = compositionLocalOf { ExtendedFeaturesBundle() }
+public val LocalExtendedFeatures: ProvidableCompositionLocal<ExtendedFeaturesBundle> = compositionLocalOf { ExtendedFeaturesBundle() }

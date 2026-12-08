@@ -61,10 +61,10 @@ import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 
-interface WebViewCallbacks {
-    fun onPageStarted(tabId: Long, url: String)
+public interface WebViewCallbacks {
+    public fun onPageStarted(tabId: Long, url: String)
 
-    fun onPageFinished(
+    public fun onPageFinished(
         tabId: Long,
         url: String,
         title: String,
@@ -72,34 +72,34 @@ interface WebViewCallbacks {
         canGoForward: Boolean,
     )
 
-    fun onProgressChanged(tabId: Long, progress: Int)
+    public fun onProgressChanged(tabId: Long, progress: Int)
 
-    fun onTitleChanged(tabId: Long, title: String)
+    public fun onTitleChanged(tabId: Long, title: String)
 
-    fun onFaviconReceived(
+    public fun onFaviconReceived(
         tabId: Long,
         domain: String,
         icon: Bitmap,
     )
 
-    fun onPageError(tabId: Long, description: String)
+    public fun onPageError(tabId: Long, description: String)
 
-    fun onDownloadRequested(
+    public fun onDownloadRequested(
         url: String,
         userAgent: String,
         contentDisposition: String,
         mimeType: String,
     )
 
-    fun onFindResult(
+    public fun onFindResult(
         tabId: Long,
         activeIndex: Int,
         totalMatches: Int,
     )
 
-    fun onScrollDirectionChanged(scrollingDown: Boolean)
+    public fun onScrollDirectionChanged(scrollingDown: Boolean)
 
-    fun onNetworkRequest(
+    public fun onNetworkRequest(
         tabId: Long,
         method: String,
         url: String,
@@ -107,7 +107,7 @@ interface WebViewCallbacks {
         blocked: Boolean,
     )
 
-    fun onResourceSniffed(
+    public fun onResourceSniffed(
         tabId: Long,
         url: String,
         title: String,
@@ -115,31 +115,31 @@ interface WebViewCallbacks {
         mimeHint: String,
     )
 
-    fun onAdElementMarked(domain: String, cssSelector: String)
+    public fun onAdElementMarked(domain: String, cssSelector: String)
 
-    fun onPasswordFormSubmitted(
+    public fun onPasswordFormSubmitted(
         domain: String,
         url: String,
         username: String,
         password: String,
     )
 
-    fun onWebLongPress(tabId: Long, target: WebContextMenuTarget)
+    public fun onWebLongPress(tabId: Long, target: WebContextMenuTarget)
 
-    fun onShowFileChooser(
+    public fun onShowFileChooser(
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: WebChromeClient.FileChooserParams?,
     ): Boolean
 
-    fun onShowCustomView(
+    public fun onShowCustomView(
         tabId: Long,
         view: View,
         callback: WebChromeClient.CustomViewCallback,
     )
 
-    fun onHideCustomView(tabId: Long)
+    public fun onHideCustomView(tabId: Long)
 
-    fun onCreateWindowRequested(
+    public fun onCreateWindowRequested(
         sourceTabId: Long,
         isIncognito: Boolean,
         url: String,
@@ -147,24 +147,24 @@ interface WebViewCallbacks {
         popupsMode: String,
     )
 
-    fun onGeolocationPermissionRequested(
+    public fun onGeolocationPermissionRequested(
         origin: String,
         isIncognito: Boolean,
         callback: GeolocationPermissions.Callback,
     )
 
-    fun onWebPermissionRequested(
+    public fun onWebPermissionRequested(
         request: PermissionRequest,
         requiredAndroidPermissions: List<String>,
         grantedResources: List<String>,
     )
 
-    fun onOpenExternalAppRequested(tabId: Long, url: String)
+    public fun onOpenExternalAppRequested(tabId: Long, url: String)
 
-    fun onRenderProcessGone(tabId: Long, didCrash: Boolean)
+    public fun onRenderProcessGone(tabId: Long, didCrash: Boolean)
 }
 
-class WebViewPool(
+public class WebViewPool(
     private val context: Context,
     private val callbacks: WebViewCallbacks,
 ) {
@@ -185,7 +185,7 @@ class WebViewPool(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val mainExecutor = Executor { command -> mainHandler.post(command) }
 
-    fun updateAdBlocker(
+    public fun updateAdBlocker(
         enabled: Boolean,
         includeBuiltin: Boolean,
         customFilters: List<String>,
@@ -201,15 +201,15 @@ class WebViewPool(
         )
     }
 
-    fun totalAdRules(): Int = adBlocker.totalActiveRules()
+    public fun totalAdRules(): Int = adBlocker.totalActiveRules()
 
     private var allowNextNativeLongPress: Boolean = false
 
-    fun enableNextNativeTextSelection() {
+    public fun enableNextNativeTextSelection() {
         allowNextNativeLongPress = true
     }
 
-    fun setScrollObserver(tabId: Long, observer: ((scrollX: Int, scrollY: Int) -> Unit)?) {
+    public fun setScrollObserver(tabId: Long, observer: ((scrollX: Int, scrollY: Int) -> Unit)?) {
         if (observer == null) {
             scrollObservers.remove(tabId)
         } else {
@@ -217,7 +217,7 @@ class WebViewPool(
         }
     }
 
-    fun updateUserScripts(scripts: List<UserScriptEntity>) {
+    public fun updateUserScripts(scripts: List<UserScriptEntity>) {
         activeScripts = scripts.filter { it.enabled }
     }
 
@@ -306,7 +306,7 @@ class WebViewPool(
     }
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
-    fun getOrCreateWebView(tab: BrowserTab, settings: NoxSettings): WebView {
+    public fun getOrCreateWebView(tab: BrowserTab, settings: NoxSettings): WebView {
         currentSettings = settings
         val existing = views[tab.id]
         if (existing != null) {
@@ -1220,11 +1220,11 @@ class WebViewPool(
         view.evaluateJavascript(js, null)
     }
 
-    fun scanDomMediaForTab(tabId: Long) {
+    public fun scanDomMediaForTab(tabId: Long) {
         scanDomMedia(tabId, views[tabId])
     }
 
-    fun startMarkAsAdPicker(tabId: Long): Boolean {
+    public fun startMarkAsAdPicker(tabId: Long): Boolean {
         val wv = views[tabId] ?: return false
         val token = getOrCreatePageBridgeToken(tabId)
         val js =
@@ -1270,7 +1270,7 @@ class WebViewPool(
         return true
     }
 
-    fun saveWebArchive(
+    public fun saveWebArchive(
         tabId: Long,
         filePath: String,
         onDone: (String?) -> Unit,
@@ -1470,7 +1470,7 @@ class WebViewPool(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun applySettings(
+    public fun applySettings(
         webView: WebView,
         tab: BrowserTab,
         settings: NoxSettings,
@@ -1565,7 +1565,7 @@ class WebViewPool(
         }
     }
 
-    fun updateAllTabsSettings(tabs: List<BrowserTab>, settings: NoxSettings) {
+    public fun updateAllTabsSettings(tabs: List<BrowserTab>, settings: NoxSettings) {
         currentSettings = settings
         tabs.forEach { tab ->
             views[tab.id]?.let { wv -> applySettings(wv, tab, settings) }
@@ -1588,14 +1588,14 @@ class WebViewPool(
             else -> WebSettings.LOAD_DEFAULT
         }
 
-    fun hasWebView(tabId: Long): Boolean = views.containsKey(tabId)
+    public fun hasWebView(tabId: Long): Boolean = views.containsKey(tabId)
 
-    fun parkAtHomepage(tabId: Long) {
+    public fun parkAtHomepage(tabId: Long) {
         scrollObservers.remove(tabId)
         destroyTab(tabId)
     }
 
-    fun loadUrl(
+    public fun loadUrl(
         tab: BrowserTab,
         url: String,
         settings: NoxSettings,
@@ -1626,7 +1626,7 @@ class WebViewPool(
         }
     }
 
-    fun reload(tabId: Long) {
+    public fun reload(tabId: Long) {
         views[tabId]?.let { wv ->
             val isIncognito = !wv.settings.domStorageEnabled
             wv.settings.cacheMode = resolveCacheMode(wv.context, isIncognito)
@@ -1634,9 +1634,9 @@ class WebViewPool(
         }
     }
 
-    fun canGoBack(tabId: Long): Boolean = views[tabId]?.canGoBack() == true
+    public fun canGoBack(tabId: Long): Boolean = views[tabId]?.canGoBack() == true
 
-    fun goBack(tabId: Long, withoutReloading: Boolean = true): Boolean {
+    public fun goBack(tabId: Long, withoutReloading: Boolean = true): Boolean {
         val wv = views[tabId] ?: return false
         val isIncognito = !wv.settings.domStorageEnabled
         return if (wv.canGoBack()) {
@@ -1660,7 +1660,7 @@ class WebViewPool(
         }
     }
 
-    fun goForward(tabId: Long, withoutReloading: Boolean = true): Boolean {
+    public fun goForward(tabId: Long, withoutReloading: Boolean = true): Boolean {
         val wv = views[tabId] ?: return false
         val isIncognito = !wv.settings.domStorageEnabled
         return if (wv.canGoForward()) {
@@ -1684,7 +1684,7 @@ class WebViewPool(
         }
     }
 
-    fun findInPage(tabId: Long, query: String) {
+    public fun findInPage(tabId: Long, query: String) {
         val wv = views[tabId] ?: return
         if (query.isBlank()) {
             wv.clearMatches()
@@ -1694,15 +1694,15 @@ class WebViewPool(
         }
     }
 
-    fun findNext(tabId: Long, forward: Boolean) {
+    public fun findNext(tabId: Long, forward: Boolean) {
         views[tabId]?.findNext(forward)
     }
 
-    fun clearFind(tabId: Long) {
+    public fun clearFind(tabId: Long) {
         views[tabId]?.clearMatches()
     }
 
-    fun extractSource(tabId: Long, onResult: (String) -> Unit) {
+    public fun extractSource(tabId: Long, onResult: (String) -> Unit) {
         val wv = views[tabId]
         if (wv == null) {
             onResult("<!-- Tidak ada halaman aktif -->")
@@ -1717,7 +1717,7 @@ class WebViewPool(
         }
     }
 
-    fun extractReaderContent(tabId: Long, onResult: (ReaderContent) -> Unit) {
+    public fun extractReaderContent(tabId: Long, onResult: (ReaderContent) -> Unit) {
         val wv = views[tabId]
         if (wv == null) {
             onResult(
@@ -1775,7 +1775,7 @@ class WebViewPool(
         view.evaluateJavascript(script, null)
     }
 
-    fun applyNetworkSettings(settings: NoxSettings) {
+    public fun applyNetworkSettings(settings: NoxSettings) {
         currentSettings = settings
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
             dohProxyServer.stop()
@@ -1814,7 +1814,7 @@ class WebViewPool(
         }
     }
 
-    fun applyProxy(
+    public fun applyProxy(
         enabled: Boolean,
         host: String,
         port: Int,
@@ -1824,7 +1824,7 @@ class WebViewPool(
         )
     }
 
-    fun clearWebData(
+    public fun clearWebData(
         cache: Boolean,
         formData: Boolean,
         webStorage: Boolean,
@@ -1846,9 +1846,9 @@ class WebViewPool(
         }
     }
 
-    fun hasActiveViews(): Boolean = views.isNotEmpty()
+    public fun hasActiveViews(): Boolean = views.isNotEmpty()
 
-    fun printPage(tabId: Long, activity: Activity): Boolean {
+    public fun printPage(tabId: Long, activity: Activity): Boolean {
         val wv = views[tabId] ?: return false
         val printManager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return false
         val jobName = (wv.title?.takeIf { it.isNotBlank() } ?: "Nox Page")
@@ -1857,7 +1857,7 @@ class WebViewPool(
         return true
     }
 
-    fun captureTabThumbnail(tabId: Long): Bitmap? {
+    public fun captureTabThumbnail(tabId: Long): Bitmap? {
         val wv = views[tabId] ?: return null
         val w = wv.width
         val h = wv.height
@@ -1875,7 +1875,7 @@ class WebViewPool(
         }.getOrNull()
     }
 
-    fun destroyTab(
+    public fun destroyTab(
         tabId: Long,
         clearPrivacyData: Boolean = false,
         clearSharedStorageAndCookies: Boolean = false,
@@ -1915,7 +1915,7 @@ class WebViewPool(
         }
     }
 
-    fun destroyAll() {
+    public fun destroyAll() {
         dohProxyServer.shutdown()
         tabDomains.clear()
         pageBridgeTokens.clear()
@@ -1939,7 +1939,7 @@ class WebViewPool(
         }.getOrNull()
     }
 
-    companion object {
+    public companion object {
         private val EMPTY_BYTES = ByteArray(0)
         private val TRANSPARENT_GIF_BYTES =
             byteArrayOf(

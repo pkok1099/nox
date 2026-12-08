@@ -176,7 +176,7 @@ private enum class PillSharedElementKey {
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
 @Composable
-fun MorphingNavbarPillOverlay(
+public fun MorphingNavbarPillOverlay(
     visible: Boolean,
     morphStack: List<MorphSheet>,
     activeTab: BrowserTab?,

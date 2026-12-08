@@ -13,7 +13,7 @@ import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.Locale
 
-object SearchSuggestionService {
+public object SearchSuggestionService {
     private const val MAX_CACHE_ENTRIES = 64
     private const val CACHE_TTL_MS = 5 * 60 * 1000L
 
@@ -30,11 +30,11 @@ object SearchSuggestionService {
             },
         )
 
-    fun clearCache() {
+    public fun clearCache() {
         cache.clear()
     }
 
-    fun fetchSuggestions(
+    public fun fetchSuggestions(
         query: String,
         engine: SearchEngine,
         settings: NoxSettings,

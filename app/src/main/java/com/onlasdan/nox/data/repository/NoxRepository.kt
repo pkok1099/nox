@@ -29,7 +29,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 @Serializable
-data class ExportedBookmark(
+public data class ExportedBookmark(
     val title: String,
     val url: String,
     val domain: String,
@@ -38,7 +38,7 @@ data class ExportedBookmark(
     val createdAt: Long = 0L,
 )
 
-data class BookmarkImportResult(
+public data class BookmarkImportResult(
     val added: Int = 0,
     val updatedTags: Int = 0,
     val skippedDuplicates: Int = 0,
@@ -46,7 +46,7 @@ data class BookmarkImportResult(
 )
 
 @Serializable
-data class BookmarkBackupPayload(
+public data class BookmarkBackupPayload(
     val app: String = "Nox",
     val version: Int = 1,
     val exportedAt: Long = System.currentTimeMillis(),
@@ -55,7 +55,7 @@ data class BookmarkBackupPayload(
 )
 
 @Serializable
-data class ExportedUserScript(
+public data class ExportedUserScript(
     val name: String,
     val matchPattern: String = "*://*/*",
     val code: String,
@@ -64,14 +64,14 @@ data class ExportedUserScript(
 )
 
 @Serializable
-data class ExportedAdSubscription(
+public data class ExportedAdSubscription(
     val name: String,
     val url: String,
     val enabled: Boolean = true,
 )
 
 @Serializable
-data class FullBackupPayload(
+public data class FullBackupPayload(
     val version: Int = 1,
     val exportedAt: Long = System.currentTimeMillis(),
     val bookmarks: List<ExportedBookmark> = emptyList(),
@@ -82,7 +82,7 @@ data class FullBackupPayload(
     val adSubscriptions: List<ExportedAdSubscription> = emptyList(),
 )
 
-class NoxRepository(
+public class NoxRepository(
     private val settingsRepository: SettingsRepository,
     private val bookmarkDao: BookmarkDao,
     private val historyDao: HistoryDao,
@@ -101,55 +101,55 @@ class NoxRepository(
             encodeDefaults = true
         }
 
-    val settings: StateFlow<NoxSettings> = settingsRepository.settings
-    val dynamicColorEnabled: StateFlow<Boolean> = settingsRepository.dynamicColorEnabled
-    val appPreferences: StateFlow<AppPreferences> = settingsRepository.appPreferences
-    val bookmarks: Flow<List<BookmarkEntity>> = bookmarkDao.observeAll()
-    val favorites: Flow<List<BookmarkEntity>> = bookmarkDao.observeFavorites()
-    val history: Flow<List<HistoryEntity>> = historyDao.observeRecent()
-    val downloads: Flow<List<DownloadEntity>> = downloadDao.observeAll()
-    val tabs: Flow<List<TabEntity>> = tabDao.observeAll()
-    val searchHistory: Flow<List<SearchHistoryEntity>> = searchHistoryDao.observeRecent()
-    val savedPasswords: Flow<List<SavedPasswordEntity>> = savedPasswordDao.observeAll()
-    val userScripts: Flow<List<UserScriptEntity>> = userScriptDao.observeAll()
-    val savedPages: Flow<List<SavedPageEntity>> = savedPageDao.observeAll()
-    val adFilterSubscriptions: Flow<List<AdFilterSubscriptionEntity>> = adFilterSubscriptionDao.observeAll()
+    public val settings: StateFlow<NoxSettings> = settingsRepository.settings
+    public val dynamicColorEnabled: StateFlow<Boolean> = settingsRepository.dynamicColorEnabled
+    public val appPreferences: StateFlow<AppPreferences> = settingsRepository.appPreferences
+    public val bookmarks: Flow<List<BookmarkEntity>> = bookmarkDao.observeAll()
+    public val favorites: Flow<List<BookmarkEntity>> = bookmarkDao.observeFavorites()
+    public val history: Flow<List<HistoryEntity>> = historyDao.observeRecent()
+    public val downloads: Flow<List<DownloadEntity>> = downloadDao.observeAll()
+    public val tabs: Flow<List<TabEntity>> = tabDao.observeAll()
+    public val searchHistory: Flow<List<SearchHistoryEntity>> = searchHistoryDao.observeRecent()
+    public val savedPasswords: Flow<List<SavedPasswordEntity>> = savedPasswordDao.observeAll()
+    public val userScripts: Flow<List<UserScriptEntity>> = userScriptDao.observeAll()
+    public val savedPages: Flow<List<SavedPageEntity>> = savedPageDao.observeAll()
+    public val adFilterSubscriptions: Flow<List<AdFilterSubscriptionEntity>> = adFilterSubscriptionDao.observeAll()
 
-    suspend fun getSettingsSnapshot(): NoxSettings = settingsRepository.getSettingsSnapshot()
+    public suspend fun getSettingsSnapshot(): NoxSettings = settingsRepository.getSettingsSnapshot()
 
-    suspend fun getAppPreferencesSnapshot(): AppPreferences = settingsRepository.getAppPreferencesSnapshot()
+    public suspend fun getAppPreferencesSnapshot(): AppPreferences = settingsRepository.getAppPreferencesSnapshot()
 
-    suspend fun updateSettings(transform: (NoxSettings) -> NoxSettings) {
+    public suspend fun updateSettings(transform: (NoxSettings) -> NoxSettings) {
         settingsRepository.updateSettings(transform)
     }
 
-    suspend fun resetSettings() {
+    public suspend fun resetSettings() {
         settingsRepository.resetSettings()
     }
 
-    suspend fun setDynamicColorEnabled(enabled: Boolean) = settingsRepository.setDynamicColorEnabled(enabled)
+    public suspend fun setDynamicColorEnabled(enabled: Boolean) = settingsRepository.setDynamicColorEnabled(enabled)
 
-    suspend fun toggleDynamicColor(): Boolean = settingsRepository.toggleDynamicColor()
+    public suspend fun toggleDynamicColor(): Boolean = settingsRepository.toggleDynamicColor()
 
-    suspend fun setReadAloudSpeechRate(rate: Float) = settingsRepository.setReadAloudSpeechRate(rate)
+    public suspend fun setReadAloudSpeechRate(rate: Float) = settingsRepository.setReadAloudSpeechRate(rate)
 
-    suspend fun setGameModeEnabled(enabled: Boolean) = settingsRepository.setGameModeEnabled(enabled)
+    public suspend fun setGameModeEnabled(enabled: Boolean) = settingsRepository.setGameModeEnabled(enabled)
 
-    suspend fun setLastActiveTabId(tabId: Long?) = settingsRepository.setLastActiveTabId(tabId)
+    public suspend fun setLastActiveTabId(tabId: Long?) = settingsRepository.setLastActiveTabId(tabId)
 
-    suspend fun incrementAdsBlocked(delta: Long = 1L) = settingsRepository.incrementAdsBlocked(delta)
+    public suspend fun incrementAdsBlocked(delta: Long = 1L) = settingsRepository.incrementAdsBlocked(delta)
 
-    suspend fun setLastFilterUpdateAt(timestampMs: Long) = settingsRepository.setLastFilterUpdateAt(timestampMs)
+    public suspend fun setLastFilterUpdateAt(timestampMs: Long) = settingsRepository.setLastFilterUpdateAt(timestampMs)
 
-    suspend fun setLastScriptUpdateAt(timestampMs: Long) = settingsRepository.setLastScriptUpdateAt(timestampMs)
+    public suspend fun setLastScriptUpdateAt(timestampMs: Long) = settingsRepository.setLastScriptUpdateAt(timestampMs)
 
-    suspend fun getSavedTabsSnapshot(): List<TabEntity> = tabDao.getAllSnapshot()
+    public suspend fun getSavedTabsSnapshot(): List<TabEntity> = tabDao.getAllSnapshot()
 
-    suspend fun saveTabs(tabs: List<TabEntity>) {
+    public suspend fun saveTabs(tabs: List<TabEntity>) {
         tabDao.replaceAll(tabs)
     }
 
-    suspend fun addBookmark(
+    public suspend fun addBookmark(
         title: String,
         url: String,
         domain: String,
@@ -173,14 +173,14 @@ class NoxRepository(
         return true
     }
 
-    suspend fun deleteBookmark(id: Long) {
+    public suspend fun deleteBookmark(id: Long) {
         bookmarkDao.deleteById(id)
     }
 
     /**
      * Toggles bookmark persistence for [url] in Room. Returns true if saved, false if removed.
      */
-    suspend fun toggleBookmark(
+    public suspend fun toggleBookmark(
         title: String,
         url: String,
         domain: String,
@@ -204,7 +204,7 @@ class NoxRepository(
         }
     }
 
-    suspend fun setBookmarkFavorite(id: Long, isFavorite: Boolean) {
+    public suspend fun setBookmarkFavorite(id: Long, isFavorite: Boolean) {
         bookmarkDao.setFavorite(id, isFavorite)
     }
 
@@ -212,7 +212,7 @@ class NoxRepository(
      * Toggles favorite state for [url] in Room, inserting a new favorite bookmark if absent.
      * Returns true if now favorited, false if removed from favorites.
      */
-    suspend fun toggleFavoriteByUrl(
+    public suspend fun toggleFavoriteByUrl(
         title: String,
         url: String,
         domain: String,
@@ -242,7 +242,7 @@ class NoxRepository(
      * Saves or updates a user-entered URL into the local Room bookmarks database.
      * Returns true if newly inserted, false if an existing URL was updated.
      */
-    suspend fun saveManualBookmark(
+    public suspend fun saveManualBookmark(
         title: String,
         rawUrl: String,
         isFavorite: Boolean,
@@ -281,9 +281,9 @@ class NoxRepository(
         }
     }
 
-    fun observeBookmarksByTag(tag: String): Flow<List<BookmarkEntity>> = bookmarkDao.observeByTag(tag.trim())
+    public fun observeBookmarksByTag(tag: String): Flow<List<BookmarkEntity>> = bookmarkDao.observeByTag(tag.trim())
 
-    suspend fun updateBookmarkTags(id: Long, tags: List<String>) {
+    public suspend fun updateBookmarkTags(id: Long, tags: List<String>) {
         bookmarkDao.updateTags(
             id,
             com.onlasdan.nox.data.local
@@ -291,12 +291,12 @@ class NoxRepository(
         )
     }
 
-    suspend fun exportBookmarksSnapshotJson(): Pair<String, Int> {
+    public suspend fun exportBookmarksSnapshotJson(): Pair<String, Int> {
         val snapshot = bookmarkDao.getAllSnapshot()
         return exportBookmarksJson(snapshot) to snapshot.size
     }
 
-    suspend fun exportBookmarksJson(list: List<BookmarkEntity>): String {
+    public suspend fun exportBookmarksJson(list: List<BookmarkEntity>): String {
         val items =
             list.map {
                 ExportedBookmark(
@@ -317,7 +317,7 @@ class NoxRepository(
         return json.encodeToString(payload)
     }
 
-    suspend fun importBookmarksJson(raw: String): BookmarkImportResult {
+    public suspend fun importBookmarksJson(raw: String): BookmarkImportResult {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return BookmarkImportResult(invalidFormat = true)
         val parsed: List<ExportedBookmark> =
@@ -384,7 +384,7 @@ class NoxRepository(
     }
 
     // Full data export / import (bookmarks, settings, scripts, ad filters)
-    suspend fun exportFullBackupJson(
+    public suspend fun exportFullBackupJson(
         includeFavorites: Boolean = true,
         includeBookmarks: Boolean = true,
         includeSettings: Boolean = true,
@@ -437,7 +437,7 @@ class NoxRepository(
         return json.encodeToString(payload)
     }
 
-    suspend fun importFullBackupJson(
+    public suspend fun importFullBackupJson(
         raw: String,
         importFavorites: Boolean = true,
         importBookmarks: Boolean = true,
@@ -547,7 +547,7 @@ class NoxRepository(
     }
 
     // History
-    suspend fun recordHistory(
+    public suspend fun recordHistory(
         title: String,
         url: String,
         domain: String,
@@ -573,18 +573,18 @@ class NoxRepository(
         }
     }
 
-    fun searchHistory(query: String): Flow<List<HistoryEntity>> = historyDao.search(query.trim())
+    public fun searchHistory(query: String): Flow<List<HistoryEntity>> = historyDao.search(query.trim())
 
-    suspend fun deleteHistoryItem(id: Long) {
+    public suspend fun deleteHistoryItem(id: Long) {
         historyDao.deleteById(id)
     }
 
-    suspend fun clearHistory() {
+    public suspend fun clearHistory() {
         historyDao.clearAll()
         searchHistoryDao.clearAll()
     }
 
-    suspend fun recordSearchQuery(query: String) {
+    public suspend fun recordSearchQuery(query: String) {
         val trimmed = query.trim()
         if (trimmed.isNotEmpty()) {
             searchHistoryDao.deleteByQueryIgnoreCase(trimmed)
@@ -592,16 +592,16 @@ class NoxRepository(
         }
     }
 
-    suspend fun deleteSearchHistoryItem(id: Long) {
+    public suspend fun deleteSearchHistoryItem(id: Long) {
         searchHistoryDao.deleteById(id)
     }
 
-    suspend fun clearSearchHistory() {
+    public suspend fun clearSearchHistory() {
         searchHistoryDao.clearAll()
     }
 
     // Downloads
-    suspend fun recordDownload(
+    public suspend fun recordDownload(
         fileName: String,
         url: String,
         mimeType: String,
@@ -617,7 +617,7 @@ class NoxRepository(
             ),
         )
 
-    suspend fun updateDownloadStatus(
+    public suspend fun updateDownloadStatus(
         id: Long,
         status: String,
         sizeBytes: Long,
@@ -625,12 +625,12 @@ class NoxRepository(
         downloadDao.updateStatus(id, status, sizeBytes)
     }
 
-    suspend fun deleteDownload(id: Long) {
+    public suspend fun deleteDownload(id: Long) {
         downloadDao.deleteById(id)
     }
 
     // Password Manager
-    suspend fun savePassword(
+    public suspend fun savePassword(
         id: Long = 0,
         title: String,
         url: String,
@@ -657,11 +657,11 @@ class NoxRepository(
         return Result.success(Unit)
     }
 
-    suspend fun deletePassword(id: Long) {
+    public suspend fun deletePassword(id: Long) {
         savedPasswordDao.deleteById(id)
     }
 
-    suspend fun exportPasswordsCsv(): String {
+    public suspend fun exportPasswordsCsv(): String {
         val list = savedPasswordDao.getAllSnapshot()
         val sb = StringBuilder()
         sb.appendLine("name,url,username,password")
@@ -675,7 +675,7 @@ class NoxRepository(
         return sb.toString()
     }
 
-    suspend fun importPasswordsCsv(rawCsv: String): Int {
+    public suspend fun importPasswordsCsv(rawCsv: String): Int {
         val lines = rawCsv.lines().filter { it.isNotBlank() }
         if (lines.isEmpty()) return 0
         var startIdx = 0
@@ -762,16 +762,16 @@ class NoxRepository(
     }
 
     // Userscripts
-    suspend fun saveUserScript(script: UserScriptEntity): Long = userScriptDao.upsert(script)
+    public suspend fun saveUserScript(script: UserScriptEntity): Long = userScriptDao.upsert(script)
 
-    suspend fun setUserScriptEnabled(id: Long, enabled: Boolean) = userScriptDao.setEnabled(id, enabled)
+    public suspend fun setUserScriptEnabled(id: Long, enabled: Boolean) = userScriptDao.setEnabled(id, enabled)
 
-    suspend fun deleteUserScript(id: Long) = userScriptDao.deleteById(id)
+    public suspend fun deleteUserScript(id: Long) = userScriptDao.deleteById(id)
 
-    suspend fun getUserScriptsSnapshot(): List<UserScriptEntity> = userScriptDao.getAllSnapshot()
+    public suspend fun getUserScriptsSnapshot(): List<UserScriptEntity> = userScriptDao.getAllSnapshot()
 
     // Saved Pages
-    suspend fun recordSavedPage(
+    public suspend fun recordSavedPage(
         title: String,
         url: String,
         domain: String,
@@ -788,26 +788,26 @@ class NoxRepository(
             ),
         )
 
-    suspend fun deleteSavedPage(page: SavedPageEntity) {
+    public suspend fun deleteSavedPage(page: SavedPageEntity) {
         runCatching { File(page.filePath).delete() }
         savedPageDao.deleteById(page.id)
     }
 
     // Ad Filter Subscriptions
-    suspend fun saveAdSubscription(sub: AdFilterSubscriptionEntity): Long = adFilterSubscriptionDao.upsert(sub)
+    public suspend fun saveAdSubscription(sub: AdFilterSubscriptionEntity): Long = adFilterSubscriptionDao.upsert(sub)
 
-    suspend fun setAdSubscriptionEnabled(id: Long, enabled: Boolean) = adFilterSubscriptionDao.setEnabled(id, enabled)
+    public suspend fun setAdSubscriptionEnabled(id: Long, enabled: Boolean) = adFilterSubscriptionDao.setEnabled(id, enabled)
 
-    suspend fun deleteAdSubscription(id: Long) = adFilterSubscriptionDao.deleteById(id)
+    public suspend fun deleteAdSubscription(id: Long) = adFilterSubscriptionDao.deleteById(id)
 
-    suspend fun getAdSubscriptionsSnapshot(): List<AdFilterSubscriptionEntity> =
+    public suspend fun getAdSubscriptionsSnapshot(): List<AdFilterSubscriptionEntity> =
         adFilterSubscriptionDao.getAllSnapshot()
 
     /**
      * Triggers a fresh snapshot pass across local Room tables and prunes saved-page records
      * whose offline archive file no longer exists on disk.
      */
-    suspend fun syncLocalEntities(): LocalSyncResult {
+    public suspend fun syncLocalEntities(): LocalSyncResult {
         val bookmarkCount = bookmarkDao.getAllSnapshot().size
         val passwordCount = savedPasswordDao.getAllSnapshot().size
         val scriptCount = userScriptDao.getAllSnapshot().size
@@ -831,7 +831,7 @@ class NoxRepository(
     }
 }
 
-data class LocalSyncResult(
+public data class LocalSyncResult(
     val bookmarks: Int,
     val passwords: Int,
     val scripts: Int,
