@@ -3,6 +3,13 @@ package com.onlasdan.nox.ui.screens
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import com.onlasdan.nox.ui.components.NoxSheetContentBody
+import com.onlasdan.nox.ui.components.SheetConfirmCallbacks
+import com.onlasdan.nox.ui.components.SheetContentCallbacks
+import com.onlasdan.nox.ui.components.SheetDisplayCallbacks
+import com.onlasdan.nox.ui.components.SheetInputCallbacks
+import com.onlasdan.nox.ui.components.SheetOptionCallbacks
+import com.onlasdan.nox.ui.components.SheetSearchEngineCallbacks
+import com.onlasdan.nox.ui.components.SheetUserAgentCallbacks
 import com.onlasdan.nox.ui.state.NoxSheet
 
 /**
@@ -16,32 +23,29 @@ internal data class PageInfoSheetBodyScope(
 )
 
 /**
- * Body of the page info sheet: the sheet content for its page. Expression
- * body so the 21-argument [NoxSheetContentBody] call (23 lines) fits the
- * LongMethod budget with a one-line signature.
+ * Body of the page info sheet: the sheet content for its page.
  */
 @Composable
 internal fun ColumnScope.PageInfoSheetContentBody(scope: PageInfoSheetBodyScope) =
     NoxSheetContentBody(
         sheet = scope.sheet,
         initialClearSelection = scope.state.settings.clearDataSelection,
-        onDismissTop = scope.actions.onPopMorph,
-        onConfirmPadam = scope.actions.onConfirmPadam,
-        onConfirmClearOnExit = scope.actions.onConfirmClearOnExit,
-        onPickUserAgent = scope.actions.onPickUserAgent,
-        onOpenCustomUserAgent = scope.actions.onOpenCustomUserAgent,
-        onSaveCustomUserAgent = scope.actions.onSaveCustomUserAgent,
-        onPickSearchEngine = scope.actions.onPickSearchEngine,
-        onOpenCustomSearchEngine = scope.actions.onOpenCustomSearchEngine,
-        onSaveCustomSearchEngine = scope.actions.onSaveCustomSearchEngine,
-        onPickHomepage = scope.actions.onPickHomepage,
-        onSaveCustomHomepageUrl = scope.actions.onSaveCustomHomepageUrl,
-        onPickDownloadManager = scope.actions.onPickDownloadManager,
-        onPickDownloadLocation = scope.actions.onPickDownloadLocation,
-        onPickVideoPlayer = scope.actions.onPickVideoPlayer,
-        onPickAdBlock = scope.actions.onPickAdBlock,
-        onPickTextSize = scope.actions.onPickTextSize,
-        onPickOrientation = scope.actions.onPickOrientation,
-        onPickLanguage = scope.actions.onPickLanguage,
-        onPickFont = scope.actions.onPickFont,
+        callbacks =
+            with(scope.actions) {
+                SheetContentCallbacks(
+                    confirm = SheetConfirmCallbacks(onPopMorph, onConfirmPadam, onConfirmClearOnExit),
+                    userAgent = SheetUserAgentCallbacks(onPickUserAgent, onOpenCustomUserAgent, onSaveCustomUserAgent),
+                    searchEngine = SheetSearchEngineCallbacks(onPickSearchEngine, onOpenCustomSearchEngine),
+                    inputs = SheetInputCallbacks(onSaveCustomSearchEngine, onSaveCustomHomepageUrl, onPickHomepage),
+                    options =
+                        SheetOptionCallbacks(
+                            onPickDownloadManager,
+                            onPickDownloadLocation,
+                            onPickVideoPlayer,
+                            onPickAdBlock,
+                            onPickTextSize,
+                        ),
+                    display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
+                )
+            },
     )
