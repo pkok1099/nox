@@ -95,7 +95,8 @@ private fun AnimatedVisibilityScope.SheetStackPanelSurface(args: SheetStackPanel
                     compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                     translationY = args.state.dragOffsetY.floatValue.coerceAtLeast(0f)
                     clip = true
-                }.widthIn(max = 600.dp)
+                }
+                .widthIn(max = 600.dp)
                 .fillMaxWidth()
                 .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
                 .clickable(
@@ -106,7 +107,13 @@ private fun AnimatedVisibilityScope.SheetStackPanelSurface(args: SheetStackPanel
         color = args.panelColors.sheetBaseColor,
         contentColor = args.panelColors.colors.ink,
         border = sheetStackPanelBorder(args.panelColors.colors),
-    ) { SheetStackPanelTheme(state = args.state, callbacks = args.callbacks, initialClearSelection = args.initialClearSelection) }
+    ) {
+        SheetStackPanelTheme(
+            state = args.state,
+            callbacks = args.callbacks,
+            initialClearSelection = args.initialClearSelection,
+        )
+    }
 }
 
 /** The expressive theme wrapper of the displayed sheet panel. */
