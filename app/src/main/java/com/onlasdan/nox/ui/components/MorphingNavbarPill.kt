@@ -39,6 +39,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -52,6 +53,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -4186,7 +4188,7 @@ private fun SharedTransitionScope.pillSurfaceModifier(
  * Backdrop of an expanded pill surface: frosted glass when the backdrop style asks for it.
  */
 @Composable
-private fun ExpandedPillSurfaceBackdrop(blurEnabled: Boolean) {
+private fun BoxScope.ExpandedPillSurfaceBackdrop(blurEnabled: Boolean) {
     val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
     if (backdropStyle == "Blur" || backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
         FrostedGlassBackdrop(

@@ -1533,7 +1533,7 @@ private fun WebDavSyncContent(
 
 /** The content column of the WebDAV sync screen. */
 @Composable
-private fun WebDavSyncColumn(form: WebDavForm, ops: WebDavSyncOps) {
+private fun ColumnScope.WebDavSyncColumn(form: WebDavForm, ops: WebDavSyncOps) {
     Column(modifier = webDavContentModifier(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WebDavFormFields(form)
         WebDavFormActions(form, ops)

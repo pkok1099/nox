@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -1661,7 +1662,7 @@ private fun topChromeColor(backdropState: FrostedBackdropState): Color =
  * Frosted glass layer shared by the top chrome controls.
  */
 @Composable
-private fun GlassMenuBackdrop() {
+private fun BoxScope.GlassMenuBackdrop() {
     FrostedGlassBackdrop(
         tintColor = NoxPalette.GlassMenu.copy(alpha = 0.55f),
         blurRadius = 26.dp,
@@ -2999,7 +3000,7 @@ private fun pageInfoSheetSurfaceModifier(): Modifier =
  * transition runs.
  */
 @Composable
-private fun PageInfoSheetBackdrop(isTransitionRunning: Boolean) {
+private fun BoxScope.PageInfoSheetBackdrop(isTransitionRunning: Boolean) {
     FrostedGlassBackdrop(
         tintColor = NoxPalette.GlassFrostedSheet,
         blurRadius = 30.dp,
@@ -3060,7 +3061,7 @@ private fun BoxScope.BrowserPageInfoSheet(scope: PageInfoSheetScope) {
  * sheet so its exit animation keeps content.
  */
 @Composable
-private fun BrowserScreenBottomChrome(
+private fun BoxScope.BrowserScreenBottomChrome(
     state: BrowserScreenState,
     actions: BrowserScreenActions,
     chrome: BrowserScreenChrome,
@@ -3269,7 +3270,7 @@ private fun BoxScope.BrowserScreenFloatingOverlays(
  * Left bookmarks drawer of [BrowserScreen].
  */
 @Composable
-private fun BrowserLeftDrawer(
+private fun BoxScope.BrowserLeftDrawer(
     state: BrowserScreenState,
     actions: BrowserScreenActions,
     chrome: BrowserScreenChrome,
@@ -3352,7 +3353,7 @@ private fun RightSidebarDrawerSheetContent(scope: RightSidebarDrawerScope) {
  * Right sidebar drawer of [BrowserScreen].
  */
 @Composable
-private fun BrowserRightDrawer(
+private fun BoxScope.BrowserRightDrawer(
     state: BrowserScreenState,
     actions: BrowserScreenActions,
     chrome: BrowserScreenChrome,
@@ -3372,7 +3373,7 @@ private fun BrowserRightDrawer(
  * Unified left and right side drawers of [BrowserScreen].
  */
 @Composable
-private fun BrowserScreenDrawers(
+private fun BoxScope.BrowserScreenDrawers(
     state: BrowserScreenState,
     actions: BrowserScreenActions,
     chrome: BrowserScreenChrome,
