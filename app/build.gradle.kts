@@ -3,11 +3,17 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.ktlint)
 }
 
 android {
     namespace = "com.onlasdan.nox"
     compileSdk = 37
+
+    lint {
+        warningsAsErrors = true
+        checkAllWarnings = true
+    }
 
     defaultConfig {
         applicationId = "com.onlasdan.nox.rbplux"
@@ -91,4 +97,9 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core.ktx)
     testImplementation(libs.kotlinx.coroutines.test)
+}
+
+ktlint {
+    android.set(true)
+    ignoreFailures.set(false)
 }
