@@ -217,7 +217,6 @@ private const val NETWORK_FLUSH_DELAY_MS = 250L
 private const val MAX_REMOTE_COMPLETIONS = 5
 private const val MAX_SUGGESTIONS = 9
 private const val SUGGESTION_DEBOUNCE_MS = 180L
-private const val ACCENT_COLOR_HEX = 0xFFE4572EL
 private const val MAX_THUMBNAILS = 24
 private const val MIN_CACHE_FREED_MB = 0.01
 private const val FONT_SCALE_STEP_85 = 85
@@ -581,6 +580,22 @@ public class BrowserViewModel(
     private val cacheHandler = CacheHandler(getApplication(), viewModelScope)
     private val adFilterSubscriptionHandler =
         AdFilterSubscriptionHandler(getApplication(), repository, viewModelScope, ::showToast)
+    private val tabGroupHandler =
+        TabGroupHandler(
+            repository,
+            viewModelScope,
+            { id -> _tabs.value.firstOrNull { it.id == id } },
+            { settings.value.tabGroups },
+            ::closeTab,
+        )
+    private val tabDropHandler =
+        TabDropHandler(
+            repository,
+            viewModelScope,
+            { _tabs.value },
+            { _tabs.value = it },
+            ::persistTabs,
+        )
 
     private val _toolbarsHidden = MutableStateFlow(false)
 
@@ -1383,74 +1398,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Removes one tab from a group, dropping the group when it becomes empty.
-     * @param group the group to strip.
-     * @param tabId the tab id to remove.
-     */
-    private fun removeTabFromGroupEntry(group: TabGroup, tabId: Long): TabGroup? =
-        if (tabId !in group.memberTabIds) {
-            group
-        } else {
-            val next = group.memberTabIds.filterNot { it == tabId }
-            if (next.isEmpty()) {
-                null
-            } else {
-                group.copy(memberTabIds = next)
-            }
-        }
-
-    /**
-     * Removes one tab from every group it belongs to.
-     * @param groups the groups to strip.
-     * @param tabId the tab id to remove.
-     */
-    private fun stripTabFromGroups(groups: List<TabGroup>, tabId: Long): List<TabGroup> =
-        groups.mapNotNull { g -> removeTabFromGroupEntry(g, tabId) }
-
-    /**
-     * Creates a new tab group with one initial member tab.
-     * @param id the group id.
-     * @param name the group name.
-     * @param colorHex the group color.
-     * @param initialTabId the first member tab id, may be null.
-     */
-    private fun newTabGroup(
-        id: Long,
-        name: String,
-        colorHex: Long,
-        initialTabId: Long? = null,
-    ): TabGroup =
-        TabGroup(
-            id = id,
-            name = name,
-            colorHex = colorHex,
-            memberTabIds =
-                if (initialTabId != null) {
-                    listOf(initialTabId)
-                } else {
-                    emptyList()
-                },
-            isCollapsed = false,
-        )
-
-    private fun insertTabGroup(
-        cfg: NoxSettings,
-        initialTabId: Long? = null,
-        name: String,
-        colorHex: Long,
-    ): NoxSettings {
-        val newId = System.currentTimeMillis()
-        val resolvedName = name.trim().ifBlank { "Group ${cfg.tabGroups.size + 1}" }
-        val stripped =
-            if (initialTabId != null) {
-                stripTabFromGroups(cfg.tabGroups, initialTabId)
-            } else {
-                cfg.tabGroups
-            }
-        return cfg.copy(tabGroups = stripped + newTabGroup(newId, resolvedName, colorHex, initialTabId))
-    }
-
-    /**
      * Creates a new tab group.
      */
     public fun createTabGroup(
@@ -1458,13 +1405,7 @@ public class BrowserViewModel(
         name: String,
         colorHex: Long,
     ) {
-        val targetTab = initialTabId?.let { id -> _tabs.value.firstOrNull { it.id == id } }
-        if (targetTab != null && targetTab.isIncognito) {
-            return
-        }
-        viewModelScope.launch {
-            repository.updateSettings { cfg -> insertTabGroup(cfg, initialTabId, name, colorHex) }
-        }
+        tabGroupHandler.createTabGroup(initialTabId, name, colorHex)
     }
 
     /**
@@ -1518,24 +1459,7 @@ public class BrowserViewModel(
      * @param targetGroupId the target group id.
      */
     public fun moveTabToGroup(tabId: Long, targetGroupId: Long) {
-        val tab = _tabs.value.firstOrNull { it.id == tabId } ?: return
-        if (tab.isIncognito) {
-            return
-        }
-        viewModelScope.launch {
-            repository.updateSettings { cfg ->
-                val updated =
-                    cfg.tabGroups.mapNotNull { g ->
-                        val without = g.memberTabIds.filterNot { it == tabId }
-                        when {
-                            g.id == targetGroupId -> g.copy(memberTabIds = without + tabId, isCollapsed = false)
-                            without.isEmpty() -> null
-                            else -> g.copy(memberTabIds = without)
-                        }
-                    }
-                cfg.copy(tabGroups = updated)
-            }
-        }
+        tabGroupHandler.moveTabToGroup(tabId, targetGroupId)
     }
 
     /**
@@ -1543,11 +1467,7 @@ public class BrowserViewModel(
      * @param tabId the tab id.
      */
     public fun removeTabFromGroup(tabId: Long) {
-        viewModelScope.launch {
-            repository.updateSettings { cfg ->
-                cfg.copy(tabGroups = cfg.tabGroups.mapNotNull { g -> removeTabFromGroupEntry(g, tabId) })
-            }
-        }
+        tabGroupHandler.removeTabFromGroup(tabId)
     }
 
     /**
@@ -1555,121 +1475,7 @@ public class BrowserViewModel(
      * @param groupId the group id.
      */
     public fun closeTabGroup(groupId: Long) {
-        val group = settings.value.tabGroups.firstOrNull { it.id == groupId } ?: return
-        val memberIds = group.memberTabIds.toSet()
-        viewModelScope.launch {
-            repository.updateSettings { cfg ->
-                cfg.copy(tabGroups = cfg.tabGroups.filterNot { it.id == groupId })
-            }
-        }
-        memberIds.forEach { id -> closeTab(id) }
-    }
-
-    /**
-     * Adds the dragged tab to one group entry, dropping the group when empty.
-     * @param group the group entry to update.
-     * @param draggedTabId the dragged tab id.
-     * @param targetGroup the group containing the target tab.
-     */
-    private fun addDraggedToGroupEntry(
-        group: TabGroup,
-        draggedTabId: Long,
-        targetGroup: TabGroup,
-    ): TabGroup? {
-        val withoutDragged = group.memberTabIds.filterNot { it == draggedTabId }
-        return when {
-            group.id == targetGroup.id -> {
-                group.copy(
-                    memberTabIds = withoutDragged + draggedTabId,
-                    isCollapsed = false,
-                )
-            }
-
-            withoutDragged.isEmpty() -> {
-                null
-            }
-
-            else -> {
-                group.copy(memberTabIds = withoutDragged)
-            }
-        }
-    }
-
-    private fun addDraggedToTargetGroup(
-        cfg: NoxSettings,
-        draggedTabId: Long,
-        targetGroup: TabGroup,
-    ): NoxSettings {
-        val updated =
-            cfg.tabGroups.mapNotNull { g -> addDraggedToGroupEntry(g, draggedTabId, targetGroup) }
-        return cfg.copy(tabGroups = updated)
-    }
-
-    /**
-     * Moves the target tab into the group that contains the dragged tab.
-     * @param cfg the current settings.
-     * @param targetTabId the target tab id.
-     * @param draggedGroup the group containing the dragged tab.
-     */
-    private fun moveTargetIntoDraggedGroup(
-        cfg: NoxSettings,
-        targetTabId: Long,
-        draggedGroup: TabGroup,
-    ): NoxSettings {
-        val updated =
-            cfg.tabGroups.map { g ->
-                if (g.id == draggedGroup.id) {
-                    g.copy(
-                        memberTabIds = g.memberTabIds.filterNot { it == targetTabId } + targetTabId,
-                        isCollapsed = false,
-                    )
-                } else {
-                    g
-                }
-            }
-        return cfg.copy(tabGroups = updated)
-    }
-
-    /**
-     * Creates a new group holding the target and dragged tabs.
-     * @param cfg the current settings.
-     * @param draggedTabId the dragged tab id.
-     * @param targetTabId the target tab id.
-     */
-    private fun createGroupForDrop(
-        cfg: NoxSettings,
-        draggedTabId: Long,
-        targetTabId: Long,
-    ): NoxSettings {
-        val newGroup =
-            TabGroup(
-                id = System.currentTimeMillis(),
-                name = "Group ${cfg.tabGroups.size + 1}",
-                colorHex = ACCENT_COLOR_HEX,
-                memberTabIds = listOf(targetTabId, draggedTabId),
-                isCollapsed = false,
-            )
-        return cfg.copy(tabGroups = cfg.tabGroups + newGroup)
-    }
-
-    /**
-     * Applies a tab drop onto another tab to the tab groups.
-     * @param cfg the current settings.
-     * @param draggedTabId the dragged tab id.
-     * @param targetTabId the target tab id.
-     */
-    private fun applyTabDrop(
-        cfg: NoxSettings,
-        draggedTabId: Long,
-        targetTabId: Long,
-    ): NoxSettings {
-        val targetGroup = cfg.tabGroups.firstOrNull { targetTabId in it.memberTabIds }
-        val draggedGroup = cfg.tabGroups.firstOrNull { draggedTabId in it.memberTabIds }
-        return when {
-            targetGroup != null -> addDraggedToTargetGroup(cfg, draggedTabId, targetGroup)
-            draggedGroup != null -> moveTargetIntoDraggedGroup(cfg, targetTabId, draggedGroup)
-            else -> createGroupForDrop(cfg, draggedTabId, targetTabId)
-        }
+        tabGroupHandler.closeTabGroup(groupId)
     }
 
     /**
@@ -1689,103 +1495,7 @@ public class BrowserViewModel(
             return
         }
         viewModelScope.launch {
-            repository.updateSettings { cfg -> applyTabDrop(cfg, draggedTabId, targetTabId) }
-        }
-    }
-
-    /**
-     * Finds the insertion index for a tab id inside a tab list.
-     * @param currentTabs the tabs to search.
-     * @param targetTabId the target tab id, may be null for the end.
-     */
-    private fun insertionIndex(currentTabs: List<BrowserTab>, targetTabId: Long?): Int {
-        if (targetTabId == null) {
-            return currentTabs.size
-        }
-        val idx = currentTabs.indexOfFirst { it.id == targetTabId }
-        return if (idx >= 0) {
-            idx
-        } else {
-            currentTabs.size
-        }
-    }
-
-    /**
-     * Finds the insertion index for a tab id inside a member id list.
-     * @param ids the member ids to search.
-     * @param targetTabId the target tab id, may be null for the end.
-     */
-    private fun insertionIndexForIds(ids: List<Long>, targetTabId: Long?): Int {
-        if (targetTabId == null) {
-            return ids.size
-        }
-        val idx = ids.indexOf(targetTabId)
-        return if (idx >= 0) {
-            idx
-        } else {
-            ids.size
-        }
-    }
-
-    /**
-     * Moves a tab to a new position in the tab list, or null when it is missing.
-     * @param draggedTabId the dragged tab id.
-     * @param targetTabId the target tab id, may be null for the end.
-     */
-    private fun moveTabToPosition(draggedTabId: Long, targetTabId: Long?): BrowserTab? {
-        val currentTabs = _tabs.value.toMutableList()
-        val fromIdx = currentTabs.indexOfFirst { it.id == draggedTabId }
-        if (fromIdx < 0) {
-            return null
-        }
-        val draggedTab = currentTabs.removeAt(fromIdx)
-        val toIdx = insertionIndex(currentTabs, targetTabId)
-        currentTabs.add(toIdx.coerceIn(0, currentTabs.size), draggedTab)
-        _tabs.value = currentTabs
-        persistTabs()
-        return draggedTab
-    }
-
-    /**
-     * Moves a tab between groups after a list reorder.
-     * @param groups the groups to update.
-     * @param draggedTabId the dragged tab id.
-     * @param targetTabId the target tab id, may be null.
-     * @param targetGroupId the target group id, may be null.
-     */
-    private fun moveTabInGroups(
-        groups: List<TabGroup>,
-        draggedTabId: Long,
-        targetTabId: Long? = null,
-        targetGroupId: Long? = null,
-    ): List<TabGroup> =
-        groups.mapNotNull { g ->
-            val without = g.memberTabIds.filterNot { it == draggedTabId }.toMutableList()
-            if (targetGroupId != null && g.id == targetGroupId) {
-                without.add(insertionIndexForIds(without, targetTabId), draggedTabId)
-                g.copy(memberTabIds = without, isCollapsed = false)
-            } else if (without.isEmpty()) {
-                null
-            } else {
-                g.copy(memberTabIds = without)
-            }
-        }
-
-    /**
-     * Persists a tab reorder into the tab groups.
-     * @param draggedTabId the dragged tab id.
-     * @param targetTabId the target tab id, may be null.
-     * @param targetGroupId the target group id, may be null.
-     */
-    private fun moveTabBetweenGroups(
-        draggedTabId: Long,
-        targetTabId: Long?,
-        targetGroupId: Long?,
-    ) {
-        viewModelScope.launch {
-            repository.updateSettings { cfg ->
-                cfg.copy(tabGroups = moveTabInGroups(cfg.tabGroups, draggedTabId, targetTabId, targetGroupId))
-            }
+            repository.updateSettings { cfg -> tabDropHandler.applyTabDrop(cfg, draggedTabId, targetTabId) }
         }
     }
 
@@ -1800,9 +1510,9 @@ public class BrowserViewModel(
         if (draggedTabId == targetTabId) {
             return
         }
-        val draggedTab = moveTabToPosition(draggedTabId, targetTabId) ?: return
+        val draggedTab = tabDropHandler.moveTabToPosition(draggedTabId, targetTabId) ?: return
         if (!draggedTab.isIncognito) {
-            moveTabBetweenGroups(draggedTabId, targetTabId, targetGroupId)
+            tabDropHandler.moveTabBetweenGroups(draggedTabId, targetTabId, targetGroupId)
         }
     }
 
@@ -2746,7 +2456,7 @@ public class BrowserViewModel(
      * @param tabId the closed tab id.
      */
     private fun removeTabFromGroupsOnClose(cfg: NoxSettings, tabId: Long): NoxSettings {
-        val updatedGroups = cfg.tabGroups.mapNotNull { g -> removeTabFromGroupEntry(g, tabId) }
+        val updatedGroups = cfg.tabGroups.mapNotNull { g -> tabGroupHandler.removeTabFromGroupEntry(g, tabId) }
         return if (updatedGroups == cfg.tabGroups) {
             cfg
         } else {
