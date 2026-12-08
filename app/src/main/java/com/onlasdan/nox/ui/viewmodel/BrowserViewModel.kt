@@ -3862,18 +3862,18 @@ public class BrowserViewModel(
         }
     }
 
-    public fun readAloudPrev() = readAloudEngine.stepChunk(-1)
+    public fun readAloudPrev(): Unit = readAloudEngine.stepChunk(-1)
 
-    public fun readAloudTogglePause() = readAloudEngine.togglePauseResume()
+    public fun readAloudTogglePause(): Unit = readAloudEngine.togglePauseResume()
 
-    public fun readAloudNext() = readAloudEngine.stepChunk(1)
+    public fun readAloudNext(): Unit = readAloudEngine.stepChunk(1)
 
     public fun readAloudCycleRate() {
         val nextRate = readAloudEngine.cycleSpeechRate()
         viewModelScope.launch { repository.setReadAloudSpeechRate(nextRate) }
     }
 
-    public fun readAloudStop() = readAloudEngine.stop()
+    public fun readAloudStop(): Unit = readAloudEngine.stop()
 
     // --- Resource Sniffer & Network Log ---
     public fun rescanSnifferForActiveTab() {

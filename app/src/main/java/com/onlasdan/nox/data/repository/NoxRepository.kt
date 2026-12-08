@@ -127,21 +127,21 @@ public class NoxRepository(
         settingsRepository.resetSettings()
     }
 
-    public suspend fun setDynamicColorEnabled(enabled: Boolean) = settingsRepository.setDynamicColorEnabled(enabled)
+    public suspend fun setDynamicColorEnabled(enabled: Boolean): Unit = settingsRepository.setDynamicColorEnabled(enabled)
 
     public suspend fun toggleDynamicColor(): Boolean = settingsRepository.toggleDynamicColor()
 
-    public suspend fun setReadAloudSpeechRate(rate: Float) = settingsRepository.setReadAloudSpeechRate(rate)
+    public suspend fun setReadAloudSpeechRate(rate: Float): Unit = settingsRepository.setReadAloudSpeechRate(rate)
 
-    public suspend fun setGameModeEnabled(enabled: Boolean) = settingsRepository.setGameModeEnabled(enabled)
+    public suspend fun setGameModeEnabled(enabled: Boolean): Unit = settingsRepository.setGameModeEnabled(enabled)
 
-    public suspend fun setLastActiveTabId(tabId: Long?) = settingsRepository.setLastActiveTabId(tabId)
+    public suspend fun setLastActiveTabId(tabId: Long?): Unit = settingsRepository.setLastActiveTabId(tabId)
 
-    public suspend fun incrementAdsBlocked(delta: Long = 1L) = settingsRepository.incrementAdsBlocked(delta)
+    public suspend fun incrementAdsBlocked(delta: Long = 1L): Unit = settingsRepository.incrementAdsBlocked(delta)
 
-    public suspend fun setLastFilterUpdateAt(timestampMs: Long) = settingsRepository.setLastFilterUpdateAt(timestampMs)
+    public suspend fun setLastFilterUpdateAt(timestampMs: Long): Unit = settingsRepository.setLastFilterUpdateAt(timestampMs)
 
-    public suspend fun setLastScriptUpdateAt(timestampMs: Long) = settingsRepository.setLastScriptUpdateAt(timestampMs)
+    public suspend fun setLastScriptUpdateAt(timestampMs: Long): Unit = settingsRepository.setLastScriptUpdateAt(timestampMs)
 
     public suspend fun getSavedTabsSnapshot(): List<TabEntity> = tabDao.getAllSnapshot()
 
@@ -764,9 +764,9 @@ public class NoxRepository(
     // Userscripts
     public suspend fun saveUserScript(script: UserScriptEntity): Long = userScriptDao.upsert(script)
 
-    public suspend fun setUserScriptEnabled(id: Long, enabled: Boolean) = userScriptDao.setEnabled(id, enabled)
+    public suspend fun setUserScriptEnabled(id: Long, enabled: Boolean): Unit = userScriptDao.setEnabled(id, enabled)
 
-    public suspend fun deleteUserScript(id: Long) = userScriptDao.deleteById(id)
+    public suspend fun deleteUserScript(id: Long): Unit = userScriptDao.deleteById(id)
 
     public suspend fun getUserScriptsSnapshot(): List<UserScriptEntity> = userScriptDao.getAllSnapshot()
 
@@ -796,9 +796,9 @@ public class NoxRepository(
     // Ad Filter Subscriptions
     public suspend fun saveAdSubscription(sub: AdFilterSubscriptionEntity): Long = adFilterSubscriptionDao.upsert(sub)
 
-    public suspend fun setAdSubscriptionEnabled(id: Long, enabled: Boolean) = adFilterSubscriptionDao.setEnabled(id, enabled)
+    public suspend fun setAdSubscriptionEnabled(id: Long, enabled: Boolean): Unit = adFilterSubscriptionDao.setEnabled(id, enabled)
 
-    public suspend fun deleteAdSubscription(id: Long) = adFilterSubscriptionDao.deleteById(id)
+    public suspend fun deleteAdSubscription(id: Long): Unit = adFilterSubscriptionDao.deleteById(id)
 
     public suspend fun getAdSubscriptionsSnapshot(): List<AdFilterSubscriptionEntity> =
         adFilterSubscriptionDao.getAllSnapshot()

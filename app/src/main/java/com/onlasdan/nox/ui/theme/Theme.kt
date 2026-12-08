@@ -86,7 +86,7 @@ public data class NoxColors(
     val menuSurface: Color,
 )
 
-public val LightNoxColors =
+public val LightNoxColors: NoxColors =
     NoxColors(
         isNight = false,
         background = NoxPalette.Paper,
@@ -107,7 +107,7 @@ public val LightNoxColors =
         menuSurface = NoxPalette.GlassMenu,
     )
 
-public val NightNoxColors =
+public val NightNoxColors: NoxColors =
     NoxColors(
         isNight = true,
         background = NoxPalette.NightBg,
@@ -128,7 +128,7 @@ public val NightNoxColors =
         menuSurface = NoxPalette.GlassMenu,
     )
 
-public val PillGlassNoxColors =
+public val PillGlassNoxColors: NoxColors =
     NoxColors(
         isNight = true,
         background = NoxPalette.Glass,
@@ -152,7 +152,7 @@ public val PillGlassNoxColors =
 public val LocalNoxColors: ProvidableCompositionLocal<NoxColors> = staticCompositionLocalOf { LightNoxColors }
 public val LocalDynamicColorActive: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
-public val PlusJakartaSans =
+public val PlusJakartaSans: FontFamily =
     FontFamily(
         Font(R.font.plus_jakarta_sans, FontWeight.Normal),
         Font(R.font.plus_jakarta_sans, FontWeight.Medium),
@@ -161,7 +161,7 @@ public val PlusJakartaSans =
         Font(R.font.plus_jakarta_sans, FontWeight.ExtraBold),
     )
 
-public val JetBrainsMono =
+public val JetBrainsMono: FontFamily =
     FontFamily(
         Font(R.font.jetbrains_mono, FontWeight.Normal),
         Font(R.font.jetbrains_mono, FontWeight.Medium),
@@ -204,7 +204,7 @@ private val NoxLightColorScheme =
         onErrorContainer = NoxPalette.AccentDeep,
     )
 
-public val NoxDarkColorScheme =
+public val NoxDarkColorScheme: ColorScheme =
     darkColorScheme(
         primary = NoxPalette.AccentSoftTextDark,
         onPrimary = Color(0xFF2D0D04),
@@ -241,7 +241,7 @@ public val NoxDarkColorScheme =
         onErrorContainer = NoxPalette.AccentSoftTextDark,
     )
 
-public val PillGlassColorScheme =
+public val PillGlassColorScheme: ColorScheme =
     darkColorScheme(
         primary = NoxPalette.AccentSoftTextDark,
         onPrimary = Color(0xFF2D0D04),
@@ -278,7 +278,7 @@ public val PillGlassColorScheme =
         onErrorContainer = NoxPalette.AccentSoftTextDark,
     )
 
-public val NoxTypography =
+public val NoxTypography: Typography =
     Typography(
         displayLarge =
             TextStyle(
@@ -388,7 +388,7 @@ public val NoxTypography =
             ),
     )
 
-public val NoxShapes =
+public val NoxShapes: Shapes =
     Shapes(
         extraSmall = RoundedCornerShape(4.dp),
         small = RoundedCornerShape(4.dp),

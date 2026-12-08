@@ -279,7 +279,7 @@ public data class NoxSettings(
 }
 
 public object NoxDefaults {
-    public val builtinSearchEngines =
+    public val builtinSearchEngines: List<SearchEngine> =
         listOf(
             SearchEngine("DuckDuckGo", "dd", "https://duckduckgo.com/?q=%s"),
             SearchEngine("Baidu", "bd", "https://www.baidu.com/s?wd=%s"),
@@ -289,7 +289,7 @@ public object NoxDefaults {
             SearchEngine("Yandex", "yx", "https://yandex.com/search/?text=%s"),
         )
 
-    public val builtinUserAgents =
+    public val builtinUserAgents: List<UserAgentPreset> =
         listOf(
             UserAgentPreset(
                 "Default",
@@ -341,7 +341,7 @@ public object NoxDefaults {
             ),
         )
 
-    public val allCustomizeMenuItems =
+    public val allCustomizeMenuItems: List<String> =
         listOf(
             "Night mode",
             "Bookmarks",
@@ -384,7 +384,7 @@ public object NoxDefaults {
         )
 }
 
-public val DEFAULT_MVP_MENU_ITEMS =
+public val DEFAULT_MVP_MENU_ITEMS: List<String> =
     listOf(
         "Night mode",
         "Bookmarks",
@@ -398,7 +398,7 @@ public val DEFAULT_MVP_MENU_ITEMS =
         "Settings",
     )
 
-public val DEFAULT_CONTEXT_MENU_ITEMS =
+public val DEFAULT_CONTEXT_MENU_ITEMS: List<ContextMenuItem> =
     listOf(
         ContextMenuItem("open_bg", "Open in background", true),
         ContextMenuItem("open_new", "Open in new tab", true),
