@@ -469,9 +469,7 @@ private fun BookmarksSplitMenuTrailingButton(state: BookmarksScreenState) {
     SplitButtonDefaults.TonalTrailingButton(
         checked = state.splitMenuExpanded.value,
         onCheckedChange = { state.splitMenuExpanded.value = it },
-        modifier =
-            Modifier
-                bookmarkSplitMenuButtonModifier (state.splitMenuExpanded.value),
+        modifier = bookmarkSplitMenuButtonModifier(state.splitMenuExpanded.value),
     ) {
         val rotation = bookmarkSplitChevronRotation(state.splitMenuExpanded.value)
         Icon(
@@ -596,12 +594,12 @@ private fun ColumnScope.BookmarksTagFilterBar(state: BookmarksScreenState) {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        BookmarksFilterAllChip(state)
-        BookmarksFilterFavoritesChip(favoriteCount, state)
+        bookmarksFilterAllChip(state)
+        bookmarksFilterFavoritesChip(favoriteCount, state)
         items(state.tagCounts, key = { it.key.lowercase() }, contentType = { "tag_chip" }) { (tag, count) ->
             BookmarksFilterTagChip(tag, count, state)
         }
-        BookmarksFilterUntaggedChip(untaggedCount, state)
+        bookmarksFilterUntaggedChip(untaggedCount, state)
     }
 }
 
@@ -618,8 +616,7 @@ private fun ColumnScope.bookmarkTagFilterBarModifier(): Modifier =
 /**
  * Displays the bookmark filter all chip.
  */
-@Composable
-private fun LazyListScope.BookmarksFilterAllChip(state: BookmarksScreenState) {
+private fun LazyListScope.bookmarksFilterAllChip(state: BookmarksScreenState) {
     item {
         FilterChip(
             selected = state.selectedFilter.value == null,
@@ -633,8 +630,7 @@ private fun LazyListScope.BookmarksFilterAllChip(state: BookmarksScreenState) {
 /**
  * Displays the bookmark filter favorites chip.
  */
-@Composable
-private fun LazyListScope.BookmarksFilterFavoritesChip(favoriteCount: Int, state: BookmarksScreenState) {
+private fun LazyListScope.bookmarksFilterFavoritesChip(favoriteCount: Int, state: BookmarksScreenState) {
     if (favoriteCount > 0) {
         item {
             FilterChip(
@@ -682,8 +678,7 @@ private fun BookmarksFilterTagChip(
 /**
  * Displays the bookmark filter untagged chip.
  */
-@Composable
-private fun LazyListScope.BookmarksFilterUntaggedChip(untaggedCount: Int, state: BookmarksScreenState) {
+private fun LazyListScope.bookmarksFilterUntaggedChip(untaggedCount: Int, state: BookmarksScreenState) {
     if (state.tagCounts.isNotEmpty() && untaggedCount > 0) {
         item {
             FilterChip(
@@ -1172,6 +1167,7 @@ private fun rememberGroupedHistory(displayedHistory: List<HistoryEntity>): List<
             }
             buckets.entries.map { it.key to it.value.toList() }
         }
+    return groupedHistory
 }
 
 /**
@@ -1311,7 +1307,7 @@ private fun HistoryListContent(state: HistoryScreenState) {
                 HistoryEmptyList(state)
             }
         } else {
-            HistoryListSections(state)
+            historyListSections(state)
         }
     }
 }
@@ -1319,8 +1315,7 @@ private fun HistoryListContent(state: HistoryScreenState) {
 /**
  * Displays the grouped history sections in the list.
  */
-@Composable
-private fun LazyListScope.HistoryListSections(state: HistoryScreenState) {
+private fun LazyListScope.historyListSections(state: HistoryScreenState) {
     state.groupedHistory.forEach { (sectionLabel, entries) ->
         item(key = "section_$sectionLabel", contentType = "history_section") {
             HistorySectionHeader(sectionLabel, entries.size)
@@ -1423,7 +1418,7 @@ private fun HistorySectionHeader(sectionLabel: String, count: Int) {
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = "${entries.size}",
+            text = "$count",
             style = MaterialTheme.typography.labelMedium,
             color = colors.muted,
         )
@@ -1442,7 +1437,7 @@ private fun HistoryListItem(item: HistoryEntity, state: HistoryScreenState) {
         title = item.title,
         subtitle = cleanDisplayUrl,
         leadingLetter = initial,
-        onClick = { onOpenHistory(item.url, item.title) },
+        onClick = { state.onOpenHistory(item.url, item.title) },
         colors = colors,
         modifier = Modifier.testTag("history_item_${item.id}"),
         trailing = {
@@ -1484,7 +1479,7 @@ private fun HistoryListItemTrailing(item: HistoryEntity, state: HistoryScreenSta
             color = colors.muted,
         )
         IconButton(
-            onClick = { onDeleteHistoryItem(item.id) },
+            onClick = { state.onDeleteHistoryItem(item.id) },
             modifier =
                 Modifier
                     .size(48.dp)
@@ -1571,7 +1566,7 @@ private fun ColumnScope.DownloadsList(state: DownloadsScreenState) {
                 .padding(horizontal = 16.dp),
     ) {
         Text(
-            text = "Pengelola unduhan: ${settings.downloadManager} · Lokasi: ${settings.downloadLocation}",
+            text = "Pengelola unduhan: ${state.settings.downloadManager} · Lokasi: ${state.settings.downloadLocation}",
             style = MaterialTheme.typography.bodyMedium,
             color = colors.muted,
             modifier = Modifier.padding(bottom = 8.dp),
@@ -1605,12 +1600,12 @@ private fun ColumnScope.DownloadsRefreshList(state: DownloadsScreenState) {
 @Composable
 private fun DownloadsListContent(state: DownloadsScreenState) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        if (downloads.isEmpty()) {
+        if (state.downloads.isEmpty()) {
             item {
                 DownloadsEmptyList()
             }
         } else {
-            items(downloads, key = { it.id }, contentType = { "download_item" }) { dl ->
+            items(state.downloads, key = { it.id }, contentType = { "download_item" }) { dl ->
                 DownloadsListItem(dl, state)
             }
         }
@@ -1743,7 +1738,7 @@ private fun ClearDataButtons(state: ClearDataScreenState) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ClearDataCancelButton(state.onBack)
-        ClearDataConfirmButton(selection, state.onConfirmClear)
+        ClearDataConfirmButton(selection, state.onConfirmClear, state.onBack)
     }
 }
 
@@ -1778,6 +1773,7 @@ private fun RowScope.ClearDataCancelButton(onBack: () -> Unit) {
 private fun RowScope.ClearDataConfirmButton(
     selection: ClearDataSelection,
     onConfirmClear: (ClearDataSelection) -> Unit,
+    onBack: () -> Unit,
 ) {
     val colors = LocalNoxColors.current
     Button(

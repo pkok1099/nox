@@ -1469,6 +1469,10 @@ private fun SheetConfirmContent(
         is NoxSheet.ClearOnExit -> {
             ClearOnExitContent(initialClearSelection = initialClearSelection, callbacks = callbacks)
         }
+
+        else -> {
+            Unit
+        }
     }
 }
 
@@ -1484,6 +1488,7 @@ private fun SheetPickerInputContent(sheet: NoxSheet, callbacks: SheetContentCall
         is NoxSheet.CustomSearchEngineInput -> CustomSearchEngineInputContent(inputs = callbacks.inputs)
         is NoxSheet.HomepagePicker -> HomepagePickerContent(sheet = sheet, inputs = callbacks.inputs)
         is NoxSheet.CustomHomepageUrlInput -> CustomHomepageUrlInputContent(sheet = sheet, inputs = callbacks.inputs)
+        else -> Unit
     }
 }
 
@@ -1501,6 +1506,7 @@ private fun SheetOptionContent(sheet: NoxSheet, callbacks: SheetContentCallbacks
         is NoxSheet.VideoPlayerPicker -> VideoPlayerPickerContent(sheet = sheet, options = callbacks.options)
         is NoxSheet.AdBlockingPreview -> AdBlockingPreviewContent(options = callbacks.options)
         is NoxSheet.TextSizeQuickPicker -> TextSizeQuickPickerContent(sheet = sheet, options = callbacks.options)
+        else -> Unit
     }
 }
 
@@ -1514,6 +1520,7 @@ private fun SheetDisplayContent(sheet: NoxSheet, callbacks: SheetContentCallback
         is NoxSheet.LanguagePicker -> LanguagePickerContent(sheet = sheet, display = callbacks.display)
         is NoxSheet.FontPicker -> FontPickerContent(sheet = sheet, display = callbacks.display)
         is NoxSheet.TranslatePicker -> TranslatePickerRows(sheet = sheet, onDismissTop = callbacks.confirm.onDismissTop)
+        else -> Unit
     }
 }
 
@@ -1525,6 +1532,7 @@ private fun SheetInfoContent(sheet: NoxSheet, onDismissTop: () -> Unit) {
     when (sheet) {
         is NoxSheet.ReportAbuseSheet -> ReportAbuseContent(sheet = sheet, onDismissTop = onDismissTop)
         is NoxSheet.PageInfoSheet -> PageInfoContent(sheet = sheet, onDismissTop = onDismissTop)
+        else -> Unit
     }
 }
 

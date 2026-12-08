@@ -439,7 +439,7 @@ private fun DrawerActivePageHeader(tab: BrowserTab, isActiveFavorited: Boolean) 
 
 /** Displays the active page card titles. */
 @Composable
-private fun DrawerActivePageTitles(tab: BrowserTab) {
+private fun RowScope.DrawerActivePageTitles(tab: BrowserTab) {
     val colors = LocalNoxColors.current
     Column(modifier = Modifier.weight(1f)) {
         Text(

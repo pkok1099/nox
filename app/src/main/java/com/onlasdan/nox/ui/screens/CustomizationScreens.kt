@@ -61,9 +61,11 @@ import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -97,6 +99,7 @@ import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
 import com.onlasdan.nox.ui.components.NoxWordmark
 import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
+import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LightNoxColors
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NightNoxColors
@@ -411,11 +414,13 @@ private fun rememberCustomizationGalleryPicker(
 private fun rememberCustomizationPreviewBitmap(backgroundImagePath: String?): ImageBitmap? {
     val previewBitmap by produceState<ImageBitmap?>(initialValue = null, backgroundImagePath) {
         value =
-            decodeSampledImageBitmap(
-                path = backgroundImagePath,
-                reqWidth = 1080,
-                reqHeight = 720,
-            )
+            backgroundImagePath?.let {
+                decodeSampledImageBitmap(
+                    path = it,
+                    reqWidth = 1080,
+                    reqHeight = 720,
+                )
+            }
     }
     return previewBitmap
 }
@@ -667,7 +672,7 @@ private fun CustomizationTabRow(state: CustomizationScreenState) {
         contentColor = state.colors.accentLabel,
         edgePadding = customizationTabRowEdgePadding(state.inSheet),
         indicator = {
-            if (state.selectedTab.value < tabs.size) {
+            if (state.selectedTab.value < state.tabs.size) {
                 TabRowDefaults.SecondaryIndicator(
                     modifier = Modifier.tabIndicatorOffset(state.selectedTab.value),
                     color = state.colors.accentLabel,
@@ -676,7 +681,7 @@ private fun CustomizationTabRow(state: CustomizationScreenState) {
         },
         divider = { HorizontalDivider(color = state.colors.divider) },
     ) {
-        tabs.forEachIndexed { index, title ->
+        for ((index, title) in state.tabs.withIndex()) {
             CustomizationTab(index, title, state)
         }
     }
@@ -1222,7 +1227,7 @@ private fun NoxConnectedOptionButtonText(option: String, isSelected: Boolean) {
  * Returns the shapes for a connected option button.
  */
 @Composable
-private fun connectedOptionButtonShapes(index: Int, lastIndex: Int): ButtonShapes =
+private fun connectedOptionButtonShapes(index: Int, lastIndex: Int): ToggleButtonShapes =
     when (index) {
         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
         lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
@@ -1379,7 +1384,7 @@ private fun ColumnScope.CustomizeMenuList(state: CustomizeMenuScreenState) {
     LazyColumn(
         modifier = customizeMenuListModifier(),
     ) {
-        CustomizeMenuActiveHeader(state)
+        customizeMenuActiveHeader(state)
         itemsIndexed(
             state.filteredActive,
             key = { _, item -> "active_$item" },
@@ -1389,7 +1394,7 @@ private fun ColumnScope.CustomizeMenuList(state: CustomizeMenuScreenState) {
             CustomizeMenuActiveItem(item, actualIndex, state)
         }
 
-        CustomizeMenuAvailableHeader(state)
+        customizeMenuAvailableHeader(state)
         itemsIndexed(
             state.filteredAvailable,
             key = { _, item -> "avail_$item" },
@@ -1403,8 +1408,7 @@ private fun ColumnScope.CustomizeMenuList(state: CustomizeMenuScreenState) {
 /**
  * Displays the active menu section header.
  */
-@Composable
-private fun LazyListScope.CustomizeMenuActiveHeader(state: CustomizeMenuScreenState) {
+private fun LazyListScope.customizeMenuActiveHeader(state: CustomizeMenuScreenState) {
     item(key = "hdr_active", contentType = "section_header") {
         Text(
             text =
@@ -1420,8 +1424,7 @@ private fun LazyListScope.CustomizeMenuActiveHeader(state: CustomizeMenuScreenSt
 /**
  * Displays the available menu section header.
  */
-@Composable
-private fun LazyListScope.CustomizeMenuAvailableHeader(state: CustomizeMenuScreenState) {
+private fun LazyListScope.customizeMenuAvailableHeader(state: CustomizeMenuScreenState) {
     item(key = "hdr_avail", contentType = "section_header") {
         Spacer(modifier = Modifier.height(16.dp))
         Text(

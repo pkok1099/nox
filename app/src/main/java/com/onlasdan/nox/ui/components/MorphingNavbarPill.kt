@@ -27,8 +27,10 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.rememberSharedContentState
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.sharedElement
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -88,6 +90,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -1195,9 +1198,10 @@ private fun MorphScrimAlphaEffect(
     scrimAlphaAnim: Animatable<Float, AnimationVector1D>,
     dismissProgress: MorphDismissProgress,
 ) {
+    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
     LaunchedEffect(isExpanded) {
         if (isExpanded) {
-            scrimAlphaAnim.animateTo(SCRIM_ALPHA, MaterialTheme.motionScheme.defaultEffectsSpec())
+            scrimAlphaAnim.animateTo(SCRIM_ALPHA, effectsSpec)
         } else {
             // Capture current effective scrim alpha (accounting for drag-to-dismiss fade)
             // before resetting dismissProgressProvider so closing never flashes black.
@@ -1205,7 +1209,7 @@ private fun MorphScrimAlphaEffect(
             scrimAlphaAnim.snapTo(currentEffective)
             dismissProgress.update { 0f }
             if (currentEffective > SCRIM_ALPHA_EPSILON) {
-                scrimAlphaAnim.animateTo(0f, MaterialTheme.motionScheme.defaultEffectsSpec())
+                scrimAlphaAnim.animateTo(0f, effectsSpec)
             } else {
                 scrimAlphaAnim.snapTo(0f)
             }
@@ -1420,6 +1424,7 @@ private data class CollapsedMorphPillActions(
 /**
  * Surface modifier of the collapsed morph pill.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun collapsedPillSurfaceModifier(scopes: MorphTransitionScopes, state: CollapsedMorphPillState): Modifier =
     Modifier
@@ -1916,7 +1921,7 @@ private fun MorphSheetAdBlockingContent(state: MorphSheetContentState, actions: 
                 onToggleEnabled = ext.actions.onToggleAdBlocking,
                 onToggleBuiltin = ext.actions.onToggleBuiltinAdFilters,
                 onAddCustomFilter = ext.actions.onAddCustomAdFilter,
-                onRemoveCustomFilter = ext.actions.onRemoveCustomFilter,
+                onRemoveCustomFilter = ext.actions.onRemoveCustomAdFilter,
                 onRemoveCosmeticSelector = ext.actions.onRemoveCosmeticSelector,
                 onAddSubscription = ext.actions.onAddAdSubscription,
                 onToggleSubscription = ext.actions.onToggleAdSubscription,

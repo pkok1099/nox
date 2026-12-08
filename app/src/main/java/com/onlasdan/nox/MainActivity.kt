@@ -15,11 +15,11 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
-import androidx.activity.result.ManagedActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.EnterTransition
@@ -440,10 +440,10 @@ public class MainActivity : ComponentActivity() {
             val historySearchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
             val searchedHistory by viewModel.searchedHistory.collectAsStateWithLifecycle()
 
-            val currentIsAtBrowserRoot by rememberUpdatedState(isAtBrowserRoot)
+            val currentIsAtBrowserRoot = rememberUpdatedState(isAtBrowserRoot)
             val currentTranslateLang by rememberUpdatedState(settings.translateTargetLang)
             val currentTextSizePercent by rememberUpdatedState(settings.siteConfig.textSizePercent)
-            val currentSettings by rememberUpdatedState(settings)
+            val currentSettings = rememberUpdatedState(settings)
             val extendedActions =
                 remember(viewModel, navController, context) {
                     var actions = ExtendedFeaturesActions()
@@ -1163,7 +1163,6 @@ private fun DownloadsDestination(viewModel: BrowserViewModel, navController: Nav
 }
 
 @Composable
-@Composable
 private fun SettingsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val effectiveSettings = collectEffectiveSettings(viewModel)
     val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
@@ -1237,7 +1236,6 @@ private fun ReaderModeDestination(viewModel: BrowserViewModel, navController: Na
 }
 
 @Composable
-@Composable
 private fun ToolbarsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val effectiveSettings = collectEffectiveSettings(viewModel)
     ToolbarsScreen(
@@ -1252,7 +1250,6 @@ private fun ToolbarsDestination(viewModel: BrowserViewModel, navController: NavH
     )
 }
 
-@Composable
 @Composable
 private fun PrivacyDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val effectiveSettings = collectEffectiveSettings(viewModel)
@@ -1307,8 +1304,6 @@ private fun PasswordManagerDestination(viewModel: BrowserViewModel, navControlle
     )
 }
 
-@Composable
-@Composable
 @Composable
 private fun AdBlockingDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val state = collectAdBlockingState(viewModel)
@@ -1476,7 +1471,6 @@ private fun DnsSettingsDestination(viewModel: BrowserViewModel, navController: N
     )
 }
 
-@Composable
 @Composable
 private fun FontSettingsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
@@ -2047,6 +2041,7 @@ private fun buildBrowserScreenActions(
     return actions
 }
 
+@Composable
 private fun applyBrowserScreenActionsFirst(
     actions: BrowserScreenActions,
     viewModel: BrowserViewModel,
@@ -2066,6 +2061,7 @@ private fun applyBrowserScreenActionsFirst(
     return result
 }
 
+@Composable
 private fun applyBrowserScreenActionsSecond(
     actions: BrowserScreenActions,
     viewModel: BrowserViewModel,
