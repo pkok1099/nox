@@ -559,7 +559,7 @@ public class AdBlockerEngine {
             }
         }
 
-        public val PRESET_SUBSCRIPTIONS =
+        public val PRESET_SUBSCRIPTIONS: List<String> =
             listOf(
                 "EasyList (Adblock Plus)" to "https://easylist.to/easylist/easylist.txt",
                 "EasyPrivacy (Trackers)" to "https://easylist.to/easylist/easyprivacy.txt",
@@ -569,7 +569,7 @@ public class AdBlockerEngine {
                     "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
             )
 
-        public val BUILTIN_AD_HOSTS =
+        public val BUILTIN_AD_HOSTS: Set<String> =
             setOf(
                 // Google Ads, Tag Manager, Analytics & Funding
                 "doubleclick.net",
@@ -723,7 +723,7 @@ public class AdBlockerEngine {
                 "fingerprintjs.com",
             )
 
-        public val BUILTIN_URL_PATTERNS =
+        public val BUILTIN_URL_PATTERNS: List<String> =
             listOf(
                 "/pagead/js/adsbygoogle",
                 "/pagead/conversion",

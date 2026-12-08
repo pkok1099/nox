@@ -50,7 +50,7 @@ public abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-        public val MIGRATION_1_2 =
+        public val MIGRATION_1_2: Migration =
             object : Migration(1, 2) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL(
@@ -109,7 +109,7 @@ public abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
-        public val MIGRATION_2_3 =
+        public val MIGRATION_2_3: Migration =
             object : Migration(2, 3) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL(
