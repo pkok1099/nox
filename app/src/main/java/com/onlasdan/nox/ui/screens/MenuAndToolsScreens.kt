@@ -35,8 +35,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Book
@@ -58,7 +60,6 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Save
@@ -73,7 +74,6 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -133,6 +133,7 @@ import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+
 private const val FRAME_DELAY_MS = 16L
 private const val MENU_GRID_COLUMNS = 5
 private const val LONG_PRESS_BLOCK_MS = 5000L
@@ -141,7 +142,6 @@ private const val FADE_ALPHA_EPSILON = 0.01f
 private const val DIMMED_ALPHA = 0.38f
 private const val DRAG_SCALE = 1.10f
 private const val DRAGGING_Z_INDEX = 10f
-
 
 @Composable
 /**
@@ -419,10 +419,19 @@ public fun MenuPanelContent(
             clearContentDescription = "Hapus pencarian",
             containerColor = Color.White.copy(alpha = 0.08f),
             borderColor =
-                if (isFiltering) { colors.accent.copy(alpha = 0.55f) } else { Color.White.copy(alpha = 0.14f) },
+                if (isFiltering) {
+                    colors.accent.copy(alpha = 0.55f)
+                } else {
+                    Color.White.copy(alpha = 0.14f)
+                },
             textColor = Color.White,
             mutedColor = NoxPalette.GlassMutedText,
-            iconTint = if (isFiltering) { colors.accentTextOnDark } else { NoxPalette.GlassMutedText },
+            iconTint =
+                if (isFiltering) {
+                    colors.accentTextOnDark
+                } else {
+                    NoxPalette.GlassMutedText
+                },
             cursorColor = colors.accent,
             modifier = Modifier.padding(bottom = 12.dp),
             trailingContent =
@@ -430,7 +439,12 @@ public fun MenuPanelContent(
                     {
                         Text(
                             text = "$matchCount/${NoxDefaults.allCustomizeMenuItems.size}",
-                            color = if (matchCount > 0) { colors.accentTextOnDark } else { NoxPalette.GlassMutedText },
+                            color =
+                                if (matchCount > 0) {
+                                    colors.accentTextOnDark
+                                } else {
+                                    NoxPalette.GlassMutedText
+                                },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 4.dp),
@@ -449,7 +463,12 @@ public fun MenuPanelContent(
             val hasMoreBelow by remember { derivedStateOf { gridState.canScrollForward } }
             val bottomFadeAlphaState =
                 animateFloatAsState(
-                    targetValue = if (hasMoreBelow) { 1f } else { 0f },
+                    targetValue =
+                        if (hasMoreBelow) {
+                            1f
+                        } else {
+                            0f
+                        },
                     animationSpec = fastEffects,
                     label = "menu_grid_bottom_fade",
                 )
@@ -620,7 +639,11 @@ public fun MenuPanelContent(
                         items = displayedItems,
                         key = { it },
                         contentType = { label ->
-                            if (isToggleMenuItem(label)) { "menu_tile_toggle" } else { "menu_tile" }
+                            if (isToggleMenuItem(label)) {
+                                "menu_tile_toggle"
+                            } else {
+                                "menu_tile"
+                            }
                         },
                     ) { label ->
                         val isToggleItem = isToggleMenuItem(label)
@@ -643,14 +666,24 @@ public fun MenuPanelContent(
                         // tween filter (180ms) / drag (120ms); hanya Draw yang jalan ulang.
                         val tileAlphaState =
                             animateFloatAsState(
-                                targetValue = if (isDimmedBySearch) { DIMMED_ALPHA } else { 1f },
+                                targetValue =
+                                    if (isDimmedBySearch) {
+                                        DIMMED_ALPHA
+                                    } else {
+                                        1f
+                                    },
                                 animationSpec = fastEffects,
                                 label = "menu_tile_search_alpha",
                             )
                         val isDragging = label == draggedItemKey
                         val dragScaleState =
                             animateFloatAsState(
-                                targetValue = if (isDragging) { DRAG_SCALE } else { 1f },
+                                targetValue =
+                                    if (isDragging) {
+                                        DRAG_SCALE
+                                    } else {
+                                        1f
+                                    },
                                 animationSpec = fastTileSpatial,
                                 label = "menu_tile_drag_scale",
                             )
@@ -658,9 +691,19 @@ public fun MenuPanelContent(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .zIndex(if (isDragging) { 1f } else { 0f })
-                                    .then(if (!isDragging) { Modifier.animateItem() } else { Modifier })
-                                    .graphicsLayer {
+                                    .zIndex(
+                                        if (isDragging) {
+                                            1f
+                                        } else {
+                                            0f
+                                        },
+                                    ).then(
+                                        if (!isDragging) {
+                                            Modifier.animateItem()
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).graphicsLayer {
                                         if (isDragging) {
                                             val currentItemInfo =
                                                 gridState.layoutInfo.visibleItemsInfo.firstOrNull {
@@ -727,11 +770,12 @@ public fun MenuPanelContent(
                                         Icon(
                                             imageVector = iconForMenuItem(label),
                                             contentDescription = label,
-                                            tint = if (isStatusActive || isSearchMatch) {
-                                                colors.accent
-                                            } else {
-                                                Color.White
-                                            },
+                                            tint =
+                                                if (isStatusActive || isSearchMatch) {
+                                                    colors.accent
+                                                } else {
+                                                    Color.White
+                                                },
                                             modifier = Modifier.size(24.dp),
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
@@ -776,7 +820,12 @@ public fun MenuPanelContent(
                                         Icon(
                                             imageVector = iconForMenuItem(label),
                                             contentDescription = label,
-                                            tint = if (isSearchMatch) { colors.accent } else { Color.White },
+                                            tint =
+                                                if (isSearchMatch) {
+                                                    colors.accent
+                                                } else {
+                                                    Color.White
+                                                },
                                             modifier = Modifier.size(24.dp),
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
@@ -904,7 +953,9 @@ public fun ToolsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =
@@ -958,11 +1009,12 @@ public fun ToolsScreen(
             )
             NoxRowItem(
                 title = "Read aloud",
-                subtitle = if (ext.state.readAloudState.isActive) {
-                    "Sedang membacakan…"
-                } else {
-                    "Bacakan artikel dengan TTS perangkat"
-                },
+                subtitle =
+                    if (ext.state.readAloudState.isActive) {
+                        "Sedang membacakan…"
+                    } else {
+                        "Bacakan artikel dengan TTS perangkat"
+                    },
                 leadingIcon = Icons.AutoMirrored.Outlined.VolumeUp,
                 onClick = ext.actions.onStartReadAloud,
                 modifier = Modifier.testTag("tool_read_aloud"),
@@ -975,7 +1027,12 @@ public fun ToolsScreen(
             )
             NoxRowItem(
                 title = "Show images",
-                subtitle = if (settings.showImages) { "Gambar dimuat" } else { "Gambar disembunyikan" },
+                subtitle =
+                    if (settings.showImages) {
+                        "Gambar dimuat"
+                    } else {
+                        "Gambar disembunyikan"
+                    },
                 leadingIcon = Icons.Outlined.Image,
                 showChevron = false,
                 trailing = {
@@ -1030,7 +1087,12 @@ public fun ToolsScreen(
                     } else {
                         "Nonaktif"
                     },
-                value = if (settings.adBlockingEnabled) { "ON" } else { "OFF" },
+                value =
+                    if (settings.adBlockingEnabled) {
+                        "ON"
+                    } else {
+                        "OFF"
+                    },
                 leadingIcon = Icons.Outlined.Shield,
                 onClick = ext.actions.onOpenAdBlocking,
                 modifier = Modifier.testTag("tool_ad_blocking"),

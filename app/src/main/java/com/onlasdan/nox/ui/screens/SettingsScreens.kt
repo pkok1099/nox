@@ -105,6 +105,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 import java.util.Locale
 import kotlin.math.roundToInt
+
 private const val TEXT_SIZE_100_PERCENT = 100
 private const val TEXT_SIZE_90_PERCENT = 90
 private const val TEXT_SIZE_110_PERCENT = 110
@@ -119,7 +120,6 @@ private const val MIN_UI_FONT_SCALE_PERCENT = 85
 private const val MAX_UI_FONT_SCALE_PERCENT = 130
 private const val MIN_WEB_TEXT_SIZE_PERCENT = 90
 private const val MAX_WEB_TEXT_SIZE_PERCENT = 125
-
 
 @Composable
 /**
@@ -271,7 +271,12 @@ public fun SettingsPanelContent(
                 Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = if (showBackButton) { 8.dp } else { 16.dp },
+                        start =
+                            if (showBackButton) {
+                                8.dp
+                            } else {
+                                16.dp
+                            },
                         end = 16.dp,
                         top = 4.dp,
                         bottom = 8.dp,
@@ -415,7 +420,12 @@ private fun SettingsPanelBody(
                 section = "Preferences",
                 icon = Icons.Outlined.Palette,
                 title = "Theme",
-                value = if (settings.nightMode) { "Dark" } else { "Light" },
+                value =
+                    if (settings.nightMode) {
+                        "Dark"
+                    } else {
+                        "Light"
+                    },
                 keywords = "dark mode dynamic color blur tema gelap malam",
                 testTag = "setting_theme",
                 onClick = onOpenTheme,
@@ -524,7 +534,12 @@ private fun SettingsPanelBody(
                 section = "Storage & privacy",
                 icon = Icons.Outlined.Cached,
                 title = "Sync & backup (WebDAV)",
-                value = if (settings.webDavSync.serverUrl.isNotBlank()) { "Configured" } else { null },
+                value =
+                    if (settings.webDavSync.serverUrl.isNotBlank()) {
+                        "Configured"
+                    } else {
+                        null
+                    },
                 keywords = "webdav export import json cadangkan sinkronisasi",
                 testTag = "setting_sync_backup",
                 onClick = ext.actions.onOpenWebDavSync,
@@ -547,7 +562,12 @@ private fun SettingsPanelBody(
                 section = "Storage & privacy",
                 icon = Icons.Outlined.Block,
                 title = "Ad blocking",
-                value = if (settings.adBlockingEnabled) { "${ext.state.blockedSessionCount} blocked" } else { "Off" },
+                value =
+                    if (settings.adBlockingEnabled) {
+                        "${ext.state.blockedSessionCount} blocked"
+                    } else {
+                        "Off"
+                    },
                 keywords = "adblock iklan filter abp",
                 testTag = "setting_ad_block",
                 onClick = ext.actions.onOpenAdBlocking,
@@ -558,11 +578,11 @@ private fun SettingsPanelBody(
                 icon = Icons.Outlined.Build,
                 title = "Scripts",
                 value =
-                if (settings.scriptsEnabled) {
-                    "${ext.state.userScripts.count { it.enabled }} aktif"
-                } else {
-                    "Off"
-                },
+                    if (settings.scriptsEnabled) {
+                        "${ext.state.userScripts.count { it.enabled }} aktif"
+                    } else {
+                        "Off"
+                    },
                 keywords = "userscript javascript custom js",
                 testTag = "setting_scripts",
                 onClick = ext.actions.onOpenScripts,
@@ -837,10 +857,20 @@ private fun SettingsPanelBody(
                 clearTestTag = "settings_search_clear_button",
                 clearContentDescription = "Hapus pencarian",
                 containerColor = colors.softSurface,
-                borderColor = if (isFiltering) { colors.accent } else { colors.hairline },
+                borderColor =
+                    if (isFiltering) {
+                        colors.accent
+                    } else {
+                        colors.hairline
+                    },
                 textColor = colors.ink,
                 mutedColor = colors.muted,
-                iconTint = if (isFiltering) { colors.accentLabel } else { colors.muted },
+                iconTint =
+                    if (isFiltering) {
+                        colors.accentLabel
+                    } else {
+                        colors.muted
+                    },
                 cursorColor = colors.accent,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 trailingContent =
@@ -848,7 +878,12 @@ private fun SettingsPanelBody(
                         {
                             Text(
                                 text = "${filtered.size}/${entries.size}",
-                                color = if (filtered.isNotEmpty()) { colors.accentLabel } else { colors.muted },
+                                color =
+                                    if (filtered.isNotEmpty()) {
+                                        colors.accentLabel
+                                    } else {
+                                        colors.muted
+                                    },
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 4.dp),
                             )
@@ -970,7 +1005,9 @@ public fun SiteConfigScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     val textSizes = listOf(TEXT_SIZE_100_PERCENT, TEXT_SIZE_90_PERCENT, TEXT_SIZE_110_PERCENT, TEXT_SIZE_125_PERCENT)
     val cookieModes = listOf("Allowed, except third party", "Blocked", "Allowed")
@@ -1008,8 +1045,9 @@ public fun SiteConfigScreen(
                     .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "All sites — berlaku untuk semua situs kecuali " +
-                    "yang diatur per situs. Ketuk baris untuk mengganti nilai.",
+                text =
+                    "All sites — berlaku untuk semua situs kecuali " +
+                        "yang diatur per situs. Ketuk baris untuk mengganti nilai.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted,
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -1031,17 +1069,32 @@ public fun SiteConfigScreen(
             )
             NoxRowItem(
                 title = "Desktop site",
-                value = if (siteConfig.desktopSite) { "On" } else { "Off" },
+                value =
+                    if (siteConfig.desktopSite) {
+                        "On"
+                    } else {
+                        "Off"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(desktopSite = !it.desktopSite) } },
             )
             NoxRowItem(
                 title = "Images",
-                value = if (siteConfig.imagesAllowed) { "Allowed" } else { "Blocked" },
+                value =
+                    if (siteConfig.imagesAllowed) {
+                        "Allowed"
+                    } else {
+                        "Blocked"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(imagesAllowed = !it.imagesAllowed) } },
             )
             NoxRowItem(
                 title = "JavaScript",
-                value = if (siteConfig.javascriptAllowed) { "Allowed" } else { "Blocked" },
+                value =
+                    if (siteConfig.javascriptAllowed) {
+                        "Allowed"
+                    } else {
+                        "Blocked"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(javascriptAllowed = !it.javascriptAllowed) } },
             )
             NoxRowItem(
@@ -1060,12 +1113,22 @@ public fun SiteConfigScreen(
             )
             NoxRowItem(
                 title = "Ad blocking",
-                value = if (siteConfig.adBlocking) { "On" } else { "Off" },
+                value =
+                    if (siteConfig.adBlocking) {
+                        "On"
+                    } else {
+                        "Off"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(adBlocking = !it.adBlocking) } },
             )
             NoxRowItem(
                 title = "Clipboard",
-                value = if (siteConfig.clipboardAllowed) { "Allowed" } else { "Blocked" },
+                value =
+                    if (siteConfig.clipboardAllowed) {
+                        "Allowed"
+                    } else {
+                        "Blocked"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(clipboardAllowed = !it.clipboardAllowed) } },
             )
             NoxRowItem(
@@ -1077,17 +1140,32 @@ public fun SiteConfigScreen(
             )
             NoxRowItem(
                 title = "Location",
-                value = if (siteConfig.locationAllowed) { "Allowed" } else { "Blocked" },
+                value =
+                    if (siteConfig.locationAllowed) {
+                        "Allowed"
+                    } else {
+                        "Blocked"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(locationAllowed = !it.locationAllowed) } },
             )
             NoxRowItem(
                 title = "Camera",
-                value = if (siteConfig.cameraAllowed) { "Allowed" } else { "Blocked" },
+                value =
+                    if (siteConfig.cameraAllowed) {
+                        "Allowed"
+                    } else {
+                        "Blocked"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(cameraAllowed = !it.cameraAllowed) } },
             )
             NoxRowItem(
                 title = "Microphone",
-                value = if (siteConfig.microphoneAllowed) { "Allowed" } else { "Blocked" },
+                value =
+                    if (siteConfig.microphoneAllowed) {
+                        "Allowed"
+                    } else {
+                        "Blocked"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(microphoneAllowed = !it.microphoneAllowed) } },
             )
             NoxRowItem(
@@ -1099,12 +1177,22 @@ public fun SiteConfigScreen(
             )
             NoxRowItem(
                 title = "Vibrate",
-                value = if (siteConfig.vibrateAllowed) { "Allowed" } else { "Blocked" },
+                value =
+                    if (siteConfig.vibrateAllowed) {
+                        "Allowed"
+                    } else {
+                        "Blocked"
+                    },
                 onClick = { onUpdateSiteConfig { it.copy(vibrateAllowed = !it.vibrateAllowed) } },
             )
             NoxRowItem(
                 title = "Go back without reloading",
-                value = if (siteConfig.goBackWithoutReloading) { "On" } else { "Off" },
+                value =
+                    if (siteConfig.goBackWithoutReloading) {
+                        "On"
+                    } else {
+                        "Off"
+                    },
                 onClick = {
                     onUpdateSiteConfig { it.copy(goBackWithoutReloading = !it.goBackWithoutReloading) }
                 },
@@ -1129,7 +1217,9 @@ public fun ReaderModeScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =
@@ -1215,7 +1305,12 @@ public fun ReaderModeScreen(
                             text = theme.displayName,
                             fontSize = 13.sp,
                             maxLines = 1,
-                            fontWeight = if (selected) { FontWeight.Bold } else { FontWeight.Medium },
+                            fontWeight =
+                                if (selected) {
+                                    FontWeight.Bold
+                                } else {
+                                    FontWeight.Medium
+                                },
                         )
                     }
                 }
@@ -1278,8 +1373,9 @@ public fun ReaderModeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Pratinjau teks artikel dengan tema ${previewTheme.displayName} pada " +
-                            "${settings.readerTextSizeSp}px. Geser slider di atas untuk mengubah ukuran.",
+                        text =
+                            "Pratinjau teks artikel dengan tema ${previewTheme.displayName} pada " +
+                                "${settings.readerTextSizeSp}px. Geser slider di atas untuk mengubah ukuran.",
                         fontSize = settings.readerTextSizeSp.sp,
                         lineHeight = (settings.readerTextSizeSp * PREVIEW_LINE_HEIGHT_FACTOR).sp,
                         color = Color(previewTheme.fgHex),
@@ -1287,7 +1383,11 @@ public fun ReaderModeScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Android Developers — diperbarui 2026",
-                        fontSize = (settings.readerTextSizeSp - PREVIEW_BYLINE_FONT_SIZE_DELTA_SP).coerceAtLeast(MIN_READER_TEXT_SIZE_SP).sp,
+                        fontSize =
+                            (settings.readerTextSizeSp - PREVIEW_BYLINE_FONT_SIZE_DELTA_SP)
+                                .coerceAtLeast(
+                                    MIN_READER_TEXT_SIZE_SP,
+                                ).sp,
                         color = Color(previewTheme.mutedHex),
                     )
                 }
@@ -1307,7 +1407,12 @@ public fun ReaderModeScreen(
                                 CSS_PREVIEW_MAX_CHARS,
                             )
                     },
-                value = if (settings.readerCustomCss.isBlank()) { "Default" } else { "Aktif" },
+                value =
+                    if (settings.readerCustomCss.isBlank()) {
+                        "Default"
+                    } else {
+                        "Aktif"
+                    },
                 onClick = { showCssDialog = true },
             )
             if (showCssDialog) {
@@ -1359,7 +1464,9 @@ public fun ToolbarsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =
@@ -1409,7 +1516,12 @@ public fun ToolbarsScreen(
             )
             NoxRowItem(
                 title = "Enable tab bar",
-                subtitle = if (settings.enableTabBar) { "Bilah tab tampil di layar Browser" } else { "Mati" },
+                subtitle =
+                    if (settings.enableTabBar) {
+                        "Bilah tab tampil di layar Browser"
+                    } else {
+                        "Mati"
+                    },
                 showChevron = false,
                 onClick = onToggleTabBar,
                 trailing = {
@@ -1454,7 +1566,9 @@ public fun PrivacyScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =
@@ -1536,7 +1650,9 @@ public fun AdvancedScreen(
 ) {
     val colors = LocalNoxColors.current
     val adv = settings.advanced
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =
@@ -1635,7 +1751,9 @@ public fun FontSettingsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     val fontOptions = remember { listOf("Plus Jakarta Sans", "JetBrains Mono", "System Default") }
     val uiScale = settings.uiFontScalePercent.coerceIn(MIN_UI_FONT_SCALE_PERCENT, MAX_UI_FONT_SCALE_PERCENT)
@@ -1686,11 +1804,26 @@ public fun FontSettingsScreen(
                                 .testTag("font_family_$opt")
                                 .clickable { onSelectFontFamily(opt) },
                         shape = RoundedCornerShape(4.dp),
-                        color = if (selected) { colors.accentSoft } else { colors.surface },
+                        color =
+                            if (selected) {
+                                colors.accentSoft
+                            } else {
+                                colors.surface
+                            },
                         border =
                             BorderStroke(
-                                width = if (selected) { 1.5.dp } else { 1.dp },
-                                color = if (selected) { colors.accent } else { colors.divider },
+                                width =
+                                    if (selected) {
+                                        1.5.dp
+                                    } else {
+                                        1.dp
+                                    },
+                                color =
+                                    if (selected) {
+                                        colors.accent
+                                    } else {
+                                        colors.divider
+                                    },
                             ),
                     ) {
                         Row(
@@ -1703,8 +1836,18 @@ public fun FontSettingsScreen(
                             Text(
                                 text = opt,
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (selected) { FontWeight.SemiBold } else { FontWeight.Normal },
-                                color = if (selected) { colors.accentLabel } else { colors.ink },
+                                fontWeight =
+                                    if (selected) {
+                                        FontWeight.SemiBold
+                                    } else {
+                                        FontWeight.Normal
+                                    },
+                                color =
+                                    if (selected) {
+                                        colors.accentLabel
+                                    } else {
+                                        colors.ink
+                                    },
                                 modifier = Modifier.weight(1f),
                             )
                             if (selected) {
@@ -1738,7 +1881,11 @@ public fun FontSettingsScreen(
             }
             Slider(
                 value = uiScale.toFloat(),
-                onValueChange = { onUiFontScaleChange(it.roundToInt().coerceIn(MIN_UI_FONT_SCALE_PERCENT, MAX_UI_FONT_SCALE_PERCENT)) },
+                onValueChange = {
+                    onUiFontScaleChange(
+                        it.roundToInt().coerceIn(MIN_UI_FONT_SCALE_PERCENT, MAX_UI_FONT_SCALE_PERCENT),
+                    )
+                },
                 valueRange = MIN_UI_FONT_SCALE_PERCENT.toFloat()..MAX_UI_FONT_SCALE_PERCENT.toFloat(),
                 colors =
                     SliderDefaults.colors(
@@ -1769,7 +1916,11 @@ public fun FontSettingsScreen(
             }
             Slider(
                 value = webScale.toFloat(),
-                onValueChange = { onWebpageTextSizeChange(it.roundToInt().coerceIn(MIN_WEB_TEXT_SIZE_PERCENT, MAX_WEB_TEXT_SIZE_PERCENT)) },
+                onValueChange = {
+                    onWebpageTextSizeChange(
+                        it.roundToInt().coerceIn(MIN_WEB_TEXT_SIZE_PERCENT, MAX_WEB_TEXT_SIZE_PERCENT),
+                    )
+                },
                 valueRange = MIN_WEB_TEXT_SIZE_PERCENT.toFloat()..MAX_WEB_TEXT_SIZE_PERCENT.toFloat(),
                 colors =
                     SliderDefaults.colors(
@@ -1801,7 +1952,9 @@ public fun ThemeSettingsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =

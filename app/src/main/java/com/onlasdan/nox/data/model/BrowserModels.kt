@@ -1,6 +1,7 @@
 package com.onlasdan.nox.data.model
 
 import kotlinx.serialization.Serializable
+
 private const val DEFAULT_TEXT_SIZE_PERCENT = 100
 private const val DEFAULT_LOGO_HEIGHT_PX = 127
 private const val DEFAULT_SEARCH_CORNER_RADIUS_PERCENT = 100
@@ -27,7 +28,6 @@ private const val ARANG_MUTED: Long = 0xFF9AA0A6
 private const val KERTAS_BG: Long = 0xFFFBF8F1
 private const val KERTAS_FG: Long = 0xFF26221C
 private const val KERTAS_MUTED: Long = 0xFF6B655B
-
 
 @Serializable
 /**
@@ -114,7 +114,12 @@ public enum class DnsProviderMode(
      * @param customUrl the custom url.
      * @return the endpoint.
      */
-    public fun resolveEndpoint(customUrl: String): String = if (this == CUSTOM) { customUrl.trim() } else { dohUrl }
+    public fun resolveEndpoint(customUrl: String): String =
+        if (this == CUSTOM) {
+            customUrl.trim()
+        } else {
+            dohUrl
+        }
 }
 
 @Serializable
@@ -803,7 +808,9 @@ public data class NoxSettings(
      * @return the site config for.
      */
     public fun effectiveSiteConfigFor(domain: String?): SiteConfig {
-        if (domain.isNullOrBlank()) { return siteConfig }
+        if (domain.isNullOrBlank()) {
+            return siteConfig
+        }
         return siteConfigOverrides[domain.lowercase()] ?: siteConfig
     }
 }

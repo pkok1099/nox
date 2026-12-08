@@ -3,11 +3,11 @@ package com.onlasdan.nox.network
 import android.util.Base64
 import java.net.HttpURLConnection
 import java.net.URL
+
 private const val CONNECT_TIMEOUT_MS = 10_000
 private const val READ_TIMEOUT_MS = 15_000
 private const val HTTP_SUCCESS_MIN = 200
 private const val HTTP_SUCCESS_MAX = 299
-
 
 /**
  * The web dav sync client singleton.

@@ -89,6 +89,7 @@ import com.onlasdan.nox.ui.theme.LightNoxColors
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NightNoxColors
 import kotlin.math.roundToInt
+
 private const val PERCENT_MAX = 100
 private const val PERCENT_MAX_FLOAT = 100f
 private const val SEARCH_CORNER_RADIUS_FACTOR = 0.28f
@@ -118,7 +119,6 @@ private const val DEFAULT_PROXY_PORT = 8080
 private const val TAB_FAVORITES_INDEX = 3
 private const val TAB_ADVANCED_INDEX = 4
 
-
 @Composable
 /**
  * Displays the customization screen.
@@ -135,7 +135,9 @@ public fun CustomizationScreen(
     val tabs = listOf("Logo", "Search bar", "Background", "Favorites", "Advanced")
     var selectedTab by remember { mutableIntStateOf(0) }
     val c = settings.customization
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     val galleryPicker =
         rememberLauncherForActivityResult(
@@ -156,7 +158,12 @@ public fun CustomizationScreen(
     }
 
     val previewIsDark = c.backgroundThemeColor == "Dark" || colors.isNight
-    val previewColors = if (previewIsDark) { NightNoxColors } else { LightNoxColors }
+    val previewColors =
+        if (previewIsDark) {
+            NightNoxColors
+        } else {
+            LightNoxColors
+        }
 
     Column(
         modifier =
@@ -194,7 +201,12 @@ public fun CustomizationScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                     shape = RoundedCornerShape(4.dp),
-                    color = if (previewIsDark) { previewColors.background } else { previewColors.softSurface },
+                    color =
+                        if (previewIsDark) {
+                            previewColors.background
+                        } else {
+                            previewColors.softSurface
+                        },
                     border = BorderStroke(1.dp, previewColors.hairline),
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
@@ -213,7 +225,13 @@ public fun CustomizationScreen(
                                         Modifier
                                             .matchParentSize()
                                             .background(
-                                                (if (previewIsDark) { Color.Black } else { Color.White }).copy(
+                                                (
+                                                    if (previewIsDark) {
+                                                        Color.Black
+                                                    } else {
+                                                        Color.White
+                                                    }
+                                                ).copy(
                                                     alpha = overlayAlpha,
                                                 ),
                                             ),
@@ -232,7 +250,13 @@ public fun CustomizationScreen(
                             if (c.searchPartShow) {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                                    shape = RoundedCornerShape((c.searchCornerRadiusPercent * SEARCH_CORNER_RADIUS_FACTOR).dp),
+                                    shape =
+                                        RoundedCornerShape(
+                                            (
+                                                c.searchCornerRadiusPercent *
+                                                    SEARCH_CORNER_RADIUS_FACTOR
+                                            ).dp,
+                                        ),
                                     color = previewColors.surface,
                                     border =
                                         BorderStroke(
@@ -269,8 +293,21 @@ public fun CustomizationScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("W", "G", "M", "K").forEach { letter ->
                                     Surface(
-                                        modifier = Modifier.size(c.favoriteWidthPx.coerceIn(MIN_FAVORITE_WIDTH_PX, MAX_FAVORITE_WIDTH_PX).dp),
-                                        shape = RoundedCornerShape((c.favoriteCornerRadiusPercent * FAVORITE_CORNER_RADIUS_FACTOR).dp),
+                                        modifier =
+                                            Modifier.size(
+                                                c.favoriteWidthPx
+                                                    .coerceIn(
+                                                        MIN_FAVORITE_WIDTH_PX,
+                                                        MAX_FAVORITE_WIDTH_PX,
+                                                    ).dp,
+                                            ),
+                                        shape =
+                                            RoundedCornerShape(
+                                                (
+                                                    c.favoriteCornerRadiusPercent *
+                                                        FAVORITE_CORNER_RADIUS_FACTOR
+                                                ).dp,
+                                            ),
                                         color = previewColors.surface,
                                         border = BorderStroke(1.dp, previewColors.hairline),
                                     ) {
@@ -294,9 +331,19 @@ public fun CustomizationScreen(
 
             SecondaryScrollableTabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = if (inSheet) { Color.Transparent } else { colors.background },
+                containerColor =
+                    if (inSheet) {
+                        Color.Transparent
+                    } else {
+                        colors.background
+                    },
                 contentColor = colors.accentLabel,
-                edgePadding = if (inSheet) { 12.dp } else { 16.dp },
+                edgePadding =
+                    if (inSheet) {
+                        12.dp
+                    } else {
+                        16.dp
+                    },
                 indicator = {
                     if (selectedTab < tabs.size) {
                         TabRowDefaults.SecondaryIndicator(
@@ -314,8 +361,18 @@ public fun CustomizationScreen(
                         text = {
                             Text(
                                 text = title,
-                                fontWeight = if (selectedTab == index) { FontWeight.Bold } else { FontWeight.Normal },
-                                color = if (selectedTab == index) { colors.accentLabel } else { colors.muted },
+                                fontWeight =
+                                    if (selectedTab == index) {
+                                        FontWeight.Bold
+                                    } else {
+                                        FontWeight.Normal
+                                    },
+                                color =
+                                    if (selectedTab == index) {
+                                        colors.accentLabel
+                                    } else {
+                                        colors.muted
+                                    },
                             )
                         },
                     )
@@ -339,13 +396,25 @@ public fun CustomizationScreen(
                         )
                         NoxRowItem(title = "Height", value = "${c.logoHeightPx}px", onClick = {
                             onUpdateCustomization {
-                                val next = if (it.logoHeightPx >= LOGO_HEIGHT_MAX_PX) { LOGO_HEIGHT_MIN_PX } else { it.logoHeightPx + LOGO_HEIGHT_STEP_PX }
+                                val next =
+                                    if (it.logoHeightPx >=
+                                        LOGO_HEIGHT_MAX_PX
+                                    ) {
+                                        LOGO_HEIGHT_MIN_PX
+                                    } else {
+                                        it.logoHeightPx +
+                                            LOGO_HEIGHT_STEP_PX
+                                    }
                                 it.copy(logoHeightPx = next)
                             }
                         })
                         NoxRowItem(title = "Corner radius", value = "${c.logoCornerRadiusPercent}%", onClick = {
                             onUpdateCustomization {
-                                it.copy(logoCornerRadiusPercent = (it.logoCornerRadiusPercent + LOGO_CORNER_RADIUS_STEP) % LOGO_CORNER_RADIUS_CYCLE)
+                                it.copy(
+                                    logoCornerRadiusPercent =
+                                        (it.logoCornerRadiusPercent + LOGO_CORNER_RADIUS_STEP) %
+                                            LOGO_CORNER_RADIUS_CYCLE,
+                                )
                             }
                         })
                     }
@@ -371,7 +440,8 @@ public fun CustomizationScreen(
                         NoxRowItem(title = "Opacity", value = "${c.searchOpacityPercent}%", onClick = {
                             onUpdateCustomization {
                                 it.copy(
-                                    searchOpacityPercent = (it.searchOpacityPercent + SEARCH_OPACITY_STEP) % SEARCH_OPACITY_CYCLE,
+                                    searchOpacityPercent =
+                                        (it.searchOpacityPercent + SEARCH_OPACITY_STEP) % SEARCH_OPACITY_CYCLE,
                                 )
                             }
                         })
@@ -392,12 +462,21 @@ public fun CustomizationScreen(
                         )
                         NoxRowItem(title = "Opacity", value = "${c.backgroundOpacityPercent}%", onClick = {
                             onUpdateCustomization {
-                                it.copy(backgroundOpacityPercent = (it.backgroundOpacityPercent + BACKGROUND_OPACITY_STEP) % BACKGROUND_OPACITY_CYCLE)
+                                it.copy(
+                                    backgroundOpacityPercent =
+                                        (it.backgroundOpacityPercent + BACKGROUND_OPACITY_STEP) %
+                                            BACKGROUND_OPACITY_CYCLE,
+                                )
                             }
                         })
                         NoxRowItem(
                             title = "Background from gallery",
-                            value = if (c.backgroundImagePath.isNotBlank()) { "Custom" } else { "None" },
+                            value =
+                                if (c.backgroundImagePath.isNotBlank()) {
+                                    "Custom"
+                                } else {
+                                    "None"
+                                },
                             modifier = Modifier.testTag("customize_background_gallery"),
                             onClick = {
                                 galleryPicker.launch(
@@ -418,7 +497,15 @@ public fun CustomizationScreen(
                     TAB_FAVORITES_INDEX -> {
                         NoxRowItem(title = "Width", value = "${c.favoriteWidthPx}px", onClick = {
                             onUpdateCustomization {
-                                val next = if (it.favoriteWidthPx >= FAVORITE_WIDTH_MAX_PX) { FAVORITE_WIDTH_MIN_PX } else { it.favoriteWidthPx + FAVORITE_WIDTH_STEP_PX }
+                                val next =
+                                    if (it.favoriteWidthPx >=
+                                        FAVORITE_WIDTH_MAX_PX
+                                    ) {
+                                        FAVORITE_WIDTH_MIN_PX
+                                    } else {
+                                        it.favoriteWidthPx +
+                                            FAVORITE_WIDTH_STEP_PX
+                                    }
                                 it.copy(favoriteWidthPx = next)
                             }
                         })
@@ -432,8 +519,9 @@ public fun CustomizationScreen(
                                 Text("0–20dp", style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                             }
                             Text(
-                                text = "${c.favoriteCornerRadiusPercent}% · " +
-                                    "${(c.favoriteCornerRadiusPercent * 0.2f).roundToInt()}dp",
+                                text =
+                                    "${c.favoriteCornerRadiusPercent}% · " +
+                                        "${(c.favoriteCornerRadiusPercent * 0.2f).roundToInt()}dp",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.accentLabel,
@@ -476,7 +564,12 @@ public fun CustomizationScreen(
                         )
                         NoxRowItem(
                             title = "Search part",
-                            value = if (c.searchPartShow) { "Show" } else { "Hide" },
+                            value =
+                                if (c.searchPartShow) {
+                                    "Show"
+                                } else {
+                                    "Hide"
+                                },
                             onClick = { onUpdateCustomization { it.copy(searchPartShow = !it.searchPartShow) } },
                         )
                     }
@@ -538,7 +631,12 @@ private fun NoxConnectedOptionGroup(
                     Text(
                         text = option,
                         maxLines = 1,
-                        fontWeight = if (isSelected) { FontWeight.Bold } else { FontWeight.Medium },
+                        fontWeight =
+                            if (isSelected) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Medium
+                            },
                     )
                 }
             }
@@ -585,7 +683,9 @@ public fun CustomizeMenuScreen(
                 )
             }
         }
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     val resetAction: @Composable () -> Unit = {
         TextButton(onClick = onReset, modifier = Modifier.testTag("customize_menu_reset")) {
@@ -666,8 +766,9 @@ public fun CustomizeMenuScreen(
         ) {
             item(key = "hdr_active", contentType = "section_header") {
                 Text(
-                    text = "Aktif di menu " +
-                        "(${activeItems.size}/$totalCount) — ketuk panah untuk urutkan atau - untuk lepas",
+                    text =
+                        "Aktif di menu " +
+                            "(${activeItems.size}/$totalCount) — ketuk panah untuk urutkan atau - untuk lepas",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.muted,
                     modifier = Modifier.padding(vertical = 8.dp),
@@ -702,7 +803,12 @@ public fun CustomizeMenuScreen(
                             Icon(
                                 Icons.Default.ArrowUpward,
                                 contentDescription = "Naik",
-                                tint = if (actualIndex > 0) { colors.ink } else { colors.muted.copy(alpha = 0.35f) },
+                                tint =
+                                    if (actualIndex > 0) {
+                                        colors.ink
+                                    } else {
+                                        colors.muted.copy(alpha = 0.35f)
+                                    },
                             )
                         }
                         IconButton(
@@ -773,7 +879,9 @@ public fun CustomizeContextMenuScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     val resetAction: @Composable () -> Unit = {
         TextButton(onClick = onReset) {
@@ -855,7 +963,9 @@ public fun ProxySettingsScreen(
     var enabled by remember(settings.proxyEnabled) { mutableStateOf(settings.proxyEnabled) }
     var host by remember(settings.proxyHost) { mutableStateOf(settings.proxyHost) }
     var portText by remember(settings.proxyPort) { mutableStateOf(settings.proxyPort.toString()) }
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =
@@ -980,7 +1090,9 @@ public fun AboutScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) { BackHandler { onBack() } }
+    if (!inSheet) {
+        BackHandler { onBack() }
+    }
 
     Column(
         modifier =
@@ -1012,7 +1124,16 @@ public fun AboutScreen(
                     .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(modifier = Modifier.height(if (inSheet) { 12.dp } else { 24.dp }))
+            Spacer(
+                modifier =
+                    Modifier.height(
+                        if (inSheet) {
+                            12.dp
+                        } else {
+                            24.dp
+                        },
+                    ),
+            )
             NoxWordmark(fontSize = 48.sp)
             Spacer(modifier = Modifier.height(8.dp))
             Text(

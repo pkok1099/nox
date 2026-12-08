@@ -108,7 +108,12 @@ public fun NoxBookmarksDrawerSheet(
     val isActiveBookmarked = activeBookmark != null
     val isActiveFavorited = activeBookmark?.isFavorite == true
 
-    val sourceList = if (selectedFilter == DrawerBookmarkFilter.FAVORITES) { favorites } else { bookmarks }
+    val sourceList =
+        if (selectedFilter == DrawerBookmarkFilter.FAVORITES) {
+            favorites
+        } else {
+            bookmarks
+        }
     val displayedList =
         remember(sourceList, searchQuery) {
             val q = searchQuery.trim()
@@ -216,11 +221,20 @@ public fun NoxBookmarksDrawerSheet(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(4.dp),
-                                color = if (isActiveFavorited) { colors.accentSoft } else { colors.softSurface },
+                                color =
+                                    if (isActiveFavorited) {
+                                        colors.accentSoft
+                                    } else {
+                                        colors.softSurface
+                                    },
                                 border =
                                     BorderStroke(
                                         1.dp,
-                                        if (isActiveFavorited) { colors.accentLabel } else { colors.hairline },
+                                        if (isActiveFavorited) {
+                                            colors.accentLabel
+                                        } else {
+                                            colors.hairline
+                                        },
                                     ),
                                 modifier =
                                     Modifier
@@ -236,13 +250,19 @@ public fun NoxBookmarksDrawerSheet(
                                     horizontalArrangement = Arrangement.Center,
                                 ) {
                                     Icon(
-                                        imageVector = if (isActiveFavorited) {
-                                            Icons.Filled.Star
-                                        } else {
-                                            Icons.Outlined.StarOutline
-                                        },
+                                        imageVector =
+                                            if (isActiveFavorited) {
+                                                Icons.Filled.Star
+                                            } else {
+                                                Icons.Outlined.StarOutline
+                                            },
                                         contentDescription = null,
-                                        tint = if (isActiveFavorited) { colors.accentLabel } else { colors.ink },
+                                        tint =
+                                            if (isActiveFavorited) {
+                                                colors.accentLabel
+                                            } else {
+                                                colors.ink
+                                            },
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -257,18 +277,32 @@ public fun NoxBookmarksDrawerSheet(
                                             },
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (isActiveFavorited) { colors.accentLabel } else { colors.ink },
+                                        color =
+                                            if (isActiveFavorited) {
+                                                colors.accentLabel
+                                            } else {
+                                                colors.ink
+                                            },
                                         maxLines = 1,
                                     )
                                 }
                             }
                             Surface(
                                 shape = RoundedCornerShape(4.dp),
-                                color = if (isActiveBookmarked) { colors.accentSoft } else { colors.softSurface },
+                                color =
+                                    if (isActiveBookmarked) {
+                                        colors.accentSoft
+                                    } else {
+                                        colors.softSurface
+                                    },
                                 border =
                                     BorderStroke(
                                         1.dp,
-                                        if (isActiveBookmarked) { colors.accentLabel } else { colors.hairline },
+                                        if (isActiveBookmarked) {
+                                            colors.accentLabel
+                                        } else {
+                                            colors.hairline
+                                        },
                                     ),
                                 modifier =
                                     Modifier
@@ -284,13 +318,19 @@ public fun NoxBookmarksDrawerSheet(
                                     horizontalArrangement = Arrangement.Center,
                                 ) {
                                     Icon(
-                                        imageVector = if (isActiveBookmarked) {
-                                            Icons.Filled.Bookmark
-                                        } else {
-                                            Icons.Outlined.BookmarkBorder
-                                        },
+                                        imageVector =
+                                            if (isActiveBookmarked) {
+                                                Icons.Filled.Bookmark
+                                            } else {
+                                                Icons.Outlined.BookmarkBorder
+                                            },
                                         contentDescription = null,
-                                        tint = if (isActiveBookmarked) { colors.accentLabel } else { colors.ink },
+                                        tint =
+                                            if (isActiveBookmarked) {
+                                                colors.accentLabel
+                                            } else {
+                                                colors.ink
+                                            },
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -305,7 +345,12 @@ public fun NoxBookmarksDrawerSheet(
                                             },
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (isActiveBookmarked) { colors.accentLabel } else { colors.ink },
+                                        color =
+                                            if (isActiveBookmarked) {
+                                                colors.accentLabel
+                                            } else {
+                                                colors.ink
+                                            },
                                         maxLines = 1,
                                     )
                                 }
@@ -531,8 +576,18 @@ public fun NoxBookmarksDrawerSheet(
 
     if (showAddDialog) {
         NoxAddBookmarkDialog(
-            initialUrl = if (hasWebPage) { activeUrl } else { "" },
-            initialTitle = if (hasWebPage) { activeTab?.title.orEmpty() } else { "" },
+            initialUrl =
+                if (hasWebPage) {
+                    activeUrl
+                } else {
+                    ""
+                },
+            initialTitle =
+                if (hasWebPage) {
+                    activeTab?.title.orEmpty()
+                } else {
+                    ""
+                },
             defaultFavorite = true,
             onDismiss = { showAddDialog = false },
             onSave = { title, url, isFav ->
@@ -554,11 +609,21 @@ private fun DrawerFilterChip(
     val colors = LocalNoxColors.current
     Surface(
         shape = RoundedCornerShape(4.dp),
-        color = if (selected) { colors.accentSoft } else { colors.softSurface },
+        color =
+            if (selected) {
+                colors.accentSoft
+            } else {
+                colors.softSurface
+            },
         border =
             BorderStroke(
                 width = 1.dp,
-                color = if (selected) { colors.accentLabel } else { colors.hairline },
+                color =
+                    if (selected) {
+                        colors.accentLabel
+                    } else {
+                        colors.hairline
+                    },
             ),
         modifier =
             modifier
@@ -577,15 +642,30 @@ private fun DrawerFilterChip(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) { colors.accentLabel } else { colors.muted },
+                tint =
+                    if (selected) {
+                        colors.accentLabel
+                    } else {
+                        colors.muted
+                    },
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = label,
                 fontSize = 12.sp,
-                fontWeight = if (selected) { FontWeight.Bold } else { FontWeight.Medium },
-                color = if (selected) { colors.accentLabel } else { colors.ink },
+                fontWeight =
+                    if (selected) {
+                        FontWeight.Bold
+                    } else {
+                        FontWeight.Medium
+                    },
+                color =
+                    if (selected) {
+                        colors.accentLabel
+                    } else {
+                        colors.ink
+                    },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -669,7 +749,12 @@ private fun DrawerBookmarkRow(
                         .testTag("drawer_favorite_toggle_${bookmark.id}"),
             ) {
                 Icon(
-                    imageVector = if (bookmark.isFavorite) { Icons.Filled.Star } else { Icons.Outlined.StarOutline },
+                    imageVector =
+                        if (bookmark.isFavorite) {
+                            Icons.Filled.Star
+                        } else {
+                            Icons.Outlined.StarOutline
+                        },
                     contentDescription =
                         if (bookmark.isFavorite) {
                             stringResource(
@@ -678,7 +763,12 @@ private fun DrawerBookmarkRow(
                         } else {
                             stringResource(R.string.bookmarks_make_favorite)
                         },
-                    tint = if (bookmark.isFavorite) { colors.accent } else { colors.muted },
+                    tint =
+                        if (bookmark.isFavorite) {
+                            colors.accent
+                        } else {
+                            colors.muted
+                        },
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -790,9 +880,19 @@ public fun NoxAddBookmarkDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = if (isFavorite) { Icons.Filled.Star } else { Icons.Outlined.StarOutline },
+                            imageVector =
+                                if (isFavorite) {
+                                    Icons.Filled.Star
+                                } else {
+                                    Icons.Outlined.StarOutline
+                                },
                             contentDescription = null,
-                            tint = if (isFavorite) { colors.accent } else { colors.muted },
+                            tint =
+                                if (isFavorite) {
+                                    colors.accent
+                                } else {
+                                    colors.muted
+                                },
                             modifier = Modifier.size(20.dp),
                         )
                         Text(

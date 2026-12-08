@@ -28,9 +28,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+
 private const val DISMISS_DRAG_THRESHOLD_PX = 48f
 private const val DRAWER_WIDTH_FRACTION = 0.86f
-
 
 /**
  * The class options.
@@ -78,9 +78,30 @@ public fun BoxScope.NoxSideDrawer(
 
     AnimatedVisibility(
         visible = visible,
-        enter = slideInHorizontally(motionScheme.fastSpatialSpec()) { if (isLeft) { -it } else { it }},
-        exit = slideOutHorizontally(motionScheme.fastSpatialSpec()) { if (isLeft) { -it } else { it }},
-        modifier = Modifier.align(if (isLeft) { Alignment.CenterStart } else { Alignment.CenterEnd }),
+        enter =
+            slideInHorizontally(motionScheme.fastSpatialSpec()) {
+                if (isLeft) {
+                    -it
+                } else {
+                    it
+                }
+            },
+        exit =
+            slideOutHorizontally(motionScheme.fastSpatialSpec()) {
+                if (isLeft) {
+                    -it
+                } else {
+                    it
+                }
+            },
+        modifier =
+            Modifier.align(
+                if (isLeft) {
+                    Alignment.CenterStart
+                } else {
+                    Alignment.CenterEnd
+                },
+            ),
     ) {
         Box(
             modifier =
@@ -94,7 +115,13 @@ public fun BoxScope.NoxSideDrawer(
                         },
                         onHorizontalDrag = { _, dragAmount ->
                             totalDrag += dragAmount
-                            val shouldDismiss = if (isLeft) { totalDrag < -DISMISS_DRAG_THRESHOLD_PX } else { totalDrag > DISMISS_DRAG_THRESHOLD_PX }
+                            val shouldDismiss =
+                                if (isLeft) {
+                                    totalDrag < -DISMISS_DRAG_THRESHOLD_PX
+                                } else {
+                                    totalDrag >
+                                        DISMISS_DRAG_THRESHOLD_PX
+                                }
                             if (!dismissed && shouldDismiss) {
                                 dismissed = true
                                 onDismiss()

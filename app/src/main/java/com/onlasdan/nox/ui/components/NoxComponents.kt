@@ -121,6 +121,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.delay
+
 private const val LOGO_LETTER_SPACING_SP = -1.8
 private const val DEFAULT_FAVICON_SIZE_DP = 34
 private const val SHEET_INPUT_DELAY_MS = 150L
@@ -148,14 +149,16 @@ private val TEXT_SIZE_QUICK_OPTIONS =
         TEXT_SIZE_150_PERCENT,
     )
 
-
 @Composable
 /**
  * Displays the nox wordmark.
  * @param fontSize the font size.
  * @param modifier the modifier.
  */
-public fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier) {
+public fun NoxWordmark(
+    fontSize: TextUnit = 52.sp,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalNoxColors.current
     Text(
         text =
@@ -248,8 +251,18 @@ public fun NoxSheetPanelHeader(
             modifier
                 .fillMaxWidth()
                 .padding(
-                    start = if (onBack != null) { 4.dp } else { 16.dp },
-                    end = if (onClose != null) { 8.dp } else { 16.dp },
+                    start =
+                        if (onBack != null) {
+                            4.dp
+                        } else {
+                            16.dp
+                        },
+                    end =
+                        if (onClose != null) {
+                            8.dp
+                        } else {
+                            16.dp
+                        },
                     top = 4.dp,
                     bottom = 8.dp,
                 ),
@@ -352,9 +365,24 @@ public fun NoxFaviconLetter(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
-    val bg = if (highlighted) { colors.accentSoft } else { colors.softSurface }
-    val border = if (highlighted) { colors.accentLabel } else { colors.hairline }
-    val fg = if (highlighted) { colors.accentLabel } else { colors.ink }
+    val bg =
+        if (highlighted) {
+            colors.accentSoft
+        } else {
+            colors.softSurface
+        }
+    val border =
+        if (highlighted) {
+            colors.accentLabel
+        } else {
+            colors.hairline
+        }
+    val fg =
+        if (highlighted) {
+            colors.accentLabel
+        } else {
+            colors.ink
+        }
 
     Box(
         modifier =
@@ -388,13 +416,23 @@ public fun NoxToggleSwitch(
     val motionScheme = MaterialTheme.motionScheme
     val trackColorState =
         animateColorAsState(
-            targetValue = if (checked) { colors.accent } else { colors.hairline },
+            targetValue =
+                if (checked) {
+                    colors.accent
+                } else {
+                    colors.hairline
+                },
             animationSpec = motionScheme.fastEffectsSpec(),
             label = "switch_track",
         )
     val knobOffsetState =
         animateDpAsState(
-            targetValue = if (checked) { 21.dp } else { 3.dp },
+            targetValue =
+                if (checked) {
+                    21.dp
+                } else {
+                    3.dp
+                },
             animationSpec = motionScheme.fastSpatialSpec(),
             label = "switch_knob",
         )
@@ -529,7 +567,9 @@ public fun NoxToastOverlay(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (toast == null) { return }
+    if (toast == null) {
+        return
+    }
     Box(
         modifier =
             modifier
@@ -644,7 +684,12 @@ public fun NoxBottomSheetStack(
         exit = fadeOut(motionScheme.fastEffectsSpec()),
     ) {
         val displayedSheet = topSheet ?: lastNonNullSheet.value ?: return@AnimatedVisibility
-        val displayDepth = if (sheets.isNotEmpty()) { sheets.size } else { lastDepth.value }
+        val displayDepth =
+            if (sheets.isNotEmpty()) {
+                sheets.size
+            } else {
+                lastDepth.value
+            }
         val sheetGuardKey = displayedSheet to displayDepth
         var dragOffsetY by remember(sheetGuardKey) { mutableFloatStateOf(0f) }
         var sheetAcceptsInput by remember(sheetGuardKey) { mutableStateOf(false) }
@@ -678,7 +723,9 @@ public fun NoxBottomSheetStack(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) {
-                        if (sheetAcceptsInput) { onDismissTop() }
+                        if (sheetAcceptsInput) {
+                            onDismissTop()
+                        }
                     },
             contentAlignment = Alignment.BottomCenter,
         ) {
@@ -714,7 +761,12 @@ public fun NoxBottomSheetStack(
                         else -> colors.surface
                     },
                 contentColor = colors.ink,
-                border = if (colors.isNight) { BorderStroke(1.dp, NoxPalette.GlassBorder) } else { null },
+                border =
+                    if (colors.isNight) {
+                        BorderStroke(1.dp, NoxPalette.GlassBorder)
+                    } else {
+                        null
+                    },
                 tonalElevation = 0.dp,
             ) {
                 val isTransparan = LocalFrostedBackdropState.current?.backdropStyle == "Transparan"
@@ -738,7 +790,9 @@ public fun NoxBottomSheetStack(
                             Modifier
                                 .fillMaxWidth()
                                 .drawBehind {
-                                    if (sheetBaseColor != Color.Transparent) { drawRect(sheetBaseColor) }
+                                    if (sheetBaseColor != Color.Transparent) {
+                                        drawRect(sheetBaseColor)
+                                    }
                                 },
                     ) {
                         FrostedGlassBackdrop(
@@ -750,7 +804,12 @@ public fun NoxBottomSheetStack(
                                 },
                             fallbackTintColor = colors.surface.copy(alpha = 0.94f),
                             blurRadius = 28.dp,
-                            noiseAlpha = if (colors.isNight) { NOISE_ALPHA_NIGHT } else { NOISE_ALPHA_DAY },
+                            noiseAlpha =
+                                if (colors.isNight) {
+                                    NOISE_ALPHA_NIGHT
+                                } else {
+                                    NOISE_ALPHA_DAY
+                                },
                             preferFullViewport = true,
                             blurEnabled = !this@AnimatedVisibility.transition.isRunning && !isDraggingSheet,
                             modifier =
@@ -803,20 +862,28 @@ public fun NoxBottomSheetStack(
                                 transitionSpec = {
                                     if (targetState.second >= initialState.second) {
                                         (
-                                            slideInHorizontally(motionScheme.fastSpatialSpec()) { it / SLIDE_IN_DIVISOR } +
+                                            slideInHorizontally(motionScheme.fastSpatialSpec()) {
+                                                it / SLIDE_IN_DIVISOR
+                                            } +
                                                 fadeIn(motionScheme.fastEffectsSpec())
                                         ) togetherWith
                                             (
-                                                slideOutHorizontally(motionScheme.fastSpatialSpec()) { -it / SLIDE_OUT_DIVISOR } +
+                                                slideOutHorizontally(motionScheme.fastSpatialSpec()) {
+                                                    -it / SLIDE_OUT_DIVISOR
+                                                } +
                                                     fadeOut(motionScheme.fastEffectsSpec())
                                             )
                                     } else {
                                         (
-                                            slideInHorizontally(motionScheme.fastSpatialSpec()) { -it / SLIDE_IN_DIVISOR } +
+                                            slideInHorizontally(motionScheme.fastSpatialSpec()) {
+                                                -it / SLIDE_IN_DIVISOR
+                                            } +
                                                 fadeIn(motionScheme.fastEffectsSpec())
                                         ) togetherWith
                                             (
-                                                slideOutHorizontally(motionScheme.fastSpatialSpec()) { it / SLIDE_IN_DIVISOR } +
+                                                slideOutHorizontally(motionScheme.fastSpatialSpec()) {
+                                                    it / SLIDE_IN_DIVISOR
+                                                } +
                                                     fadeOut(motionScheme.fastEffectsSpec())
                                             )
                                     }
@@ -1400,7 +1467,11 @@ public fun ColumnScope.NoxSheetContentBody(
             }
             NoxRowItem(
                 title =
-                    if (sheet.isHttps) { "Koneksi terenkripsi (HTTPS)" } else { "Koneksi tidak terenkripsi (HTTP)" },
+                    if (sheet.isHttps) {
+                        "Koneksi terenkripsi (HTTPS)"
+                    } else {
+                        "Koneksi tidak terenkripsi (HTTP)"
+                    },
                 subtitle = sheet.domain,
                 showChevron = false,
             )
@@ -1462,7 +1533,10 @@ private fun PickerRow(
  * @param selection the selection.
  * @param onUpdate the on update.
  */
-public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDataSelection) -> Unit) {
+public fun ClearDataChecklist(
+    selection: ClearDataSelection,
+    onUpdate: (ClearDataSelection) -> Unit,
+) {
     val items =
         listOf(
             Triple("Cache", selection.cache) { s: ClearDataSelection -> s.copy(cache = !s.cache) },
@@ -1509,8 +1583,21 @@ public fun NoxCheckboxRow(
             Surface(
                 modifier = Modifier.size(22.dp),
                 shape = RoundedCornerShape(4.dp),
-                color = if (checked) { colors.accentDeep } else { Color.Transparent },
-                border = BorderStroke(2.dp, if (checked) { colors.accentDeep } else { colors.hairline }),
+                color =
+                    if (checked) {
+                        colors.accentDeep
+                    } else {
+                        Color.Transparent
+                    },
+                border =
+                    BorderStroke(
+                        2.dp,
+                        if (checked) {
+                            colors.accentDeep
+                        } else {
+                            colors.hairline
+                        },
+                    ),
             ) {
                 if (checked) {
                     Box(contentAlignment = Alignment.Center) {
@@ -1543,7 +1630,12 @@ public fun TabCountGlyphIcon(
     tint: Color,
     modifier: Modifier = Modifier,
 ) {
-    val label = if (tabCount > MAX_TAB_COUNT_DISPLAY) { "99+" } else { "$tabCount" }
+    val label =
+        if (tabCount > MAX_TAB_COUNT_DISPLAY) {
+            "99+"
+        } else {
+            "$tabCount"
+        }
     val fontSize =
         when {
             tabCount > MAX_TAB_COUNT_DISPLAY -> TAB_COUNT_LARGE_FONT_SP.sp
@@ -1678,7 +1770,13 @@ public fun NoxSearchField(
                     modifier =
                         Modifier
                             .weight(1f)
-                            .then(if (inputTestTag != null) { Modifier.testTag(inputTestTag) } else { Modifier }),
+                            .then(
+                                if (inputTestTag != null) {
+                                    Modifier.testTag(inputTestTag)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                 )
                 if (trailingContent != null) {
                     trailingContent()
@@ -1689,7 +1787,13 @@ public fun NoxSearchField(
                         modifier =
                             Modifier
                                 .size(44.dp)
-                                .then(if (clearTestTag != null) { Modifier.testTag(clearTestTag) } else { Modifier }),
+                                .then(
+                                    if (clearTestTag != null) {
+                                        Modifier.testTag(clearTestTag)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,

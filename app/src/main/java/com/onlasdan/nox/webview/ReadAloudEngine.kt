@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
+
 private const val MIN_SPEECH_RATE = 0.5f
 private const val MAX_SPEECH_RATE = 2.5f
 private const val SPEECH_RATE_SLOW = 0.75f
@@ -19,7 +20,6 @@ private const val SPEECH_RATE_FASTER = 1.5f
 private const val SPEECH_RATE_FASTEST = 1.75f
 private const val MAX_SPEECH_CHUNK_LENGTH = 360
 private const val MIN_SPEECH_CHUNK_SPLIT = 120
-
 
 /**
  * The read aloud engine.
@@ -34,13 +34,16 @@ public class ReadAloudEngine(private val context: Context) {
     private var pendingStart: Pair<String, List<String>>? = null
 
     private val _state = MutableStateFlow(ReadAloudState())
+
     /**
      * The current state as a flow.
      */
     public val state: StateFlow<ReadAloudState> = _state.asStateFlow()
 
     private fun ensureInitialized() {
-        if (tts != null) { return }
+        if (tts != null) {
+            return
+        }
         tts =
             TextToSpeech(context.applicationContext) { status ->
                 if (status == TextToSpeech.SUCCESS) {
@@ -67,7 +70,9 @@ public class ReadAloudEngine(private val context: Context) {
 
                             override fun onDone(utteranceId: String?) {
                                 mainHandler.post {
-                                    if (!_state.value.isActive || _state.value.isPaused) { return@post }
+                                    if (!_state.value.isActive || _state.value.isPaused) {
+                                        return@post
+                                    }
                                     if (currentIndex + 1 < chunks.size) {
                                         currentIndex++
                                         speakCurrentChunk()
@@ -107,7 +112,9 @@ public class ReadAloudEngine(private val context: Context) {
      */
     public fun start(title: String, paragraphs: List<String>) {
         val cleaned = paragraphs.flatMap { splitIntoChunks(it) }.filter { it.isNotBlank() }
-        if (cleaned.isEmpty()) { return }
+        if (cleaned.isEmpty()) {
+            return
+        }
         ensureInitialized()
         if (!isReady) {
             pendingStart = title to cleaned
@@ -150,7 +157,9 @@ public class ReadAloudEngine(private val context: Context) {
      */
     public fun togglePauseResume() {
         val s = _state.value
-        if (!s.isActive) { return }
+        if (!s.isActive) {
+            return
+        }
         if (s.isPaused) {
             _state.value = s.copy(isPaused = false, isSpeaking = true)
             speakCurrentChunk()
@@ -165,7 +174,9 @@ public class ReadAloudEngine(private val context: Context) {
      * @param delta the delta.
      */
     public fun stepChunk(delta: Int) {
-        if (!_state.value.isActive || chunks.isEmpty()) { return }
+        if (!_state.value.isActive || chunks.isEmpty()) {
+            return
+        }
         val next = (currentIndex + delta).coerceIn(0, chunks.lastIndex)
         currentIndex = next
         _state.value =
@@ -195,7 +206,8 @@ public class ReadAloudEngine(private val context: Context) {
      * @return the speech rate.
      */
     public fun cycleSpeechRate(): Float {
-        val rates = listOf(SPEECH_RATE_SLOW, SPEECH_RATE_NORMAL, SPEECH_RATE_FAST, SPEECH_RATE_FASTER, SPEECH_RATE_FASTEST)
+        val rates =
+            listOf(SPEECH_RATE_SLOW, SPEECH_RATE_NORMAL, SPEECH_RATE_FAST, SPEECH_RATE_FASTER, SPEECH_RATE_FASTEST)
         val idx = rates.indexOfFirst { it == speechRate }.takeIf { it >= 0 } ?: 1
         speechRate = rates[(idx + 1) % rates.size]
         _state.value = _state.value.copy(speechRate = speechRate)
@@ -228,7 +240,9 @@ public class ReadAloudEngine(private val context: Context) {
 
     private fun splitIntoChunks(text: String): List<String> {
         val trimmed = text.trim()
-        if (trimmed.length <= MAX_SPEECH_CHUNK_LENGTH) { return listOf(trimmed) }
+        if (trimmed.length <= MAX_SPEECH_CHUNK_LENGTH) {
+            return listOf(trimmed)
+        }
         val out = mutableListOf<String>()
         var remaining = trimmed
         while (remaining.length > MAX_SPEECH_CHUNK_LENGTH) {
@@ -239,7 +253,9 @@ public class ReadAloudEngine(private val context: Context) {
             out.add(remaining.substring(0, cut + 1).trim())
             remaining = remaining.substring(cut + 1).trim()
         }
-        if (remaining.isNotEmpty()) { out.add(remaining) }
+        if (remaining.isNotEmpty()) {
+            out.add(remaining)
+        }
         return out
     }
 }

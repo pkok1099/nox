@@ -92,12 +92,12 @@ import com.onlasdan.nox.ui.theme.NoxTheme
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
 import com.onlasdan.nox.webview.WebViewPool
+
 private const val DOUBLE_BACK_PRESS_WINDOW_MS = 2000L
 private const val MIN_UI_FONT_SCALE_PERCENT = 85
 private const val MAX_UI_FONT_SCALE_PERCENT = 130
 private const val MIN_WEB_TEXT_SIZE_PERCENT = 90
 private const val MAX_WEB_TEXT_SIZE_PERCENT = 125
-
 
 /**
  * The main activity.
@@ -142,7 +142,11 @@ public class MainActivity : ComponentActivity() {
             }
             val effectiveNightMode by remember {
                 derivedStateOf {
-                    if (settings.followSystemDarkMode) { currentSystemInDark } else { settings.nightMode }
+                    if (settings.followSystemDarkMode) {
+                        currentSystemInDark
+                    } else {
+                        settings.nightMode
+                    }
                 }
             }
             val effectiveSettings by remember {
@@ -535,7 +539,9 @@ public class MainActivity : ComponentActivity() {
                     "Reload" -> {
                         viewModel.reloadActiveTab()
                         viewModel.collapsePillPanel()
-                        if (!isAtBrowserRoot) { navController.popBackStack() }
+                        if (!isAtBrowserRoot) {
+                            navController.popBackStack()
+                        }
                     }
 
                     "Reader mode" -> {
@@ -779,7 +785,14 @@ public class MainActivity : ComponentActivity() {
                         onToggleDynamicColor = viewModel::toggleDynamicColor,
                         onToggleBlurEffect = {
                             viewModel.updateCustomization { cfg ->
-                                cfg.copy(backdropStyle = if (cfg.backdropStyle == "Blur") { "Solid" } else { "Blur" })
+                                cfg.copy(
+                                    backdropStyle =
+                                        if (cfg.backdropStyle == "Blur") {
+                                            "Solid"
+                                        } else {
+                                            "Blur"
+                                        },
+                                )
                             }
                         },
                         onUpdateHistorySearchQuery = viewModel::updateHistorySearchQuery,
@@ -1028,8 +1041,8 @@ public class MainActivity : ComponentActivity() {
                                                     options =
                                                         (NoxDefaults.builtinUserAgents + settings.customUserAgents)
                                                             .map {
-                                                            it.name
-                                                        },
+                                                                it.name
+                                                            },
                                                 ),
                                             )
                                         },
@@ -1409,8 +1422,8 @@ public class MainActivity : ComponentActivity() {
                                                     options =
                                                         (NoxDefaults.builtinUserAgents + settings.customUserAgents)
                                                             .map {
-                                                            it.name
-                                                        },
+                                                                it.name
+                                                            },
                                                 ),
                                             )
                                         },
@@ -1479,9 +1492,10 @@ public class MainActivity : ComponentActivity() {
                                         onToggleWebRtc = {
                                             viewModel.updateSettings {
                                                 it.copy(
-                                                    privacy = it.privacy.copy(
-                                                        disableWebRtc = !it.privacy.disableWebRtc,
-                                                    ),
+                                                    privacy =
+                                                        it.privacy.copy(
+                                                            disableWebRtc = !it.privacy.disableWebRtc,
+                                                        ),
                                                 )
                                             }
                                         },
@@ -1705,7 +1719,11 @@ public class MainActivity : ComponentActivity() {
                                         onUiFontScaleChange = { pct ->
                                             viewModel.updateSettings {
                                                 it.copy(
-                                                    uiFontScalePercent = pct.coerceIn(MIN_UI_FONT_SCALE_PERCENT, MAX_UI_FONT_SCALE_PERCENT),
+                                                    uiFontScalePercent =
+                                                        pct.coerceIn(
+                                                            MIN_UI_FONT_SCALE_PERCENT,
+                                                            MAX_UI_FONT_SCALE_PERCENT,
+                                                        ),
                                                 )
                                             }
                                         },
@@ -1714,7 +1732,11 @@ public class MainActivity : ComponentActivity() {
                                                 it.copy(
                                                     siteConfig =
                                                         it.siteConfig.copy(
-                                                            textSizePercent = pct.coerceIn(MIN_WEB_TEXT_SIZE_PERCENT, MAX_WEB_TEXT_SIZE_PERCENT),
+                                                            textSizePercent =
+                                                                pct.coerceIn(
+                                                                    MIN_WEB_TEXT_SIZE_PERCENT,
+                                                                    MAX_WEB_TEXT_SIZE_PERCENT,
+                                                                ),
                                                         ),
                                                 )
                                             }

@@ -99,7 +99,8 @@ public class AdBlockerEngine {
 
     private val decisionCache =
         object : LinkedHashMap<String, Boolean>(DECISION_CACHE_INITIAL_CAPACITY, DECISION_CACHE_LOAD_FACTOR, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean = size > DECISION_CACHE_INITIAL_CAPACITY
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?): Boolean =
+                size > DECISION_CACHE_INITIAL_CAPACITY
         }
     private val cacheLock = Any()
 
@@ -129,7 +130,9 @@ public class AdBlockerEngine {
         var count = 0
 
         fun compileSafeRegex(pattern: String): Regex? {
-            if (pattern.length !in 2..MAX_PATTERN_LENGTH) { return null }
+            if (pattern.length !in 2..MAX_PATTERN_LENGTH) {
+                return null
+            }
             if (pattern.contains("+*") ||
                 pattern.contains("*+") ||
                 pattern.contains("++") ||
@@ -150,8 +153,12 @@ public class AdBlockerEngine {
 
         fun ingestLine(rawLine: String) {
             val line = rawLine.trim()
-            if (line.isEmpty() || line.startsWith("!") || line.startsWith("[")) { return }
-            if (line.startsWith("#") && !line.startsWith("##")) { return }
+            if (line.isEmpty() || line.startsWith("!") || line.startsWith("[")) {
+                return
+            }
+            if (line.startsWith("#") && !line.startsWith("##")) {
+                return
+            }
 
             // Cosmetic rule: example.com##.ad-banner or ##.ad-banner
             val cosmeticIdx = line.indexOf("##")
@@ -160,7 +167,9 @@ public class AdBlockerEngine {
                 val selector = line.substring(cosmeticIdx + 2).trim()
                 if (selector.isNotEmpty() && selector.length <= MAX_SELECTOR_LENGTH) {
                     if (domainsPart.isEmpty()) {
-                        if (globalCosmetic.size < MAX_GLOBAL_COSMETIC_RULES) { globalCosmetic.add(selector) }
+                        if (globalCosmetic.size < MAX_GLOBAL_COSMETIC_RULES) {
+                            globalCosmetic.add(selector)
+                        }
                     } else {
                         domainsPart.split(',').forEach { rawDom ->
                             val d = rawDom.trim().lowercase().removePrefix("www.")
@@ -193,8 +202,18 @@ public class AdBlockerEngine {
             }
 
             val dollarIdx = line.indexOf('$')
-            val rulePart = if (dollarIdx >= 0) { line.substring(0, dollarIdx).trim() } else { line }
-            val rawOptionsPart = if (dollarIdx >= 0) { line.substring(dollarIdx + 1) } else { "" }
+            val rulePart =
+                if (dollarIdx >= 0) {
+                    line.substring(0, dollarIdx).trim()
+                } else {
+                    line
+                }
+            val rawOptionsPart =
+                if (dollarIdx >= 0) {
+                    line.substring(dollarIdx + 1)
+                } else {
+                    ""
+                }
             val optionsPart = rawOptionsPart.lowercase()
             var redirectTarget: String? = null
             var removeParamRaw: String? = null
@@ -246,7 +265,10 @@ public class AdBlockerEngine {
                         null
                     }
 
-                if (removeParamRaw.startsWith("/") && removeParamRaw.endsWith("/") && removeParamRaw.length >= MIN_RULE_LENGTH) {
+                if (removeParamRaw.startsWith("/") &&
+                    removeParamRaw.endsWith("/") &&
+                    removeParamRaw.length >= MIN_RULE_LENGTH
+                ) {
                     val rx = compileSafeRegex(removeParamRaw.substring(1, removeParamRaw.length - 1))
                     if (rx != null) {
                         removeParamRules.add(
@@ -349,7 +371,11 @@ public class AdBlockerEngine {
             val clean = rulePart.trim().lowercase()
             if (clean.matches(Regex("^[a-z0-9.-]+\\.[a-z]{2,}$"))) {
                 val cleanHost = clean.removePrefix("www.")
-                if (isThirdPartyOnly) { thirdPartyHosts.add(cleanHost) } else { hosts.add(cleanHost) }
+                if (isThirdPartyOnly) {
+                    thirdPartyHosts.add(cleanHost)
+                } else {
+                    hosts.add(cleanHost)
+                }
                 count++
             } else if (clean.length >= MIN_PATTERN_LENGTH && !clean.startsWith("@@")) {
                 val normalized = clean.removePrefix("*").removeSuffix("*")
@@ -440,9 +466,13 @@ public class AdBlockerEngine {
         siteOverrideBlocking: Boolean? = null,
     ): Boolean {
         val active = siteOverrideBlocking ?: masterEnabled
-        if (!active || isMainFrame) { return false }
+        if (!active || isMainFrame) {
+            return false
+        }
         val current = snapshot
-        if (current.totalRuleCount == 0) { return false }
+        if (current.totalRuleCount == 0) {
+            return false
+        }
 
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return false
         val cleanPageDomain = pageDomain.lowercase().removePrefix("www.")
@@ -472,26 +502,40 @@ public class AdBlockerEngine {
         cleanPageDomain: String,
         rules: ParsedFilterRules,
     ): Boolean {
-        if (matchesHostSet(host, rules.exceptionHosts)) { return false }
-        if (matchesHostSet(host, rules.blockedHosts)) { return true }
+        if (matchesHostSet(host, rules.exceptionHosts)) {
+            return false
+        }
+        if (matchesHostSet(host, rules.blockedHosts)) {
+            return true
+        }
 
         val isThirdParty = cleanPageDomain.isNotEmpty() && !isSameSite(host, cleanPageDomain)
-        if (isThirdParty && matchesHostSet(host, rules.thirdPartyBlockedHosts)) { return true }
+        if (isThirdParty && matchesHostSet(host, rules.thirdPartyBlockedHosts)) {
+            return true
+        }
 
         for (pattern in rules.urlSubstrings) {
-            if (pattern.isNotEmpty() && lowerUrl.contains(pattern)) { return true }
+            if (pattern.isNotEmpty() && lowerUrl.contains(pattern)) {
+                return true
+            }
         }
         if (isThirdParty) {
             for (pattern in rules.thirdPartyUrlSubstrings) {
-                if (pattern.isNotEmpty() && lowerUrl.contains(pattern)) { return true }
+                if (pattern.isNotEmpty() && lowerUrl.contains(pattern)) {
+                    return true
+                }
             }
         }
         for (rx in rules.urlRegexes) {
-            if (rx.containsMatchIn(lowerUrl)) { return true }
+            if (rx.containsMatchIn(lowerUrl)) {
+                return true
+            }
         }
         if (isThirdParty) {
             for (rx in rules.thirdPartyUrlRegexes) {
-                if (rx.containsMatchIn(lowerUrl)) { return true }
+                if (rx.containsMatchIn(lowerUrl)) {
+                    return true
+                }
             }
         }
         return false
@@ -505,10 +549,14 @@ public class AdBlockerEngine {
      */
     public fun resolveRedirectTarget(uri: Uri, siteOverrideBlocking: Boolean? = null): String? {
         val active = siteOverrideBlocking ?: masterEnabled
-        if (!active) { return null }
+        if (!active) {
+            return null
+        }
         val current = snapshot
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
-        if (matchesHostSet(host, current.exceptionHosts)) { return null }
+        if (matchesHostSet(host, current.exceptionHosts)) {
+            return null
+        }
 
         // Check host map (including parent domain)
         current.redirectHosts[host]?.let { return it }
@@ -520,7 +568,9 @@ public class AdBlockerEngine {
         }
         val lowerUrl = uri.toString().lowercase()
         for ((pattern, target) in current.redirectSubstrings) {
-            if (lowerUrl.contains(pattern)) { return target }
+            if (lowerUrl.contains(pattern)) {
+                return target
+            }
         }
         return null
     }
@@ -533,11 +583,17 @@ public class AdBlockerEngine {
      */
     public fun stripTrackingParams(uri: Uri, siteOverrideBlocking: Boolean? = null): Uri? {
         val active = siteOverrideBlocking ?: masterEnabled
-        if (!active) { return null }
+        if (!active) {
+            return null
+        }
         val current = snapshot
-        if (current.removeParamRules.isEmpty() || uri.query.isNullOrEmpty()) { return null }
+        if (current.removeParamRules.isEmpty() || uri.query.isNullOrEmpty()) {
+            return null
+        }
         val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
-        if (matchesHostSet(host, current.exceptionHosts)) { return null }
+        if (matchesHostSet(host, current.exceptionHosts)) {
+            return null
+        }
 
         val lowerUrl = uri.toString().lowercase()
         val matchingRules =
@@ -546,10 +602,14 @@ public class AdBlockerEngine {
                 val subOk = rule.urlSubstring == null || lowerUrl.contains(rule.urlSubstring)
                 hostOk && subOk
             }
-        if (matchingRules.isEmpty()) { return null }
+        if (matchingRules.isEmpty()) {
+            return null
+        }
 
         val paramNames = runCatching { uri.queryParameterNames }.getOrNull() ?: return null
-        if (paramNames.isEmpty()) { return null }
+        if (paramNames.isEmpty()) {
+            return null
+        }
 
         var removedAny = false
         val builder = uri.buildUpon().clearQuery()
@@ -570,7 +630,11 @@ public class AdBlockerEngine {
                 }
             }
         }
-        return if (removedAny) { builder.build() } else { null }
+        return if (removedAny) {
+            builder.build()
+        } else {
+            null
+        }
     }
 
     /**
@@ -579,7 +643,9 @@ public class AdBlockerEngine {
      * @return the selectors for domain.
      */
     public fun cosmeticSelectorsForDomain(domain: String): List<String> {
-        if (!masterEnabled) { return emptyList() }
+        if (!masterEnabled) {
+            return emptyList()
+        }
         val current = snapshot
         val cleanDom = domain.lowercase().removePrefix("www.")
         val result = mutableListOf<String>()
@@ -594,8 +660,12 @@ public class AdBlockerEngine {
     }
 
     private fun isSameSite(requestHost: String, pageDomain: String): Boolean {
-        if (requestHost == pageDomain) { return true }
-        if (requestHost.endsWith(".$pageDomain") || pageDomain.endsWith(".$requestHost")) { return true }
+        if (requestHost == pageDomain) {
+            return true
+        }
+        if (requestHost.endsWith(".$pageDomain") || pageDomain.endsWith(".$requestHost")) {
+            return true
+        }
         val reqParts = requestHost.split('.')
         val pageParts = pageDomain.split('.')
         if (reqParts.size >= 2 && pageParts.size >= 2) {
@@ -607,12 +677,18 @@ public class AdBlockerEngine {
     }
 
     private fun matchesHostSet(host: String, set: Set<String>): Boolean {
-        if (set.isEmpty()) { return false }
-        if (host in set) { return true }
+        if (set.isEmpty()) {
+            return false
+        }
+        if (host in set) {
+            return true
+        }
         var idx = host.indexOf('.')
         while (idx > 0 && idx < host.length - 1) {
             val parent = host.substring(idx + 1)
-            if (parent in set) { return true }
+            if (parent in set) {
+                return true
+            }
             idx = host.indexOf('.', idx + 1)
         }
         return false
@@ -640,6 +716,7 @@ public class AdBlockerEngine {
         private const val DOWNLOAD_READ_TIMEOUT_MS = 15_000
         private const val HTTP_SUCCESS_MIN = 200
         private const val HTTP_SUCCESS_MAX = 299
+
         /**
          * Returns the download filter list.
          * @param url the url.
@@ -688,7 +765,7 @@ public class AdBlockerEngine {
                 "EasyPrivacy (Trackers)" to "https://easylist.to/easylist/easyprivacy.txt",
                 "Peter Lowe's Ad & Tracker List" to
                     "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus" +
-                        "&showintro=0&mimetype=plaintext",
+                    "&showintro=0&mimetype=plaintext",
                 "ABPindo (Indonesia)" to
                     "https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt",
             )

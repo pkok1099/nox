@@ -1,8 +1,8 @@
 package com.onlasdan.nox.ui.state
 
 import kotlinx.serialization.Serializable
-private const val DEFAULT_PROGRESS = 100
 
+private const val DEFAULT_PROGRESS = 100
 
 /**
  * The class options.
@@ -61,6 +61,7 @@ public sealed interface MorphSheet {
      * The stack key.
      */
     public val stackKey: String
+
     /**
      * Whether is root dock tab.
      */
@@ -583,6 +584,7 @@ public sealed interface NoxSheet {
      * The title.
      */
     public val title: String
+
     /**
      * The subtitle.
      */

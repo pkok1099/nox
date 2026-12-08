@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
+
 private const val OUTLINE_VARIANT_ARGB: Long = 0x1AFFFFFF
 private const val ON_ERROR_ARGB: Long = 0xFF2D0D04
 private const val DISPLAY_LARGE_LETTER_SPACING_SP = -1.5
@@ -41,32 +42,36 @@ private const val MAX_FONT_SCALE_PERCENT = 130
 private const val PERCENT_MAX_FLOAT = 100f
 private const val DEFAULT_UI_FONT_SCALE_PERCENT = 100
 
-
 /**
  * The nox palette singleton.
  */
 public object NoxPalette {
     private const val ACCENT_ARGB: Long = 0xFFE4572E
+
     /**
      * The accent.
      */
     public val Accent: Color = Color(ACCENT_ARGB)
     private const val ACCENT_DEEP_ARGB: Long = 0xFFC2410C
+
     /**
      * The accent deep.
      */
     public val AccentDeep: Color = Color(ACCENT_DEEP_ARGB)
     private const val ACCENT_SOFT_LIGHT_ARGB: Long = 0xFFFDF0EC
+
     /**
      * The accent soft light.
      */
     public val AccentSoftLight: Color = Color(ACCENT_SOFT_LIGHT_ARGB)
     private const val ACCENT_SOFT_DARK_ARGB: Long = 0xFF2A1A14
+
     /**
      * The accent soft dark.
      */
     public val AccentSoftDark: Color = Color(ACCENT_SOFT_DARK_ARGB)
     private const val ACCENT_SOFT_TEXT_DARK_ARGB: Long = 0xFFFF8A66
+
     /**
      * The accent soft text dark.
      */
@@ -74,36 +79,43 @@ public object NoxPalette {
 
     // Instrumen Light
     private const val PAPER_ARGB: Long = 0xFFFFFFFF
+
     /**
      * The paper.
      */
     public val Paper: Color = Color(PAPER_ARGB)
     private const val SOFT_ARGB: Long = 0xFFF2F3F4
+
     /**
      * The soft.
      */
     public val Soft: Color = Color(SOFT_ARGB)
     private const val BOARD_ARGB: Long = 0xFFDDE1E4
+
     /**
      * The board.
      */
     public val Board: Color = Color(BOARD_ARGB)
     private const val HAIR_ARGB: Long = 0xFFC9CED2
+
     /**
      * The hair.
      */
     public val Hair: Color = Color(HAIR_ARGB)
     private const val DIVIDER_LIGHT_ARGB: Long = 0xFFE6E8EA
+
     /**
      * The divider light.
      */
     public val DividerLight: Color = Color(DIVIDER_LIGHT_ARGB)
     private const val INK_ARGB: Long = 0xFF191919
+
     /**
      * The ink.
      */
     public val Ink: Color = Color(INK_ARGB)
     private const val MUTED_LIGHT_ARGB: Long = 0xFF54575B
+
     /**
      * The muted light.
      */
@@ -111,36 +123,43 @@ public object NoxPalette {
 
     // Night Mode (Instrumen Dark)
     private const val NIGHT_BG_ARGB: Long = 0xFF17191C
+
     /**
      * The night bg.
      */
     public val NightBg: Color = Color(NIGHT_BG_ARGB)
     private const val NIGHT_SURFACE_ARGB: Long = 0xFF1E2126
+
     /**
      * The night surface.
      */
     public val NightSurface: Color = Color(NIGHT_SURFACE_ARGB)
     private const val NIGHT_ELEVATED_ARGB: Long = 0xFF22252A
+
     /**
      * The night elevated.
      */
     public val NightElevated: Color = Color(NIGHT_ELEVATED_ARGB)
     private const val NIGHT_HAIR_ARGB: Long = 0xFF2E3238
+
     /**
      * The night hair.
      */
     public val NightHair: Color = Color(NIGHT_HAIR_ARGB)
     private const val NIGHT_BORDER_ARGB: Long = 0xFF33373D
+
     /**
      * The night border.
      */
     public val NightBorder: Color = Color(NIGHT_BORDER_ARGB)
     private const val NIGHT_INK_ARGB: Long = 0xFFECE9E2
+
     /**
      * The night ink.
      */
     public val NightInk: Color = Color(NIGHT_INK_ARGB)
     private const val NIGHT_MUTED_ARGB: Long = 0xFF9AA0A6
+
     /**
      * The night muted.
      */
@@ -148,51 +167,61 @@ public object NoxPalette {
 
     // Kaca Malam Floating Chrome (Dark translucent frosted glass — leans dark over dark content)
     private const val GLASS_ARGB: Long = 0xFF0E1013
+
     /**
      * The glass.
      */
     public val Glass: Color = Color(GLASS_ARGB)
     private const val GLASS_FROSTED_PILL_ARGB: Long = 0x730B0C0E
+
     /**
      * The glass frosted pill.
      */
     public val GlassFrostedPill: Color = Color(GLASS_FROSTED_PILL_ARGB)
     private const val GLASS_FROSTED_SHEET_ARGB: Long = 0x8C0B0C0E
+
     /**
      * The glass frosted sheet.
      */
     public val GlassFrostedSheet: Color = Color(GLASS_FROSTED_SHEET_ARGB)
     private const val GLASS_TRANSLUCENT_ARGB: Long = 0x800B0C0E
+
     /**
      * The glass translucent.
      */
     public val GlassTranslucent: Color = Color(GLASS_TRANSLUCENT_ARGB)
     private const val GLASS_MENU_ARGB: Long = 0xFF0E1013
+
     /**
      * The glass menu.
      */
     public val GlassMenu: Color = Color(GLASS_MENU_ARGB)
     private const val GLASS_BORDER_ARGB: Long = 0x1FFFFFFF
+
     /**
      * The glass border.
      */
     public val GlassBorder: Color = Color(GLASS_BORDER_ARGB)
     private const val GLASS_SOFT_ARGB: Long = 0x18FFFFFF
+
     /**
      * The glass soft.
      */
     public val GlassSoft: Color = Color(GLASS_SOFT_ARGB)
     private const val GLASS_MUTED_TEXT_ARGB: Long = 0xFFB9BDC4
+
     /**
      * The glass muted text.
      */
     public val GlassMutedText: Color = Color(GLASS_MUTED_TEXT_ARGB)
     private const val GLASS_CLOSE_TEXT_ARGB: Long = 0xFFC9CDD3
+
     /**
      * The glass close text.
      */
     public val GlassCloseText: Color = Color(GLASS_CLOSE_TEXT_ARGB)
     private const val BADGE_ZERO_ARGB: Long = 0xFF6B6F73
+
     /**
      * The badge zero.
      */
@@ -325,6 +354,7 @@ public val NightNoxColors: NoxColors =
 private const val SOFT_SURFACE_ARGB: Long = 0x14FFFFFF
 private const val HAIRLINE_ARGB: Long = 0x29FFFFFF
 private const val DIVIDER_ARGB: Long = 0x1AFFFFFF
+
 /**
  * The pill glass nox colors.
  */
@@ -353,6 +383,7 @@ public val PillGlassNoxColors: NoxColors =
  * The local nox colors.
  */
 public val LocalNoxColors: ProvidableCompositionLocal<NoxColors> = staticCompositionLocalOf { LightNoxColors }
+
 /**
  * The local dynamic color active.
  */
@@ -418,6 +449,7 @@ private val NoxLightColorScheme =
 
 private const val ON_PRIMARY_ARGB: Long = 0xFF2D0D04
 private const val ON_TERTIARY_ARGB: Long = 0xFF2D0D04
+
 /**
  * The nox dark color scheme.
  */
@@ -460,6 +492,7 @@ public val NoxDarkColorScheme: ColorScheme =
 
 private const val ON_PRIMARY_ARGB_2: Long = 0xFF2D0D04
 private const val ON_TERTIARY_ARGB_2: Long = 0xFF2D0D04
+
 /**
  * The pill glass color scheme.
  */
@@ -678,7 +711,12 @@ private fun noxColorsFromScheme(scheme: ColorScheme, isNight: Boolean): NoxColor
         accentDeep = scheme.primary,
         accentLabel = scheme.primary,
         accentSoft = scheme.primaryContainer,
-        accentTextOnDark = if (isNight) { scheme.primary } else { scheme.inversePrimary },
+        accentTextOnDark =
+            if (isNight) {
+                scheme.primary
+            } else {
+                scheme.inversePrimary
+            },
         glass = NoxPalette.GlassTranslucent,
         glassBorder = NoxPalette.GlassBorder,
         glassSoft = NoxPalette.GlassSoft,
@@ -693,8 +731,15 @@ public fun pillGlassColorsFor(
     useDynamic: Boolean,
     isNight: Boolean,
 ): NoxColors {
-    if (!useDynamic) { return PillGlassNoxColors }
-    val darkAccent = if (isNight) { scheme.primary } else { scheme.inversePrimary }
+    if (!useDynamic) {
+        return PillGlassNoxColors
+    }
+    val darkAccent =
+        if (isNight) {
+            scheme.primary
+        } else {
+            scheme.inversePrimary
+        }
     return PillGlassNoxColors.copy(
         accent = darkAccent,
         accentDeep = scheme.primary,
@@ -712,16 +757,33 @@ public fun pillGlassColorSchemeFor(
     useDynamic: Boolean,
     isNight: Boolean,
 ): ColorScheme {
-    if (!useDynamic) { return PillGlassColorScheme }
-    val darkPrimary = if (isNight) { scheme.primary } else { scheme.inversePrimary }
+    if (!useDynamic) {
+        return PillGlassColorScheme
+    }
+    val darkPrimary =
+        if (isNight) {
+            scheme.primary
+        } else {
+            scheme.inversePrimary
+        }
     return PillGlassColorScheme.copy(
         primary = darkPrimary,
         onPrimary = scheme.onPrimary,
         primaryContainer = scheme.primaryContainer,
         onPrimaryContainer = scheme.onPrimaryContainer,
-        secondary = if (isNight) { scheme.secondary } else { darkPrimary },
+        secondary =
+            if (isNight) {
+                scheme.secondary
+            } else {
+                darkPrimary
+            },
         onSecondary = scheme.onSecondary,
-        tertiary = if (isNight) { scheme.tertiary } else { darkPrimary },
+        tertiary =
+            if (isNight) {
+                scheme.tertiary
+            } else {
+                darkPrimary
+            },
         onTertiary = scheme.onTertiary,
     )
 }
@@ -775,7 +837,9 @@ public fun NoxTheme(
  * Displays the nox pill glass theme.
  * @param content the content.
  */
-public fun NoxPillGlassTheme(content: @Composable () -> Unit) {
+public fun NoxPillGlassTheme(
+    content: @Composable () -> Unit,
+) {
     val dynamicActive = LocalDynamicColorActive.current
     val isNight = LocalNoxColors.current.isNight
     val outerScheme = androidx.compose.material3.MaterialTheme.colorScheme
@@ -798,7 +862,9 @@ public fun NoxPillGlassTheme(content: @Composable () -> Unit) {
  * Displays the nox standard motion theme.
  * @param content the content.
  */
-public fun NoxStandardMotionTheme(content: @Composable () -> Unit) {
+public fun NoxStandardMotionTheme(
+    content: @Composable () -> Unit,
+) {
     MaterialExpressiveTheme(
         colorScheme = androidx.compose.material3.MaterialTheme.colorScheme,
         motionScheme = MotionScheme.standard(),

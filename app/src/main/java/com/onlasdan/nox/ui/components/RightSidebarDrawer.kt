@@ -30,10 +30,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.GridView
@@ -95,13 +95,13 @@ import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
+
 private const val DRAG_ACTIVATION_THRESHOLD_PX = 12f
 private const val CENTER_HALF = 0.5f
 private const val DROP_AS_GROUP_RANGE_START = 0.22f
 private const val DROP_AS_GROUP_RANGE_END = 0.78f
 private const val DRAGGING_Z_INDEX = 10f
 private const val DRAG_SCALE = 1.03f
-
 
 private const val TAB_GROUP_ORANGE: Long = 0xFFE4572EL
 private const val TAB_GROUP_BLUE: Long = 0xFF3B82F6L
@@ -211,7 +211,9 @@ public fun NoxRightSidebarDrawerSheet(
         remember(activeGroups, ungroupedTabs) {
             buildMap<Long, Long?> {
                 activeGroups.forEach { (group, members) ->
-                    if (!group.isCollapsed) { members.forEach { put(it.id, group.id) } }
+                    if (!group.isCollapsed) {
+                        members.forEach { put(it.id, group.id) }
+                    }
                 }
                 ungroupedTabs.forEach { put(it.id, null) }
             }
@@ -220,7 +222,9 @@ public fun NoxRightSidebarDrawerSheet(
         remember(activeGroups, ungroupedTabs) {
             buildList {
                 activeGroups.forEach { (group, members) ->
-                    if (!group.isCollapsed) { members.forEach { add(it.id) } }
+                    if (!group.isCollapsed) {
+                        members.forEach { add(it.id) }
+                    }
                 }
                 ungroupedTabs.forEach { add(it.id) }
             }
@@ -233,12 +237,16 @@ public fun NoxRightSidebarDrawerSheet(
 
     fun computeShiftYFor(tabId: Long): Float {
         val activeDragId = draggingTabId ?: return 0f
-        if (activeDragId == tabId || dropAsGroup) { return 0f }
+        if (activeDragId == tabId || dropAsGroup) {
+            return 0f
+        }
         val targetId = dropTargetTabId ?: return 0f
         val draggedIdx = orderedTabIndexMap[activeDragId] ?: -1
         val targetIdx = orderedTabIndexMap[targetId] ?: -1
         val myIdx = orderedTabIndexMap[tabId] ?: -1
-        if (draggedIdx < 0 || targetIdx < 0 || myIdx < 0) { return 0f }
+        if (draggedIdx < 0 || targetIdx < 0 || myIdx < 0) {
+            return 0f
+        }
         val b = rowBounds[activeDragId] ?: return 0f
         val stepPx = (unpackFloat2(b) - unpackFloat1(b)) + rowSpacingPx
         return when {
@@ -359,11 +367,20 @@ public fun NoxRightSidebarDrawerSheet(
 
                 Surface(
                     shape = CircleShape,
-                    color = if (isIncognitoMode) { colors.accent } else { colors.softSurface },
+                    color =
+                        if (isIncognitoMode) {
+                            colors.accent
+                        } else {
+                            colors.softSurface
+                        },
                     border =
                         BorderStroke(
                             1.dp,
-                            if (isIncognitoMode) { colors.accent } else { colors.hairline },
+                            if (isIncognitoMode) {
+                                colors.accent
+                            } else {
+                                colors.hairline
+                            },
                         ),
                     modifier =
                         Modifier
@@ -374,13 +391,19 @@ public fun NoxRightSidebarDrawerSheet(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isIncognitoMode) {
-                                Icons.Filled.VisibilityOff
-                            } else {
-                                Icons.Outlined.VisibilityOff
-                            },
+                            imageVector =
+                                if (isIncognitoMode) {
+                                    Icons.Filled.VisibilityOff
+                                } else {
+                                    Icons.Outlined.VisibilityOff
+                                },
                             contentDescription = stringResource(R.string.sidebar_incognito),
-                            tint = if (isIncognitoMode) { NoxPalette.Ink } else { colors.ink },
+                            tint =
+                                if (isIncognitoMode) {
+                                    NoxPalette.Ink
+                                } else {
+                                    colors.ink
+                                },
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -434,7 +457,9 @@ public fun NoxRightSidebarDrawerSheet(
                             for (key in visibleKeys) {
                                 val keyStr = key as? String ?: continue
                                 val idsPart = keyStr.substringAfter("grid_", "")
-                                if (idsPart.isEmpty()) { continue }
+                                if (idsPart.isEmpty()) {
+                                    continue
+                                }
                                 for (idStr in idsPart.split('+')) {
                                     val tabId = idStr.toLongOrNull() ?: continue
                                     val tab = tabMap[tabId]
@@ -475,11 +500,12 @@ public fun NoxRightSidebarDrawerSheet(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = if (isIncognitoMode) {
-                                        Icons.Outlined.VisibilityOff
-                                    } else {
-                                        Icons.Outlined.Layers
-                                    },
+                                    imageVector =
+                                        if (isIncognitoMode) {
+                                            Icons.Outlined.VisibilityOff
+                                        } else {
+                                            Icons.Outlined.Layers
+                                        },
                                     contentDescription = null,
                                     tint = colors.accentLabel,
                                     modifier = Modifier.size(24.dp),
@@ -549,7 +575,9 @@ public fun NoxRightSidebarDrawerSheet(
                                             onCloseDrawer()
                                         },
                                         onLongPressTab = { t ->
-                                            if (!t.isIncognito) { tabActionTarget = t }
+                                            if (!t.isIncognito) {
+                                                tabActionTarget = t
+                                            }
                                         },
                                         onCloseTab = onCloseTab,
                                     )
@@ -570,7 +598,11 @@ public fun NoxRightSidebarDrawerSheet(
                                         groupColorHex = group.colorHex,
                                         isDragging = isDragging,
                                         dragOffsetYProvider =
-                                            if (isDragging) { dragOffsetProvider } else { zeroOffsetProvider },
+                                            if (isDragging) {
+                                                dragOffsetProvider
+                                            } else {
+                                                zeroOffsetProvider
+                                            },
                                         reorderShiftY = computeShiftYFor(tab.id),
                                         isDropTargetForGroup = isDropTarget && dropAsGroup,
                                         isDropTargetForReorder = isDropTarget && !dropAsGroup,
@@ -616,7 +648,9 @@ public fun NoxRightSidebarDrawerSheet(
                                                     dropTargetTabId = hitId
                                                     val h = (hitBottom - hitTop).coerceAtLeast(1f)
                                                     val rel = (centerY - hitTop) / h
-                                                    dropAsGroup = !isIncognitoMode && rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
+                                                    dropAsGroup =
+                                                        !isIncognitoMode &&
+                                                        rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
                                                 } else {
                                                     dropTargetTabId = null
                                                     dropAsGroup = false
@@ -625,7 +659,9 @@ public fun NoxRightSidebarDrawerSheet(
                                         },
                                         onDragEnd = { moved ->
                                             if (!moved) {
-                                                if (!tab.isIncognito) { tabActionTarget = tab }
+                                                if (!tab.isIncognito) {
+                                                    tabActionTarget = tab
+                                                }
                                             } else if (dropAsGroup && dropTargetTabId != null) {
                                                 ext.actions.onDropTabOnTab(tab.id, dropTargetTabId!!)
                                             } else {
@@ -643,7 +679,9 @@ public fun NoxRightSidebarDrawerSheet(
                                             onCloseDrawer()
                                         },
                                         onLongPress = {
-                                            if (!tab.isIncognito) { tabActionTarget = tab }
+                                            if (!tab.isIncognito) {
+                                                tabActionTarget = tab
+                                            }
                                         },
                                         onClose = { onCloseTab(tab.id) },
                                     )
@@ -669,7 +707,9 @@ public fun NoxRightSidebarDrawerSheet(
                                     onCloseDrawer()
                                 },
                                 onLongPressTab = { t ->
-                                    if (!t.isIncognito) { tabActionTarget = t }
+                                    if (!t.isIncognito) {
+                                        tabActionTarget = t
+                                    }
                                 },
                                 onCloseTab = onCloseTab,
                             )
@@ -686,7 +726,11 @@ public fun NoxRightSidebarDrawerSheet(
                                 groupColorHex = null,
                                 isDragging = isDragging,
                                 dragOffsetYProvider =
-                                    if (isDragging) { dragOffsetProvider } else { zeroOffsetProvider },
+                                    if (isDragging) {
+                                        dragOffsetProvider
+                                    } else {
+                                        zeroOffsetProvider
+                                    },
                                 reorderShiftY = computeShiftYFor(tab.id),
                                 isDropTargetForGroup = isDropTarget && dropAsGroup,
                                 isDropTargetForReorder = isDropTarget && !dropAsGroup,
@@ -731,7 +775,9 @@ public fun NoxRightSidebarDrawerSheet(
                                             dropTargetTabId = hitId
                                             val h = (hitBottom - hitTop).coerceAtLeast(1f)
                                             val rel = (centerY - hitTop) / h
-                                            dropAsGroup = !isIncognitoMode && rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
+                                            dropAsGroup =
+                                                !isIncognitoMode &&
+                                                rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
                                         } else {
                                             dropTargetTabId = null
                                             dropAsGroup = false
@@ -740,7 +786,9 @@ public fun NoxRightSidebarDrawerSheet(
                                 },
                                 onDragEnd = { moved ->
                                     if (!moved) {
-                                        if (!tab.isIncognito) { tabActionTarget = tab }
+                                        if (!tab.isIncognito) {
+                                            tabActionTarget = tab
+                                        }
                                     } else if (dropAsGroup && dropTargetTabId != null) {
                                         ext.actions.onDropTabOnTab(tab.id, dropTargetTabId!!)
                                     } else {
@@ -758,7 +806,9 @@ public fun NoxRightSidebarDrawerSheet(
                                     onCloseDrawer()
                                 },
                                 onLongPress = {
-                                    if (!tab.isIncognito) { tabActionTarget = tab }
+                                    if (!tab.isIncognito) {
+                                        tabActionTarget = tab
+                                    }
                                 },
                                 onClose = { onCloseTab(tab.id) },
                             )
@@ -1054,11 +1104,12 @@ private fun TabGroupHeaderRow(
                 color = colors.muted,
             )
             Icon(
-                imageVector = if (group.isCollapsed) {
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight
-                } else {
-                    Icons.Default.KeyboardArrowDown
-                },
+                imageVector =
+                    if (group.isCollapsed) {
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight
+                    } else {
+                        Icons.Default.KeyboardArrowDown
+                    },
                 contentDescription =
                     if (group.isCollapsed) {
                         stringResource(
@@ -1126,8 +1177,13 @@ private fun SlimTabRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .zIndex(if (isDragging) { DRAGGING_Z_INDEX } else { 0f })
-                .onPlaced { coords ->
+                .zIndex(
+                    if (isDragging) {
+                        DRAGGING_Z_INDEX
+                    } else {
+                        0f
+                    },
+                ).onPlaced { coords ->
                     val top = coords.positionInParent().y
                     onBoundsChanged(top, top + coords.size.height.toFloat())
                 }.let { mod ->
@@ -1135,7 +1191,12 @@ private fun SlimTabRow(
                     val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
                     val animatedShiftYState =
                         animateFloatAsState(
-                            targetValue = if (isDragging) { 0f } else { reorderShiftY },
+                            targetValue =
+                                if (isDragging) {
+                                    0f
+                                } else {
+                                    reorderShiftY
+                                },
                             animationSpec = fastSpatial,
                             label = "tab_reorder_shift",
                         )
@@ -1151,7 +1212,12 @@ private fun SlimTabRow(
                             label = "tab_drag_scale",
                         )
                     mod.graphicsLayer {
-                        translationY = if (isDragging) { dragOffsetYProvider() } else { animatedShiftYState.value }
+                        translationY =
+                            if (isDragging) {
+                                dragOffsetYProvider()
+                            } else {
+                                animatedShiftYState.value
+                            }
                         val s = targetScaleState.value
                         scaleX = s
                         scaleY = s
@@ -1159,8 +1225,13 @@ private fun SlimTabRow(
                             shadowElevation = 12f
                         }
                     }
-                }.then(if (groupColorHex != null) { Modifier.padding(start = 12.dp) } else { Modifier })
-                .testTag("tab_row_${tab.id}")
+                }.then(
+                    if (groupColorHex != null) {
+                        Modifier.padding(start = 12.dp)
+                    } else {
+                        Modifier
+                    },
+                ).testTag("tab_row_${tab.id}")
                 .pointerInput(tab.id) {
                     var totalMoved = 0f
                     detectDragGesturesAfterLongPress(
@@ -1211,7 +1282,12 @@ private fun SlimTabRow(
             Text(
                 text = titleText,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isActive) { FontWeight.Bold } else { FontWeight.Medium },
+                fontWeight =
+                    if (isActive) {
+                        FontWeight.Bold
+                    } else {
+                        FontWeight.Medium
+                    },
                 color = colors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1251,7 +1327,13 @@ private fun GridTabPairRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .then(if (groupColorHex != null) { Modifier.padding(start = 8.dp) } else { Modifier }),
+                .then(
+                    if (groupColorHex != null) {
+                        Modifier.padding(start = 8.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         rowTabs.forEach { tab ->
@@ -1316,10 +1398,20 @@ private fun GridTabCard(
                     onLongClick = onLongPress,
                 ),
         shape = RoundedCornerShape(8.dp),
-        color = if (isActive) { colors.accentSoft } else { colors.surface },
+        color =
+            if (isActive) {
+                colors.accentSoft
+            } else {
+                colors.surface
+            },
         border =
             BorderStroke(
-                width = if (isActive) { 1.5.dp } else { 1.dp },
+                width =
+                    if (isActive) {
+                        1.5.dp
+                    } else {
+                        1.dp
+                    },
                 color = borderColor,
             ),
     ) {
@@ -1341,7 +1433,12 @@ private fun GridTabCard(
                 Text(
                     text = titleText,
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (isActive) { FontWeight.Bold } else { FontWeight.Medium },
+                    fontWeight =
+                        if (isActive) {
+                            FontWeight.Bold
+                        } else {
+                            FontWeight.Medium
+                        },
                     color = colors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -11,8 +11,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-private const val BYTES_PER_KB = 1024.0
 
+private const val BYTES_PER_KB = 1024.0
 
 /**
  * The resolved input.
@@ -66,10 +66,16 @@ public object UrlHelper {
      * @return the domain.
      */
     public fun extractDomain(url: String): String {
-        if (url.isBlank() || url == "about:blank") { return "nox." }
+        if (url.isBlank() || url == "about:blank") {
+            return "nox."
+        }
         return runCatching {
             val host = Uri.parse(url).host
-            if (!host.isNullOrBlank()) { host.removePrefix("www.") } else { url }
+            if (!host.isNullOrBlank()) {
+                host.removePrefix("www.")
+            } else {
+                url
+            }
         }.getOrDefault(url)
     }
 
@@ -98,7 +104,9 @@ public object UrlHelper {
      */
     public fun extractSuggestionQuery(rawInput: String, settings: NoxSettings): SuggestionQueryTarget? {
         val trimmed = rawInput.trim()
-        if (trimmed.isEmpty()) { return null }
+        if (trimmed.isEmpty()) {
+            return null
+        }
 
         if (trimmed.startsWith("http://", ignoreCase = true) ||
             trimmed.startsWith("https://", ignoreCase = true) ||
@@ -283,7 +291,9 @@ public object UrlHelper {
      * @return the bytes.
      */
     public fun formatBytes(bytes: Long): String {
-        if (bytes <= 0L) { return "—" }
+        if (bytes <= 0L) {
+            return "—"
+        }
         val kb = bytes / BYTES_PER_KB
         val mb = kb / BYTES_PER_KB
         return when {

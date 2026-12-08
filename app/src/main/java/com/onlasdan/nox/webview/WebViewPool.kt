@@ -348,7 +348,9 @@ public class WebViewPool(
         }
 
     private fun isValidBridgeToken(tabId: Long, token: String?): Boolean {
-        if (token.isNullOrEmpty()) { return false }
+        if (token.isNullOrEmpty()) {
+            return false
+        }
         val expected = pageBridgeTokens[tabId] ?: return false
         return MessageDigest.isEqual(
             expected.toByteArray(Charsets.UTF_8),
@@ -363,7 +365,9 @@ public class WebViewPool(
             domain: String,
             selector: String,
         ) {
-            if (!isValidBridgeToken(tabId, token)) { return }
+            if (!isValidBridgeToken(tabId, token)) {
+                return
+            }
             if (domain.isNotBlank() && selector.isNotBlank()) {
                 mainHandler.post {
                     callbacks.onAdElementMarked(domain.lowercase(), selector.trim())
@@ -378,10 +382,16 @@ public class WebViewPool(
             username: String,
             password: String,
         ) {
-            if (!isValidBridgeToken(tabId, token)) { return }
-            if (password.isBlank()) { return }
+            if (!isValidBridgeToken(tabId, token)) {
+                return
+            }
+            if (password.isBlank()) {
+                return
+            }
             val dom = UrlHelper.extractDomain(url).lowercase()
-            if (dom.isBlank()) { return }
+            if (dom.isBlank()) {
+                return
+            }
             mainHandler.post {
                 callbacks.onPasswordFormSubmitted(dom, url, username.trim(), password)
             }
@@ -389,7 +399,9 @@ public class WebViewPool(
 
         @JavascriptInterface
         fun onDomMediaBatch(token: String, jsonArrayStr: String) {
-            if (!isValidBridgeToken(tabId, token)) { return }
+            if (!isValidBridgeToken(tabId, token)) {
+                return
+            }
             runCatching {
                 val arr = JSONArray(jsonArrayStr)
                 for (i in 0 until arr.length()) {
@@ -421,7 +433,10 @@ public class WebViewPool(
      * @param settings the settings.
      * @return the or create web view.
      */
-    public fun getOrCreateWebView(tab: BrowserTab, settings: NoxSettings): WebView {
+    public fun getOrCreateWebView(
+        tab: BrowserTab,
+        settings: NoxSettings,
+    ): WebView {
         currentSettings = settings
         val existing = views[tab.id]
         if (existing != null) {
@@ -710,12 +725,16 @@ public class WebViewPool(
                             filePathCallback: ValueCallback<Array<Uri>>?,
                             fileChooserParams: FileChooserParams?,
                         ): Boolean {
-                            if (filePathCallback == null) { return false }
+                            if (filePathCallback == null) {
+                                return false
+                            }
                             return callbacks.onShowFileChooser(filePathCallback, fileChooserParams)
                         }
 
                         override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
-                            if (view == null || callback == null) { return }
+                            if (view == null || callback == null) {
+                                return
+                            }
                             callbacks.onShowCustomView(tab.id, view, callback)
                         }
 
@@ -727,7 +746,9 @@ public class WebViewPool(
                             origin: String?,
                             callback: GeolocationPermissions.Callback?,
                         ) {
-                            if (callback == null) { return }
+                            if (callback == null) {
+                                return
+                            }
                             val currentDomain = tabDomains[tab.id] ?: tab.domain
                             val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
                             if (!siteCfg.locationAllowed) {
@@ -742,7 +763,9 @@ public class WebViewPool(
                         }
 
                         override fun onPermissionRequest(request: PermissionRequest?) {
-                            if (request == null) { return }
+                            if (request == null) {
+                                return
+                            }
                             val currentDomain = tabDomains[tab.id] ?: tab.domain
                             val siteCfg = currentSettings.effectiveSiteConfigFor(currentDomain)
                             val allowedResources = mutableListOf<String>()
@@ -891,7 +914,9 @@ public class WebViewPool(
                             val req = request ?: return null
                             val reqUri = req.url ?: return null
                             val scheme = reqUri.scheme?.lowercase()
-                            if (scheme != "http" && scheme != "https") { return null }
+                            if (scheme != "http" && scheme != "https") {
+                                return null
+                            }
 
                             val reqUrl = reqUri.toString()
                             val accept = req.requestHeaders["Accept"].orEmpty().lowercase()
@@ -984,7 +1009,9 @@ public class WebViewPool(
                         ) {
                             rotatePageBridgeToken(tab.id)
                             val safeUrl = url ?: return
-                            if (safeUrl == "about:blank") { return }
+                            if (safeUrl == "about:blank") {
+                                return
+                            }
                             val dom = UrlHelper.extractDomain(safeUrl)
                             if (dom.isNotBlank()) {
                                 tabDomains[tab.id] = dom
@@ -999,7 +1026,9 @@ public class WebViewPool(
                         override fun onPageCommitVisible(view: WebView?, url: String?) {
                             super.onPageCommitVisible(view, url)
                             val safeUrl = url ?: view?.url.orEmpty()
-                            if (safeUrl == "about:blank") { return }
+                            if (safeUrl == "about:blank") {
+                                return
+                            }
                             val dom = UrlHelper.extractDomain(safeUrl).ifBlank { tabDomains[tab.id].orEmpty() }
                             if (dom.isNotBlank()) {
                                 injectCosmeticAdRules(view, dom)
@@ -1013,7 +1042,9 @@ public class WebViewPool(
                         ) {
                             super.doUpdateVisitedHistory(view, url, isReload)
                             val safeUrl = url ?: view?.url.orEmpty()
-                            if (safeUrl == "about:blank") { return }
+                            if (safeUrl == "about:blank") {
+                                return
+                            }
                             val safeTitle = view?.title?.takeIf { it.isNotBlank() } ?: UrlHelper.extractDomain(safeUrl)
                             callbacks.onPageFinished(
                                 tabId = tab.id,
@@ -1026,10 +1057,14 @@ public class WebViewPool(
 
                         override fun onPageFinished(view: WebView?, url: String?) {
                             val safeUrl = url ?: view?.url.orEmpty()
-                            if (safeUrl == "about:blank") { return }
+                            if (safeUrl == "about:blank") {
+                                return
+                            }
                             val safeTitle = view?.title?.takeIf { it.isNotBlank() } ?: UrlHelper.extractDomain(safeUrl)
                             val pageDomain = UrlHelper.extractDomain(safeUrl)
-                            if (pageDomain.isNotBlank()) { tabDomains[tab.id] = pageDomain }
+                            if (pageDomain.isNotBlank()) {
+                                tabDomains[tab.id] = pageDomain
+                            }
                             callbacks.onPageFinished(
                                 tabId = tab.id,
                                 url = safeUrl,
@@ -1119,9 +1154,13 @@ public class WebViewPool(
     }
 
     private fun injectCosmeticAdRules(view: WebView?, domain: String) {
-        if (view == null || domain.isBlank()) { return }
+        if (view == null || domain.isBlank()) {
+            return
+        }
         val selectors = adBlocker.cosmeticSelectorsForDomain(domain)
-        if (selectors.isEmpty()) { return }
+        if (selectors.isEmpty()) {
+            return
+        }
         val css = selectors.joinToString(", ") + " { display: none !important; visibility: hidden !important; }"
         val escapedCss = JSONObject.quote(css)
         val escapedCombinedSelector = JSONObject.quote(selectors.take(MAX_COSMETIC_SELECTORS).joinToString(", "))
@@ -1186,7 +1225,9 @@ public class WebViewPool(
      * so normal video playback is unaffected.
      */
     private fun injectYouTubeAdSkipper(view: WebView?) {
-        if (view == null) { return }
+        if (view == null) {
+            return
+        }
         val js =
             """
             (function(){
@@ -1243,13 +1284,18 @@ public class WebViewPool(
     }
 
     private fun injectMatchingUserScripts(view: WebView?, url: String) {
-        if (view == null || !url.startsWith("http")) { return }
+        if (view == null || !url.startsWith("http")) {
+            return
+        }
         val list = activeScripts
-        if (list.isEmpty()) { return }
+        if (list.isEmpty()) {
+            return
+        }
         list.forEach { script ->
             if (matchesPattern(url, script.matchPattern) && script.code.isNotBlank()) {
-                val wrapped = "try { (function(){\n${script.code}\n})(); } " +
-                    "catch(e) { console.warn('Nox script error:', e); }"
+                val wrapped =
+                    "try { (function(){\n${script.code}\n})(); } " +
+                        "catch(e) { console.warn('Nox script error:', e); }"
                 view.evaluateJavascript(wrapped, null)
             }
         }
@@ -1257,7 +1303,9 @@ public class WebViewPool(
 
     private fun matchesPattern(url: String, pattern: String): Boolean {
         val clean = pattern.trim()
-        if (clean.isEmpty() || clean == "*" || clean == "*://*/*" || clean == "<all_urls>") { return true }
+        if (clean.isEmpty() || clean == "*" || clean == "*://*/*" || clean == "<all_urls>") {
+            return true
+        }
         return clean.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.any { p ->
             val regexStr =
                 buildString {
@@ -1277,7 +1325,9 @@ public class WebViewPool(
     }
 
     private fun injectPasswordCaptureHook(tabId: Long, view: WebView?) {
-        if (view == null) { return }
+        if (view == null) {
+            return
+        }
         val token = getOrCreatePageBridgeToken(tabId)
         val js =
             """
@@ -1304,7 +1354,9 @@ public class WebViewPool(
     }
 
     private fun scanDomMedia(tabId: Long, view: WebView?) {
-        if (view == null) { return }
+        if (view == null) {
+            return
+        }
         val token = getOrCreatePageBridgeToken(tabId)
         val js =
             """
@@ -1420,7 +1472,9 @@ public class WebViewPool(
         accept: String,
         isMainFrame: Boolean,
     ): String {
-        if (isMainFrame) { return "Document" }
+        if (isMainFrame) {
+            return "Document"
+        }
         val clean = url.substringBefore('?').lowercase()
         return when {
             clean.endsWith(".js") || clean.endsWith(".mjs") || accept.contains("javascript") -> "Script"
@@ -1609,7 +1663,9 @@ public class WebViewPool(
         settings: NoxSettings,
     ) {
         currentSettings = settings
-        if (tab.domain.isNotBlank()) { tabDomains[tab.id] = tab.domain }
+        if (tab.domain.isNotBlank()) {
+            tabDomains[tab.id] = tab.domain
+        }
         val ws = webView.settings
         val site = settings.effectiveSiteConfigFor(tab.domain)
 
@@ -1671,7 +1727,11 @@ public class WebViewPool(
             @Suppress("DEPRECATION")
             WebSettingsCompat.setForceDark(
                 ws,
-                if (shouldForceDark) { WebSettingsCompat.FORCE_DARK_ON } else { WebSettingsCompat.FORCE_DARK_OFF },
+                if (shouldForceDark) {
+                    WebSettingsCompat.FORCE_DARK_ON
+                } else {
+                    WebSettingsCompat.FORCE_DARK_OFF
+                },
             )
         }
         syncNightModeCss(webView, shouldForceDark)
@@ -1765,9 +1825,15 @@ public class WebViewPool(
             return
         }
         val headers = mutableMapOf<String, String>()
-        if (settings.privacy.doNotTrack) { headers["DNT"] = "1" }
-        if (settings.privacy.doNotSellOrShareData) { headers["Sec-GPC"] = "1" }
-        if (settings.advanced.saveData) { headers["Save-Data"] = "on" }
+        if (settings.privacy.doNotTrack) {
+            headers["DNT"] = "1"
+        }
+        if (settings.privacy.doNotSellOrShareData) {
+            headers["Sec-GPC"] = "1"
+        }
+        if (settings.advanced.saveData) {
+            headers["Save-Data"] = "on"
+        }
         if (headers.isEmpty()) {
             webView.loadUrl(url)
         } else {
@@ -1936,7 +2002,9 @@ public class WebViewPool(
     }
 
     private fun syncNightModeCss(view: WebView?, enable: Boolean) {
-        if (view == null) { return }
+        if (view == null) {
+            return
+        }
         val script =
             if (!enable) {
                 """
@@ -1995,7 +2063,9 @@ public class WebViewPool(
             ) {
                 dohProxyServer.startOrUpdate(dohEndpoint) { localPort ->
                     mainHandler.post {
-                        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) { return@post }
+                        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+                            return@post
+                        }
                         val config =
                             ProxyConfig
                                 .Builder()
@@ -2080,7 +2150,9 @@ public class WebViewPool(
         val wv = views[tabId] ?: return null
         val w = wv.width
         val h = wv.height
-        if (w <= 0 || h <= 0) { return null }
+        if (w <= 0 || h <= 0) {
+            return null
+        }
         val scale = THUMBNAIL_SCALE
         val bmpW = (w * scale).toInt().coerceIn(MIN_THUMBNAIL_DIMENSION_PX, MAX_THUMBNAIL_WIDTH_PX)
         val bmpH = (h * scale).toInt().coerceIn(MIN_THUMBNAIL_DIMENSION_PX, MAX_THUMBNAIL_HEIGHT_PX)
@@ -2151,12 +2223,26 @@ public class WebViewPool(
 
     private fun parseLongPressJson(rawResult: String?): JSONObject? {
         val trimmed = rawResult?.trim() ?: return null
-        if (trimmed.isEmpty() || trimmed == "null") { return null }
+        if (trimmed.isEmpty() || trimmed == "null") {
+            return null
+        }
         return runCatching {
             when (val unwrapped = org.json.JSONTokener(trimmed).nextValue()) {
-                is JSONObject -> unwrapped
-                is String -> if (unwrapped.isBlank() || unwrapped == "null") { null } else { JSONObject(unwrapped) }
-                else -> null
+                is JSONObject -> {
+                    unwrapped
+                }
+
+                is String -> {
+                    if (unwrapped.isBlank() || unwrapped == "null") {
+                        null
+                    } else {
+                        JSONObject(unwrapped)
+                    }
+                }
+
+                else -> {
+                    null
+                }
             }
         }.getOrNull()
     }
