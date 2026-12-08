@@ -84,6 +84,9 @@ jobs:
       - name: ktlint
         run: ./gradlew ktlintCheck --stacktrace
 
+      - name: detekt
+        run: ./gradlew detekt --stacktrace
+
       - name: Upload lint report
         if: always()
         uses: actions/upload-artifact@v4
