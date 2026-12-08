@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.theme
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -671,14 +672,15 @@ public fun noxTypographyFor(fontChoice: String, fontScalePercent: Int = DEFAULT_
             "System Default" -> FontFamily.Default
             else -> PlusJakartaSans
         }
-    val scale = (fontScalePercent.coerceIn(MIN_FONT_SCALE_PERCENT, MAX_FONT_SCALE_PERCENT) / PERCENT_MAX_FLOAT)
 
-    fun TextStyle.scaled(): TextStyle =
-        copy(
+    fun TextStyle.scaled(): TextStyle {
+        val scale = (fontScalePercent.coerceIn(MIN_FONT_SCALE_PERCENT, MAX_FONT_SCALE_PERCENT) / PERCENT_MAX_FLOAT)
+        return copy(
             fontFamily = family,
             fontSize = fontSize * scale,
             lineHeight = lineHeight * scale,
         )
+    }
     return Typography(
         displayLarge = NoxTypography.displayLarge.scaled(),
         displayMedium = NoxTypography.displayMedium.scaled(),
@@ -766,7 +768,18 @@ public fun pillGlassColorSchemeFor(
         } else {
             scheme.inversePrimary
         }
-    return PillGlassColorScheme.copy(
+    return dynamicPillGlassColorScheme(scheme, darkPrimary, isNight)
+}
+
+/**
+ * Builds the dynamic pill-glass color scheme from the base scheme.
+ */
+private fun dynamicPillGlassColorScheme(
+    scheme: ColorScheme,
+    darkPrimary: Color,
+    isNight: Boolean,
+): ColorScheme =
+    PillGlassColorScheme.copy(
         primary = darkPrimary,
         onPrimary = scheme.onPrimary,
         primaryContainer = scheme.primaryContainer,
@@ -786,7 +799,6 @@ public fun pillGlassColorSchemeFor(
             },
         onTertiary = scheme.onTertiary,
     )
-}
 
 /**
  * Displays the nox theme.
@@ -802,13 +814,7 @@ public fun NoxTheme(
 ) {
     val context = LocalContext.current
     val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val colorScheme =
-        when {
-            useDynamic && nightMode -> dynamicDarkColorScheme(context)
-            useDynamic && !nightMode -> dynamicLightColorScheme(context)
-            nightMode -> NoxDarkColorScheme
-            else -> NoxLightColorScheme
-        }
+    val colorScheme = dynamicColorSchemeFor(context, useDynamic, nightMode)
     val noxColors =
         when {
             useDynamic -> noxColorsFromScheme(colorScheme, isNight = nightMode)
@@ -830,6 +836,21 @@ public fun NoxTheme(
         )
     }
 }
+
+/**
+ * Resolves the Material color scheme for the given dynamic and night inputs.
+ */
+private fun dynamicColorSchemeFor(
+    context: Context,
+    useDynamic: Boolean,
+    nightMode: Boolean,
+): ColorScheme =
+    when {
+        useDynamic && nightMode -> dynamicDarkColorScheme(context)
+        useDynamic && !nightMode -> dynamicLightColorScheme(context)
+        nightMode -> NoxDarkColorScheme
+        else -> NoxLightColorScheme
+    }
 
 /**
  * Displays the nox pill glass theme.
