@@ -32,7 +32,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 
 /** Applies the drag offset of a dragged menu tile to the graphics layer. */
-private fun GraphicsLayerScope.applyTileDragOffset(state: MenuPanelState, label: String) {
+internal fun GraphicsLayerScope.applyTileDragOffset(state: MenuPanelState, label: String) {
     val currentItemInfo =
         state.dependencies.gridState.layoutInfo.visibleItemsInfo
             .firstOrNull { it.key == label }

@@ -42,7 +42,7 @@ internal data class MorphGeometry(
  */
 @Composable
 private fun morphTopInsetPx(): Int =
-    WindowInsets.statusBars.getTop(LocalDensity.current)
+    WindowInsets.systemBars.getTop(LocalDensity.current)
 
 /**
  * Layout geometry of the morphing navbar pill overlay.
