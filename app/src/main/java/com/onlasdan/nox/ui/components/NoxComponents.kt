@@ -155,10 +155,7 @@ private val TEXT_SIZE_QUICK_OPTIONS =
  * @param modifier the modifier.
  */
 @Composable
-public fun NoxWordmark(
-    fontSize: TextUnit = 52.sp,
-    modifier: Modifier = Modifier,
-) {
+public fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier) {
     val colors = LocalNoxColors.current
     Text(
         text =
@@ -1533,10 +1530,7 @@ private fun PickerRow(
  * @param onUpdate the on update.
  */
 @Composable
-public fun ClearDataChecklist(
-    selection: ClearDataSelection,
-    onUpdate: (ClearDataSelection) -> Unit,
-) {
+public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDataSelection) -> Unit) {
     val items =
         listOf(
             Triple("Cache", selection.cache) { s: ClearDataSelection -> s.copy(cache = !s.cache) },

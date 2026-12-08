@@ -184,6 +184,11 @@ empty-blocks:
 
 naming:
   active: true
+  FunctionNaming:
+    # Composable harus PascalCase menurut konvensi framework Compose.
+    # Fungsi biasa tetap wajib camelCase.
+    ignoreAnnotated:
+      - 'Composable'
 
 # Jika ktlint dijalankan terpisah, JANGAN pasang detekt-formatting
 # agar tidak ada temuan ganda.

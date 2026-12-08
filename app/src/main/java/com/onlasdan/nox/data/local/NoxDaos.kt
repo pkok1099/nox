@@ -39,9 +39,7 @@ public interface BookmarkDao : BaseDao<BookmarkEntity> {
      * @return the matching row, or null if not found.
      */
     @Query("SELECT * FROM bookmarks WHERE url = :url LIMIT 1")
-    public suspend fun findByUrl(
-        url: String,
-    ): BookmarkEntity?
+    public suspend fun findByUrl(url: String): BookmarkEntity?
 
     /**
      * Inserts the item.
@@ -49,18 +47,14 @@ public interface BookmarkDao : BaseDao<BookmarkEntity> {
      * @return the result.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun insert(
-        bookmark: BookmarkEntity,
-    ): Long
+    public suspend fun insert(bookmark: BookmarkEntity): Long
 
     /**
      * Inserts the all.
      * @param bookmarks the bookmarks.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun insertAll(
-        bookmarks: List<BookmarkEntity>,
-    )
+    public suspend fun insertAll(bookmarks: List<BookmarkEntity>)
 
     /**
      * Observes the by tag as a flow.
@@ -71,9 +65,7 @@ public interface BookmarkDao : BaseDao<BookmarkEntity> {
         "SELECT * FROM bookmarks WHERE (',' || LOWER(tags) || " +
             "',') LIKE '%,' || LOWER(:tag) || ',%' ORDER BY createdAt DESC",
     )
-    public fun observeByTag(
-        tag: String,
-    ): Flow<List<BookmarkEntity>>
+    public fun observeByTag(tag: String): Flow<List<BookmarkEntity>>
 
     /**
      * Updates the tags.
@@ -81,10 +73,7 @@ public interface BookmarkDao : BaseDao<BookmarkEntity> {
      * @param tags the tags.
      */
     @Query("UPDATE bookmarks SET tags = :tags WHERE id = :id")
-    public suspend fun updateTags(
-        id: Long,
-        tags: String,
-    )
+    public suspend fun updateTags(id: Long, tags: String)
 
     /**
      * Sets the favorite.
@@ -92,10 +81,7 @@ public interface BookmarkDao : BaseDao<BookmarkEntity> {
      * @param isFavorite the is favorite.
      */
     @Query("UPDATE bookmarks SET isFavorite = :isFavorite WHERE id = :id")
-    public suspend fun setFavorite(
-        id: Long,
-        isFavorite: Boolean,
-    )
+    public suspend fun setFavorite(id: Long, isFavorite: Boolean)
 
     /**
      * Updates the title and favorite.
@@ -112,9 +98,7 @@ public interface BookmarkDao : BaseDao<BookmarkEntity> {
      * @param id the id.
      */
     @Query("DELETE FROM bookmarks WHERE id = :id")
-    public suspend fun deleteById(
-        id: Long,
-    )
+    public suspend fun deleteById(id: Long)
 }
 
 /**
@@ -144,18 +128,14 @@ public interface HistoryDao : BaseDao<HistoryEntity> {
         LIMIT 200
         """,
     )
-    public fun search(
-        query: String,
-    ): Flow<List<HistoryEntity>>
+    public fun search(query: String): Flow<List<HistoryEntity>>
 
     /**
      * Inserts the item.
      * @param entry the entry.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun insert(
-        entry: HistoryEntity,
-    )
+    public suspend fun insert(entry: HistoryEntity)
 
     /**
      * Updates the latest by url.
@@ -178,9 +158,7 @@ public interface HistoryDao : BaseDao<HistoryEntity> {
      * @param id the id.
      */
     @Query("DELETE FROM history WHERE id = :id")
-    public suspend fun deleteById(
-        id: Long,
-    )
+    public suspend fun deleteById(id: Long)
 
     /**
      * Clears all rows.
@@ -207,9 +185,7 @@ public interface DownloadDao : BaseDao<DownloadEntity> {
      * @return the result.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun insert(
-        download: DownloadEntity,
-    ): Long
+    public suspend fun insert(download: DownloadEntity): Long
 
     /**
      * Updates the status.
@@ -226,9 +202,7 @@ public interface DownloadDao : BaseDao<DownloadEntity> {
      * @param id the id.
      */
     @Query("DELETE FROM downloads WHERE id = :id")
-    public suspend fun deleteById(
-        id: Long,
-    )
+    public suspend fun deleteById(id: Long)
 
     /**
      * Clears all rows.
@@ -261,9 +235,7 @@ public interface TabDao : BaseDao<TabEntity> {
      * @param tabs the tabs.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun upsertAll(
-        tabs: List<TabEntity>,
-    )
+    public suspend fun upsertAll(tabs: List<TabEntity>)
 
     /**
      * Clears all rows.
@@ -276,9 +248,7 @@ public interface TabDao : BaseDao<TabEntity> {
      * @param tabs the tabs.
      */
     @Transaction
-    public suspend fun replaceAll(
-        tabs: List<TabEntity>,
-    ) {
+    public suspend fun replaceAll(tabs: List<TabEntity>) {
         clearAll()
         if (tabs.isNotEmpty()) {
             upsertAll(tabs)
@@ -303,27 +273,21 @@ public interface SearchHistoryDao : BaseDao<SearchHistoryEntity> {
      * @param item the item.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun insert(
-        item: SearchHistoryEntity,
-    )
+    public suspend fun insert(item: SearchHistoryEntity)
 
     /**
      * Deletes the row with the given query.
      * @param query the query.
      */
     @Query("DELETE FROM search_history WHERE LOWER(query) = LOWER(:query)")
-    public suspend fun deleteByQueryIgnoreCase(
-        query: String,
-    )
+    public suspend fun deleteByQueryIgnoreCase(query: String)
 
     /**
      * Deletes the row with the given id.
      * @param id the id.
      */
     @Query("DELETE FROM search_history WHERE id = :id")
-    public suspend fun deleteById(
-        id: Long,
-    )
+    public suspend fun deleteById(id: Long)
 
     /**
      * Clears all rows.
@@ -358,10 +322,7 @@ public interface SavedPasswordDao : BaseDao<SavedPasswordEntity> {
      * @return the matching row, or null if not found.
      */
     @Query("SELECT * FROM saved_passwords WHERE domain = :domain AND username = :username LIMIT 1")
-    public suspend fun findByDomainAndUsername(
-        domain: String,
-        username: String,
-    ): SavedPasswordEntity?
+    public suspend fun findByDomainAndUsername(domain: String, username: String): SavedPasswordEntity?
 
     /**
      * Inserts or updates the item.
@@ -369,18 +330,14 @@ public interface SavedPasswordDao : BaseDao<SavedPasswordEntity> {
      * @return the result.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun upsert(
-        entry: SavedPasswordEntity,
-    ): Long
+    public suspend fun upsert(entry: SavedPasswordEntity): Long
 
     /**
      * Deletes the row with the given id.
      * @param id the id.
      */
     @Query("DELETE FROM saved_passwords WHERE id = :id")
-    public suspend fun deleteById(
-        id: Long,
-    )
+    public suspend fun deleteById(id: Long)
 
     /**
      * Clears all rows.
@@ -414,9 +371,7 @@ public interface UserScriptDao : BaseDao<UserScriptEntity> {
      * @return the result.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun upsert(
-        script: UserScriptEntity,
-    ): Long
+    public suspend fun upsert(script: UserScriptEntity): Long
 
     /**
      * Sets the enabled.
@@ -424,19 +379,14 @@ public interface UserScriptDao : BaseDao<UserScriptEntity> {
      * @param enabled the enabled.
      */
     @Query("UPDATE user_scripts SET enabled = :enabled WHERE id = :id")
-    public suspend fun setEnabled(
-        id: Long,
-        enabled: Boolean,
-    )
+    public suspend fun setEnabled(id: Long, enabled: Boolean)
 
     /**
      * Deletes the row with the given id.
      * @param id the id.
      */
     @Query("DELETE FROM user_scripts WHERE id = :id")
-    public suspend fun deleteById(
-        id: Long,
-    )
+    public suspend fun deleteById(id: Long)
 }
 
 /**
@@ -464,18 +414,14 @@ public interface SavedPageDao : BaseDao<SavedPageEntity> {
      * @return the result.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun insert(
-        page: SavedPageEntity,
-    ): Long
+    public suspend fun insert(page: SavedPageEntity): Long
 
     /**
      * Deletes the row with the given id.
      * @param id the id.
      */
     @Query("DELETE FROM saved_pages WHERE id = :id")
-    public suspend fun deleteById(
-        id: Long,
-    )
+    public suspend fun deleteById(id: Long)
 }
 
 /**
@@ -503,9 +449,7 @@ public interface AdFilterSubscriptionDao : BaseDao<AdFilterSubscriptionEntity> {
      * @return the result.
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    public suspend fun upsert(
-        subscription: AdFilterSubscriptionEntity,
-    ): Long
+    public suspend fun upsert(subscription: AdFilterSubscriptionEntity): Long
 
     /**
      * Sets the enabled.
@@ -513,17 +457,12 @@ public interface AdFilterSubscriptionDao : BaseDao<AdFilterSubscriptionEntity> {
      * @param enabled the enabled.
      */
     @Query("UPDATE ad_filter_subscriptions SET enabled = :enabled WHERE id = :id")
-    public suspend fun setEnabled(
-        id: Long,
-        enabled: Boolean,
-    )
+    public suspend fun setEnabled(id: Long, enabled: Boolean)
 
     /**
      * Deletes the row with the given id.
      * @param id the id.
      */
     @Query("DELETE FROM ad_filter_subscriptions WHERE id = :id")
-    public suspend fun deleteById(
-        id: Long,
-    )
+    public suspend fun deleteById(id: Long)
 }
