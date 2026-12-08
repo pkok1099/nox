@@ -15,21 +15,9 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 /** Duplicated string literals extracted as constants. */
 internal const val LOGO_CORNER_RADIUS_LABEL = "Corner radius"
 
-internal const val PERCENT_MAX = 100
+internal const val PREVIEW_MIN_FAVORITE_WIDTH_PX = 28
 
-internal const val PERCENT_MAX_FLOAT = 100f
-
-internal const val SEARCH_CORNER_RADIUS_FACTOR = 0.28f
-
-internal const val MIN_BORDER_WIDTH_PX = 1
-
-internal const val MAX_BORDER_WIDTH_PX = 3
-
-internal const val MIN_FAVORITE_WIDTH_PX = 28
-
-internal const val MAX_FAVORITE_WIDTH_PX = 42
-
-internal const val FAVORITE_CORNER_RADIUS_FACTOR = 0.2f
+internal const val PREVIEW_MAX_FAVORITE_WIDTH_PX = 42
 
 internal const val LOGO_HEIGHT_MAX_PX = 150
 
