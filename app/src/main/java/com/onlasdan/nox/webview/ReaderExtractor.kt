@@ -278,6 +278,28 @@ public object ReaderExtractor {
     /**
      * Performs the parse result operation.
      */
+    /**
+     * Parses one reader block, or null when the JSON object is absent
+     * or its text is blank.
+     */
+    private fun parseReaderBlock(bObj: JSONObject?): ReaderBlock? {
+        val obj = bObj ?: return null
+        val text = obj.optString("text").trim()
+        if (text.isEmpty()) {
+            return null
+        }
+        val type =
+            when (obj.optString("type")) {
+                "HEADING" -> ReaderBlockType.HEADING
+                "SUBHEADING" -> ReaderBlockType.SUBHEADING
+                "QUOTE" -> ReaderBlockType.QUOTE
+                "LIST_ITEM" -> ReaderBlockType.LIST_ITEM
+                "CODE" -> ReaderBlockType.CODE
+                else -> ReaderBlockType.PARAGRAPH
+            }
+        return ReaderBlock(type = type, text = text)
+    }
+
     public fun parseResult(
         rawEvalResult: String?,
         fallbackTitle: String?,
@@ -303,21 +325,7 @@ public object ReaderExtractor {
                 buildList {
                     if (arr != null) {
                         for (i in 0 until arr.length()) {
-                            val bObj = arr.optJSONObject(i) ?: continue
-                            val text = bObj.optString("text").trim()
-                            if (text.isEmpty()) {
-                                continue
-                            }
-                            val type =
-                                when (bObj.optString("type")) {
-                                    "HEADING" -> ReaderBlockType.HEADING
-                                    "SUBHEADING" -> ReaderBlockType.SUBHEADING
-                                    "QUOTE" -> ReaderBlockType.QUOTE
-                                    "LIST_ITEM" -> ReaderBlockType.LIST_ITEM
-                                    "CODE" -> ReaderBlockType.CODE
-                                    else -> ReaderBlockType.PARAGRAPH
-                                }
-                            add(ReaderBlock(type = type, text = text))
+                            parseReaderBlock(arr.optJSONObject(i))?.let { add(it) }
                         }
                     }
                 }

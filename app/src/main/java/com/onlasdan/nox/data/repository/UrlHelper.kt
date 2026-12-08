@@ -14,6 +14,9 @@ import java.util.Locale
 
 private const val BYTES_PER_KB = 1024.0
 
+/** Schemes that mark an address-bar input as a URL to navigate to directly. */
+private val KNOWN_NAVIGABLE_SCHEMES = listOf("http://", "https://", "about:", "file://")
+
 /**
  * The resolved input.
  */
@@ -104,47 +107,55 @@ public object UrlHelper {
      */
     public fun extractSuggestionQuery(rawInput: String, settings: NoxSettings): SuggestionQueryTarget? {
         val trimmed = rawInput.trim()
-        if (trimmed.isEmpty()) {
-            return null
+        val shortcut = matchShortcut(trimmed, settings)
+        return when {
+            trimmed.isEmpty() -> null
+            isDirectSchemeUrl(trimmed) -> null
+            isBareDomainOrIp(trimmed) -> null
+            shortcut != null && shortcut.second.isNotEmpty() -> {
+                val prefix = trimmed.substring(0, trimmed.indexOf(' ')).lowercase(Locale.ROOT)
+                SuggestionQueryTarget(
+                    engine = shortcut.first,
+                    query = shortcut.second,
+                    shortcutPrefix = "$prefix ",
+                )
+            }
+            shortcut != null -> null
+            else -> SuggestionQueryTarget(
+                engine = activeSearchEngine(settings),
+                query = trimmed,
+            )
         }
+    }
 
-        if (trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true) ||
-            trimmed.startsWith("about:", ignoreCase = true) ||
-            trimmed.startsWith("file://", ignoreCase = true)
-        ) {
-            return null
-        }
+    /** Returns whether the input already carries a scheme that can be navigated to directly. */
+    private fun isDirectSchemeUrl(trimmed: String): Boolean =
+        KNOWN_NAVIGABLE_SCHEMES.any { trimmed.startsWith(it, ignoreCase = true) }
 
-        if (!trimmed.contains(' ') && (domainRegex.matches(trimmed) || ipRegex.matches(trimmed))) {
-            return null
-        }
+    /** Returns whether the input is a bare domain or IP address without spaces. */
+    private fun isBareDomainOrIp(trimmed: String): Boolean {
+        val hasNoSpaces = !trimmed.contains(' ')
+        val looksLikeAddress = domainRegex.matches(trimmed) || ipRegex.matches(trimmed)
+        return hasNoSpaces && looksLikeAddress
+    }
 
+    /**
+     * Returns the shortcut engine and query for a keyword-prefixed input, or null if the
+     * input carries no shortcut prefix. The query may be blank when the prefix matched
+     * but no query followed it; callers decide how to handle that case.
+     */
+    private fun matchShortcut(trimmed: String, settings: NoxSettings): Pair<SearchEngine, String>? {
         val spaceIdx = trimmed.indexOf(' ')
-        if (spaceIdx > 0) {
+        return if (spaceIdx <= 0) {
+            null
+        } else {
             val prefix = trimmed.substring(0, spaceIdx).lowercase(Locale.ROOT)
             val query = trimmed.substring(spaceIdx + 1).trim()
-            val matchedEngine =
-                allSearchEngines(settings).firstOrNull {
-                    it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
-                }
-            if (matchedEngine != null) {
-                return if (query.isNotEmpty()) {
-                    SuggestionQueryTarget(
-                        engine = matchedEngine,
-                        query = query,
-                        shortcutPrefix = "$prefix ",
-                    )
-                } else {
-                    null
-                }
+            val engine = allSearchEngines(settings).firstOrNull {
+                it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
             }
+            engine?.let { it to query }
         }
-
-        return SuggestionQueryTarget(
-            engine = activeSearchEngine(settings),
-            query = trimmed,
-        )
     }
 
     /**
@@ -155,61 +166,49 @@ public object UrlHelper {
      */
     public fun resolveAddressInput(rawInput: String, settings: NoxSettings): ResolvedInput {
         val trimmed = rawInput.trim()
-        if (trimmed.isEmpty()) {
-            return ResolvedInput(url = "", isSearch = false)
+        return when {
+            trimmed.isEmpty() -> ResolvedInput(url = "", isSearch = false)
+            isDirectSchemeUrl(trimmed) -> ResolvedInput(url = trimmed, isSearch = false)
+            else -> resolveNonDirectInput(trimmed, settings)
         }
+    }
 
-        // Direct scheme URLs
-        if (trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true) ||
-            trimmed.startsWith("about:", ignoreCase = true) ||
-            trimmed.startsWith("file://", ignoreCase = true)
-        ) {
-            return ResolvedInput(url = trimmed, isSearch = false)
-        }
-
-        // Check keyword shortcut prefix (e.g. "dd privacy browser" or "gg kotlin")
-        val spaceIdx = trimmed.indexOf(' ')
-        if (spaceIdx > 0) {
-            val prefix = trimmed.substring(0, spaceIdx).lowercase(Locale.ROOT)
-            val query = trimmed.substring(spaceIdx + 1).trim()
-            val matchedEngine =
-                allSearchEngines(settings).firstOrNull {
-                    it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
-                }
-            if (matchedEngine != null && query.isNotEmpty()) {
-                return ResolvedInput(
-                    url = buildSearchUrl(matchedEngine, query),
+    /** Resolves an input that is neither empty nor a direct scheme URL. */
+    private fun resolveNonDirectInput(trimmed: String, settings: NoxSettings): ResolvedInput {
+        val shortcut = matchShortcut(trimmed, settings)
+        val shortcutQuery = shortcut?.second.orEmpty()
+        return when {
+            shortcut != null && shortcutQuery.isNotEmpty() -> ResolvedInput(
+                url = buildSearchUrl(shortcut.first, shortcutQuery),
+                isSearch = true,
+                searchQuery = shortcutQuery,
+            )
+            isBareDomainOrIp(trimmed) -> ResolvedInput(
+                url = guessUrlFor(trimmed),
+                isSearch = false,
+            )
+            else -> {
+                val engine = activeSearchEngine(settings)
+                ResolvedInput(
+                    url = buildSearchUrl(engine, trimmed),
                     isSearch = true,
-                    searchQuery = query,
+                    searchQuery = trimmed,
                 )
             }
         }
+    }
 
-        // Domain or IP without spaces
-        if (!trimmed.contains(' ') && (domainRegex.matches(trimmed) || ipRegex.matches(trimmed))) {
-            val guessed = URLUtil.guessUrl(trimmed)
-            return ResolvedInput(
-                url =
-                    if (guessed.startsWith("http://") &&
-                        !trimmed.startsWith("localhost") &&
-                        !ipRegex.matches(trimmed)
-                    ) {
-                        "https://$trimmed"
-                    } else {
-                        guessed
-                    },
-                isSearch = false,
-            )
+    /** Guesses a navigable URL for a bare domain or IP, preferring https over plain http. */
+    private fun guessUrlFor(trimmed: String): String {
+        val guessed = URLUtil.guessUrl(trimmed)
+        val guessedPlainHttp = guessed.startsWith("http://")
+        val upgradeToHttps =
+            guessedPlainHttp && !trimmed.startsWith("localhost") && !ipRegex.matches(trimmed)
+        return if (upgradeToHttps) {
+            "https://$trimmed"
+        } else {
+            guessed
         }
-
-        // Fallback: search using active search engine
-        val engine = activeSearchEngine(settings)
-        return ResolvedInput(
-            url = buildSearchUrl(engine, trimmed),
-            isSearch = true,
-            searchQuery = trimmed,
-        )
     }
 
     /**
