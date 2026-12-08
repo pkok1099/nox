@@ -65,10 +65,6 @@ public class ReadAloudEngine(private val context: Context) {
                             override fun onError(utteranceId: String?) {
                                 mainHandler.post { stop() }
                             }
-
-                            override fun onError(utteranceId: String?, errorCode: Int) {
-                                mainHandler.post { stop() }
-                            }
                         },
                     )
                     pendingStart?.let { (title, list) ->
