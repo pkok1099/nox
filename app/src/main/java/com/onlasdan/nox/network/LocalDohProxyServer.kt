@@ -131,7 +131,7 @@ private data class RequestContext(
 )
 
 /** The parsed request line of one proxied client request. */
-private data class RequestHead(
+internal data class RequestHead(
     val method: String,
     val target: String,
     val version: String,
