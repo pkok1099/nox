@@ -1992,7 +1992,7 @@ public class WebViewPool(
             ) {
                 dohProxyServer.startOrUpdate(dohEndpoint) { localPort ->
                     mainHandler.post {
-                        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) return@post
+                        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) { return@post }
                         val config =
                             ProxyConfig
                                 .Builder()

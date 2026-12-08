@@ -590,7 +590,7 @@ public class NoxRepository(
         var skipped = 0
         parsed.forEach { item ->
             val cleanUrl = item.url.trim()
-            if (cleanUrl.isBlank()) return@forEach
+            if (cleanUrl.isBlank()) { return@forEach }
             val existing = bookmarkDao.findByUrl(cleanUrl)
             if (existing == null) {
                 bookmarkDao.insert(

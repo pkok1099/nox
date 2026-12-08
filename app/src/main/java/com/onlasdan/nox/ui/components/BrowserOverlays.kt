@@ -359,7 +359,7 @@ public fun WebContextMenuDialog(
                 }
 
                 contextItems.forEach { item ->
-                    if (item.id !in enabledIds) return@forEach
+                    if (item.id !in enabledIds) { return@forEach }
                     val visible =
                         when (item.id) {
                             "open_bg", "open_new", "open_incognito", "copy_link" -> hasLink

@@ -198,7 +198,7 @@ public fun NoxRightSidebarDrawerSheet(
         remember(activeGroups, ungroupedTabs) {
             buildMap<Long, Long?> {
                 activeGroups.forEach { (group, members) ->
-                    if (!group.isCollapsed) members.forEach { put(it.id, group.id) }
+                    if (!group.isCollapsed) { members.forEach { put(it.id, group.id) } }
                 }
                 ungroupedTabs.forEach { put(it.id, null) }
             }
@@ -207,7 +207,7 @@ public fun NoxRightSidebarDrawerSheet(
         remember(activeGroups, ungroupedTabs) {
             buildList {
                 activeGroups.forEach { (group, members) ->
-                    if (!group.isCollapsed) members.forEach { add(it.id) }
+                    if (!group.isCollapsed) { members.forEach { add(it.id) } }
                 }
                 ungroupedTabs.forEach { add(it.id) }
             }

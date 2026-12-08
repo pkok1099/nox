@@ -178,7 +178,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
                             }
                         }
                     } else if (uri != null) {
-                        if (!uri.rawQuery.isNullOrEmpty()) "/?${uri.rawQuery}" else "/"
+                        if (!uri.rawQuery.isNullOrEmpty()) { "/?${uri.rawQuery}" } else { "/" }
                     } else {
                         target
                     }

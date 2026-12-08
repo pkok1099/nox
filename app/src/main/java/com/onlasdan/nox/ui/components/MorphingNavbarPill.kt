@@ -523,7 +523,7 @@ public fun MorphingNavbarPillOverlay(
                                                         extActions.onOpenRightSidebar(true)
                                                     }
                                                 },
-                                                onTabsLongClick = if (bottomIsHistory) ({}) else onNewTabLongPress,
+                                                onTabsLongClick = if (bottomIsHistory) { ({}) } else { onNewTabLongPress },
                                                 onMenuClick = { onSelectMorphRoot(MorphSheet.Menu) },
                                                 modifier =
                                                     Modifier

@@ -506,15 +506,15 @@ internal suspend fun decodeSampledImageBitmap(
     reqHeight: Int,
 ): ImageBitmap? =
     withContext(Dispatchers.IO) {
-        if (path.isBlank()) return@withContext null
+        if (path.isBlank()) { return@withContext null }
         runCatching {
             val file = File(path)
-            if (!file.exists()) return@withContext null
+            if (!file.exists()) { return@withContext null }
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(path, bounds)
             val rawW = bounds.outWidth
             val rawH = bounds.outHeight
-            if (rawW <= 0 || rawH <= 0) return@withContext null
+            if (rawW <= 0 || rawH <= 0) { return@withContext null }
             var sampleSize = 1
             if (rawH > reqHeight || rawW > reqWidth) {
                 val halfH = rawH / 2

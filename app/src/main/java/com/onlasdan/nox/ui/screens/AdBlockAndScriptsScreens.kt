@@ -115,7 +115,7 @@ public fun AdBlockingScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     var newFilterRule by remember { mutableStateOf("") }
     var showAddSubDialog by remember { mutableStateOf(false) }
@@ -575,7 +575,7 @@ public fun ScriptsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     var editingScript by remember { mutableStateOf<UserScriptEntity?>(null) }
     var isEditorOpen by remember { mutableStateOf(false) }
@@ -851,7 +851,7 @@ public fun WebDavSyncScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val cfg = settings.webDavSync
     var serverUrl by remember(cfg.serverUrl) { mutableStateOf(cfg.serverUrl) }

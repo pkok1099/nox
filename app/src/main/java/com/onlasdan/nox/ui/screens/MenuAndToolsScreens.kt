@@ -890,7 +890,7 @@ public fun ToolsScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =
@@ -1006,7 +1006,7 @@ public fun ToolsScreen(
             )
             NoxRowItem(
                 title = "Ad blocking",
-                subtitle = if (settings.adBlockingEnabled) "${ext.state.blockedSessionCount} diblokir sesi ini" else "Nonaktif",
+                subtitle = if (settings.adBlockingEnabled) { "${ext.state.blockedSessionCount} diblokir sesi ini" } else { "Nonaktif" },
                 value = if (settings.adBlockingEnabled) { "ON" } else { "OFF" },
                 leadingIcon = Icons.Outlined.Shield,
                 onClick = ext.actions.onOpenAdBlocking,

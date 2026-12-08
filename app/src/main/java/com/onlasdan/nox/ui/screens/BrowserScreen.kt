@@ -506,7 +506,7 @@ public fun BrowserScreen(
                 settings.nightMode,
                 backdropState.isBlurEnabled,
             ) {
-                if (!backdropState.isBlurEnabled || activeTab.isLoading) return@LaunchedEffect
+                if (!backdropState.isBlurEnabled || activeTab.isLoading) { return@LaunchedEffect }
                 kotlinx.coroutines.delay(120L)
                 if (currentWebViewExposed) {
                     captureWebViewPixelCopy(webView, backdropState, rootWindowTopY[0])
@@ -535,11 +535,11 @@ public fun BrowserScreen(
                 var lastScrollX = webView.scrollX
                 var lastScrollY = webView.scrollY
                 webViewPool.setScrollObserver(activeTab.id) { sx, sy ->
-                    if (sx == lastScrollX && sy == lastScrollY) return@setScrollObserver
+                    if (sx == lastScrollX && sy == lastScrollY) { return@setScrollObserver }
                     lastScrollX = sx
                     lastScrollY = sy
                     webViewScrollYPx.intValue = sy.coerceAtLeast(0)
-                    if (!backdropState.isBlurEnabled || !currentWebViewExposed) return@setScrollObserver
+                    if (!backdropState.isBlurEnabled || !currentWebViewExposed) { return@setScrollObserver }
                     pendingJob?.cancel()
                     pendingJob =
                         scrollRefreshScope.launch {

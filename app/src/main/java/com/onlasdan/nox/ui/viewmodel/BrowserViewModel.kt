@@ -773,7 +773,7 @@ public class BrowserViewModel(
             @Suppress("UNCHECKED_CAST")
             val remoteCompletions = values[7] as List<String>
 
-            if (!cfg.searchSuggestionsEnabled) return@combine emptyList()
+            if (!cfg.searchSuggestionsEnabled) { return@combine emptyList() }
 
             val result = mutableListOf<SuggestionItem>()
             val seenUrls = mutableSetOf<String>()
@@ -3392,7 +3392,7 @@ public class BrowserViewModel(
             repository.updateSettings { cfg ->
                 val list = cfg.activeMenuItems.toMutableList()
                 val idx = list.indexOf(item)
-                if (idx < 0) return@updateSettings cfg
+                if (idx < 0) { return@updateSettings cfg }
                 val swapIdx = if (up) { idx - 1 } else { idx + 1 }
                 if (swapIdx in list.indices) {
                     val tmp = list[swapIdx]

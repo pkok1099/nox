@@ -106,7 +106,7 @@ public fun CustomizationScreen(
     val tabs = listOf("Logo", "Search bar", "Background", "Favorites", "Advanced")
     var selectedTab by remember { mutableIntStateOf(0) }
     val c = settings.customization
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val galleryPicker =
         rememberLauncherForActivityResult(
@@ -555,7 +555,7 @@ public fun CustomizeMenuScreen(
                 )
             }
         }
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val resetAction: @Composable () -> Unit = {
         TextButton(onClick = onReset, modifier = Modifier.testTag("customize_menu_reset")) {
@@ -742,7 +742,7 @@ public fun CustomizeContextMenuScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     val resetAction: @Composable () -> Unit = {
         TextButton(onClick = onReset) {
@@ -824,7 +824,7 @@ public fun ProxySettingsScreen(
     var enabled by remember(settings.proxyEnabled) { mutableStateOf(settings.proxyEnabled) }
     var host by remember(settings.proxyHost) { mutableStateOf(settings.proxyHost) }
     var portText by remember(settings.proxyPort) { mutableStateOf(settings.proxyPort.toString()) }
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =
@@ -949,7 +949,7 @@ public fun AboutScreen(
     onCloseSheet: (() -> Unit)? = null,
 ) {
     val colors = LocalNoxColors.current
-    if (!inSheet) BackHandler { onBack() }
+    if (!inSheet) { BackHandler { onBack() } }
 
     Column(
         modifier =
