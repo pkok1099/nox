@@ -517,24 +517,21 @@ private fun bookmarkToggleActionData(state: DrawerSheetState): DrawerToggleActio
 /** Displays a drawer toggle action button. */
 @Composable
 private fun RowScope.DrawerToggleActionButton(data: DrawerToggleActionData) {
+    DrawerToggleActionSurface(data) {
+        DrawerToggleActionContent(data)
+    }
+}
+
+/** The toggle button surface, tinted by its selected state. */
+@Composable
+private fun RowScope.DrawerToggleActionSurface(data: DrawerToggleActionData, content: @Composable () -> Unit) {
     val colors = LocalNoxColors.current
+    val background = if (data.selected) colors.accentSoft else colors.softSurface
+    val borderColor = if (data.selected) colors.accentLabel else colors.hairline
     Surface(
         shape = RoundedCornerShape(4.dp),
-        color =
-            if (data.selected) {
-                colors.accentSoft
-            } else {
-                colors.softSurface
-            },
-        border =
-            BorderStroke(
-                1.dp,
-                if (data.selected) {
-                    colors.accentLabel
-                } else {
-                    colors.hairline
-                },
-            ),
+        color = background,
+        border = BorderStroke(1.dp, borderColor),
         modifier =
             Modifier
                 .weight(1f)
@@ -543,7 +540,7 @@ private fun RowScope.DrawerToggleActionButton(data: DrawerToggleActionData) {
                 .testTag(data.testTag)
                 .clickable { data.onClick() },
     ) {
-        DrawerToggleActionContent(data)
+        content()
     }
 }
 
@@ -1031,33 +1028,31 @@ private fun drawerBookmarkRowSubtitle(cleanUrl: String, itemTags: List<String>):
 /** Displays the drawer bookmark row favorite button. */
 @Composable
 private fun DrawerBookmarkRowFavoriteButton(data: DrawerBookmarkRowData) {
-    val colors = LocalNoxColors.current
     IconButton(
         onClick = data.onToggleFavorite,
         modifier = Modifier.size(44.dp).testTag("drawer_favorite_toggle_${data.bookmark.id}"),
     ) {
-        Icon(
-            imageVector =
-                if (data.bookmark.isFavorite) {
-                    Icons.Filled.Star
-                } else {
-                    Icons.Outlined.StarOutline
-                },
-            contentDescription =
-                if (data.bookmark.isFavorite) {
-                    stringResource(R.string.bookmarks_remove_favorite)
-                } else {
-                    stringResource(R.string.bookmarks_make_favorite)
-                },
-            tint =
-                if (data.bookmark.isFavorite) {
-                    colors.accent
-                } else {
-                    colors.muted
-                },
-            modifier = Modifier.size(20.dp),
-        )
+        DrawerBookmarkRowFavoriteIcon(data)
     }
+}
+
+/** The star icon of the drawer bookmark row favorite button. */
+@Composable
+private fun DrawerBookmarkRowFavoriteIcon(data: DrawerBookmarkRowData) {
+    val colors = LocalNoxColors.current
+    Icon(
+        imageVector = if (data.bookmark.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+        contentDescription =
+            stringResource(
+                if (data.bookmark.isFavorite) {
+                    R.string.bookmarks_remove_favorite
+                } else {
+                    R.string.bookmarks_make_favorite
+                },
+            ),
+        tint = if (data.bookmark.isFavorite) colors.accent else colors.muted,
+        modifier = Modifier.size(20.dp),
+    )
 }
 
 /** Displays the drawer bookmark row delete button. */

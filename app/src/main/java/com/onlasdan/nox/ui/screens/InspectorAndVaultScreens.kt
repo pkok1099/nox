@@ -925,12 +925,7 @@ private fun PasswordManagerBody(model: PasswordManagerModel, chrome: ScreenChrom
     var dialogVisibility by remember { mutableStateOf(PasswordDialogVisibility(false, false, false)) }
     var newNeverDomain by remember { mutableStateOf("") }
     val launchers = rememberPasswordCsvLaunchers(model.csvHandlers.onImportCsvUri, model.csvHandlers.onExportCsvUri)
-    val showers =
-        PasswordDialogShowers(
-            { dialogVisibility = dialogVisibility.copy(showAdd = true) },
-            { dialogVisibility = dialogVisibility.copy(showExportWarning = true) },
-            { dialogVisibility = dialogVisibility.copy(showNeverSave = true) },
-        )
+    val showers = passwordDialogShowers({ dialogVisibility }) { dialogVisibility = it }
     PasswordManagerColumn(
         model = model,
         launchers = launchers,
@@ -943,6 +938,21 @@ private fun PasswordManagerBody(model: PasswordManagerModel, chrome: ScreenChrom
         PasswordDialogActions(model.vaultActions.onSavePassword, model.vaultActions.onAddNeverSaveDomain),
     )
 }
+
+/**
+ * Builds the dialog showers that flip the password manager dialog visibility flags.
+ * The current visibility is read through [getVisibility] at call time so the showers
+ * always flip the latest flags.
+ */
+private fun passwordDialogShowers(
+    getVisibility: () -> PasswordDialogVisibility,
+    onVisibilityChange: (PasswordDialogVisibility) -> Unit,
+): PasswordDialogShowers =
+    PasswordDialogShowers(
+        { onVisibilityChange(getVisibility().copy(showAdd = true)) },
+        { onVisibilityChange(getVisibility().copy(showExportWarning = true)) },
+        { onVisibilityChange(getVisibility().copy(showNeverSave = true)) },
+    )
 
 /** Creates the CSV import and export launchers of the password manager screen. */
 @Composable
@@ -981,13 +991,7 @@ private fun PasswordManagerColumn(
             Modifier.background(colors.background).navigationBarsPadding()
         }
     Column(modifier = Modifier.fillMaxSize().then(sheetModifier)) {
-        NoxAdaptiveHeader(
-            inSheet = chrome.inSheet,
-            title = "Password manager",
-            onBack = chrome.onBack,
-            onCloseSheet = chrome.onCloseSheet,
-            trailing = { PasswordAddButton(showers.onShowAdd) },
-        )
+        PasswordManagerHeader(chrome, showers)
         val ext = LocalExtendedFeatures.current
         PullToRefreshBox(
             isRefreshing = ext.state.isRefreshingLocalData,
@@ -997,6 +1001,18 @@ private fun PasswordManagerColumn(
             PasswordManagerSections(model, launchers.importLauncher, showers)
         }
     }
+}
+
+/** The header of the password manager screen. */
+@Composable
+private fun PasswordManagerHeader(chrome: ScreenChrome, showers: PasswordDialogShowers) {
+    NoxAdaptiveHeader(
+        inSheet = chrome.inSheet,
+        title = "Password manager",
+        onBack = chrome.onBack,
+        onCloseSheet = chrome.onCloseSheet,
+        trailing = { PasswordAddButton(showers.onShowAdd) },
+    )
 }
 
 /** Builds the pull-to-refresh modifier of the password manager screen. */

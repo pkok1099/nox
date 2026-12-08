@@ -3906,23 +3906,7 @@ public class BrowserViewModel(
      */
     public fun importHomepageBackgroundFromUri(context: Context, uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            val savedPath =
-                runCatching {
-                    val dest = java.io.File(context.filesDir, "home_background_${System.currentTimeMillis()}.jpg")
-                    context.filesDir
-                        .listFiles()
-                        ?.filter { it.name.startsWith("home_background_") && it != dest }
-                        ?.forEach { it.delete() }
-                    val copied =
-                        context.contentResolver.openInputStream(uri)?.use { input ->
-                            dest.outputStream().use { output -> input.copyTo(output) }
-                        }
-                    if (copied == null) {
-                        null
-                    } else {
-                        dest.absolutePath
-                    }
-                }.getOrNull()
+            val savedPath = runCatching { copyHomepageBackground(context, uri) }.getOrNull()
             if (savedPath != null) {
                 repository.updateSettings { cfg ->
                     cfg.copy(customization = cfg.customization.copy(backgroundImagePath = savedPath))
@@ -3931,6 +3915,24 @@ public class BrowserViewModel(
             } else {
                 showToast("Gagal memuat gambar")
             }
+        }
+    }
+
+    /** Copies the picked image into the app files dir, replacing older homepage backgrounds. */
+    private fun copyHomepageBackground(context: Context, uri: Uri): String? {
+        val dest = java.io.File(context.filesDir, "home_background_${System.currentTimeMillis()}.jpg")
+        context.filesDir
+            .listFiles()
+            ?.filter { it.name.startsWith("home_background_") && it != dest }
+            ?.forEach { it.delete() }
+        val copied =
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            }
+        return if (copied == null) {
+            null
+        } else {
+            dest.absolutePath
         }
     }
 
@@ -5031,19 +5033,28 @@ public class BrowserViewModel(
             if (sysId >= 0) {
                 showToast("Mengunduh ${request.fileName}")
                 withContext(Dispatchers.IO) {
-                    val query = DownloadManager.Query().setFilterById(sysId)
-                    var attempts = 0
-                    while (attempts < MAX_DOWNLOAD_STATUS_ATTEMPTS) {
-                        attempts++
-                        delay(DOWNLOAD_STATUS_POLL_DELAY_MS)
-                        if (queryDownloadStatus(dm, query, rowId)) {
-                            break
-                        }
-                    }
+                    pollDownloadUntilDone(dm, sysId, rowId)
                 }
             } else {
                 repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
                 showToast("Gagal memulai unduhan ${request.fileName}")
+            }
+        }
+    }
+
+    /** Polls the system download status until it finishes or attempts run out. */
+    private suspend fun pollDownloadUntilDone(
+        dm: DownloadManager,
+        sysId: Long,
+        rowId: Long,
+    ) {
+        val query = DownloadManager.Query().setFilterById(sysId)
+        var attempts = 0
+        while (attempts < MAX_DOWNLOAD_STATUS_ATTEMPTS) {
+            attempts++
+            delay(DOWNLOAD_STATUS_POLL_DELAY_MS)
+            if (queryDownloadStatus(dm, query, rowId)) {
+                break
             }
         }
     }
@@ -5756,17 +5767,20 @@ public class BrowserViewModel(
         val now = System.currentTimeMillis()
         val subs = repository.getAdSubscriptionsSnapshot().filter { it.enabled && it.url.isNotBlank() }
         val due = now - prefs.lastFilterUpdateAt >= intervalMs || subs.any { it.rulesText.isBlank() }
-        if (subs.isNotEmpty() && due) {
-            var updatedAny = false
-            subs.forEach { sub ->
-                if (refreshAdSubscription(sub)) {
-                    updatedAny = true
-                }
-            }
-            if (updatedAny) {
-                repository.setLastFilterUpdateAt(System.currentTimeMillis())
+        if (subs.isNotEmpty() && due && refreshAdSubscriptions(subs)) {
+            repository.setLastFilterUpdateAt(System.currentTimeMillis())
+        }
+    }
+
+    /** Refreshes each due subscription; returns true when any of them was updated. */
+    private suspend fun refreshAdSubscriptions(subs: List<AdFilterSubscriptionEntity>): Boolean {
+        var updatedAny = false
+        subs.forEach { sub ->
+            if (refreshAdSubscription(sub)) {
+                updatedAny = true
             }
         }
+        return updatedAny
     }
 
     /**
@@ -5942,14 +5956,7 @@ public class BrowserViewModel(
         _isUpdatingScripts.value = true
         viewModelScope.launch {
             val all = repository.getUserScriptsSnapshot().filter { it.sourceUrl.startsWith("http") }
-            var ok = 0
-            withContext(Dispatchers.IO) {
-                all.forEach { s ->
-                    if (refreshUserScript(s)) {
-                        ok++
-                    }
-                }
-            }
+            val ok = withContext(Dispatchers.IO) { refreshUserScripts(all) }
             if (ok > 0) {
                 repository.setLastScriptUpdateAt(System.currentTimeMillis())
             }
@@ -5962,6 +5969,17 @@ public class BrowserViewModel(
                 },
             )
         }
+    }
+
+    /** Refreshes each script from its source URL; returns how many were updated. */
+    private suspend fun refreshUserScripts(all: List<UserScriptEntity>): Int {
+        var ok = 0
+        all.forEach { s ->
+            if (refreshUserScript(s)) {
+                ok++
+            }
+        }
+        return ok
     }
 
     private fun fetchPlainText(urlStr: String): String? =
@@ -7122,24 +7140,14 @@ public class BrowserViewModel(
         actionId: String,
         target: WebContextMenuTarget,
     ) {
-        val link = target.linkUrl
-        val img = target.imageUrl
         val pageUrl = contextMenuPageUrl(target)
         when (actionId) {
-            "open_new", "open_incognito", "open_bg", "open_external" -> {
-                handleLinkOpenMenuAction(context, actionId, link)
+            "open_new", "open_incognito", "open_bg", "open_external", "copy_link", "copy_link_text" -> {
+                handleLinkContextMenuAction(context, actionId, target)
             }
 
-            "copy_link", "copy_link_text" -> {
-                handleLinkCopyMenuAction(context, actionId, link, target.extraText)
-            }
-
-            "view_img", "pic_mode", "dl_img", "save_img", "search_img" -> {
-                handleImageOpenMenuAction(actionId, img)
-            }
-
-            "copy_img", "share_img", "mark_ad" -> {
-                handleImageShareMenuAction(context, actionId, img, link)
+            "view_img", "pic_mode", "dl_img", "save_img", "search_img", "copy_img", "share_img", "mark_ad" -> {
+                handleImageContextMenuAction(context, actionId, target)
             }
 
             "reload_page", "bookmark_page", "reader_mode", "page_info", "select_text" -> {
@@ -7148,6 +7156,42 @@ public class BrowserViewModel(
 
             "copy_page_url", "copy_text", "share" -> {
                 handlePageCopyShareMenuAction(context, actionId, target, pageUrl)
+            }
+        }
+    }
+
+    /** Handles context-menu actions that operate on the target link. */
+    private fun handleLinkContextMenuAction(
+        context: Context,
+        actionId: String,
+        target: WebContextMenuTarget,
+    ) {
+        val link = target.linkUrl
+        when (actionId) {
+            "open_new", "open_incognito", "open_bg", "open_external" -> {
+                handleLinkOpenMenuAction(context, actionId, link)
+            }
+
+            "copy_link", "copy_link_text" -> {
+                handleLinkCopyMenuAction(context, actionId, link, target.extraText)
+            }
+        }
+    }
+
+    /** Handles context-menu actions that operate on the target image. */
+    private fun handleImageContextMenuAction(
+        context: Context,
+        actionId: String,
+        target: WebContextMenuTarget,
+    ) {
+        val img = target.imageUrl
+        when (actionId) {
+            "view_img", "pic_mode", "dl_img", "save_img", "search_img" -> {
+                handleImageOpenMenuAction(actionId, img)
+            }
+
+            "copy_img", "share_img", "mark_ad" -> {
+                handleImageShareMenuAction(context, actionId, img, target.linkUrl)
             }
         }
     }

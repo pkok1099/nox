@@ -27,6 +27,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -53,6 +54,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -60,6 +62,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.onlasdan.nox.data.local.AppDatabase
 import com.onlasdan.nox.data.model.AdvancedSettings
+import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.ReaderTheme
@@ -102,11 +105,16 @@ import com.onlasdan.nox.ui.screens.ThemeSettingsScreen
 import com.onlasdan.nox.ui.screens.ToolbarsScreen
 import com.onlasdan.nox.ui.screens.ToolsScreen
 import com.onlasdan.nox.ui.state.BrowserTab
+import com.onlasdan.nox.ui.state.CustomVideoViewState
 import com.onlasdan.nox.ui.state.ExtendedFeaturesActions
 import com.onlasdan.nox.ui.state.MorphSheet
 import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.state.NoxSheet
+import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingFileChooserRequest
+import com.onlasdan.nox.ui.state.PendingPopupRequest
+import com.onlasdan.nox.ui.state.PendingWebPermissionRequest
+import com.onlasdan.nox.ui.state.ReaderContent
 import com.onlasdan.nox.ui.theme.NoxTheme
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
@@ -156,768 +164,1107 @@ public class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
 
         setContent {
-            val settings by viewModel.settings.collectAsStateWithLifecycle()
-            val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
-            val systemInDark = isSystemInDarkTheme()
-            val currentSystemInDark by rememberUpdatedState(systemInDark)
-            LaunchedEffect(systemInDark) {
-                viewModel.syncSystemDarkMode(systemInDark)
-            }
-            val effectiveNightMode by remember {
-                derivedStateOf {
-                    if (settings.followSystemDarkMode) {
-                        currentSystemInDark
-                    } else {
-                        settings.nightMode
-                    }
-                }
-            }
-            val effectiveSettings by remember {
-                derivedStateOf {
-                    settings.copy(
-                        nightMode = effectiveNightMode,
-                        dynamicColorEnabled = dynamicColorEnabled,
-                    )
-                }
-            }
+            NoxAppContent()
+        }
+    }
 
-            val tabs by viewModel.tabs.collectAsStateWithLifecycle()
-            val activeTabId by viewModel.activeTabId.collectAsStateWithLifecycle()
-            val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
-            val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
-            val isRightSidebarOpen by viewModel.isRightSidebarOpen.collectAsStateWithLifecycle()
-            val rightSidebarForceTabs by viewModel.rightSidebarForceTabs.collectAsStateWithLifecycle()
-            val rightSidebarForceHistory by viewModel.rightSidebarForceHistory.collectAsStateWithLifecycle()
-            val tabFavicons by viewModel.tabFavicons.collectAsStateWithLifecycle()
-            val tabThumbnails by viewModel.tabThumbnails.collectAsStateWithLifecycle()
-            val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-            val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
-            val history by viewModel.history.collectAsStateWithLifecycle()
-            val downloads by viewModel.downloads.collectAsStateWithLifecycle()
-            val isEditingAddress by viewModel.isEditingAddress.collectAsStateWithLifecycle()
-            val addressInput by viewModel.addressInput.collectAsStateWithLifecycle()
-            val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
-            val isLoadingSuggestions by viewModel.isLoadingSuggestions.collectAsStateWithLifecycle()
-            val isFindOpen by viewModel.isFindOpen.collectAsStateWithLifecycle()
-            val findQuery by viewModel.findQuery.collectAsStateWithLifecycle()
-            val findMatchCount by viewModel.findMatchCount.collectAsStateWithLifecycle()
-            val findActiveIndex by viewModel.findActiveIndex.collectAsStateWithLifecycle()
-            val viewSourceHtml by viewModel.viewSourceHtml.collectAsStateWithLifecycle()
-            val readerContent by viewModel.readerContent.collectAsStateWithLifecycle()
-            val isLoadingReader by viewModel.isLoadingReader.collectAsStateWithLifecycle()
-            val pendingReaderConfirm by viewModel.pendingReaderConfirm.collectAsStateWithLifecycle()
-            val toolbarsHidden by viewModel.toolbarsHidden.collectAsStateWithLifecycle()
-            val isFullScreen by viewModel.isFullScreen.collectAsStateWithLifecycle()
-            val sheetStack by viewModel.sheetStack.collectAsStateWithLifecycle()
-            val morphStack by viewModel.morphStack.collectAsStateWithLifecycle()
-            val menuLowerToHalfTrigger by viewModel.menuLowerToHalfTrigger.collectAsStateWithLifecycle()
-            val menuDismissTrigger by viewModel.menuDismissTrigger.collectAsStateWithLifecycle()
-            val toastState by viewModel.toastState.collectAsStateWithLifecycle()
-            val navigateEvent by viewModel.navigateEvent.collectAsStateWithLifecycle()
-            val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
-            val dnsTestState by viewModel.dnsTestState.collectAsStateWithLifecycle()
-            val savedPasswords by viewModel.savedPasswords.collectAsStateWithLifecycle()
-            val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
-            val userScripts by viewModel.userScripts.collectAsStateWithLifecycle()
-            val savedPages by viewModel.savedPages.collectAsStateWithLifecycle()
-            val adFilterSubscriptions by viewModel.adFilterSubscriptions.collectAsStateWithLifecycle()
-            val networkLogs by viewModel.networkLogs.collectAsStateWithLifecycle()
-            val sniffedResources by viewModel.sniffedResources.collectAsStateWithLifecycle()
-            val blockedSessionCount by viewModel.blockedSessionCount.collectAsStateWithLifecycle()
-            val activeTabBlockedCount by viewModel.activeTabBlockedCount.collectAsStateWithLifecycle()
-            val totalAdsBlocked by viewModel.totalAdsBlocked.collectAsStateWithLifecycle()
-            val activeAdRuleCount by viewModel.activeAdRuleCount.collectAsStateWithLifecycle()
-            val isUpdatingFilters by viewModel.isUpdatingFilters.collectAsStateWithLifecycle()
-            val isUpdatingScripts by viewModel.isUpdatingScripts.collectAsStateWithLifecycle()
-            val isSyncingWebDav by viewModel.isSyncingWebDav.collectAsStateWithLifecycle()
-            val isRefreshingLocalData by viewModel.isRefreshingLocalData.collectAsStateWithLifecycle()
-            val globalLoadingState by viewModel.globalLoadingState.collectAsStateWithLifecycle()
-            val isGameMode by viewModel.isGameMode.collectAsStateWithLifecycle()
-            val readAloudState by viewModel.readAloudState.collectAsStateWithLifecycle()
-            val pendingPasswordSave by viewModel.pendingPasswordSave.collectAsStateWithLifecycle()
-            val contextMenuTarget by viewModel.contextMenuTarget.collectAsStateWithLifecycle()
-            val pendingFileChooser by viewModel.pendingFileChooser.collectAsStateWithLifecycle()
-            val customVideoView by viewModel.customVideoView.collectAsStateWithLifecycle()
-            val pendingPopupRequest by viewModel.pendingPopupRequest.collectAsStateWithLifecycle()
-            val pendingWebPermission by viewModel.pendingWebPermission.collectAsStateWithLifecycle()
-            val pendingExternalAppRequest by viewModel.pendingExternalAppRequest.collectAsStateWithLifecycle()
+    /**
+     * The root composable of the app: state wiring, effects, navigation and overlays.
+     */
+    @Composable
+    private fun NoxAppContent() {
+        val (settings, effectiveSettings, effectiveNightMode, dynamicColorEnabled) = rememberNoxAppThemeSettings()
 
-            val pendingCaptureUriState = remember { androidx.compose.runtime.mutableStateOf<Uri?>(null) }
+        val tabs by viewModel.tabs.collectAsStateWithLifecycle()
+        val activeTabId by viewModel.activeTabId.collectAsStateWithLifecycle()
+        val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
+        val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
+        val isRightSidebarOpen by viewModel.isRightSidebarOpen.collectAsStateWithLifecycle()
+        val rightSidebarForceTabs by viewModel.rightSidebarForceTabs.collectAsStateWithLifecycle()
+        val rightSidebarForceHistory by viewModel.rightSidebarForceHistory.collectAsStateWithLifecycle()
+        val tabFavicons by viewModel.tabFavicons.collectAsStateWithLifecycle()
+        val tabThumbnails by viewModel.tabThumbnails.collectAsStateWithLifecycle()
+        val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+        val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+        val history by viewModel.history.collectAsStateWithLifecycle()
+        val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+        val isEditingAddress by viewModel.isEditingAddress.collectAsStateWithLifecycle()
+        val addressInput by viewModel.addressInput.collectAsStateWithLifecycle()
+        val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+        val isLoadingSuggestions by viewModel.isLoadingSuggestions.collectAsStateWithLifecycle()
+        val isFindOpen by viewModel.isFindOpen.collectAsStateWithLifecycle()
+        val findQuery by viewModel.findQuery.collectAsStateWithLifecycle()
+        val findMatchCount by viewModel.findMatchCount.collectAsStateWithLifecycle()
+        val findActiveIndex by viewModel.findActiveIndex.collectAsStateWithLifecycle()
+        val viewSourceHtml by viewModel.viewSourceHtml.collectAsStateWithLifecycle()
+        val readerContent by viewModel.readerContent.collectAsStateWithLifecycle()
+        val isLoadingReader by viewModel.isLoadingReader.collectAsStateWithLifecycle()
+        val pendingReaderConfirm by viewModel.pendingReaderConfirm.collectAsStateWithLifecycle()
+        val toolbarsHidden by viewModel.toolbarsHidden.collectAsStateWithLifecycle()
+        val isFullScreen by viewModel.isFullScreen.collectAsStateWithLifecycle()
+        val sheetStack by viewModel.sheetStack.collectAsStateWithLifecycle()
+        val morphStack by viewModel.morphStack.collectAsStateWithLifecycle()
+        val menuLowerToHalfTrigger by viewModel.menuLowerToHalfTrigger.collectAsStateWithLifecycle()
+        val menuDismissTrigger by viewModel.menuDismissTrigger.collectAsStateWithLifecycle()
+        val toastState by viewModel.toastState.collectAsStateWithLifecycle()
+        val navigateEvent by viewModel.navigateEvent.collectAsStateWithLifecycle()
+        val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
+        val dnsTestState by viewModel.dnsTestState.collectAsStateWithLifecycle()
+        val savedPasswords by viewModel.savedPasswords.collectAsStateWithLifecycle()
+        val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
+        val userScripts by viewModel.userScripts.collectAsStateWithLifecycle()
+        val savedPages by viewModel.savedPages.collectAsStateWithLifecycle()
+        val adFilterSubscriptions by viewModel.adFilterSubscriptions.collectAsStateWithLifecycle()
+        val networkLogs by viewModel.networkLogs.collectAsStateWithLifecycle()
+        val sniffedResources by viewModel.sniffedResources.collectAsStateWithLifecycle()
+        val blockedSessionCount by viewModel.blockedSessionCount.collectAsStateWithLifecycle()
+        val activeTabBlockedCount by viewModel.activeTabBlockedCount.collectAsStateWithLifecycle()
+        val totalAdsBlocked by viewModel.totalAdsBlocked.collectAsStateWithLifecycle()
+        val activeAdRuleCount by viewModel.activeAdRuleCount.collectAsStateWithLifecycle()
+        val isUpdatingFilters by viewModel.isUpdatingFilters.collectAsStateWithLifecycle()
+        val isUpdatingScripts by viewModel.isUpdatingScripts.collectAsStateWithLifecycle()
+        val isSyncingWebDav by viewModel.isSyncingWebDav.collectAsStateWithLifecycle()
+        val isRefreshingLocalData by viewModel.isRefreshingLocalData.collectAsStateWithLifecycle()
+        val globalLoadingState by viewModel.globalLoadingState.collectAsStateWithLifecycle()
+        val isGameMode by viewModel.isGameMode.collectAsStateWithLifecycle()
+        val readAloudState by viewModel.readAloudState.collectAsStateWithLifecycle()
+        val pendingPasswordSave by viewModel.pendingPasswordSave.collectAsStateWithLifecycle()
+        val contextMenuTarget by viewModel.contextMenuTarget.collectAsStateWithLifecycle()
+        val pendingFileChooser by viewModel.pendingFileChooser.collectAsStateWithLifecycle()
+        val customVideoView by viewModel.customVideoView.collectAsStateWithLifecycle()
+        val pendingPopupRequest by viewModel.pendingPopupRequest.collectAsStateWithLifecycle()
+        val pendingWebPermission by viewModel.pendingWebPermission.collectAsStateWithLifecycle()
+        val pendingExternalAppRequest by viewModel.pendingExternalAppRequest.collectAsStateWithLifecycle()
 
-            val webPermissionLauncher =
-                rememberLauncherForActivityResult(
-                    ActivityResultContracts.RequestMultiplePermissions(),
-                ) { results ->
-                    viewModel.completeWebPermission(results)
-                }
+        val pendingCaptureUriState = remember { androidx.compose.runtime.mutableStateOf<Uri?>(null) }
 
-            LaunchedEffect(pendingWebPermission?.id) {
-                pendingWebPermission?.let { req ->
-                    if (req.androidPermissions.isEmpty()) {
-                        viewModel.completeWebPermission(emptyMap())
-                    } else {
-                        webPermissionLauncher.launch(req.androidPermissions.toTypedArray())
-                    }
-                }
-            }
+        val webPermissionLauncher = rememberWebPermissionLauncher()
 
-            val fileChooserLauncher =
-                rememberLauncherForActivityResult(
-                    ActivityResultContracts.StartActivityForResult(),
-                ) { result ->
-                    val data = result.data
-                    val captureUri = pendingCaptureUriState.value
-                    pendingCaptureUriState.value = null
-                    /**
-                     * The uris of the main activity.
-                     */
-                    val uris: Array<Uri>? =
-                        if (result.resultCode == Activity.RESULT_OK) {
-                            val clip = data?.clipData
-                            when {
-                                clip != null && clip.itemCount > 0 -> {
-                                    Array(clip.itemCount) { idx -> clip.getItemAt(idx).uri }
-                                }
+        WebPermissionEffect(pendingWebPermission, webPermissionLauncher)
 
-                                data != null -> {
-                                    WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
-                                        ?: captureUri?.let { arrayOf(it) }
-                                }
+        val fileChooserLauncher = rememberFileChooserLauncher(pendingCaptureUriState)
 
-                                captureUri != null -> {
-                                    arrayOf(captureUri)
-                                }
+        PendingFileChooserEffect(pendingFileChooser, pendingCaptureUriState, fileChooserLauncher)
 
-                                else -> {
-                                    null
-                                }
-                            }
-                        } else {
-                            null
-                        }
-                    viewModel.completeFileChooser(uris)
-                }
+        GameModeKeepScreenOnEffect(isGameMode)
 
-            LaunchedEffect(pendingFileChooser?.id) {
-                pendingFileChooser?.let { req ->
-                    handlePendingFileChooser(req, pendingCaptureUriState, fileChooserLauncher)
-                }
+        val navController = rememberNavController()
+        val context = LocalContext.current
+
+        val backEntry by navController.currentBackStackEntryAsState()
+        val isAtBrowserRoot by remember {
+            derivedStateOf { backEntry?.destination?.route?.contains("Browser") == true }
+        }
+
+        LaunchedEffect(isAtBrowserRoot) {
+            viewModel.setRouteSheetsToMorphStack(isAtBrowserRoot)
+        }
+
+        val darkPageActive =
+            computeDarkPageActive(
+                DarkPageInputs(viewSourceHtml, readerContent, effectiveSettings, isAtBrowserRoot, activeTab),
+            )
+
+        DarkPageEffect(darkPageActive)
+
+        OrientationEffect(settings, customVideoView)
+
+        FullScreenEffect(isFullScreen, customVideoView)
+
+        NavigateEventEffect(navigateEvent, navController)
+
+        /**
+         * The handle menu action of the main activity.
+         */
+        val menuActionDeps =
+            MenuActionDeps(
+                viewModel = viewModel,
+                navController = navController,
+                activeTab = activeTab,
+                isAtBrowserRoot = isAtBrowserRoot,
+                activity = this@MainActivity,
+                settings = settings,
+            )
+        val handleMenuAction: (String) -> Unit = { label ->
+            handleMenuActionFor(label, menuActionDeps)
+        }
+
+        val historySearchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
+        val searchedHistory by viewModel.searchedHistory.collectAsStateWithLifecycle()
+
+        val currentIsAtBrowserRoot = rememberUpdatedState(isAtBrowserRoot)
+        val currentSettings = rememberUpdatedState(settings)
+        val extendedActionsDeps =
+            ExtendedActionsDeps(navController, context, currentIsAtBrowserRoot, currentSettings)
+        val extendedActions =
+            remember(viewModel, navController, context) {
+                ExtendedFeaturesActions()
+                    .withFirstHalfActions(extendedActionsDeps)
+                    .withSecondHalfActions(extendedActionsDeps)
             }
 
-            LaunchedEffect(isGameMode) {
-                if (isGameMode) {
-                    window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                } else {
-                    window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-            }
+        val extendedBundle =
+            com.onlasdan.nox.ui.state.ExtendedFeaturesBundle(
+                state =
+                    com.onlasdan.nox.ui.state.ExtendedFeaturesState(
+                        savedPasswords = savedPasswords,
+                        searchHistory = searchHistory,
+                        historySearchQuery = historySearchQuery,
+                        searchedHistory = searchedHistory,
+                        userScripts = userScripts,
+                        savedPages = savedPages,
+                        adFilterSubscriptions = adFilterSubscriptions,
+                        networkLogs = networkLogs,
+                        sniffedResources = sniffedResources,
+                        blockedSessionCount = blockedSessionCount,
+                        activeTabBlockedCount = activeTabBlockedCount,
+                        totalAdsBlocked = totalAdsBlocked,
+                        activeAdRuleCount = activeAdRuleCount,
+                        isUpdatingFilters = isUpdatingFilters,
+                        isUpdatingScripts = isUpdatingScripts,
+                        isSyncingWebDav = isSyncingWebDav,
+                        isRefreshingLocalData = isRefreshingLocalData,
+                        isGameMode = isGameMode,
+                        readAloudState = readAloudState,
+                        pendingPasswordSave = pendingPasswordSave,
+                        contextMenuTarget = contextMenuTarget,
+                        isIncognitoMode = pendingIncognito,
+                        isRightSidebarOpen = isRightSidebarOpen,
+                        rightSidebarForceTabs = rightSidebarForceTabs,
+                        rightSidebarForceHistory = rightSidebarForceHistory,
+                        tabFavicons = tabFavicons,
+                        tabThumbnails = tabThumbnails,
+                        isLoadingSuggestions = isLoadingSuggestions,
+                        activeSearchEngineName =
+                            UrlHelper.extractSuggestionQuery(addressInput, effectiveSettings)?.engine?.name
+                                ?: effectiveSettings.searchEngineName,
+                        isLoadingReader = isLoadingReader,
+                        pendingReaderConfirm = pendingReaderConfirm,
+                    ),
+                actions = extendedActions,
+            )
 
-            val navController = rememberNavController()
-            val context = LocalContext.current
-
-            val backEntry by navController.currentBackStackEntryAsState()
-            val isAtBrowserRoot by remember {
-                derivedStateOf { backEntry?.destination?.route?.contains("Browser") == true }
-            }
-
-            LaunchedEffect(isAtBrowserRoot) {
-                viewModel.setRouteSheetsToMorphStack(isAtBrowserRoot)
-            }
-
-            val darkPageActive =
-                when {
-                    viewSourceHtml != null -> {
-                        true
-                    }
-
-                    readerContent != null -> {
-                        effectiveSettings.readerTheme == ReaderTheme.GELAP ||
-                            effectiveSettings.readerTheme == ReaderTheme.ARANG
-                    }
-
-                    effectiveSettings.nightMode -> {
-                        true
-                    }
-
-                    isAtBrowserRoot &&
-                        activeTab?.isHomepage != false &&
-                        effectiveSettings.customization.backgroundThemeColor == "Dark" -> {
-                        true
-                    }
-
-                    else -> {
-                        false
-                    }
-                }
-
-            LaunchedEffect(darkPageActive) {
-                enableEdgeToEdge(
-                    statusBarStyle =
-                        if (darkPageActive) {
-                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                        } else {
-                            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-                        },
-                    navigationBarStyle =
-                        if (darkPageActive) {
-                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                        } else {
-                            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-                        },
-                )
-                window.decorView.setBackgroundColor(
-                    if (darkPageActive) {
-                        android.graphics.Color.parseColor("#17191C")
-                    } else {
-                        android.graphics.Color.WHITE
-                    },
-                )
-            }
-
-            LaunchedEffect(settings.orientation, customVideoView != null) {
-                val isCustomVideoWithFreeOrientation =
-                    customVideoView != null &&
-                        settings.orientation != "Portrait" &&
-                        settings.orientation != "Landscape"
-                requestedOrientation =
-                    if (isCustomVideoWithFreeOrientation) {
-                        ActivityInfo.SCREEN_ORIENTATION_SENSOR
-                    } else {
-                        when (settings.orientation) {
-                            "Portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                            "Landscape" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                        }
-                    }
-            }
-
-            LaunchedEffect(isFullScreen, customVideoView != null) {
-                val controller = WindowCompat.getInsetsController(window, window.decorView)
-                if (isFullScreen || customVideoView != null) {
-                    controller.systemBarsBehavior =
-                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                    controller.hide(WindowInsetsCompat.Type.systemBars())
-                } else {
-                    controller.show(WindowInsetsCompat.Type.systemBars())
-                }
-            }
-
-            LaunchedEffect(navigateEvent) {
-                navigateEvent?.let { target ->
-                    viewModel.consumeNavigateEvent()
-                    if (target == NoxRoute.Browser) {
-                        navController.popBackStack(NoxRoute.Browser, inclusive = false)
-                    } else {
-                        navController.navigate(target) {
-                            launchSingleTop = true
-                        }
-                    }
-                }
-            }
-
-            /**
-             * The handle menu action of the main activity.
-             */
-            val menuActionDeps =
-                MenuActionDeps(
-                    viewModel = viewModel,
-                    navController = navController,
-                    activeTab = activeTab,
+        // Guard root back gesture on Homepage: prompt clear-on-exit if enabled,
+        // otherwise require double-back within 2s so accidental gestures don't close the app.
+        RootBackHandler(
+            inputs =
+                RootBackInputs(
                     isAtBrowserRoot = isAtBrowserRoot,
-                    activity = this@MainActivity,
-                    settings = settings,
-                )
-            val handleMenuAction: (String) -> Unit = { label ->
-                handleMenuActionFor(label, menuActionDeps)
+                    sheetStack = sheetStack,
+                    morphStack = morphStack,
+                    isFullScreen = isFullScreen,
+                    isEditingAddress = isEditingAddress,
+                    isFindOpen = isFindOpen,
+                    viewSourceHtml = viewSourceHtml,
+                    readerContent = readerContent,
+                    activeTab = activeTab,
+                    clearDataOnExitEnabled = settings.clearDataOnExitEnabled,
+                ),
+        )
+
+        NoxAppShell(
+            inputs = NoxAppShellInputs(effectiveSettings, effectiveNightMode, dynamicColorEnabled, extendedBundle),
+        ) {
+            NoxNavHost(navController, viewModel, handleMenuAction)
+
+            // Dismiss top sheet on system back (takes priority over NavHost)
+            BackHandler(enabled = sheetStack.isNotEmpty()) {
+                viewModel.popSheet()
             }
 
-            val historySearchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
-            val searchedHistory by viewModel.searchedHistory.collectAsStateWithLifecycle()
+            NoxSheetStackOverlay(viewModel, sheetStack, settings)
 
-            val currentIsAtBrowserRoot = rememberUpdatedState(isAtBrowserRoot)
-            val currentSettings = rememberUpdatedState(settings)
-            val extendedActions =
-                remember(viewModel, navController, context) {
-                    var actions = ExtendedFeaturesActions()
-                    actions = actions.withAdBlockingAActions(viewModel, navController, currentIsAtBrowserRoot)
-                    actions = actions.withAdBlockingBActions(viewModel)
-                    actions = actions.withScriptsActions(viewModel, navController, currentIsAtBrowserRoot)
-                    actions = actions.withTranslateReadAloudActions(viewModel, currentSettings)
-                    actions = actions.withSnifferNetworkAActions(viewModel, navController, currentIsAtBrowserRoot)
-                    actions =
-                        actions.withSnifferNetworkBActions(viewModel, navController, context, currentIsAtBrowserRoot)
-                    actions = actions.withSavedPagesActions(viewModel, navController, currentIsAtBrowserRoot)
-                    actions = actions.withPasswordsActions(viewModel, context)
-                    actions = actions.withWebDavBackupActions(viewModel, navController, context, currentIsAtBrowserRoot)
-                    actions = actions.withClipboardHomeGameAActions(viewModel, context)
-                    actions = actions.withClipboardHomeGameBActions(viewModel)
-                    actions = actions.withHistorySearchActions(viewModel)
-                    actions = actions.withBookmarksActions(viewModel)
-                    actions = actions.withUiTogglesAActions(viewModel, context, currentSettings)
-                    actions = actions.withUiTogglesBActions(viewModel, context)
-                    actions = actions.withSidebarTabGroupsA1Actions(viewModel, currentSettings)
-                    actions = actions.withSidebarTabGroupsA2Actions(viewModel, currentSettings)
-                    actions = actions.withSidebarTabGroupsBActions(viewModel, currentSettings)
-                    actions = actions.withMiscActions(viewModel)
-                    actions
-                }
+            GlobalLoadingOverlay(state = globalLoadingState)
 
-            val extendedBundle =
-                com.onlasdan.nox.ui.state.ExtendedFeaturesBundle(
-                    state =
-                        com.onlasdan.nox.ui.state.ExtendedFeaturesState(
-                            savedPasswords = savedPasswords,
-                            searchHistory = searchHistory,
-                            historySearchQuery = historySearchQuery,
-                            searchedHistory = searchedHistory,
-                            userScripts = userScripts,
-                            savedPages = savedPages,
-                            adFilterSubscriptions = adFilterSubscriptions,
-                            networkLogs = networkLogs,
-                            sniffedResources = sniffedResources,
-                            blockedSessionCount = blockedSessionCount,
-                            activeTabBlockedCount = activeTabBlockedCount,
-                            totalAdsBlocked = totalAdsBlocked,
-                            activeAdRuleCount = activeAdRuleCount,
-                            isUpdatingFilters = isUpdatingFilters,
-                            isUpdatingScripts = isUpdatingScripts,
-                            isSyncingWebDav = isSyncingWebDav,
-                            isRefreshingLocalData = isRefreshingLocalData,
-                            isGameMode = isGameMode,
-                            readAloudState = readAloudState,
-                            pendingPasswordSave = pendingPasswordSave,
-                            contextMenuTarget = contextMenuTarget,
-                            isIncognitoMode = pendingIncognito,
-                            isRightSidebarOpen = isRightSidebarOpen,
-                            rightSidebarForceTabs = rightSidebarForceTabs,
-                            rightSidebarForceHistory = rightSidebarForceHistory,
-                            tabFavicons = tabFavicons,
-                            tabThumbnails = tabThumbnails,
-                            isLoadingSuggestions = isLoadingSuggestions,
-                            activeSearchEngineName =
-                                UrlHelper.extractSuggestionQuery(addressInput, effectiveSettings)?.engine?.name
-                                    ?: effectiveSettings.searchEngineName,
-                            isLoadingReader = isLoadingReader,
-                            pendingReaderConfirm = pendingReaderConfirm,
-                        ),
-                    actions = extendedActions,
-                )
+            NoxToastOverlay(
+                toast = toastState,
+                onUndo = viewModel::undoCloseTab,
+                onDismiss = viewModel::dismissToast,
+            )
 
-            // Guard root back gesture on Homepage: prompt clear-on-exit if enabled,
-            // otherwise require double-back within 2s so accidental gestures don't close the app.
-            val lastRootBackPressMs = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-            BackHandler(
-                enabled =
-                    isAtBrowserRoot &&
-                        sheetStack.isEmpty() &&
-                        morphStack.isEmpty() &&
-                        !isFullScreen &&
-                        !isEditingAddress &&
-                        !isFindOpen &&
-                        viewSourceHtml == null &&
-                        readerContent == null &&
-                        (activeTab?.isHomepage != false),
-            ) {
-                if (settings.clearDataOnExitEnabled) {
-                    viewModel.pushSheet(NoxSheet.ClearOnExit())
+            PendingPopupDialog(viewModel, pendingPopupRequest)
+
+            PendingExternalAppDialog(viewModel, pendingExternalAppRequest, context)
+
+            CustomVideoViewOverlay(viewModel, customVideoView)
+        }
+    }
+
+    /** The settings and derived theme values of the app content. */
+    private data class NoxAppThemeSettings(
+        /** The raw settings. */
+        val settings: NoxSettings,
+        /** The settings with the effective night mode and dynamic color applied. */
+        val effectiveSettings: NoxSettings,
+        /** The effective night mode. */
+        val effectiveNightMode: Boolean,
+        /** Whether dynamic color is enabled. */
+        val dynamicColorEnabled: Boolean,
+    )
+
+    /** Collects the settings and derives the effective night mode and settings. */
+    @Composable
+    private fun rememberNoxAppThemeSettings(): NoxAppThemeSettings {
+        val settings by viewModel.settings.collectAsStateWithLifecycle()
+        val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
+        val systemInDark = isSystemInDarkTheme()
+        val currentSystemInDark by rememberUpdatedState(systemInDark)
+        LaunchedEffect(systemInDark) {
+            viewModel.syncSystemDarkMode(systemInDark)
+        }
+        val effectiveNightMode = rememberEffectiveNightMode(settings, currentSystemInDark)
+        val effectiveSettings = rememberEffectiveSettings(settings, effectiveNightMode, dynamicColorEnabled)
+        return NoxAppThemeSettings(settings, effectiveSettings, effectiveNightMode, dynamicColorEnabled)
+    }
+
+    /** Derives the effective night mode from the settings and the system theme. */
+    @Composable
+    private fun rememberEffectiveNightMode(settings: NoxSettings, currentSystemInDark: Boolean): Boolean {
+        val effectiveNightMode by remember(settings, currentSystemInDark) {
+            derivedStateOf {
+                if (settings.followSystemDarkMode) {
+                    currentSystemInDark
                 } else {
-                    val now = android.os.SystemClock.uptimeMillis()
-                    if (now - lastRootBackPressMs.longValue <= DOUBLE_BACK_PRESS_WINDOW_MS) {
-                        finish()
-                    } else {
-                        lastRootBackPressMs.longValue = now
-                        viewModel.showToast("Tekan kembali sekali lagi untuk keluar")
-                    }
+                    settings.nightMode
                 }
             }
+        }
+        return effectiveNightMode
+    }
 
-            val sharedBackdropState = rememberFrostedBackdropState()
-            sharedBackdropState.backdropStyle = effectiveSettings.customization.backdropStyle
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.onlasdan.nox.ui.state.LocalExtendedFeatures provides extendedBundle,
-                LocalFrostedBackdropState provides sharedBackdropState,
-            ) {
-                NoxTheme(
+    /** Derives the effective settings with night mode and dynamic color applied. */
+    @Composable
+    private fun rememberEffectiveSettings(
+        settings: NoxSettings,
+        effectiveNightMode: Boolean,
+        dynamicColorEnabled: Boolean,
+    ): NoxSettings {
+        val effectiveSettings by remember(settings, effectiveNightMode, dynamicColorEnabled) {
+            derivedStateOf {
+                settings.copy(
                     nightMode = effectiveNightMode,
-                    dynamicColor = dynamicColorEnabled,
-                    fontChoice = effectiveSettings.fontChoice,
-                    uiFontScalePercent = effectiveSettings.uiFontScalePercent,
-                ) {
-                    Scaffold(
-                        modifier = Modifier.fillMaxSize(),
-                        contentWindowInsets = WindowInsets(0),
-                    ) { innerPadding ->
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .padding(innerPadding),
-                        ) {
-                            NavHost(
-                                navController = navController,
-                                startDestination = NoxRoute.Browser,
-                                enterTransition = { EnterTransition.None },
-                                exitTransition = { ExitTransition.None },
-                                popEnterTransition = { EnterTransition.None },
-                                popExitTransition = { ExitTransition.None },
-                            ) {
-                                composable<NoxRoute.Browser> {
-                                    BrowserDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                        webViewPool = webViewPool,
-                                        handleMenuAction = handleMenuAction,
-                                    )
-                                }
+                    dynamicColorEnabled = dynamicColorEnabled,
+                )
+            }
+        }
+        return effectiveSettings
+    }
 
-                                composable<NoxRoute.Tabs> {
-                                    TabsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
+    /** The launcher that completes a pending web permission request. */
+    @Composable
+    private fun rememberWebPermissionLauncher(): ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>> =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { results ->
+            viewModel.completeWebPermission(results)
+        }
 
-                                composable<NoxRoute.Menu> {
-                                    MenuDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                        handleMenuAction = handleMenuAction,
-                                    )
-                                }
+    /** Launches the web permission request when a pending request arrives. */
+    @Composable
+    private fun WebPermissionEffect(
+        pendingWebPermission: PendingWebPermissionRequest?,
+        webPermissionLauncher: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
+    ) {
+        LaunchedEffect(pendingWebPermission?.id) {
+            pendingWebPermission?.let { req ->
+                if (req.androidPermissions.isEmpty()) {
+                    viewModel.completeWebPermission(emptyMap())
+                } else {
+                    webPermissionLauncher.launch(req.androidPermissions.toTypedArray())
+                }
+            }
+        }
+    }
 
-                                composable<NoxRoute.Tools> {
-                                    ToolsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
+    /** Resolves the URIs chosen by the file chooser result, preferring multi-select results. */
+    private fun resolveFileChooserUris(result: ActivityResult, captureUri: Uri?): Array<Uri>? {
+        if (result.resultCode != Activity.RESULT_OK) {
+            return null
+        }
+        val data = result.data
+        val clip = data?.clipData
+        return when {
+            clip != null && clip.itemCount > 0 -> Array(clip.itemCount) { idx -> clip.getItemAt(idx).uri }
+            data != null -> parseChooserResult(result, data, captureUri)
+            captureUri != null -> arrayOf(captureUri)
+            else -> null
+        }
+    }
 
-                                composable<NoxRoute.Bookmarks> {
-                                    BookmarksDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
+    /** Parses the chooser result data into URIs, falling back to the capture URI. */
+    private fun parseChooserResult(
+        result: ActivityResult,
+        data: Intent,
+        captureUri: Uri?,
+    ): Array<Uri>? =
+        WebChromeClient.FileChooserParams.parseResult(result.resultCode, data)
+            ?: captureUri?.let { arrayOf(it) }
 
-                                composable<NoxRoute.History> {
-                                    HistoryDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
+    /** The launcher that completes a pending file chooser request. */
+    @Composable
+    private fun rememberFileChooserLauncher(
+        pendingCaptureUriState: MutableState<Uri?>,
+    ): ManagedActivityResultLauncher<Intent, ActivityResult> =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            val captureUri = pendingCaptureUriState.value
+            pendingCaptureUriState.value = null
+            viewModel.completeFileChooser(resolveFileChooserUris(result, captureUri))
+        }
 
-                                composable<NoxRoute.Downloads> {
-                                    DownloadsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
+    /** Launches the file chooser for a pending request. */
+    @Composable
+    private fun PendingFileChooserEffect(
+        pendingFileChooser: PendingFileChooserRequest?,
+        pendingCaptureUriState: MutableState<Uri?>,
+        fileChooserLauncher: ManagedActivityResultLauncher<Intent, ActivityResult>,
+    ) {
+        LaunchedEffect(pendingFileChooser?.id) {
+            pendingFileChooser?.let { req ->
+                handlePendingFileChooser(req, pendingCaptureUriState, fileChooserLauncher)
+            }
+        }
+    }
 
-                                composable<NoxRoute.Settings> {
-                                    SettingsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
+    /** Keeps the screen on while game mode is active. */
+    @Composable
+    private fun GameModeKeepScreenOnEffect(isGameMode: Boolean) {
+        LaunchedEffect(isGameMode) {
+            if (isGameMode) {
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            } else {
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
+    }
 
-                                composable<NoxRoute.ClearData> {
-                                    ClearDataDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
+    /** Applies the requested orientation, freeing it for custom video playback. */
+    @Composable
+    private fun OrientationEffect(settings: NoxSettings, customVideoView: CustomVideoViewState?) {
+        LaunchedEffect(settings.orientation, customVideoView != null) {
+            val isCustomVideoWithFreeOrientation =
+                customVideoView != null &&
+                    settings.orientation != "Portrait" &&
+                    settings.orientation != "Landscape"
+            requestedOrientation =
+                if (isCustomVideoWithFreeOrientation) {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR
+                } else {
+                    when (settings.orientation) {
+                        "Portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        "Landscape" -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                }
+        }
+    }
 
-                                composable<NoxRoute.SiteConfig> {
-                                    SiteConfigDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
+    /** Hides or shows the system bars for fullscreen and custom video playback. */
+    @Composable
+    private fun FullScreenEffect(isFullScreen: Boolean, customVideoView: CustomVideoViewState?) {
+        LaunchedEffect(isFullScreen, customVideoView != null) {
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            if (isFullScreen || customVideoView != null) {
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+    }
 
-                                composable<NoxRoute.ReaderMode> {
-                                    ReaderModeDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.Toolbars> {
-                                    ToolbarsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.Privacy> {
-                                    PrivacyDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.Advanced> {
-                                    AdvancedDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.PasswordManager> {
-                                    PasswordManagerDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.AdBlocking> {
-                                    AdBlockingDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.Scripts> {
-                                    ScriptsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.ResourceSniffer> {
-                                    ResourceSnifferDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.NetworkLog> {
-                                    NetworkLogDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.SavedPages> {
-                                    SavedPagesDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.WebDavSync> {
-                                    WebDavSyncDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.Customization> {
-                                    CustomizationDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.CustomizeMenu> {
-                                    CustomizeMenuDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.CustomizeContextMenu> {
-                                    CustomizeContextMenuDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.ProxySettings> {
-                                    ProxySettingsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.DnsSettings> {
-                                    DnsSettingsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.FontSettings> {
-                                    FontSettingsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.ThemeSettings> {
-                                    ThemeSettingsDestination(
-                                        viewModel = viewModel,
-                                        navController = navController,
-                                    )
-                                }
-
-                                composable<NoxRoute.About> {
-                                    AboutDestination(navController = navController)
-                                }
-                            }
-
-                            // Dismiss top sheet on system back (takes priority over NavHost)
-                            BackHandler(enabled = sheetStack.isNotEmpty()) {
-                                viewModel.popSheet()
-                            }
-
-                            NoxBottomSheetStack(
-                                sheets = sheetStack,
-                                initialClearSelection = settings.clearDataSelection,
-                                onDismissTop = viewModel::popSheet,
-                                onConfirmPadam = viewModel::confirmPadam,
-                                onConfirmClearOnExit = { sel ->
-                                    viewModel.executeClearData(sel)
-                                    viewModel.clearSheets()
-                                    finish()
-                                },
-                                onPickUserAgent = viewModel::selectUserAgent,
-                                onOpenCustomUserAgent = { viewModel.pushSheet(NoxSheet.CustomUserAgentInput()) },
-                                onSaveCustomUserAgent = viewModel::addCustomUserAgent,
-                                onPickSearchEngine = viewModel::selectSearchEngine,
-                                onOpenCustomSearchEngine = { viewModel.pushSheet(NoxSheet.CustomSearchEngineInput()) },
-                                onSaveCustomSearchEngine = viewModel::addCustomSearchEngine,
-                                onPickHomepage = viewModel::selectHomepageMode,
-                                onSaveCustomHomepageUrl = viewModel::saveCustomHomepageUrl,
-                                onPickDownloadManager = viewModel::selectDownloadManager,
-                                onPickDownloadLocation = viewModel::selectDownloadLocation,
-                                onPickVideoPlayer = viewModel::selectVideoPlayer,
-                                onPickAdBlock = { choice ->
-                                    viewModel.popSheet()
-                                    val enable = choice == "Enabled"
-                                    if (enable != settings.adBlockingEnabled) {
-                                        viewModel.toggleAdBlocking()
-                                    }
-                                },
-                                onPickTextSize = viewModel::selectTextSizePercent,
-                                onPickOrientation = viewModel::selectOrientation,
-                                onPickLanguage = viewModel::selectLanguage,
-                                onPickFont = viewModel::selectFont,
-                            )
-
-                            GlobalLoadingOverlay(state = globalLoadingState)
-
-                            NoxToastOverlay(
-                                toast = toastState,
-                                onUndo = viewModel::undoCloseTab,
-                                onDismiss = viewModel::dismissToast,
-                            )
-
-                            pendingPopupRequest?.let { popupReq ->
-                                AlertDialog(
-                                    onDismissRequest = viewModel::dismissPendingPopup,
-                                    title = { Text("Izinkan pop-up?") },
-                                    text = {
-                                        Text(
-                                            text = "Situs ingin membuka jendela baru:\n${popupReq.url}",
-                                        )
-                                    },
-                                    confirmButton = {
-                                        TextButton(onClick = viewModel::approvePendingPopup) {
-                                            Text("Buka di tab baru")
-                                        }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = viewModel::dismissPendingPopup) {
-                                            Text("Blokir")
-                                        }
-                                    },
-                                )
-                            }
-
-                            pendingExternalAppRequest?.let { appReq ->
-                                AlertDialog(
-                                    onDismissRequest = viewModel::dismissPendingExternalApp,
-                                    title = { Text("Buka aplikasi eksternal?") },
-                                    text = {
-                                        Text(
-                                            text = "Tautan ini ingin membuka aplikasi lain:\n${appReq.url}",
-                                        )
-                                    },
-                                    confirmButton = {
-                                        TextButton(
-                                            onClick = {
-                                                viewModel.dismissPendingExternalApp()
-                                                runCatching {
-                                                    val intent =
-                                                        Intent(Intent.ACTION_VIEW, Uri.parse(appReq.url)).apply {
-                                                            addCategory(Intent.CATEGORY_BROWSABLE)
-                                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                        }
-                                                    context.startActivity(intent)
-                                                }.onFailure {
-                                                    viewModel.showToast(
-                                                        "Tidak ada aplikasi yang dapat membuka tautan ini.",
-                                                    )
-                                                }
-                                            },
-                                        ) {
-                                            Text("Buka")
-                                        }
-                                    },
-                                    dismissButton = {
-                                        TextButton(onClick = viewModel::dismissPendingExternalApp) {
-                                            Text("Batal")
-                                        }
-                                    },
-                                )
-                            }
-
-                            customVideoView?.let { videoState ->
-                                BackHandler(enabled = true) {
-                                    viewModel.exitCustomVideoFullScreen()
-                                }
-                                Box(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxSize()
-                                            .background(Color.Black),
-                                ) {
-                                    AndroidView(
-                                        factory = { ctx ->
-                                            FrameLayout(ctx).apply {
-                                                layoutParams =
-                                                    ViewGroup.LayoutParams(
-                                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                                    )
-                                                setBackgroundColor(android.graphics.Color.BLACK)
-                                            }
-                                        },
-                                        update = { container ->
-                                            val v = videoState.view
-                                            if (v.parent !== container) {
-                                                (v.parent as? ViewGroup)?.removeView(v)
-                                                container.removeAllViews()
-                                                container.addView(
-                                                    v,
-                                                    ViewGroup.LayoutParams(
-                                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                                    ),
-                                                )
-                                            }
-                                        },
-                                        onRelease = { container ->
-                                            container.removeAllViews()
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            }
-                        }
+    /** Navigates when the view model emits a navigation event. */
+    @Composable
+    private fun NavigateEventEffect(navigateEvent: NoxRoute?, navController: NavHostController) {
+        LaunchedEffect(navigateEvent) {
+            navigateEvent?.let { target ->
+                viewModel.consumeNavigateEvent()
+                if (target == NoxRoute.Browser) {
+                    navController.popBackStack(NoxRoute.Browser, inclusive = false)
+                } else {
+                    navController.navigate(target) {
+                        launchSingleTop = true
                     }
                 }
             }
+        }
+    }
+
+    /** The inputs for deciding whether the page behind the system bars is dark. */
+    private data class DarkPageInputs(
+        /** The view-source HTML, or null when not viewing source. */
+        val viewSourceHtml: String?,
+        /** The reader content, or null when reader mode is off. */
+        val readerContent: ReaderContent?,
+        /** The effective settings. */
+        val effectiveSettings: NoxSettings,
+        /** Whether the current route is the browser root. */
+        val isAtBrowserRoot: Boolean,
+        /** The active tab, or null when none. */
+        val activeTab: BrowserTab?,
+    )
+
+    /** Returns whether the page behind the system bars is dark. */
+    private fun computeDarkPageActive(inputs: DarkPageInputs): Boolean =
+        when {
+            inputs.viewSourceHtml != null -> true
+            inputs.readerContent != null -> isDarkReaderTheme(inputs.effectiveSettings)
+            inputs.effectiveSettings.nightMode -> true
+            isDarkHomepageBackground(inputs) -> true
+            else -> false
+        }
+
+    /** Returns whether the reader theme is a dark theme. */
+    private fun isDarkReaderTheme(settings: NoxSettings): Boolean =
+        settings.readerTheme == ReaderTheme.GELAP || settings.readerTheme == ReaderTheme.ARANG
+
+    /** Returns whether the homepage uses a dark background theme. */
+    private fun isDarkHomepageBackground(inputs: DarkPageInputs): Boolean =
+        inputs.isAtBrowserRoot &&
+            inputs.activeTab?.isHomepage != false &&
+            inputs.effectiveSettings.customization.backgroundThemeColor == "Dark"
+
+    /** Returns the system bar style for a dark or light page. */
+    private fun darkPageSystemBarStyle(darkPageActive: Boolean): SystemBarStyle =
+        if (darkPageActive) {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        }
+
+    /** Applies the system bar styles for a dark or light page. */
+    @Composable
+    private fun DarkPageEffect(darkPageActive: Boolean) {
+        LaunchedEffect(darkPageActive) {
+            val style = darkPageSystemBarStyle(darkPageActive)
+            enableEdgeToEdge(
+                statusBarStyle = style,
+                navigationBarStyle = style,
+            )
+            window.decorView.setBackgroundColor(
+                if (darkPageActive) {
+                    android.graphics.Color.parseColor("#17191C")
+                } else {
+                    android.graphics.Color.WHITE
+                },
+            )
+        }
+    }
+
+    /** The dependencies of the extended features actions. */
+    private data class ExtendedActionsDeps(
+        /** The navigation controller. */
+        val navController: NavHostController,
+        /** The activity context. */
+        val context: Context,
+        /** The live browser-root state. */
+        val currentIsAtBrowserRoot: State<Boolean>,
+        /** The live settings state. */
+        val currentSettings: State<NoxSettings>,
+    )
+
+    /** Attaches the first half of the extended features actions. */
+    private fun ExtendedFeaturesActions.withFirstHalfActions(deps: ExtendedActionsDeps): ExtendedFeaturesActions {
+        var actions = this
+        actions = actions.withAdBlockingAActions(viewModel, deps.navController, deps.currentIsAtBrowserRoot)
+        actions = actions.withAdBlockingBActions(viewModel)
+        actions = actions.withScriptsActions(viewModel, deps.navController, deps.currentIsAtBrowserRoot)
+        actions = actions.withTranslateReadAloudActions(viewModel, deps.currentSettings)
+        actions = actions.withSnifferNetworkAActions(viewModel, deps.navController, deps.currentIsAtBrowserRoot)
+        actions =
+            actions.withSnifferNetworkBActions(viewModel, deps.navController, deps.context, deps.currentIsAtBrowserRoot)
+        actions = actions.withSavedPagesActions(viewModel, deps.navController, deps.currentIsAtBrowserRoot)
+        actions = actions.withPasswordsActions(viewModel, deps.context)
+        actions =
+            actions.withWebDavBackupActions(viewModel, deps.navController, deps.context, deps.currentIsAtBrowserRoot)
+        actions = actions.withClipboardHomeGameAActions(viewModel, deps.context)
+        return actions
+    }
+
+    /** Attaches the second half of the extended features actions. */
+    private fun ExtendedFeaturesActions.withSecondHalfActions(deps: ExtendedActionsDeps): ExtendedFeaturesActions {
+        var actions = this
+        actions = actions.withClipboardHomeGameBActions(viewModel)
+        actions = actions.withHistorySearchActions(viewModel)
+        actions = actions.withBookmarksActions(viewModel)
+        actions = actions.withUiTogglesAActions(viewModel, deps.context, deps.currentSettings)
+        actions = actions.withUiTogglesBActions(viewModel, deps.context)
+        actions = actions.withSidebarTabGroupsA1Actions(viewModel, deps.currentSettings)
+        actions = actions.withSidebarTabGroupsA2Actions(viewModel, deps.currentSettings)
+        actions = actions.withSidebarTabGroupsBActions(viewModel, deps.currentSettings)
+        actions = actions.withMiscActions(viewModel)
+        return actions
+    }
+
+    /** The inputs of the root back-gesture handler. */
+    private data class RootBackInputs(
+        /** Whether the current route is the browser root. */
+        val isAtBrowserRoot: Boolean,
+        /** The sheet stack. */
+        val sheetStack: List<NoxSheet>,
+        /** The morph sheet stack. */
+        val morphStack: List<MorphSheet>,
+        /** Whether fullscreen is active. */
+        val isFullScreen: Boolean,
+        /** Whether the address is being edited. */
+        val isEditingAddress: Boolean,
+        /** Whether find-in-page is open. */
+        val isFindOpen: Boolean,
+        /** The view-source HTML, or null when not viewing source. */
+        val viewSourceHtml: String?,
+        /** The reader content, or null when reader mode is off. */
+        val readerContent: ReaderContent?,
+        /** The active tab, or null when none. */
+        val activeTab: BrowserTab?,
+        /** Whether clear-on-exit is enabled. */
+        val clearDataOnExitEnabled: Boolean,
+    )
+
+    /** Returns whether the root back gesture handler is enabled. */
+    private fun isRootBackEnabled(inputs: RootBackInputs): Boolean =
+        inputs.isAtBrowserRoot &&
+            inputs.viewSourceHtml == null &&
+            inputs.readerContent == null &&
+            (inputs.activeTab?.isHomepage != false) &&
+            hasNoRootBackUiBlockers(inputs)
+
+    /** Returns whether no sheet, fullscreen, editing, or find state blocks the root back gesture. */
+    private fun hasNoRootBackUiBlockers(inputs: RootBackInputs): Boolean =
+        inputs.sheetStack.isEmpty() &&
+            inputs.morphStack.isEmpty() &&
+            !inputs.isFullScreen &&
+            !inputs.isEditingAddress &&
+            !inputs.isFindOpen
+
+    /**
+     * Handles the root back gesture on Homepage: prompts clear-on-exit when enabled,
+     * otherwise requires a double-back within 2s so accidental gestures don't close the app.
+     */
+    @Composable
+    private fun RootBackHandler(inputs: RootBackInputs) {
+        val lastRootBackPressMs = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+        BackHandler(enabled = isRootBackEnabled(inputs)) {
+            if (inputs.clearDataOnExitEnabled) {
+                viewModel.pushSheet(NoxSheet.ClearOnExit())
+            } else {
+                val now = android.os.SystemClock.uptimeMillis()
+                if (now - lastRootBackPressMs.longValue <= DOUBLE_BACK_PRESS_WINDOW_MS) {
+                    finish()
+                } else {
+                    lastRootBackPressMs.longValue = now
+                    viewModel.showToast("Tekan kembali sekali lagi untuk keluar")
+                }
+            }
+        }
+    }
+
+    /** The navigation host of the app content. */
+    @Composable
+    private fun NoxNavHost(
+        navController: NavHostController,
+        viewModel: BrowserViewModel,
+        handleMenuAction: (String) -> Unit,
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = NoxRoute.Browser,
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
+        ) {
+            noxBrowserDestinations(navController, viewModel, handleMenuAction)
+            noxToolsDataDestinations(navController, viewModel)
+            noxDataSettingsDestinations(navController, viewModel)
+            noxReaderDestinations(navController, viewModel)
+            noxPrivacyDestinations(navController, viewModel)
+            noxAdBlockingDestinations(navController, viewModel)
+            noxNetworkDestinations(navController, viewModel)
+            noxCustomizationDestinations(navController, viewModel)
+            noxConnectionDestinations(navController, viewModel)
+            noxThemeDestinations(navController, viewModel)
+        }
+    }
+
+    /** Registers the browser, tabs and menu destinations. */
+    private fun NavGraphBuilder.noxBrowserDestinations(
+        navController: NavHostController,
+        viewModel: BrowserViewModel,
+        handleMenuAction: (String) -> Unit,
+    ) {
+        composable<NoxRoute.Browser> {
+            BrowserDestination(
+                viewModel = viewModel,
+                navController = navController,
+                webViewPool = webViewPool,
+                handleMenuAction = handleMenuAction,
+            )
+        }
+        composable<NoxRoute.Tabs> {
+            TabsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+        composable<NoxRoute.Menu> {
+            MenuDestination(
+                viewModel = viewModel,
+                navController = navController,
+                handleMenuAction = handleMenuAction,
+            )
+        }
+    }
+
+    /** Registers the tools, bookmarks and history destinations. */
+    private fun NavGraphBuilder.noxToolsDataDestinations(
+        navController: NavHostController,
+        viewModel: BrowserViewModel,
+    ) {
+        composable<NoxRoute.Tools> {
+            ToolsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.Bookmarks> {
+            BookmarksDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.History> {
+            HistoryDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+    }
+
+    /** Registers the downloads, settings and clear-data destinations. */
+    private fun NavGraphBuilder.noxDataSettingsDestinations(
+        navController: NavHostController,
+        viewModel: BrowserViewModel,
+    ) {
+        composable<NoxRoute.Downloads> {
+            DownloadsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.Settings> {
+            SettingsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.ClearData> {
+            ClearDataDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+    }
+
+    /** Registers the site config, reader mode and toolbars destinations. */
+    private fun NavGraphBuilder.noxReaderDestinations(navController: NavHostController, viewModel: BrowserViewModel) {
+        composable<NoxRoute.SiteConfig> {
+            SiteConfigDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.ReaderMode> {
+            ReaderModeDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.Toolbars> {
+            ToolbarsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+    }
+
+    /** Registers the privacy, advanced and password manager destinations. */
+    private fun NavGraphBuilder.noxPrivacyDestinations(navController: NavHostController, viewModel: BrowserViewModel) {
+        composable<NoxRoute.Privacy> {
+            PrivacyDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.Advanced> {
+            AdvancedDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.PasswordManager> {
+            PasswordManagerDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+    }
+
+    /** Registers the ad blocking, scripts and resource sniffer destinations. */
+    private fun NavGraphBuilder.noxAdBlockingDestinations(
+        navController: NavHostController,
+        viewModel: BrowserViewModel,
+    ) {
+        composable<NoxRoute.AdBlocking> {
+            AdBlockingDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.Scripts> {
+            ScriptsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.ResourceSniffer> {
+            ResourceSnifferDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+    }
+
+    /** Registers the network log, saved pages and WebDAV sync destinations. */
+    private fun NavGraphBuilder.noxNetworkDestinations(navController: NavHostController, viewModel: BrowserViewModel) {
+        composable<NoxRoute.NetworkLog> {
+            NetworkLogDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.SavedPages> {
+            SavedPagesDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.WebDavSync> {
+            WebDavSyncDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+    }
+
+    /** Registers the customization, customize menu and customize context menu destinations. */
+    private fun NavGraphBuilder.noxCustomizationDestinations(
+        navController: NavHostController,
+        viewModel: BrowserViewModel,
+    ) {
+        composable<NoxRoute.Customization> {
+            CustomizationDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.CustomizeMenu> {
+            CustomizeMenuDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.CustomizeContextMenu> {
+            CustomizeContextMenuDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+    }
+
+    /** Registers the proxy, DNS and font settings destinations. */
+    private fun NavGraphBuilder.noxConnectionDestinations(
+        navController: NavHostController,
+        viewModel: BrowserViewModel,
+    ) {
+        composable<NoxRoute.ProxySettings> {
+            ProxySettingsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.DnsSettings> {
+            DnsSettingsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.FontSettings> {
+            FontSettingsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+    }
+
+    /** Registers the theme settings and about destinations. */
+    private fun NavGraphBuilder.noxThemeDestinations(navController: NavHostController, viewModel: BrowserViewModel) {
+        composable<NoxRoute.ThemeSettings> {
+            ThemeSettingsDestination(
+                viewModel = viewModel,
+                navController = navController,
+            )
+        }
+
+        composable<NoxRoute.About> {
+            AboutDestination(navController = navController)
+        }
+    }
+
+    /** The bottom sheet stack overlay of the app content. */
+    @Composable
+    private fun NoxSheetStackOverlay(
+        viewModel: BrowserViewModel,
+        sheetStack: List<NoxSheet>,
+        settings: NoxSettings,
+    ) {
+        NoxBottomSheetStack(
+            sheets = sheetStack,
+            initialClearSelection = settings.clearDataSelection,
+            onDismissTop = viewModel::popSheet,
+            onConfirmPadam = viewModel::confirmPadam,
+            onConfirmClearOnExit = ::confirmClearOnExit,
+            onPickUserAgent = viewModel::selectUserAgent,
+            onOpenCustomUserAgent = { viewModel.pushSheet(NoxSheet.CustomUserAgentInput()) },
+            onSaveCustomUserAgent = viewModel::addCustomUserAgent,
+            onPickSearchEngine = viewModel::selectSearchEngine,
+            onOpenCustomSearchEngine = { viewModel.pushSheet(NoxSheet.CustomSearchEngineInput()) },
+            onSaveCustomSearchEngine = viewModel::addCustomSearchEngine,
+            onPickHomepage = viewModel::selectHomepageMode,
+            onSaveCustomHomepageUrl = viewModel::saveCustomHomepageUrl,
+            onPickDownloadManager = viewModel::selectDownloadManager,
+            onPickDownloadLocation = viewModel::selectDownloadLocation,
+            onPickVideoPlayer = viewModel::selectVideoPlayer,
+            onPickAdBlock = { choice -> handleSheetAdBlockPick(choice, settings) },
+            onPickTextSize = viewModel::selectTextSizePercent,
+            onPickOrientation = viewModel::selectOrientation,
+            onPickLanguage = viewModel::selectLanguage,
+            onPickFont = viewModel::selectFont,
+        )
+    }
+
+    /** Confirms the clear-on-exit sheet: clears data, closes sheets and finishes the activity. */
+    private fun confirmClearOnExit(selection: ClearDataSelection) {
+        viewModel.executeClearData(selection)
+        viewModel.clearSheets()
+        finish()
+    }
+
+    /** Applies the ad-block picker choice, toggling ad blocking when it changes. */
+    private fun handleSheetAdBlockPick(choice: String, settings: NoxSettings) {
+        viewModel.popSheet()
+        val enable = choice == "Enabled"
+        if (enable != settings.adBlockingEnabled) {
+            viewModel.toggleAdBlocking()
+        }
+    }
+
+    /** The pop-up permission dialog for a pending pop-up request. */
+    @Composable
+    private fun PendingPopupDialog(viewModel: BrowserViewModel, pendingPopupRequest: PendingPopupRequest?) {
+        pendingPopupRequest?.let { popupReq ->
+            AlertDialog(
+                onDismissRequest = viewModel::dismissPendingPopup,
+                title = { Text("Izinkan pop-up?") },
+                text = {
+                    Text(
+                        text = "Situs ingin membuka jendela baru:\n${popupReq.url}",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = viewModel::approvePendingPopup) {
+                        Text("Buka di tab baru")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissPendingPopup) {
+                        Text("Blokir")
+                    }
+                },
+            )
+        }
+    }
+
+    /** The external-app confirmation dialog for a pending external-app request. */
+    @Composable
+    private fun PendingExternalAppDialog(
+        viewModel: BrowserViewModel,
+        pendingExternalAppRequest: PendingExternalAppRequest?,
+        context: Context,
+    ) {
+        pendingExternalAppRequest?.let { appReq ->
+            AlertDialog(
+                onDismissRequest = viewModel::dismissPendingExternalApp,
+                title = { Text("Buka aplikasi eksternal?") },
+                text = { ExternalAppDialogText(appReq.url) },
+                confirmButton = {
+                    TextButton(
+                        onClick = { openExternalApp(appReq, context) },
+                    ) {
+                        Text("Buka")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = viewModel::dismissPendingExternalApp) {
+                        Text("Batal")
+                    }
+                },
+            )
+        }
+    }
+
+    /** The body text of the external-app confirmation dialog. */
+    @Composable
+    private fun ExternalAppDialogText(url: String) {
+        Text(text = "Tautan ini ingin membuka aplikasi lain:\n$url")
+    }
+
+    /** Opens the pending external-app URL, dismissing the request first. */
+    private fun openExternalApp(appReq: PendingExternalAppRequest, context: Context) {
+        viewModel.dismissPendingExternalApp()
+        runCatching {
+            val intent =
+                Intent(Intent.ACTION_VIEW, Uri.parse(appReq.url)).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            context.startActivity(intent)
+        }.onFailure {
+            viewModel.showToast(
+                "Tidak ada aplikasi yang dapat membuka tautan ini.",
+            )
+        }
+    }
+
+    /** The fullscreen custom video view overlay. */
+    @Composable
+    private fun CustomVideoViewOverlay(viewModel: BrowserViewModel, customVideoView: CustomVideoViewState?) {
+        customVideoView?.let { videoState ->
+            BackHandler(enabled = true) {
+                viewModel.exitCustomVideoFullScreen()
+            }
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black),
+            ) {
+                AndroidView(
+                    factory = { ctx -> createCustomVideoContainer(ctx) },
+                    update = { container -> attachCustomVideoView(container, videoState) },
+                    onRelease = { container -> detachCustomVideoView(container) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+
+    /** Creates the container view for the fullscreen custom video view. */
+    private fun createCustomVideoContainer(context: Context): FrameLayout =
+        FrameLayout(context).apply {
+            layoutParams =
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+            setBackgroundColor(android.graphics.Color.BLACK)
+        }
+
+    /** Attaches the custom video view to its container, detaching it from any previous parent. */
+    private fun attachCustomVideoView(container: FrameLayout, videoState: CustomVideoViewState) {
+        val v = videoState.view
+        if (v.parent !== container) {
+            (v.parent as? ViewGroup)?.removeView(v)
+            container.removeAllViews()
+            container.addView(
+                v,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
+        }
+    }
+
+    /** Detaches all views from the custom video container. */
+    private fun detachCustomVideoView(container: FrameLayout) {
+        container.removeAllViews()
+    }
+
+    /** The inputs of the app theme and layout shell. */
+    private data class NoxAppShellInputs(
+        /** The effective settings. */
+        val effectiveSettings: NoxSettings,
+        /** The effective night mode. */
+        val effectiveNightMode: Boolean,
+        /** Whether dynamic color is enabled. */
+        val dynamicColorEnabled: Boolean,
+        /** The extended features bundle. */
+        val extendedBundle: com.onlasdan.nox.ui.state.ExtendedFeaturesBundle,
+    )
+
+    /** The theme and layout shell of the app content. */
+    @Composable
+    private fun NoxAppShell(inputs: NoxAppShellInputs, content: @Composable () -> Unit) {
+        val sharedBackdropState = rememberFrostedBackdropState()
+        sharedBackdropState.backdropStyle = inputs.effectiveSettings.customization.backdropStyle
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.onlasdan.nox.ui.state.LocalExtendedFeatures provides inputs.extendedBundle,
+            LocalFrostedBackdropState provides sharedBackdropState,
+        ) {
+            NoxTheme(
+                nightMode = inputs.effectiveNightMode,
+                dynamicColor = inputs.dynamicColorEnabled,
+                fontChoice = inputs.effectiveSettings.fontChoice,
+                uiFontScalePercent = inputs.effectiveSettings.uiFontScalePercent,
+            ) {
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    contentWindowInsets = WindowInsets(0),
+                ) { innerPadding ->
+                    NoxAppShellBox(innerPadding, content)
+                }
+            }
+        }
+    }
+
+    /** The padded content box of the app shell. */
+    @Composable
+    private fun NoxAppShellBox(innerPadding: PaddingValues, content: @Composable () -> Unit) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+        ) {
+            content()
         }
     }
 
@@ -937,15 +1284,7 @@ public class MainActivity : ComponentActivity() {
         fileChooserLauncher: ManagedActivityResultLauncher<Intent, ActivityResult>,
     ) {
         val params = req.params
-        val baseIntent =
-            runCatching { params?.createIntent() }.getOrNull()
-                ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
-                }
-        if (params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
-            baseIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        }
+        val baseIntent = fileChooserBaseIntent(params)
         val hasCameraPermission =
             ContextCompat.checkSelfPermission(
                 applicationContext,
@@ -958,6 +1297,29 @@ public class MainActivity : ComponentActivity() {
                     putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(captureIntent))
                 }
             }
+        launchFileChooser(fileChooserLauncher, chooser, captureUriState)
+    }
+
+    /** Builds the base file-picker intent from the chooser params, defaulting to a generic picker. */
+    private fun fileChooserBaseIntent(params: WebChromeClient.FileChooserParams?): Intent {
+        val baseIntent =
+            runCatching { params?.createIntent() }.getOrNull()
+                ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+        if (params?.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+            baseIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        return baseIntent
+    }
+
+    /** Launches the file chooser, clearing the capture URI and completing with null on failure. */
+    private fun launchFileChooser(
+        fileChooserLauncher: ManagedActivityResultLauncher<Intent, ActivityResult>,
+        chooser: Intent,
+        captureUriState: MutableState<Uri?>,
+    ) {
         runCatching {
             fileChooserLauncher.launch(chooser)
         }.onFailure {
@@ -2552,6 +2914,12 @@ private fun toggleAdvancedSetting(advanced: AdvancedSettings, key: String): Adva
         "sniffer" -> advanced.copy(showSnifferButton = !advanced.showSnifferButton)
         "webdebug" -> advanced.copy(enableWebpageDebugging = !advanced.enableWebpageDebugging)
         "predBack" -> advanced.copy(disablePredictiveBackGesture = !advanced.disablePredictiveBackGesture)
+        else -> toggleAdvancedSettingMore(advanced, key)
+    }
+
+/** Toggles the remaining advanced settings keys. */
+private fun toggleAdvancedSettingMore(advanced: AdvancedSettings, key: String): AdvancedSettings =
+    when (key) {
         "customTabs" -> advanced.copy(disableCustomTabs = !advanced.disableCustomTabs)
         "safeBrowsing" -> advanced.copy(disableSafeBrowsing = !advanced.disableSafeBrowsing)
         "sslWarn" -> advanced.copy(ignoreSslWarnings = !advanced.ignoreSslWarnings)

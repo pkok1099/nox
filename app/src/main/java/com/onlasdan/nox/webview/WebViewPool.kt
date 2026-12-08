@@ -1108,9 +1108,9 @@ public class WebViewPool(
 
     /** Intercepts a resource request, returning a replacement response when it is blocked. */
     private fun interceptRequest(tab: BrowserTab, request: WebResourceRequest?): WebResourceResponse? {
-        val reqUri = request?.url
-        val scheme = reqUri?.scheme?.lowercase()
-        if (request == null || reqUri == null || !isHttpScheme(scheme)) {
+        val reqUri = request?.url ?: return null
+        val scheme = reqUri.scheme?.lowercase()
+        if (!isHttpScheme(scheme)) {
             return null
         }
         val decision = decideIntercept(tab, request, reqUri)
@@ -1206,13 +1206,34 @@ public class WebViewPool(
             view?.post { view.loadUrl(cleanedUri.toString()) }
             return true
         }
+        return dispatchUrlLoading(UrlLoadingDecisionInputs(tab, request, uri, scheme, siteCfg))
+    }
+
+    /** The inputs needed to decide whether a URL loading should be overridden. */
+    private data class UrlLoadingDecisionInputs(
+        /** The tab requesting the navigation. */
+        val tab: BrowserTab,
+        /** The raw resource request, or null when unavailable. */
+        val request: WebResourceRequest?,
+        /** The target URI, or null when unavailable. */
+        val uri: Uri?,
+        /** The lowercased target scheme, or null when unavailable. */
+        val scheme: String?,
+        /** The effective site configuration for the current domain. */
+        val siteCfg: SiteConfig,
+    )
+
+    /** Dispatches a non-redirect URL loading to its scheme handler. */
+    private fun dispatchUrlLoading(inputs: UrlLoadingDecisionInputs): Boolean {
+        val uri = inputs.uri
+        val scheme = inputs.scheme
         return when {
             uri == null || scheme == null -> {
                 false
             }
 
             isLocalScheme(scheme) -> {
-                isRedirectBlocked(siteCfg, request)
+                isRedirectBlocked(inputs.siteCfg, inputs.request)
             }
 
             isBlockedScheme(scheme) -> {
@@ -1220,7 +1241,7 @@ public class WebViewPool(
             }
 
             else -> {
-                handleExternalScheme(tab, uri, siteCfg)
+                handleExternalScheme(inputs.tab, uri, inputs.siteCfg)
                 true
             }
         }

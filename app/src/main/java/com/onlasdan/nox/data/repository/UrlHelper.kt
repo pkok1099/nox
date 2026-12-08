@@ -107,27 +107,13 @@ public object UrlHelper {
      */
     public fun extractSuggestionQuery(rawInput: String, settings: NoxSettings): SuggestionQueryTarget? {
         val trimmed = rawInput.trim()
+        if (isNonSearchSuggestionInput(trimmed)) {
+            return null
+        }
         val shortcut = matchShortcut(trimmed, settings)
         return when {
-            trimmed.isEmpty() -> {
-                null
-            }
-
-            isDirectSchemeUrl(trimmed) -> {
-                null
-            }
-
-            isBareDomainOrIp(trimmed) -> {
-                null
-            }
-
             shortcut != null && shortcut.second.isNotEmpty() -> {
-                val prefix = trimmed.substring(0, trimmed.indexOf(' ')).lowercase(Locale.ROOT)
-                SuggestionQueryTarget(
-                    engine = shortcut.first,
-                    query = shortcut.second,
-                    shortcutPrefix = "$prefix ",
-                )
+                shortcutSuggestionTarget(trimmed, shortcut)
             }
 
             shortcut != null -> {
@@ -141,6 +127,23 @@ public object UrlHelper {
                 )
             }
         }
+    }
+
+    /** Returns whether the input can never yield a search suggestion (empty, URL, or bare address). */
+    private fun isNonSearchSuggestionInput(trimmed: String): Boolean =
+        trimmed.isEmpty() || isDirectSchemeUrl(trimmed) || isBareDomainOrIp(trimmed)
+
+    /** Builds the suggestion target for a shortcut-prefixed input with a non-empty query. */
+    private fun shortcutSuggestionTarget(
+        trimmed: String,
+        shortcut: Pair<SearchEngine, String>,
+    ): SuggestionQueryTarget {
+        val prefix = trimmed.substring(0, trimmed.indexOf(' ')).lowercase(Locale.ROOT)
+        return SuggestionQueryTarget(
+            engine = shortcut.first,
+            query = shortcut.second,
+            shortcutPrefix = "$prefix ",
+        )
     }
 
     /** Returns whether the input already carries a scheme that can be navigated to directly. */
@@ -195,11 +198,7 @@ public object UrlHelper {
         val shortcutQuery = shortcut?.second.orEmpty()
         return when {
             shortcut != null && shortcutQuery.isNotEmpty() -> {
-                ResolvedInput(
-                    url = buildSearchUrl(shortcut.first, shortcutQuery),
-                    isSearch = true,
-                    searchQuery = shortcutQuery,
-                )
+                shortcutResolvedInput(shortcut, shortcutQuery)
             }
 
             isBareDomainOrIp(trimmed) -> {
@@ -219,6 +218,14 @@ public object UrlHelper {
             }
         }
     }
+
+    /** Builds the resolved input for a shortcut-prefixed search query. */
+    private fun shortcutResolvedInput(shortcut: Pair<SearchEngine, String>, shortcutQuery: String): ResolvedInput =
+        ResolvedInput(
+            url = buildSearchUrl(shortcut.first, shortcutQuery),
+            isSearch = true,
+            searchQuery = shortcutQuery,
+        )
 
     /** Guesses a navigable URL for a bare domain or IP, preferring https over plain http. */
     private fun guessUrlFor(trimmed: String): String {

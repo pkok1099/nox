@@ -1311,46 +1311,31 @@ private fun RowScope.ReaderPopoverFontPill(
     panel: ReaderPanelColors,
     useSerif: Boolean,
 ) {
-    ReaderFontChoicePill(
-        ReaderFontChoicePillArgs(
-            label =
-                if (useSerif) {
-                    "Serif"
-                } else {
-                    "Sans"
-                },
-            fontFamily =
-                if (useSerif) {
-                    FontFamily.Serif
-                } else {
-                    FontFamily.SansSerif
-                },
-            selected =
-                if (useSerif) {
-                    state.settings.readerUseSerif
-                } else {
-                    !state.settings.readerUseSerif
-                },
-            onClick = {
-                if (useSerif != state.settings.readerUseSerif) {
-                    state.ext.actions.onToggleReaderSerif()
-                }
-            },
-            panelFg = panel.fg,
-            panelMuted = panel.muted,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .testTag(
-                        if (useSerif) {
-                            "reader_font_serif"
-                        } else {
-                            "reader_font_sans"
-                        },
-                    ),
-        ),
-    )
+    ReaderFontChoicePill(readerFontChoicePillArgs(state, panel, useSerif))
 }
+
+/** Builds the font-choice pill arguments for the serif or sans option. */
+private fun RowScope.readerFontChoicePillArgs(
+    state: ReaderModeOverlayState,
+    panel: ReaderPanelColors,
+    useSerif: Boolean,
+): ReaderFontChoicePillArgs =
+    ReaderFontChoicePillArgs(
+        label = if (useSerif) "Serif" else "Sans",
+        fontFamily = if (useSerif) FontFamily.Serif else FontFamily.SansSerif,
+        selected = if (useSerif) state.settings.readerUseSerif else !state.settings.readerUseSerif,
+        onClick = {
+            if (useSerif != state.settings.readerUseSerif) {
+                state.ext.actions.onToggleReaderSerif()
+            }
+        },
+        panelFg = panel.fg,
+        panelMuted = panel.muted,
+        modifier =
+            Modifier
+                .weight(1f)
+                .testTag(if (useSerif) "reader_font_serif" else "reader_font_sans"),
+    )
 
 /**
  * Displays the reader text size controls.
@@ -1432,25 +1417,21 @@ private fun ReaderPopoverTextSizeButton(
         modifier =
             Modifier
                 .height(44.dp)
-                .testTag(
-                    if (increase) {
-                        "reader_text_larger"
-                    } else {
-                        "reader_text_smaller"
-                    },
-                ),
+                .testTag(if (increase) "reader_text_larger" else "reader_text_smaller"),
     ) {
-        Text(
-            if (increase) {
-                "A+"
-            } else {
-                "A-"
-            },
-            color = panel.fg,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-        )
+        ReaderTextSizeButtonLabel(increase, panel)
     }
+}
+
+/** The "A+"/"A-" label of a reader text size step button. */
+@Composable
+private fun ReaderTextSizeButtonLabel(increase: Boolean, panel: ReaderPanelColors) {
+    Text(
+        text = if (increase) "A+" else "A-",
+        color = panel.fg,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+    )
 }
 
 /**

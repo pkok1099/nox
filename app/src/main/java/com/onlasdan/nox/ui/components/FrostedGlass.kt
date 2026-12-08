@@ -221,27 +221,53 @@ public fun captureWebViewPixelCopy(
     val scale = SNAPSHOT_SCALE
     val bmpW = ((geometry.right - geometry.left) * scale).roundToInt().coerceAtLeast(MIN_SNAPSHOT_WIDTH_PX)
     val bmpH = ((geometry.bottom - geometry.top) * scale).roundToInt().coerceAtLeast(MIN_SNAPSHOT_HEIGHT_PX)
+    val bmp = acquirePingPongBitmap(state, bmpW, bmpH)
+    state.viewportUseB = !state.viewportUseB
+    requestPixelCopy(geometry, state, pixelCopyPlacement(bmp, geometry, rootTopY))
+}
+
+/**
+ * Reuses the ping-pong viewport bitmap for the given size, creating a fresh one when needed.
+ * @param state the frosted backdrop state holding the ping-pong bitmaps.
+ * @param width the bitmap width.
+ * @param height the bitmap height.
+ * @return the bitmap to capture into.
+ */
+private fun acquirePingPongBitmap(
+    state: FrostedBackdropState,
+    width: Int,
+    height: Int,
+): Bitmap {
     val existing =
         if (state.viewportUseB) {
             state.viewportBmpA
         } else {
             state.viewportBmpB
         }
-    val bmp =
-        reusePingPongBitmap(existing, IntSize(bmpW, bmpH)) { created ->
-            storeViewportBitmap(state, created)
-        }.bitmap
-    state.viewportUseB = !state.viewportUseB
-    val placement =
-        PixelCopyPlacement(
-            bitmap = bmp,
-            left = geometry.left.toFloat(),
-            top = geometry.top.toFloat() - rootTopY,
-            width = (geometry.right - geometry.left).toFloat(),
-            height = (geometry.bottom - geometry.top).toFloat(),
-        )
-    requestPixelCopy(geometry, state, placement)
+    return reusePingPongBitmap(existing, IntSize(width, height)) { created ->
+        storeViewportBitmap(state, created)
+    }.bitmap
 }
+
+/**
+ * Builds the capture placement for a bitmap of the visible WebView geometry.
+ * @param bitmap the bitmap to capture into.
+ * @param geometry the visible WebView geometry.
+ * @param rootTopY the root top offset to subtract.
+ * @return the placement.
+ */
+private fun pixelCopyPlacement(
+    bitmap: Bitmap,
+    geometry: PixelCopyGeometry,
+    rootTopY: Float,
+): PixelCopyPlacement =
+    PixelCopyPlacement(
+        bitmap = bitmap,
+        left = geometry.left.toFloat(),
+        top = geometry.top.toFloat() - rootTopY,
+        width = (geometry.right - geometry.left).toFloat(),
+        height = (geometry.bottom - geometry.top).toFloat(),
+    )
 
 /** The geometry of the visible WebView region for a pixel copy capture. */
 private data class PixelCopyGeometry(
@@ -273,23 +299,61 @@ private data class PixelCopyPlacement(
 
 /** Returns the visible WebView geometry for a pixel copy, or null when nothing can be captured. */
 private fun pixelCopyGeometry(webView: WebView): PixelCopyGeometry? {
-    val w = webView.width
-    val h = webView.height
     val window = findActivityWindow(webView.context)
     val decor = window?.decorView
-    val loc = IntArray(2)
-    webView.getLocationInWindow(loc)
     val decorWidth = decor?.width ?: 0
     val decorHeight = decor?.height ?: 0
+    val bounds = clampedCaptureBounds(webView, decorWidth, decorHeight)
+    val valid = bounds.isValidFor(webView, decorWidth, decorHeight)
+    return window?.takeIf { valid }?.let { PixelCopyGeometry(it, bounds.left, bounds.top, bounds.right, bounds.bottom) }
+}
+
+/** The clamped visible bounds of the WebView inside its decor view. */
+private data class ClampedCaptureBounds(
+    /** The left edge in window coordinates. */
+    val left: Int,
+    /** The top edge in window coordinates. */
+    val top: Int,
+    /** The right edge in window coordinates. */
+    val right: Int,
+    /** The bottom edge in window coordinates. */
+    val bottom: Int,
+) {
+    /**
+     * Whether these bounds describe a real on-screen area for [webView] inside a decor
+     * view of the given size.
+     */
+    fun isValidFor(
+        webView: WebView,
+        decorWidth: Int,
+        decorHeight: Int,
+    ): Boolean {
+        // View sizes are never negative, so a positive area means both dimensions are positive.
+        val sized = webView.width * webView.height > 0 && decorWidth * decorHeight > 0
+        val placed = right > left && bottom > top
+        return webView.isAttachedToWindow && sized && placed
+    }
+}
+
+/**
+ * Clamps the WebView bounds into its decor view.
+ * @param webView the WebView to capture.
+ * @param decorWidth the decor view width.
+ * @param decorHeight the decor view height.
+ * @return the clamped bounds.
+ */
+private fun clampedCaptureBounds(
+    webView: WebView,
+    decorWidth: Int,
+    decorHeight: Int,
+): ClampedCaptureBounds {
+    val loc = IntArray(2)
+    webView.getLocationInWindow(loc)
     val left = loc[0].coerceIn(0, (decorWidth - 1).coerceAtLeast(0))
     val top = loc[1].coerceIn(0, (decorHeight - 1).coerceAtLeast(0))
-    val right = (loc[0] + w).coerceIn(left + 1, decorWidth.coerceAtLeast(left + 1))
-    val bottom = (loc[1] + h).coerceIn(top + 1, decorHeight.coerceAtLeast(top + 1))
-    // View sizes are never negative, so a positive area means both dimensions are positive.
-    val sized = w * h > 0 && decorWidth * decorHeight > 0
-    val placed = right > left && bottom > top
-    val valid = webView.isAttachedToWindow && sized && placed
-    return window?.takeIf { valid }?.let { PixelCopyGeometry(it, left, top, right, bottom) }
+    val right = (loc[0] + webView.width).coerceIn(left + 1, decorWidth.coerceAtLeast(left + 1))
+    val bottom = (loc[1] + webView.height).coerceIn(top + 1, decorHeight.coerceAtLeast(top + 1))
+    return ClampedCaptureBounds(left, top, right, bottom)
 }
 
 /** The result of reusing or creating a ping-pong bitmap. */

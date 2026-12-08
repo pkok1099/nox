@@ -845,14 +845,22 @@ public class NoxRepository(
     ): Int {
         var addedBookmarks = 0
         payload.bookmarks.forEach { b ->
-            val allowed = (b.isFavorite && importFavorites) || (!b.isFavorite && importBookmarks)
-            val isNewBookmark = allowed && b.url.isNotBlank() && bookmarkDao.findByUrl(b.url) == null
-            if (isNewBookmark) {
+            if (isNewBackupBookmark(b, importFavorites, importBookmarks)) {
                 insertBackupBookmark(b)
                 addedBookmarks++
             }
         }
         return addedBookmarks
+    }
+
+    /** Returns whether a backup bookmark may be imported and is not already stored. */
+    private suspend fun isNewBackupBookmark(
+        b: ExportedBookmark,
+        importFavorites: Boolean,
+        importBookmarks: Boolean,
+    ): Boolean {
+        val allowed = (b.isFavorite && importFavorites) || (!b.isFavorite && importBookmarks)
+        return allowed && b.url.isNotBlank() && bookmarkDao.findByUrl(b.url) == null
     }
 
     /** Inserts one imported backup bookmark. */
@@ -873,23 +881,29 @@ public class NoxRepository(
 
     /** Imports the user scripts of a full backup; returns how many were added. */
     private suspend fun importBackupScripts(payload: FullBackupPayload, importScripts: Boolean): Int {
+        if (!importScripts || payload.scripts.isEmpty()) {
+            return 0
+        }
+        val existingNames = userScriptDao.getAllSnapshot().map { it.name.lowercase() }.toSet()
+        return importNewBackupScripts(payload.scripts, existingNames)
+    }
+
+    /** Inserts the backup scripts whose names are not already stored; returns how many were added. */
+    private suspend fun importNewBackupScripts(scripts: List<ExportedUserScript>, existingNames: Set<String>): Int {
         var addedScripts = 0
-        if (importScripts && payload.scripts.isNotEmpty()) {
-            val existingNames = userScriptDao.getAllSnapshot().map { it.name.lowercase() }.toSet()
-            payload.scripts.forEach { s ->
-                val isNewScript = s.name.isNotBlank() && s.name.lowercase() !in existingNames
-                if (isNewScript) {
-                    userScriptDao.upsert(
-                        UserScriptEntity(
-                            name = s.name,
-                            matchPattern = s.matchPattern.ifBlank { "*://*/*" },
-                            code = s.code,
-                            sourceUrl = s.sourceUrl,
-                            enabled = s.enabled,
-                        ),
-                    )
-                    addedScripts++
-                }
+        scripts.forEach { s ->
+            val isNewScript = s.name.isNotBlank() && s.name.lowercase() !in existingNames
+            if (isNewScript) {
+                userScriptDao.upsert(
+                    UserScriptEntity(
+                        name = s.name,
+                        matchPattern = s.matchPattern.ifBlank { "*://*/*" },
+                        code = s.code,
+                        sourceUrl = s.sourceUrl,
+                        enabled = s.enabled,
+                    ),
+                )
+                addedScripts++
             }
         }
         return addedScripts
@@ -897,21 +911,30 @@ public class NoxRepository(
 
     /** Imports the ad subscriptions of a full backup; returns how many were added. */
     private suspend fun importBackupSubscriptions(payload: FullBackupPayload, importAdFilters: Boolean): Int {
+        if (!importAdFilters || payload.adSubscriptions.isEmpty()) {
+            return 0
+        }
+        val existingUrls = adFilterSubscriptionDao.getAllSnapshot().map { it.url }.toSet()
+        return importNewBackupSubscriptions(payload.adSubscriptions, existingUrls)
+    }
+
+    /** Inserts the backup subscriptions whose URLs are not already stored; returns how many were added. */
+    private suspend fun importNewBackupSubscriptions(
+        subscriptions: List<ExportedAdSubscription>,
+        existingUrls: Set<String>,
+    ): Int {
         var addedSubs = 0
-        if (importAdFilters && payload.adSubscriptions.isNotEmpty()) {
-            val existingUrls = adFilterSubscriptionDao.getAllSnapshot().map { it.url }.toSet()
-            payload.adSubscriptions.forEach { sub ->
-                val isNewSubscription = sub.url.isNotBlank() && sub.url !in existingUrls
-                if (isNewSubscription) {
-                    adFilterSubscriptionDao.upsert(
-                        AdFilterSubscriptionEntity(
-                            name = sub.name.ifBlank { sub.url },
-                            url = sub.url,
-                            enabled = sub.enabled,
-                        ),
-                    )
-                    addedSubs++
-                }
+        subscriptions.forEach { sub ->
+            val isNewSubscription = sub.url.isNotBlank() && sub.url !in existingUrls
+            if (isNewSubscription) {
+                adFilterSubscriptionDao.upsert(
+                    AdFilterSubscriptionEntity(
+                        name = sub.name.ifBlank { sub.url },
+                        url = sub.url,
+                        enabled = sub.enabled,
+                    ),
+                )
+                addedSubs++
             }
         }
         return addedSubs
@@ -1320,17 +1343,31 @@ public class NoxRepository(
         /** Consumes the character at [index] and returns the next index. */
         private fun consumeChar(index: Int): Int {
             val ch = line[index]
-            return when {
-                inQuotes && ch == '"' -> {
-                    consumeClosingQuote(index)
-                }
+            return if (inQuotes) {
+                consumeQuotedChar(index, ch)
+            } else {
+                consumeUnquotedChar(index, ch)
+            }
+        }
 
-                !inQuotes && ch == '"' -> {
+        /** Consumes a character inside a quoted field. */
+        private fun consumeQuotedChar(index: Int, ch: Char): Int {
+            if (ch == '"') {
+                return consumeClosingQuote(index)
+            }
+            current.append(ch)
+            return index + 1
+        }
+
+        /** Consumes a character outside a quoted field. */
+        private fun consumeUnquotedChar(index: Int, ch: Char): Int =
+            when (ch) {
+                '"' -> {
                     inQuotes = true
                     index + 1
                 }
 
-                !inQuotes && ch == ',' -> {
+                ',' -> {
                     result.add(current.toString())
                     current.clear()
                     index + 1
@@ -1341,7 +1378,6 @@ public class NoxRepository(
                     index + 1
                 }
             }
-        }
 
         /** Consumes a quote inside a quoted field, handling an escaped double quote. */
         private fun consumeClosingQuote(index: Int): Int {

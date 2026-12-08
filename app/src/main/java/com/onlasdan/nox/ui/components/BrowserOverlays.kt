@@ -219,27 +219,24 @@ private fun RowScope.ReadAloudBarControls(state: ReadAloudState, actions: ReadAl
     IconButton(onClick = actions.onPrev, modifier = Modifier.size(44.dp)) {
         Icon(Icons.Default.SkipPrevious, contentDescription = "Sebelumnya", tint = Color.White)
     }
-    IconButton(onClick = actions.onTogglePlayPause, modifier = Modifier.size(44.dp)) {
-        Icon(
-            if (state.isPaused) {
-                Icons.Default.PlayArrow
-            } else {
-                Icons.Default.Pause
-            },
-            contentDescription =
-                if (state.isPaused) {
-                    "Lanjutkan"
-                } else {
-                    "Jeda"
-                },
-            tint = LocalNoxColors.current.accentTextOnDark,
-        )
-    }
+    ReadAloudPlayPauseButton(state, actions)
     IconButton(onClick = actions.onNext, modifier = Modifier.size(44.dp)) {
         Icon(Icons.Default.SkipNext, contentDescription = "Berikutnya", tint = Color.White)
     }
     IconButton(onClick = actions.onStop, modifier = Modifier.size(44.dp)) {
         Icon(Icons.Default.Close, contentDescription = "Hentikan Read aloud", tint = NoxPalette.GlassMutedText)
+    }
+}
+
+/** The play/pause button of the read-aloud bar, showing the resume icon while paused. */
+@Composable
+private fun RowScope.ReadAloudPlayPauseButton(state: ReadAloudState, actions: ReadAloudActions) {
+    IconButton(onClick = actions.onTogglePlayPause, modifier = Modifier.size(44.dp)) {
+        Icon(
+            if (state.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+            contentDescription = if (state.isPaused) "Lanjutkan" else "Jeda",
+            tint = LocalNoxColors.current.accentTextOnDark,
+        )
     }
 }
 
@@ -598,28 +595,34 @@ private fun contextMenuQuickCopyActionId(flags: ContextVisibilityFlags): String?
 /** Displays the web context menu dialog surface. */
 @Composable
 private fun ContextMenuDialogSurface(data: ContextMenuData, callbacks: ContextMenuCallbacks) {
-    val colors = LocalNoxColors.current
     Dialog(
         onDismissRequest = callbacks.onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(
-            modifier =
-                Modifier
-                    .safeDrawingPadding()
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
-                    .widthIn(max = 420.dp)
-                    .fillMaxWidth()
-                    .testTag("web_context_menu_dialog"),
-            shape = RoundedCornerShape(4.dp),
-            color = colors.surface,
-            contentColor = colors.ink,
-            tonalElevation = 8.dp,
-            shadowElevation = 18.dp,
-            border = BorderStroke(1.dp, colors.divider),
-        ) {
-            ContextMenuDialogColumn(data, callbacks)
-        }
+        ContextMenuDialogPanel(data, callbacks)
+    }
+}
+
+/** The panel of the web context menu dialog. */
+@Composable
+private fun ContextMenuDialogPanel(data: ContextMenuData, callbacks: ContextMenuCallbacks) {
+    val colors = LocalNoxColors.current
+    Surface(
+        modifier =
+            Modifier
+                .safeDrawingPadding()
+                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .testTag("web_context_menu_dialog"),
+        shape = RoundedCornerShape(4.dp),
+        color = colors.surface,
+        contentColor = colors.ink,
+        tonalElevation = 8.dp,
+        shadowElevation = 18.dp,
+        border = BorderStroke(1.dp, colors.divider),
+    ) {
+        ContextMenuDialogColumn(data, callbacks)
     }
 }
 

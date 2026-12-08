@@ -192,21 +192,11 @@ public fun CustomizeMenuScreen(
             activeItems = activeItems,
             colors = colors,
             totalCount = totalCount,
-            available = NoxDefaults.allCustomizeMenuItems.filterNot { activeItems.contains(it) },
+            available = customizeMenuAvailableItems(activeItems),
             filteredActive = customizeMenuFiltered(activeItems, query.value),
             filteredAvailable =
-                customizeMenuFiltered(
-                    NoxDefaults.allCustomizeMenuItems.filterNot {
-                        activeItems.contains(it)
-                    },
-                    query.value,
-                ),
-            activeIndexByItem =
-                remember(activeItems) {
-                    activeItems.withIndex().associate { (i, item) ->
-                        item to i
-                    }
-                },
+                customizeMenuFiltered(customizeMenuAvailableItems(activeItems), query.value),
+            activeIndexByItem = rememberCustomizeMenuActiveIndex(activeItems),
             query = query,
             onBack = onBack,
             onToggleItem = onToggleItem,
@@ -217,6 +207,17 @@ public fun CustomizeMenuScreen(
         )
     CustomizeMenuContent(state)
 }
+
+/** The menu items that are not currently active. */
+private fun customizeMenuAvailableItems(activeItems: List<String>): List<String> =
+    NoxDefaults.allCustomizeMenuItems.filterNot { activeItems.contains(it) }
+
+/** Remembers the active menu item to index map for the customize menu screen. */
+@Composable
+private fun rememberCustomizeMenuActiveIndex(activeItems: List<String>): Map<String, Int> =
+    remember(activeItems) {
+        activeItems.withIndex().associate { (i, item) -> item to i }
+    }
 
 /**
  * Displays the customize context menu screen.

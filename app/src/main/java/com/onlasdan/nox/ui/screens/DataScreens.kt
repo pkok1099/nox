@@ -857,26 +857,7 @@ private fun BookmarksItemTrailing(
  */
 @Composable
 private fun BookmarksFavoriteToggle(bookmark: BookmarkEntity) {
-    val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
-    val starIcon =
-        if (bookmark.isFavorite) {
-            Icons.Filled.Star
-        } else {
-            Icons.Outlined.StarOutline
-        }
-    val starDescription =
-        if (bookmark.isFavorite) {
-            "Hapus dari favorit"
-        } else {
-            "Jadikan favorit"
-        }
-    val starTint =
-        if (bookmark.isFavorite) {
-            colors.accent
-        } else {
-            colors.muted
-        }
     IconButton(
         onClick = {
             ext.actions.onToggleBookmarkFavorite(bookmark.id, !bookmark.isFavorite)
@@ -886,13 +867,23 @@ private fun BookmarksFavoriteToggle(bookmark: BookmarkEntity) {
                 .size(44.dp)
                 .testTag("bookmark_favorite_toggle_${bookmark.id}"),
     ) {
-        Icon(
-            imageVector = starIcon,
-            contentDescription = starDescription,
-            tint = starTint,
-            modifier = Modifier.size(20.dp),
-        )
+        BookmarksFavoriteStar(bookmark)
     }
+}
+
+/** The star icon of a bookmark favorite toggle, filled when the bookmark is a favorite. */
+@Composable
+private fun BookmarksFavoriteStar(bookmark: BookmarkEntity) {
+    val colors = LocalNoxColors.current
+    val starIcon = if (bookmark.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline
+    val starDescription = if (bookmark.isFavorite) "Hapus dari favorit" else "Jadikan favorit"
+    val starTint = if (bookmark.isFavorite) colors.accent else colors.muted
+    Icon(
+        imageVector = starIcon,
+        contentDescription = starDescription,
+        tint = starTint,
+        modifier = Modifier.size(20.dp),
+    )
 }
 
 /**

@@ -1216,29 +1216,7 @@ private fun ColumnScope.SheetContentBodyCall(
     initialClearSelection: ClearDataSelection,
     callbacks: SheetContentCallbacks,
 ) {
-    NoxSheetContentBody(
-        sheet = sheet,
-        initialClearSelection = initialClearSelection,
-        onDismissTop = callbacks.confirm.onDismissTop,
-        onConfirmPadam = callbacks.confirm.onConfirmPadam,
-        onConfirmClearOnExit = callbacks.confirm.onConfirmClearOnExit,
-        onPickUserAgent = callbacks.pickers.onPickUserAgent,
-        onOpenCustomUserAgent = callbacks.pickers.onOpenCustomUserAgent,
-        onSaveCustomUserAgent = callbacks.pickers.onSaveCustomUserAgent,
-        onPickSearchEngine = callbacks.pickers.onPickSearchEngine,
-        onOpenCustomSearchEngine = callbacks.pickers.onOpenCustomSearchEngine,
-        onSaveCustomSearchEngine = callbacks.inputs.onSaveCustomSearchEngine,
-        onPickHomepage = callbacks.inputs.onPickHomepage,
-        onSaveCustomHomepageUrl = callbacks.inputs.onSaveCustomHomepageUrl,
-        onPickDownloadManager = callbacks.options.onPickDownloadManager,
-        onPickDownloadLocation = callbacks.options.onPickDownloadLocation,
-        onPickVideoPlayer = callbacks.options.onPickVideoPlayer,
-        onPickAdBlock = callbacks.options.onPickAdBlock,
-        onPickTextSize = callbacks.options.onPickTextSize,
-        onPickOrientation = callbacks.display.onPickOrientation,
-        onPickLanguage = callbacks.display.onPickLanguage,
-        onPickFont = callbacks.display.onPickFont,
-    )
+    SheetContentSections(sheet = sheet, initialClearSelection = initialClearSelection, callbacks = callbacks)
 }
 
 /**
@@ -1267,14 +1245,25 @@ private fun AnimatedVisibilityScope.SheetStackPanel(
             },
         tonalElevation = 0.dp,
     ) {
-        MaterialExpressiveTheme(
-            colorScheme = MaterialTheme.colorScheme,
-            motionScheme = MaterialTheme.motionScheme,
-            typography = MaterialTheme.typography,
-            shapes = MaterialTheme.shapes,
-        ) {
-            SheetStackSheetBox(state = state, callbacks = callbacks, initialClearSelection = initialClearSelection)
-        }
+        SheetStackPanelTheme(state = state, callbacks = callbacks, initialClearSelection = initialClearSelection)
+    }
+}
+
+/** The expressive theme wrapper of the displayed sheet panel. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AnimatedVisibilityScope.SheetStackPanelTheme(
+    state: SheetStackSheetState,
+    callbacks: SheetContentCallbacks,
+    initialClearSelection: ClearDataSelection,
+) {
+    MaterialExpressiveTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        motionScheme = MaterialTheme.motionScheme,
+        typography = MaterialTheme.typography,
+        shapes = MaterialTheme.shapes,
+    ) {
+        SheetStackSheetBox(state = state, callbacks = callbacks, initialClearSelection = initialClearSelection)
     }
 }
 
@@ -1372,7 +1361,6 @@ public fun NoxBottomSheetStack(
     onPickFont: (String) -> Unit,
     initialClearSelection: ClearDataSelection,
 ) {
-    val memory = rememberSheetStackMemory(sheets = sheets)
     val callbacks =
         SheetContentCallbacks(
             confirm = SheetConfirmCallbacks(onDismissTop, onConfirmPadam, onConfirmClearOnExit),
@@ -1395,6 +1383,17 @@ public fun NoxBottomSheetStack(
                 ),
             display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
         )
+    SheetStackVisibility(sheets = sheets, callbacks = callbacks, initialClearSelection = initialClearSelection)
+}
+
+/** The animated visibility wrapper of the sheet stack. */
+@Composable
+private fun SheetStackVisibility(
+    sheets: List<NoxSheet>,
+    callbacks: SheetContentCallbacks,
+    initialClearSelection: ClearDataSelection,
+) {
+    val memory = rememberSheetStackMemory(sheets = sheets)
     AnimatedVisibility(
         visible = sheets.isNotEmpty(),
         enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
@@ -1453,6 +1452,16 @@ public fun ColumnScope.NoxSheetContentBody(
                 ),
             display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
         )
+    SheetContentSections(sheet = sheet, initialClearSelection = initialClearSelection, callbacks = callbacks)
+}
+
+/** Renders the content sections of a sheet for its callbacks. */
+@Composable
+private fun SheetContentSections(
+    sheet: NoxSheet,
+    initialClearSelection: ClearDataSelection,
+    callbacks: SheetContentCallbacks,
+) {
     SheetConfirmContent(sheet = sheet, initialClearSelection = initialClearSelection, callbacks = callbacks.confirm)
     SheetPickerInputContent(sheet = sheet, callbacks = callbacks)
     SheetOptionContent(sheet = sheet, callbacks = callbacks)
@@ -1494,6 +1503,14 @@ private fun SheetPickerInputContent(sheet: NoxSheet, callbacks: SheetContentCall
         is NoxSheet.CustomUserAgentInput -> CustomUserAgentInputContent(pickers = callbacks.pickers)
         is NoxSheet.SearchEnginePicker -> SearchEnginePickerContent(sheet = sheet, pickers = callbacks.pickers)
         is NoxSheet.CustomSearchEngineInput -> CustomSearchEngineInputContent(inputs = callbacks.inputs)
+        else -> SheetHomepageInputContent(sheet, callbacks)
+    }
+}
+
+/** Content of the homepage picker and custom homepage input sheets. */
+@Composable
+private fun SheetHomepageInputContent(sheet: NoxSheet, callbacks: SheetContentCallbacks) {
+    when (sheet) {
         is NoxSheet.HomepagePicker -> HomepagePickerContent(sheet = sheet, inputs = callbacks.inputs)
         is NoxSheet.CustomHomepageUrlInput -> CustomHomepageUrlInputContent(sheet = sheet, inputs = callbacks.inputs)
         else -> Unit
@@ -1508,12 +1525,20 @@ private fun SheetOptionContent(sheet: NoxSheet, callbacks: SheetContentCallbacks
     when (sheet) {
         is NoxSheet.DownloadManagerPicker -> DownloadManagerPickerContent(sheet = sheet, options = callbacks.options)
         is NoxSheet.DownloadLocationPicker -> DownloadLocationContent(sheet = sheet, options = callbacks.options)
-        is NoxSheet.RightSidebarPicker -> RightSidebarPickerContent(sheet = sheet)
-        is NoxSheet.TabDisplayFormPicker -> TabDisplayFormPickerContent(sheet = sheet)
-        is NoxSheet.AddressBarButtonPicker -> AddressBarButtonPickerContent(sheet = sheet)
         is NoxSheet.VideoPlayerPicker -> VideoPlayerPickerContent(sheet = sheet, options = callbacks.options)
         is NoxSheet.AdBlockingPreview -> AdBlockingPreviewContent(options = callbacks.options)
         is NoxSheet.TextSizeQuickPicker -> TextSizeQuickPickerContent(sheet = sheet, options = callbacks.options)
+        else -> SheetPickerOnlyContent(sheet)
+    }
+}
+
+/** Content of the picker sheets that need no callbacks. */
+@Composable
+private fun SheetPickerOnlyContent(sheet: NoxSheet) {
+    when (sheet) {
+        is NoxSheet.RightSidebarPicker -> RightSidebarPickerContent(sheet = sheet)
+        is NoxSheet.TabDisplayFormPicker -> TabDisplayFormPickerContent(sheet = sheet)
+        is NoxSheet.AddressBarButtonPicker -> AddressBarButtonPickerContent(sheet = sheet)
         else -> Unit
     }
 }
@@ -1969,19 +1994,7 @@ private fun FontPickerContent(sheet: NoxSheet.FontPicker, display: SheetDisplayC
 @Composable
 private fun TranslatePickerRows(sheet: NoxSheet.TranslatePicker, onDismissTop: () -> Unit) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-    val langs =
-        listOf(
-            "id" to "Bahasa Indonesia",
-            "en" to "English",
-            "ja" to "日本語 (Japanese)",
-            "ko" to "한국어 (Korean)",
-            "zh-CN" to "中文 (Simplified)",
-            "ar" to "العربية (Arabic)",
-            "es" to "Español (Spanish)",
-            "fr" to "Français (French)",
-            "de" to "Deutsch (German)",
-        )
-    langs.forEach { (code, label) ->
+    TRANSLATE_PICKER_LANGUAGES.forEach { (code, label) ->
         PickerRow(
             label = label,
             selected = code == sheet.currentLang,
@@ -1992,6 +2005,20 @@ private fun TranslatePickerRows(sheet: NoxSheet.TranslatePicker, onDismissTop: (
         )
     }
 }
+
+/** The languages offered by the translate picker, as code to label pairs. */
+private val TRANSLATE_PICKER_LANGUAGES =
+    listOf(
+        "id" to "Bahasa Indonesia",
+        "en" to "English",
+        "ja" to "日本語 (Japanese)",
+        "ko" to "한국어 (Korean)",
+        "zh-CN" to "中文 (Simplified)",
+        "ar" to "العربية (Arabic)",
+        "es" to "Español (Spanish)",
+        "fr" to "Français (French)",
+        "de" to "Deutsch (German)",
+    )
 
 /**
  * Content of the report abuse sheet.
@@ -2230,35 +2257,30 @@ public fun NoxCheckboxRow(
  */
 @Composable
 private fun CheckboxBox(checked: Boolean, colors: NoxColors = LocalNoxColors.current) {
+    val boxColor = if (checked) colors.accentDeep else Color.Transparent
+    val borderColor = if (checked) colors.accentDeep else colors.hairline
     Surface(
         modifier = Modifier.size(22.dp),
         shape = RoundedCornerShape(4.dp),
-        color =
-            if (checked) {
-                colors.accentDeep
-            } else {
-                Color.Transparent
-            },
-        border =
-            BorderStroke(
-                2.dp,
-                if (checked) {
-                    colors.accentDeep
-                } else {
-                    colors.hairline
-                },
-            ),
+        color = boxColor,
+        border = BorderStroke(2.dp, borderColor),
     ) {
         if (checked) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
+            CheckboxCheckIcon()
         }
+    }
+}
+
+/** The check mark shown inside a checked checkbox. */
+@Composable
+private fun CheckboxCheckIcon() {
+    Box(contentAlignment = Alignment.Center) {
+        Icon(
+            imageVector = Icons.Default.Check,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(14.dp),
+        )
     }
 }
 
@@ -2489,18 +2511,21 @@ private fun RowScope.SearchFieldInput(
                 innerTextField = innerTextField,
             )
         },
-        modifier =
-            Modifier
-                .weight(1f)
-                .then(
-                    if (inputTestTag != null) {
-                        Modifier.testTag(inputTestTag)
-                    } else {
-                        Modifier
-                    },
-                ),
+        modifier = searchFieldInputModifier(inputTestTag),
     )
 }
+
+/** The modifier of the search field input, tagging it for tests when requested. */
+private fun RowScope.searchFieldInputModifier(inputTestTag: String?): Modifier =
+    Modifier
+        .weight(1f)
+        .then(
+            if (inputTestTag != null) {
+                Modifier.testTag(inputTestTag)
+            } else {
+                Modifier
+            },
+        )
 
 /**
  * Placeholder decoration of the search field input.
