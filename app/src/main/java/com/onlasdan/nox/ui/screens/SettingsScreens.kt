@@ -255,7 +255,7 @@ public fun SettingsPanelContent(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = if (showBackButton) 8.dp else 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                    .padding(start = if (showBackButton) { 8.dp } else { 16.dp }, end = 16.dp, top = 4.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBackButton) {
@@ -395,7 +395,7 @@ private fun SettingsPanelBody(
                 section = "Preferences",
                 icon = Icons.Outlined.Palette,
                 title = "Theme",
-                value = if (settings.nightMode) "Dark" else "Light",
+                value = if (settings.nightMode) { "Dark" } else { "Light" },
                 keywords = "dark mode dynamic color blur tema gelap malam",
                 testTag = "setting_theme",
                 onClick = onOpenTheme,
@@ -504,7 +504,7 @@ private fun SettingsPanelBody(
                 section = "Storage & privacy",
                 icon = Icons.Outlined.Cached,
                 title = "Sync & backup (WebDAV)",
-                value = if (settings.webDavSync.serverUrl.isNotBlank()) "Configured" else null,
+                value = if (settings.webDavSync.serverUrl.isNotBlank()) { "Configured" } else { null },
                 keywords = "webdav export import json cadangkan sinkronisasi",
                 testTag = "setting_sync_backup",
                 onClick = ext.actions.onOpenWebDavSync,
@@ -812,10 +812,10 @@ private fun SettingsPanelBody(
                 clearTestTag = "settings_search_clear_button",
                 clearContentDescription = "Hapus pencarian",
                 containerColor = colors.softSurface,
-                borderColor = if (isFiltering) colors.accent else colors.hairline,
+                borderColor = if (isFiltering) { colors.accent } else { colors.hairline },
                 textColor = colors.ink,
                 mutedColor = colors.muted,
-                iconTint = if (isFiltering) colors.accentLabel else colors.muted,
+                iconTint = if (isFiltering) { colors.accentLabel } else { colors.muted },
                 cursorColor = colors.accent,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 trailingContent =
@@ -823,7 +823,7 @@ private fun SettingsPanelBody(
                         {
                             Text(
                                 text = "${filtered.size}/${entries.size}",
-                                color = if (filtered.isNotEmpty()) colors.accentLabel else colors.muted,
+                                color = if (filtered.isNotEmpty()) { colors.accentLabel } else { colors.muted },
                                 style = MaterialTheme.typography.labelMedium,
                                 modifier = Modifier.padding(horizontal = 4.dp),
                             )
@@ -1005,17 +1005,17 @@ public fun SiteConfigScreen(
             )
             NoxRowItem(
                 title = "Desktop site",
-                value = if (siteConfig.desktopSite) "On" else "Off",
+                value = if (siteConfig.desktopSite) { "On" } else { "Off" },
                 onClick = { onUpdateSiteConfig { it.copy(desktopSite = !it.desktopSite) } },
             )
             NoxRowItem(
                 title = "Images",
-                value = if (siteConfig.imagesAllowed) "Allowed" else "Blocked",
+                value = if (siteConfig.imagesAllowed) { "Allowed" } else { "Blocked" },
                 onClick = { onUpdateSiteConfig { it.copy(imagesAllowed = !it.imagesAllowed) } },
             )
             NoxRowItem(
                 title = "JavaScript",
-                value = if (siteConfig.javascriptAllowed) "Allowed" else "Blocked",
+                value = if (siteConfig.javascriptAllowed) { "Allowed" } else { "Blocked" },
                 onClick = { onUpdateSiteConfig { it.copy(javascriptAllowed = !it.javascriptAllowed) } },
             )
             NoxRowItem(
@@ -1034,12 +1034,12 @@ public fun SiteConfigScreen(
             )
             NoxRowItem(
                 title = "Ad blocking",
-                value = if (siteConfig.adBlocking) "On" else "Off",
+                value = if (siteConfig.adBlocking) { "On" } else { "Off" },
                 onClick = { onUpdateSiteConfig { it.copy(adBlocking = !it.adBlocking) } },
             )
             NoxRowItem(
                 title = "Clipboard",
-                value = if (siteConfig.clipboardAllowed) "Allowed" else "Blocked",
+                value = if (siteConfig.clipboardAllowed) { "Allowed" } else { "Blocked" },
                 onClick = { onUpdateSiteConfig { it.copy(clipboardAllowed = !it.clipboardAllowed) } },
             )
             NoxRowItem(
@@ -1051,17 +1051,17 @@ public fun SiteConfigScreen(
             )
             NoxRowItem(
                 title = "Location",
-                value = if (siteConfig.locationAllowed) "Allowed" else "Blocked",
+                value = if (siteConfig.locationAllowed) { "Allowed" } else { "Blocked" },
                 onClick = { onUpdateSiteConfig { it.copy(locationAllowed = !it.locationAllowed) } },
             )
             NoxRowItem(
                 title = "Camera",
-                value = if (siteConfig.cameraAllowed) "Allowed" else "Blocked",
+                value = if (siteConfig.cameraAllowed) { "Allowed" } else { "Blocked" },
                 onClick = { onUpdateSiteConfig { it.copy(cameraAllowed = !it.cameraAllowed) } },
             )
             NoxRowItem(
                 title = "Microphone",
-                value = if (siteConfig.microphoneAllowed) "Allowed" else "Blocked",
+                value = if (siteConfig.microphoneAllowed) { "Allowed" } else { "Blocked" },
                 onClick = { onUpdateSiteConfig { it.copy(microphoneAllowed = !it.microphoneAllowed) } },
             )
             NoxRowItem(
@@ -1073,12 +1073,12 @@ public fun SiteConfigScreen(
             )
             NoxRowItem(
                 title = "Vibrate",
-                value = if (siteConfig.vibrateAllowed) "Allowed" else "Blocked",
+                value = if (siteConfig.vibrateAllowed) { "Allowed" } else { "Blocked" },
                 onClick = { onUpdateSiteConfig { it.copy(vibrateAllowed = !it.vibrateAllowed) } },
             )
             NoxRowItem(
                 title = "Go back without reloading",
-                value = if (siteConfig.goBackWithoutReloading) "On" else "Off",
+                value = if (siteConfig.goBackWithoutReloading) { "On" } else { "Off" },
                 onClick = {
                     onUpdateSiteConfig { it.copy(goBackWithoutReloading = !it.goBackWithoutReloading) }
                 },
@@ -1189,7 +1189,7 @@ public fun ReaderModeScreen(
                             text = theme.displayName,
                             fontSize = 13.sp,
                             maxLines = 1,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontWeight = if (selected) { FontWeight.Bold } else { FontWeight.Medium },
                         )
                     }
                 }
@@ -1280,7 +1280,7 @@ public fun ReaderModeScreen(
                                 48,
                             )
                     },
-                value = if (settings.readerCustomCss.isBlank()) "Default" else "Aktif",
+                value = if (settings.readerCustomCss.isBlank()) { "Default" } else { "Aktif" },
                 onClick = { showCssDialog = true },
             )
             if (showCssDialog) {
@@ -1382,7 +1382,7 @@ public fun ToolbarsScreen(
             )
             NoxRowItem(
                 title = "Enable tab bar",
-                subtitle = if (settings.enableTabBar) "Bilah tab tampil di layar Browser" else "Mati",
+                subtitle = if (settings.enableTabBar) { "Bilah tab tampil di layar Browser" } else { "Mati" },
                 showChevron = false,
                 onClick = onToggleTabBar,
                 trailing = {
@@ -1659,11 +1659,11 @@ public fun FontSettingsScreen(
                                 .testTag("font_family_$opt")
                                 .clickable { onSelectFontFamily(opt) },
                         shape = RoundedCornerShape(4.dp),
-                        color = if (selected) colors.accentSoft else colors.surface,
+                        color = if (selected) { colors.accentSoft } else { colors.surface },
                         border =
                             BorderStroke(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) colors.accent else colors.divider,
+                                width = if (selected) { 1.5.dp } else { 1.dp },
+                                color = if (selected) { colors.accent } else { colors.divider },
                             ),
                     ) {
                         Row(
@@ -1676,8 +1676,8 @@ public fun FontSettingsScreen(
                             Text(
                                 text = opt,
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) colors.accentLabel else colors.ink,
+                                fontWeight = if (selected) { FontWeight.SemiBold } else { FontWeight.Normal },
+                                color = if (selected) { colors.accentLabel } else { colors.ink },
                                 modifier = Modifier.weight(1f),
                             )
                             if (selected) {

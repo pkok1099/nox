@@ -210,11 +210,11 @@ public fun DnsSettingsScreen(
                                 }
                             }.testTag("dns_provider_${mode.id}"),
                     shape = RoundedCornerShape(4.dp),
-                    color = if (isSelected) colors.accentSoft else colors.surface,
+                    color = if (isSelected) { colors.accentSoft } else { colors.surface },
                     border =
                         BorderStroke(
                             1.dp,
-                            if (isSelected) colors.accent else colors.hairline,
+                            if (isSelected) { colors.accent } else { colors.hairline },
                         ),
                 ) {
                     Row(
@@ -238,7 +238,7 @@ public fun DnsSettingsScreen(
                             Text(
                                 text = mode.displayName,
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                fontWeight = if (isSelected) { FontWeight.SemiBold } else { FontWeight.Medium },
                                 color = colors.ink,
                             )
                             Text(

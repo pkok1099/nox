@@ -50,7 +50,7 @@ public object SearchSuggestionService {
         limit: Int = 6,
     ): List<String> {
         val cleanQuery = query.trim()
-        if (cleanQuery.isEmpty()) return emptyList()
+        if (cleanQuery.isEmpty()) { return emptyList() }
 
         val cacheKey = "${engine.name.lowercase(Locale.ROOT)}|${cleanQuery.lowercase(Locale.ROOT)}"
         val now = System.currentTimeMillis()
@@ -106,7 +106,7 @@ public object SearchSuggestionService {
 
     internal fun parseOpenSearchResponse(rawBody: String, limit: Int = 6): List<String> {
         val trimmed = rawBody.trim()
-        if (trimmed.isEmpty()) return emptyList()
+        if (trimmed.isEmpty()) { return emptyList() }
 
         val collected = LinkedHashSet<String>()
         if (trimmed.startsWith("[")) {
@@ -119,7 +119,7 @@ public object SearchSuggestionService {
                     if (value.isNotEmpty()) {
                         collected.add(value)
                     }
-                    if (collected.size >= limit) break
+                    if (collected.size >= limit) { break }
                 }
             } else {
                 // Object list fallback (e.g. [{"phrase": "..."}])
@@ -134,7 +134,7 @@ public object SearchSuggestionService {
                     if (value.isNotEmpty()) {
                         collected.add(value)
                     }
-                    if (collected.size >= limit) break
+                    if (collected.size >= limit) { break }
                 }
             }
         }

@@ -136,7 +136,7 @@ public class MainActivity : ComponentActivity() {
             }
             val effectiveNightMode by remember {
                 derivedStateOf {
-                    if (settings.followSystemDarkMode) currentSystemInDark else settings.nightMode
+                    if (settings.followSystemDarkMode) { currentSystemInDark } else { settings.nightMode }
                 }
             }
             val effectiveSettings by remember {
@@ -529,7 +529,7 @@ public class MainActivity : ComponentActivity() {
                     "Reload" -> {
                         viewModel.reloadActiveTab()
                         viewModel.collapsePillPanel()
-                        if (!isAtBrowserRoot) navController.popBackStack()
+                        if (!isAtBrowserRoot) { navController.popBackStack() }
                     }
 
                     "Reader mode" -> {
@@ -773,7 +773,7 @@ public class MainActivity : ComponentActivity() {
                         onToggleDynamicColor = viewModel::toggleDynamicColor,
                         onToggleBlurEffect = {
                             viewModel.updateCustomization { cfg ->
-                                cfg.copy(backdropStyle = if (cfg.backdropStyle == "Blur") "Solid" else "Blur")
+                                cfg.copy(backdropStyle = if (cfg.backdropStyle == "Blur") { "Solid" } else { "Blur" })
                             }
                         },
                         onUpdateHistorySearchQuery = viewModel::updateHistorySearchQuery,

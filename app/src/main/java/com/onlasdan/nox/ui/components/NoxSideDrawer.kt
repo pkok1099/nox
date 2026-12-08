@@ -75,9 +75,9 @@ public fun BoxScope.NoxSideDrawer(
 
     AnimatedVisibility(
         visible = visible,
-        enter = slideInHorizontally(motionScheme.fastSpatialSpec()) { if (isLeft) -it else it },
-        exit = slideOutHorizontally(motionScheme.fastSpatialSpec()) { if (isLeft) -it else it },
-        modifier = Modifier.align(if (isLeft) Alignment.CenterStart else Alignment.CenterEnd),
+        enter = slideInHorizontally(motionScheme.fastSpatialSpec()) { if (isLeft) { -it } else { it }},
+        exit = slideOutHorizontally(motionScheme.fastSpatialSpec()) { if (isLeft) { -it } else { it }},
+        modifier = Modifier.align(if (isLeft) { Alignment.CenterStart } else { Alignment.CenterEnd }),
     ) {
         Box(
             modifier =
@@ -91,7 +91,7 @@ public fun BoxScope.NoxSideDrawer(
                         },
                         onHorizontalDrag = { _, dragAmount ->
                             totalDrag += dragAmount
-                            val shouldDismiss = if (isLeft) totalDrag < -48f else totalDrag > 48f
+                            val shouldDismiss = if (isLeft) { totalDrag < -48f } else { totalDrag > 48f }
                             if (!dismissed && shouldDismiss) {
                                 dismissed = true
                                 onDismiss()

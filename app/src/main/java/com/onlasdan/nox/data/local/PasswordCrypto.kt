@@ -22,7 +22,7 @@ public object PasswordCrypto {
     private fun getOrCreateKey(): SecretKey {
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         val existing = ks.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry
-        if (existing != null) return existing.secretKey
+        if (existing != null) { return existing.secretKey }
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         val spec =
@@ -44,7 +44,7 @@ public object PasswordCrypto {
      * @return the result.
      */
     public fun encrypt(plainText: String): Result<String> {
-        if (plainText.isEmpty()) return Result.success("")
+        if (plainText.isEmpty()) { return Result.success("") }
         return runCatching {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
@@ -62,12 +62,12 @@ public object PasswordCrypto {
      * @return the result.
      */
     public fun decrypt(stored: String): String {
-        if (stored.isEmpty()) return ""
-        if (!stored.startsWith(PREFIX_ENC)) return stored
+        if (stored.isEmpty()) { return "" }
+        if (!stored.startsWith(PREFIX_ENC)) { return stored }
         return runCatching {
             val payload = stored.removePrefix(PREFIX_ENC)
             val parts = payload.split(":", limit = 2)
-            if (parts.size != 2) return stored
+            if (parts.size != 2) { return stored }
             val iv = Base64.decode(parts[0], Base64.NO_WRAP)
             val data = Base64.decode(parts[1], Base64.NO_WRAP)
             val cipher = Cipher.getInstance(TRANSFORMATION)

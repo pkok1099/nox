@@ -93,7 +93,7 @@ public fun HomepageContent(
 
     val custom = settings.customization
     val isDarkHome = custom.backgroundThemeColor == "Dark" && !colors.isNight
-    val effectiveColors = if (isDarkHome) com.onlasdan.nox.ui.theme.NightNoxColors else colors
+    val effectiveColors = if (isDarkHome) { com.onlasdan.nox.ui.theme.NightNoxColors } else { colors }
 
     if (settings.homepageMode == HomepageMode.BLANK) {
         Box(
@@ -153,7 +153,7 @@ public fun HomepageContent(
                             Modifier
                                 .fillMaxSize()
                                 .background(
-                                    (if (homeColors.isNight) Color.Black else Color.White).copy(alpha = overlayAlpha),
+                                    (if (homeColors.isNight) { Color.Black } else { Color.White }).copy(alpha = overlayAlpha),
                                 ),
                     )
                 }

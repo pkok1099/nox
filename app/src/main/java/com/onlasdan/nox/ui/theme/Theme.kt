@@ -627,7 +627,7 @@ private fun noxColorsFromScheme(scheme: ColorScheme, isNight: Boolean): NoxColor
         accentDeep = scheme.primary,
         accentLabel = scheme.primary,
         accentSoft = scheme.primaryContainer,
-        accentTextOnDark = if (isNight) scheme.primary else scheme.inversePrimary,
+        accentTextOnDark = if (isNight) { scheme.primary } else { scheme.inversePrimary },
         glass = NoxPalette.GlassTranslucent,
         glassBorder = NoxPalette.GlassBorder,
         glassSoft = NoxPalette.GlassSoft,
@@ -642,8 +642,8 @@ public fun pillGlassColorsFor(
     useDynamic: Boolean,
     isNight: Boolean,
 ): NoxColors {
-    if (!useDynamic) return PillGlassNoxColors
-    val darkAccent = if (isNight) scheme.primary else scheme.inversePrimary
+    if (!useDynamic) { return PillGlassNoxColors }
+    val darkAccent = if (isNight) { scheme.primary } else { scheme.inversePrimary }
     return PillGlassNoxColors.copy(
         accent = darkAccent,
         accentDeep = scheme.primary,
@@ -661,16 +661,16 @@ public fun pillGlassColorSchemeFor(
     useDynamic: Boolean,
     isNight: Boolean,
 ): ColorScheme {
-    if (!useDynamic) return PillGlassColorScheme
-    val darkPrimary = if (isNight) scheme.primary else scheme.inversePrimary
+    if (!useDynamic) { return PillGlassColorScheme }
+    val darkPrimary = if (isNight) { scheme.primary } else { scheme.inversePrimary }
     return PillGlassColorScheme.copy(
         primary = darkPrimary,
         onPrimary = scheme.onPrimary,
         primaryContainer = scheme.primaryContainer,
         onPrimaryContainer = scheme.onPrimaryContainer,
-        secondary = if (isNight) scheme.secondary else darkPrimary,
+        secondary = if (isNight) { scheme.secondary } else { darkPrimary },
         onSecondary = scheme.onSecondary,
-        tertiary = if (isNight) scheme.tertiary else darkPrimary,
+        tertiary = if (isNight) { scheme.tertiary } else { darkPrimary },
         onTertiary = scheme.onTertiary,
     )
 }

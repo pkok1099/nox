@@ -130,7 +130,7 @@ public fun ResourceSnifferScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .then(if (inSheet) Modifier else Modifier.background(colors.background).navigationBarsPadding()),
+                .then(if (inSheet) { Modifier } else { Modifier.background(colors.background).navigationBarsPadding() }),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
@@ -338,7 +338,7 @@ public fun NetworkLogScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .then(if (inSheet) Modifier else Modifier.background(colors.background).navigationBarsPadding()),
+                .then(if (inSheet) { Modifier } else { Modifier.background(colors.background).navigationBarsPadding() }),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
@@ -398,11 +398,11 @@ public fun NetworkLogScreen(
                     items(filtered, key = { it.id }, contentType = { "network_log_item" }) { entry ->
                         Surface(
                             shape = RoundedCornerShape(4.dp),
-                            color = if (entry.blocked) colors.accentSoft else colors.softSurface,
+                            color = if (entry.blocked) { colors.accentSoft } else { colors.softSurface },
                             border =
                                 BorderStroke(
                                     1.dp,
-                                    if (entry.blocked) colors.accent.copy(alpha = 0.5f) else colors.hairline,
+                                    if (entry.blocked) { colors.accent.copy(alpha = 0.5f) } else { colors.hairline },
                                 ),
                         ) {
                             Row(
@@ -423,11 +423,11 @@ public fun NetworkLogScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Text(
-                                            text = if (entry.blocked) "BLOCKED" else entry.method,
+                                            text = if (entry.blocked) { "BLOCKED" } else { entry.method },
                                             fontFamily = JetBrainsMono,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (entry.blocked) colors.accentLabel else colors.ink,
+                                            color = if (entry.blocked) { colors.accentLabel } else { colors.ink },
                                         )
                                         Text(
                                             text = entry.resourceType,
@@ -493,7 +493,7 @@ public fun SavedPagesScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .then(if (inSheet) Modifier else Modifier.background(colors.background).navigationBarsPadding()),
+                .then(if (inSheet) { Modifier } else { Modifier.background(colors.background).navigationBarsPadding() }),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
@@ -592,12 +592,12 @@ public fun FullPasswordManagerScreen(
     val importLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument(),
-        ) { uri -> if (uri != null) onImportCsvUri(uri) }
+        ) { uri -> if (uri != null) { onImportCsvUri(uri) }}
 
     val exportLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("text/csv"),
-        ) { uri -> if (uri != null) onExportCsvUri(uri) }
+        ) { uri -> if (uri != null) { onExportCsvUri(uri) }}
 
     val headerTrailing: @Composable () -> Unit = {
         IconButton(onClick = { showAddDialog = true }, modifier = Modifier.testTag("password_add_button")) {
@@ -613,7 +613,7 @@ public fun FullPasswordManagerScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .then(if (inSheet) Modifier else Modifier.background(colors.background).navigationBarsPadding()),
+                .then(if (inSheet) { Modifier } else { Modifier.background(colors.background).navigationBarsPadding() }),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
@@ -690,7 +690,7 @@ public fun FullPasswordManagerScreen(
                         val isRevealed = entry.id in revealedIds
                         val decrypted =
                             remember(entry.encryptedPassword, isRevealed) {
-                                if (isRevealed) PasswordCrypto.decrypt(entry.encryptedPassword) else "••••••••••"
+                                if (isRevealed) { PasswordCrypto.decrypt(entry.encryptedPassword) } else { "••••••••••" }
                             }
                         val passwordLabel = stringResource(R.string.vault_password_label)
                         val copyUsernameLabel = stringResource(R.string.vault_copy_username)
@@ -734,12 +734,12 @@ public fun FullPasswordManagerScreen(
                                     IconButton(
                                         onClick = {
                                             revealedIds =
-                                                if (isRevealed) revealedIds - entry.id else revealedIds + entry.id
+                                                if (isRevealed) { revealedIds - entry.id } else { revealedIds + entry.id }
                                         },
                                         modifier = Modifier.size(44.dp),
                                     ) {
                                         Icon(
-                                            if (isRevealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                            if (isRevealed) { Icons.Outlined.VisibilityOff } else { Icons.Outlined.Visibility },
                                             contentDescription = stringResource(R.string.vault_view_password),
                                             tint = colors.ink,
                                             modifier = Modifier.size(18.dp),
@@ -867,11 +867,11 @@ public fun FullPasswordManagerScreen(
                         onValueChange = { password = it },
                         label = { Text(stringResource(R.string.vault_password_label)) },
                         singleLine = true,
-                        visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
+                        visualTransformation = if (showPw) { VisualTransformation.None } else { PasswordVisualTransformation() },
                         trailingIcon = {
                             IconButton(onClick = { showPw = !showPw }) {
                                 Icon(
-                                    if (showPw) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                    if (showPw) { Icons.Outlined.VisibilityOff } else { Icons.Outlined.Visibility },
                                     contentDescription = null,
                                 )
                             }
@@ -957,15 +957,15 @@ private fun FilterPillChip(
     val colors = LocalNoxColors.current
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = if (selected) colors.accentDeep else colors.softSurface,
-        border = BorderStroke(1.dp, if (selected) colors.accentDeep else colors.hairline),
+        color = if (selected) { colors.accentDeep } else { colors.softSurface },
+        border = BorderStroke(1.dp, if (selected) { colors.accentDeep } else { colors.hairline }),
         modifier = Modifier.height(44.dp).clickable(onClick = onClick),
     ) {
         Text(
             text = label,
             fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) Color.White else colors.ink,
+            fontWeight = if (selected) { FontWeight.SemiBold } else { FontWeight.Medium },
+            color = if (selected) { Color.White } else { colors.ink },
             modifier =
                 Modifier
                     .fillMaxHeight()

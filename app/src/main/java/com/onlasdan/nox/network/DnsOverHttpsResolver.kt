@@ -52,7 +52,7 @@ public class DnsOverHttpsResolver {
      */
     public fun resolve(hostname: String, dohEndpoint: String): List<InetAddress> {
         val cleanHost = hostname.trim().trimEnd('.')
-        if (cleanHost.isEmpty()) return emptyList()
+        if (cleanHost.isEmpty()) { return emptyList() }
 
         if (isIpLiteral(cleanHost)) {
             return listOf(InetAddress.getByName(cleanHost))
@@ -178,7 +178,7 @@ public class DnsOverHttpsResolver {
         out.write(0x00)
 
         for (label in asciiHost.split('.')) {
-            if (label.isEmpty()) continue
+            if (label.isEmpty()) { continue }
             val bytes = label.toByteArray(Charsets.US_ASCII)
             val len = bytes.size.coerceAtMost(63)
             out.write(len)
@@ -193,7 +193,7 @@ public class DnsOverHttpsResolver {
     }
 
     private fun parseDnsResponse(hostname: String, data: ByteArray): Pair<List<InetAddress>, Long> {
-        if (data.size < 12) return emptyList<InetAddress>() to 60L
+        if (data.size < 12) { return emptyList<InetAddress>() to 60L }
 
         val qdCount = u16(data, 4)
         val anCount = u16(data, 6)
@@ -201,7 +201,7 @@ public class DnsOverHttpsResolver {
 
         repeat(qdCount) {
             pos = skipName(data, pos)
-            if (pos + 4 > data.size) return emptyList<InetAddress>() to 60L
+            if (pos + 4 > data.size) { return emptyList<InetAddress>() to 60L }
             pos += 4 // QTYPE + QCLASS
         }
 
@@ -228,13 +228,13 @@ public class DnsOverHttpsResolver {
                     InetAddress.getByAddress(hostname, rawIp)
                 }.getOrNull()?.let { addr ->
                     addresses.add(addr)
-                    if (ttl in 1 until minTtl) minTtl = ttl
+                    if (ttl in 1 until minTtl) { minTtl = ttl }
                 }
             }
             pos += rdLength
         }
 
-        val effectiveTtl = if (minTtl == Long.MAX_VALUE) 120L else minTtl
+        val effectiveTtl = if (minTtl == Long.MAX_VALUE) { 120L } else { minTtl }
         return addresses to effectiveTtl
     }
 
@@ -244,8 +244,8 @@ public class DnsOverHttpsResolver {
         while (pos < data.size && steps < 128) {
             steps++
             val len = data[pos].toInt() and 0xFF
-            if (len == 0) return pos + 1
-            if ((len and 0xC0) == 0xC0) return (pos + 2).coerceAtMost(data.size)
+            if (len == 0) { return pos + 1 }
+            if ((len and 0xC0) == 0xC0) { return (pos + 2) }.coerceAtMost(data.size)
             pos += 1 + len
         }
         return data.size

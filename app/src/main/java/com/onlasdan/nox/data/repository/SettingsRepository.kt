@@ -372,7 +372,7 @@ public class SettingsRepository private constructor(
      * @param delta the delta.
      */
     public suspend fun incrementAdsBlocked(delta: Long = 1L) {
-        if (delta <= 0L) return
+        if (delta <= 0L) { return }
         writeMutex.withLock {
             val resultingPrefs =
                 dataStore.edit { prefs ->
@@ -519,7 +519,7 @@ public class SettingsRepository private constructor(
     }
 
     private fun resolveDynamicColor(prefs: Preferences): Boolean {
-        if (prefs[Keys.DYNAMIC_COLOR_USER_SET] != true) return false
+        if (prefs[Keys.DYNAMIC_COLOR_USER_SET] != true) { return false }
         return prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: false
     }
 
