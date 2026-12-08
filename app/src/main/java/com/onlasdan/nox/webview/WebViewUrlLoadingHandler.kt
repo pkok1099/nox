@@ -108,7 +108,9 @@ internal class WebViewUrlLoadingHandler(
                 }
             }
 
-            PERMISSION_LABEL_BLOCKED -> Unit
+            PERMISSION_LABEL_BLOCKED -> {
+                // Blocked: do not open the external app.
+            }
 
             else -> {
                 callbacks.onOpenExternalAppRequested(tab.id, uri.toString())

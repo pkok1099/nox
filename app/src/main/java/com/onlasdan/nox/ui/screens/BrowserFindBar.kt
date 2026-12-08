@@ -82,9 +82,10 @@ internal fun RowScope.BrowserFindBarField(scope: BrowserTopZoneScope) {
         lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = TextStyle(color = colors.ink, fontSize = 14.sp),
         cursorBrush = SolidColor(colors.accent),
-        decorator = TextFieldDecorator { inner ->
-            BrowserFindBarDecoration(textFieldState.text.toString(), inner)
-        },
+        decorator =
+            TextFieldDecorator { inner ->
+                BrowserFindBarDecoration(textFieldState.text.toString(), inner)
+            },
         modifier =
             Modifier
                 .weight(1f)

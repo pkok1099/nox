@@ -1,6 +1,7 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,10 +20,7 @@ import kotlinx.coroutines.flow.drop
  * The latest [onTextChange] is always used, so callers may close over fresh state.
  */
 @Composable
-internal fun rememberSyncedTextFieldState(
-    text: String,
-    onTextChange: (String) -> Unit,
-): TextFieldState {
+internal fun rememberSyncedTextFieldState(text: String, onTextChange: (String) -> Unit): TextFieldState {
     val state = rememberTextFieldState(initialText = text)
     val latestOnTextChange by rememberUpdatedState(onTextChange)
     LaunchedEffect(state) {
@@ -30,7 +28,10 @@ internal fun rememberSyncedTextFieldState(
     }
     LaunchedEffect(text) {
         if (state.text.toString() != text) {
-            state.setTextAndPlaceCursorAtEnd(text)
+            state.edit {
+                replace(0, length, text)
+                placeCursorAtEnd()
+            }
         }
     }
     return state
@@ -64,4 +65,16 @@ internal fun rememberSyncedTextFieldValueState(
         }
     }
     return state
+}
+
+/**
+ * Returns the text obfuscation mode for a password field: visible when the
+ * password is shown, hidden otherwise.
+ */
+internal fun obfuscationMode(visible: Boolean): TextObfuscationMode {
+    return if (visible) {
+        TextObfuscationMode.Visible
+    } else {
+        TextObfuscationMode.Hidden
+    }
 }

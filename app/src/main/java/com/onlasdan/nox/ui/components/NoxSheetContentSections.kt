@@ -22,7 +22,9 @@ internal fun SheetConfirmContent(
             ClearOnExitContent(initialClearSelection = initialClearSelection, callbacks = callbacks)
         }
 
-        else -> Unit
+        else -> {
+            // No other confirm sheet types exist.
+        }
     }
 }
 
