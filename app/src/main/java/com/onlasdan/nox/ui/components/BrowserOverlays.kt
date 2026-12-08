@@ -46,10 +46,23 @@ public fun ReadAloudFloatingBar(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    ReadAloudFloatingBar(
+        state = state,
+        actions = ReadAloudActions(onPrev, onTogglePlayPause, onNext, onStop, onCycleRate),
+        modifier = modifier,
+    )
+}
+
+/** Displays the read aloud floating bar with grouped callbacks. */
+@Composable
+internal fun ReadAloudFloatingBar(
+    state: ReadAloudState,
+    actions: ReadAloudActions,
+    modifier: Modifier = Modifier,
+) {
     if (!state.isActive) {
         return
     }
-    val actions = ReadAloudActions(onPrev, onTogglePlayPause, onNext, onStop)
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("read_aloud_bar"),
         shape = RoundedCornerShape(4.dp),
@@ -57,7 +70,7 @@ public fun ReadAloudFloatingBar(
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
         shadowElevation = 10.dp,
     ) {
-        ReadAloudBarRow(state, actions, onCycleRate)
+        ReadAloudBarRow(state, actions)
     }
 }
 
@@ -71,6 +84,8 @@ internal data class ReadAloudActions(
     val onNext: () -> Unit,
     /** The stop callback. */
     val onStop: () -> Unit,
+    /** The playback-rate cycle callback. */
+    val onCycleRate: () -> Unit,
 )
 
 /**
@@ -82,6 +97,20 @@ public fun SavePasswordBanner(
     onSave: () -> Unit,
     onNever: () -> Unit,
     onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SavePasswordBanner(
+        pending = pending,
+        actions = SavePasswordActions(onSave, onNever, onDismiss),
+        modifier = modifier,
+    )
+}
+
+/** Displays the save password banner with grouped callbacks. */
+@Composable
+internal fun SavePasswordBanner(
+    pending: PendingPasswordSave,
+    actions: SavePasswordActions,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -96,10 +125,20 @@ public fun SavePasswordBanner(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SavePasswordBannerHeader(pending)
-            SavePasswordBannerActions(onSave, onNever, onDismiss)
+            SavePasswordBannerActions(actions.onSave, actions.onNever, actions.onDismiss)
         }
     }
 }
+
+/** The save password banner callbacks. */
+internal data class SavePasswordActions(
+    /** The save callback. */
+    val onSave: () -> Unit,
+    /** The never-save callback. */
+    val onNever: () -> Unit,
+    /** The dismiss callback. */
+    val onDismiss: () -> Unit,
+)
 
 /** Displays the save password banner header. */
 @Composable
@@ -160,7 +199,20 @@ public fun WebContextMenuDialog(
     onAction: (id: String, target: WebContextMenuTarget) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    WebContextMenuDialog(
+        target = target,
+        contextItems = contextItems,
+        callbacks = ContextMenuCallbacks(onAction, onDismiss),
+    )
+}
+
+/** Displays the web context menu dialog with grouped callbacks. */
+@Composable
+internal fun WebContextMenuDialog(
+    target: WebContextMenuTarget,
+    contextItems: List<ContextMenuItem>,
+    callbacks: ContextMenuCallbacks,
+) {
     val data = rememberContextMenuData(target, contextItems)
-    val callbacks = ContextMenuCallbacks(onAction, onDismiss)
     ContextMenuDialogSurface(data, callbacks)
 }

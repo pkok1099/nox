@@ -139,7 +139,12 @@ private fun DrawerBookmarkRowFavoriteButton(data: DrawerBookmarkRowData) {
 private fun DrawerBookmarkRowFavoriteIcon(data: DrawerBookmarkRowData) {
     val colors = LocalNoxColors.current
     Icon(
-        imageVector = if (data.bookmark.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+        imageVector =
+            if (data.bookmark.isFavorite) {
+                Icons.Filled.Star
+            } else {
+                Icons.Outlined.StarOutline
+            },
         contentDescription =
             stringResource(
                 if (data.bookmark.isFavorite) {
@@ -148,7 +153,12 @@ private fun DrawerBookmarkRowFavoriteIcon(data: DrawerBookmarkRowData) {
                     R.string.bookmarks_make_favorite
                 },
             ),
-        tint = if (data.bookmark.isFavorite) colors.accent else colors.muted,
+        tint =
+            if (data.bookmark.isFavorite) {
+                colors.accent
+            } else {
+                colors.muted
+            },
         modifier = Modifier.size(20.dp),
     )
 }

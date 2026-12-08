@@ -87,8 +87,18 @@ internal fun RowScope.DrawerToggleActionButton(data: DrawerToggleActionData) {
 @Composable
 private fun RowScope.DrawerToggleActionSurface(data: DrawerToggleActionData, content: @Composable () -> Unit) {
     val colors = LocalNoxColors.current
-    val background = if (data.selected) colors.accentSoft else colors.softSurface
-    val borderColor = if (data.selected) colors.accentLabel else colors.hairline
+    val background =
+        if (data.selected) {
+            colors.accentSoft
+        } else {
+            colors.softSurface
+        }
+    val borderColor =
+        if (data.selected) {
+            colors.accentLabel
+        } else {
+            colors.hairline
+        }
     Surface(
         shape = RoundedCornerShape(4.dp),
         color = background,

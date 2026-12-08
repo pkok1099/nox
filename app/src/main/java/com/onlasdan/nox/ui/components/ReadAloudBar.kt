@@ -40,11 +40,7 @@ import java.util.Locale
 
 /** Displays the read aloud bar row. */
 @Composable
-internal fun ReadAloudBarRow(
-    state: ReadAloudState,
-    actions: ReadAloudActions,
-    onCycleRate: () -> Unit,
-) {
+internal fun ReadAloudBarRow(state: ReadAloudState, actions: ReadAloudActions) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -52,7 +48,7 @@ internal fun ReadAloudBarRow(
         ReadAloudBarIcon()
         Spacer(Modifier.width(8.dp))
         ReadAloudBarTitle(state)
-        ReadAloudRateButton(state, onCycleRate)
+        ReadAloudRateButton(state, actions.onCycleRate)
         ReadAloudBarControls(state, actions)
     }
 }
@@ -135,8 +131,17 @@ private fun RowScope.ReadAloudBarControls(state: ReadAloudState, actions: ReadAl
 private fun RowScope.ReadAloudPlayPauseButton(state: ReadAloudState, actions: ReadAloudActions) {
     IconButton(onClick = actions.onTogglePlayPause, modifier = Modifier.size(44.dp)) {
         Icon(
-            if (state.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-            contentDescription = if (state.isPaused) "Lanjutkan" else "Jeda",
+            if (state.isPaused) {
+                Icons.Default.PlayArrow
+            } else {
+                Icons.Default.Pause
+            },
+            contentDescription =
+                if (state.isPaused) {
+                    "Lanjutkan"
+                } else {
+                    "Jeda"
+                },
             tint = LocalNoxColors.current.accentTextOnDark,
         )
     }
