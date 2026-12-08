@@ -12,6 +12,7 @@ import com.onlasdan.nox.data.local.HistoryEntity
 import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.ui.screens.HistoryScreen
 import com.onlasdan.nox.ui.state.BrowserTab
+import com.onlasdan.nox.ui.state.ExtendedFeaturesActions
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 
 /** Sheet body: history view or the tab list. */
@@ -84,6 +85,7 @@ private fun DrawerTabActionDialogSection(
     hasGroups: Boolean,
 ) {
     val actionTab = dialogs.tabActionTarget ?: return
+    val actions = LocalExtendedFeatures.current.actions
     TabActionDialog(
         TabActionDialogArgs(
             tab = actionTab,
@@ -99,12 +101,19 @@ private fun DrawerTabActionDialogSection(
                 dialogs.tabActionTarget = null
                 dialogs.moveTargetTab = actionTab
             },
-            onRemoveFromGroup = {
-                dialogs.tabActionTarget = null
-                LocalExtendedFeatures.current.actions.onRemoveTabFromGroup(actionTab.id)
-            },
+            onRemoveFromGroup = { dismissTabActionAndRemoveFromGroup(dialogs, actionTab, actions) },
         ),
     )
+}
+
+/** Clears the tab action target, then removes the tab from its group. */
+private fun dismissTabActionAndRemoveFromGroup(
+    dialogs: DrawerDialogState,
+    actionTab: BrowserTab,
+    actions: ExtendedFeaturesActions,
+) {
+    dialogs.tabActionTarget = null
+    actions.onRemoveTabFromGroup(actionTab.id)
 }
 
 /** Move-to-group picker dialog. */
