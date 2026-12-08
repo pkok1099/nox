@@ -45,11 +45,29 @@ private val Context.noxDataStore: DataStore<Preferences> by preferencesDataStore
  * Simple scalar key-value preferences persisted independently of the full [NoxSettings] payload.
  */
 public data class AppPreferences(
+    /**
+     * The read aloud speech rate of the app preferences.
+     */
     val readAloudSpeechRate: Float = 1.0f,
+    /**
+     * Whether it has game mode enabled.
+     */
     val gameModeEnabled: Boolean = false,
+    /**
+     * The last active tab id of the app preferences.
+     */
     val lastActiveTabId: Long? = null,
+    /**
+     * The total ads blocked of the app preferences.
+     */
     val totalAdsBlocked: Long = 0L,
+    /**
+     * The last filter update at of the app preferences.
+     */
     val lastFilterUpdateAt: Long = 0L,
+    /**
+     * The last script update at of the app preferences.
+     */
     val lastScriptUpdateAt: Long = 0L,
 )
 

@@ -8,9 +8,21 @@ import java.net.URL
  * The remove param rule.
  */
 public data class RemoveParamRule(
+    /**
+     * The host of the remove param rule.
+     */
     val host: String? = null,
+    /**
+     * The url substring of the remove param rule.
+     */
     val urlSubstring: String? = null,
+    /**
+     * The param name of the remove param rule.
+     */
     val paramName: String? = null,
+    /**
+     * The param regex of the remove param rule.
+     */
     val paramRegex: Regex? = null,
 )
 
@@ -18,18 +30,57 @@ public data class RemoveParamRule(
  * The parsed filter rules.
  */
 public data class ParsedFilterRules(
+    /**
+     * The blocked hosts of the parsed filter rules.
+     */
     val blockedHosts: Set<String> = emptySet(),
+    /**
+     * The third party blocked hosts of the parsed filter rules.
+     */
     val thirdPartyBlockedHosts: Set<String> = emptySet(),
+    /**
+     * The list of url substrings.
+     */
     val urlSubstrings: List<String> = emptyList(),
+    /**
+     * The list of third party url substrings.
+     */
     val thirdPartyUrlSubstrings: List<String> = emptyList(),
+    /**
+     * The list of url regexes.
+     */
     val urlRegexes: List<Regex> = emptyList(),
+    /**
+     * The list of third party url regexes.
+     */
     val thirdPartyUrlRegexes: List<Regex> = emptyList(),
+    /**
+     * The redirect hosts of the parsed filter rules.
+     */
     val redirectHosts: Map<String, String> = emptyMap(),
+    /**
+     * The list of redirect substrings.
+     */
     val redirectSubstrings: List<Pair<String, String>> = emptyList(),
+    /**
+     * The list of remove param rules.
+     */
     val removeParamRules: List<RemoveParamRule> = emptyList(),
+    /**
+     * The exception hosts of the parsed filter rules.
+     */
     val exceptionHosts: Set<String> = emptySet(),
+    /**
+     * The list of global cosmetic selectors.
+     */
     val globalCosmeticSelectors: List<String> = emptyList(),
+    /**
+     * The domain cosmetic selectors of the parsed filter rules.
+     */
     val domainCosmeticSelectors: Map<String, List<String>> = emptyMap(),
+    /**
+     * The total rule count of the parsed filter rules.
+     */
     val totalRuleCount: Int = 0,
 )
 

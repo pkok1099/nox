@@ -12,8 +12,17 @@ import javax.net.ssl.HttpsURLConnection
  * The dns diagnostics result.
  */
 public data class DnsDiagnosticsResult(
+    /**
+     * The list of addresses.
+     */
     val addresses: List<String>,
+    /**
+     * The latency ms of the dns diagnostics result.
+     */
     val latencyMs: Long,
+    /**
+     * Whether it has used doh.
+     */
     val usedDoh: Boolean,
 )
 
