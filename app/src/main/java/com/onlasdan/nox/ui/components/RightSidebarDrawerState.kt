@@ -126,6 +126,6 @@ internal fun rememberScopeDrawerSheetState(scope: RightSidebarDrawerScope) =
             onOpenHistoryUrl = scope.actions.onOpenUrl,
             onDeleteHistoryItem = scope.actions.onDeleteHistoryItem,
             onClearAllHistory = scope.actions.onClearAllHistory,
-            onCloseDrawer = scope.chrome.rightExt.actions::onCloseRightSidebar,
+            onCloseDrawer = { scope.chrome.rightExt.actions.onCloseRightSidebar() },
         ),
     )
