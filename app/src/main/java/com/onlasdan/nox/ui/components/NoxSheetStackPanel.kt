@@ -73,8 +73,7 @@ internal fun SheetStackDragHandle(
                         dragOffsetY = dragOffsetY,
                         onDismissTop = onDismissTop,
                     ),
-                )
-                .padding(vertical = 8.dp),
+                ).padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         SheetDragHandleBar()

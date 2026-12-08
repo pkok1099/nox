@@ -66,12 +66,15 @@ internal fun ToolsScreenImpl(args: ToolsScreenArgs) {
 /** Renders the scrollable body column of the tools screen. */
 @Composable
 private fun ColumnScope.ToolsBodyColumn(args: ToolsScreenArgs) {
-    Column(modifier = Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp)) {
+    Column(
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+    ) {
         ToolsRowsA(args.settings, args.onFindInPage, args.onViewSource)
         ToolsRowsB(args.settings, args.onReaderMode, args.onToggleShowImages)
         ToolsRowsC()

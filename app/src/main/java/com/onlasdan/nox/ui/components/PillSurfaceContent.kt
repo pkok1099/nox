@@ -123,7 +123,6 @@ internal data class PillSurfaceContentState(
     val content: @Composable ColumnScope.() -> Unit,
 )
 
-
 /**
  * Backdrop of an expanded pill surface: frosted glass when the backdrop style asks for it.
  */
@@ -243,16 +242,17 @@ private fun SharedTransitionScope.ExpandedPillSurfacePanel(
     val visual = surfaceState.visual
     val backState = surfaceState.backState
     Surface(
-        modifier = Modifier
-            .sharedElement(
-                sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
-                animatedVisibilityScope = scopes.animatedVisibilityScope,
-                boundsTransform = scopes.boundsTransform,
-            ).then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
-            .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
-            .then(Modifier.pillSurfaceLayoutModifier(inputs))
-            .testTag("morphing_navbar_pill")
-            .clickable(interactionSource = interactionSource, indication = null) { /* consume clicks on panel */ },
+        modifier =
+            Modifier
+                .sharedElement(
+                    sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
+                    animatedVisibilityScope = scopes.animatedVisibilityScope,
+                    boundsTransform = scopes.boundsTransform,
+                ).then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
+                .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
+                .then(Modifier.pillSurfaceLayoutModifier(inputs))
+                .testTag("morphing_navbar_pill")
+                .clickable(interactionSource = interactionSource, indication = null) { /* consume clicks on panel */ },
         shape = RoundedCornerShape(visual.panelCornerRadius.value),
         color = pillSurfaceColor(),
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),

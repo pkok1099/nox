@@ -34,7 +34,6 @@ internal fun rememberSnifferMediaCount(ext: ExtendedFeaturesBundle): Int =
         }
     }
 
-
 /**
  * Floating badge for sniffed media, opening the resource sniffer.
  */
@@ -45,18 +44,19 @@ internal fun BoxScope.BrowserSnifferBadge(state: BrowserScreenState, ext: Extend
         com.onlasdan.nox.ui.components.SnifferFloatingBadge(
             mediaCount = mediaCount,
             onClick = ext.actions.onOpenResourceSniffer,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(
-                    end = 16.dp,
-                    bottom =
-                        if (ext.state.readAloudState.isActive) {
-                            152.dp
-                        } else {
-                            88.dp
-                        },
-                ),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(
+                        end = 16.dp,
+                        bottom =
+                            if (ext.state.readAloudState.isActive) {
+                                152.dp
+                            } else {
+                                88.dp
+                            },
+                    ),
         )
     }
 }

@@ -4,9 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.core.graphics.scale
 import java.io.File
 import java.io.FileOutputStream
-import androidx.core.graphics.scale
 
 private const val MEMORY_CACHE_MAX_ENTRIES = 96
 private const val PNG_COMPRESSION_QUALITY = 90

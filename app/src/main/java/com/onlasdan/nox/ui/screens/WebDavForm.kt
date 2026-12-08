@@ -37,12 +37,16 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 /** The content column of the WebDAV sync screen. */
 @Composable
 internal fun ColumnScope.WebDavSyncColumn(form: WebDavForm, ops: WebDavSyncOps) {
-    Column(modifier = Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         WebDavFormFields(form)
         WebDavFormActions(form, ops)
         HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))

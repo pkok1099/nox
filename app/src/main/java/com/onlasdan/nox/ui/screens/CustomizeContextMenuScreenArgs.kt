@@ -112,12 +112,13 @@ private fun CustomizeContextMenuResetButton(onReset: () -> Unit) {
 @Composable
 private fun ColumnScope.CustomizeContextMenuList(state: CustomizeContextMenuScreenState) {
     LazyColumn(
-        modifier = Modifier
-            .weight(1f)
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .weight(1f)
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
     ) {
         itemsIndexed(
             state.settings.contextMenuItems,

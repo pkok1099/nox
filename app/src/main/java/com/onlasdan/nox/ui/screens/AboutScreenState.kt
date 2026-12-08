@@ -66,12 +66,13 @@ internal fun AboutContent(state: AboutScreenState) {
 @Composable
 private fun ColumnScope.AboutBodyColumn(state: AboutScreenState) {
     Column(
-        modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AboutHeader(state)

@@ -101,7 +101,6 @@ internal fun Modifier.inspectorOuterModifier(inSheet: Boolean): Modifier {
     return Modifier.fillMaxSize().then(sheetModifier)
 }
 
-
 /** Renders the body of the resource sniffer screen. */
 @Composable
 private fun ResourceSnifferContent(
@@ -119,11 +118,14 @@ private fun ResourceSnifferContent(
             onCloseSheet = chrome.onCloseSheet,
             content = { SnifferHeaderTrailing(resources.isNotEmpty(), actions.onRescan, actions.onClear) },
         )
-        Column(modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)) {
+        Column(
+            modifier =
+                Modifier
+                    .widthIn(max = 600.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+        ) {
             if (chrome.onToggleShowPopupButton != null) {
                 SnifferPopupToggleRow(chrome.showPopupButton, chrome.onToggleShowPopupButton)
             }

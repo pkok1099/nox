@@ -37,7 +37,6 @@ internal fun Modifier.toolsOuterModifier(inSheet: Boolean): Modifier {
     return Modifier.fillMaxSize().then(sheetModifier)
 }
 
-
 /** Renders the find, translate and view-source rows of the tools screen. */
 @Composable
 internal fun ToolsRowsA(

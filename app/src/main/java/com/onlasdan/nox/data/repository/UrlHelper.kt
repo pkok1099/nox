@@ -1,7 +1,7 @@
 package com.onlasdan.nox.data.repository
 
-import android.net.Uri
 import android.webkit.URLUtil
+import androidx.core.net.toUri
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.SearchEngine
@@ -11,7 +11,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import androidx.core.net.toUri
 
 private const val BYTES_PER_KB = 1024.0
 

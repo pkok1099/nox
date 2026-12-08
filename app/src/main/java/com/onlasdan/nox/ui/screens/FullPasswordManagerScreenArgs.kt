@@ -181,12 +181,13 @@ private fun ColumnScope.PasswordManagerRefreshBox(
     PullToRefreshBox(
         isRefreshing = ext.state.isRefreshingLocalData,
         onRefresh = { ext.actions.onRefreshLocalData("Kata sandi") },
-        modifier = Modifier
-            .weight(1f)
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxWidth()
-            .testTag("passwords_pull_refresh"),
+        modifier =
+            Modifier
+                .weight(1f)
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .testTag("passwords_pull_refresh"),
     ) {
         PasswordManagerSections(model, launchers.importLauncher, showers)
     }
@@ -203,7 +204,6 @@ private fun PasswordManagerHeader(chrome: ScreenChrome, showers: PasswordDialogS
         content = { PasswordAddButton(showers.onShowAdd) },
     )
 }
-
 
 /** Renders the add-password button in the password manager header. */
 @Composable

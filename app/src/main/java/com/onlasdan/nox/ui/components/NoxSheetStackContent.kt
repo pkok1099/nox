@@ -162,16 +162,20 @@ private fun AnimatedVisibilityScope.SheetStackPanelSurface(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
-        modifier = Modifier
-            .animateEnterExit(enter = sheetStackEnterTransition(), exit = sheetStackExitTransition())
-            .graphicsLayer {
-                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-                translationY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
-                clip = true
-            }.widthIn(max = 600.dp)
-            .fillMaxWidth()
-            .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
-            .clickable(interactionSource = interactionSource, indication = null) { /* consume click inside sheet */ },
+        modifier =
+            Modifier
+                .animateEnterExit(enter = sheetStackEnterTransition(), exit = sheetStackExitTransition())
+                .graphicsLayer {
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                    translationY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
+                    clip = true
+                }.widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                ) { /* consume click inside sheet */ },
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
         color = panelColors.sheetBaseColor,
         contentColor = panelColors.colors.ink,

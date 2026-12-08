@@ -32,9 +32,6 @@ internal fun Modifier.customizationColumnModifier(inSheet: Boolean, colors: NoxC
             },
         )
 
-
-
-
 /**
  * Holds the customization screen state.
  */

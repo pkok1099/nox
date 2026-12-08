@@ -66,7 +66,6 @@ internal fun Modifier.sheetDragModifier(
         )
     }
 
-
 /**
  * Modifier of the sheet stack sheet box, painting its base color behind the content.
  */

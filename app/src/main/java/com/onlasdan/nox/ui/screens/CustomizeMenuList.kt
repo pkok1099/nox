@@ -38,12 +38,13 @@ import com.onlasdan.nox.ui.theme.NoxColors
 @Composable
 internal fun ColumnScope.CustomizeMenuList(state: CustomizeMenuScreenState) {
     LazyColumn(
-        modifier = Modifier
-            .weight(1f)
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .weight(1f)
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
     ) {
         customizeMenuActiveSection(state)
         customizeMenuAvailableSection(state)

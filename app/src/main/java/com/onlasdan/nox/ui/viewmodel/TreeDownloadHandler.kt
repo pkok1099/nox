@@ -4,12 +4,12 @@ import android.app.Application
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.webkit.CookieManager
+import androidx.core.net.toUri
 import com.onlasdan.nox.data.repository.NoxRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.core.net.toUri
 
 private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 20_000
 private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000

@@ -44,7 +44,6 @@ private fun Modifier.settingsScreenOuterModifier(inSheet: Boolean, background: C
             },
         )
 
-
 /**
  * Shared scaffold of the settings screens: back handling, header, scrollable content.
  */
@@ -67,12 +66,15 @@ internal fun SettingsScreenScaffold(
             onBack = onBack,
             onCloseSheet = onCloseSheet,
         )
-        Column(modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)) {
+        Column(
+            modifier =
+                Modifier
+                    .widthIn(max = 600.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+        ) {
             content()
         }
     }

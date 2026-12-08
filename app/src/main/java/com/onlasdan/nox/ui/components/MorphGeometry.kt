@@ -41,8 +41,7 @@ internal data class MorphGeometry(
  * Status bar height in px, 0 when unknown.
  */
 @Composable
-private fun morphTopInsetPx(): Int =
-    WindowInsets.systemBars.getTop(LocalDensity.current)
+private fun morphTopInsetPx(): Int = WindowInsets.systemBars.getTop(LocalDensity.current)
 
 /**
  * Layout geometry of the morphing navbar pill overlay.

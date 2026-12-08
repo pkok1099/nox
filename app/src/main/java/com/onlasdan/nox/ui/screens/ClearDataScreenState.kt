@@ -75,12 +75,13 @@ internal fun ClearDataContent(state: ClearDataScreenState) {
 @Composable
 private fun ColumnScope.ClearDataOptions(state: ClearDataScreenState) {
     Column(
-        modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
     ) {
         ClearDataIntroText()
         ClearDataChecklist(
@@ -106,7 +107,6 @@ private fun ClearDataIntroText() {
         modifier = Modifier.padding(bottom = 8.dp),
     )
 }
-
 
 /**
  * Displays the clear data action buttons.

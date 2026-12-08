@@ -90,18 +90,19 @@ private fun LazyGridItemScope.MenuGridTile(
     state: MenuPanelState,
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .zIndex(1f.takeIf { tileState.isDragging } ?: 0f)
-            .then(Modifier.animateItem().takeIf { !tileState.isDragging } ?: Modifier)
-            .graphicsLayer {
-                if (tileState.isDragging) {
-                    applyTileDragOffset(state, label)
-                }
-                scaleX = tileState.animation.dragScaleState.value
-                scaleY = tileState.animation.dragScaleState.value
-                alpha = tileState.animation.tileAlphaState.value
-            },
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .zIndex(1f.takeIf { tileState.isDragging } ?: 0f)
+                .then(Modifier.animateItem().takeIf { !tileState.isDragging } ?: Modifier)
+                .graphicsLayer {
+                    if (tileState.isDragging) {
+                        applyTileDragOffset(state, label)
+                    }
+                    scaleX = tileState.animation.dragScaleState.value
+                    scaleY = tileState.animation.dragScaleState.value
+                    alpha = tileState.animation.tileAlphaState.value
+                },
     ) {
         if (tileState.isToggleItem) {
             MenuToggleTileContent(label, tileState, state)

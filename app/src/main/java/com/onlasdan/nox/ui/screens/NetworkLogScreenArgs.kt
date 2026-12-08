@@ -79,11 +79,14 @@ private fun NetworkLogContent(
             onCloseSheet = chrome.onCloseSheet,
             content = { NetworkLogHeaderTrailing(entries.isNotEmpty(), actions.onClear) },
         )
-        Column(modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxSize()
-            .padding(horizontal = 16.dp)) {
+        Column(
+            modifier =
+                Modifier
+                    .widthIn(max = 600.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+        ) {
             NetworkLogSearchField(search) { search = it }
             NetworkLogFilterRow(entries, filterMode) { filterMode = it }
             NetworkLogListBody(filtered, actions)

@@ -147,7 +147,6 @@ private fun Modifier.scriptsOuterModifier(inSheet: Boolean): Modifier {
     }
 }
 
-
 /** Renders the body of the scripts screen, including the script editor dialog. */
 @Composable
 private fun ScriptsContent(
@@ -200,12 +199,16 @@ private fun ColumnScope.ScriptsBodyColumn(args: ScriptsColumnArgs) {
     val data = args.data
     val actions = args.actions
     val editor = args.editor
-    Column(modifier = Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         ScriptsTopRows(data, actions)
         Spacer(modifier = Modifier.height(8.dp))
         ScriptsListSection(data.scripts, actions) { editor.openEditor(it) }

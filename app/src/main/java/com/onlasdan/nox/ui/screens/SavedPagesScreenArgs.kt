@@ -75,18 +75,18 @@ private fun SavedPagesContent(
         PullToRefreshBox(
             isRefreshing = ext.state.isRefreshingLocalData,
             onRefresh = { ext.actions.onRefreshLocalData("Halaman tersimpan") },
-            modifier = Modifier
-                .weight(1f)
-                .widthIn(max = 600.dp)
-                .align(Alignment.CenterHorizontally)
-                .fillMaxWidth()
-                .testTag("saved_pages_pull_refresh"),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .widthIn(max = 600.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .fillMaxWidth()
+                    .testTag("saved_pages_pull_refresh"),
         ) {
             SavedPagesList(savedPages = savedPages, actions = actions)
         }
     }
 }
-
 
 /** Renders the lazy list of saved pages, or an empty state when there is none. */
 @Composable

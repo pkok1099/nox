@@ -206,12 +206,12 @@ private fun ColumnScope.HistorySearchField(searchQuery: String, onQueryChange: (
         singleLine = true,
         shape = RoundedCornerShape(4.dp),
         colors = historySearchFieldColors(colors),
-        modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .testTag("history_search_input"),
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .testTag("history_search_input"),
     )
 }
-
