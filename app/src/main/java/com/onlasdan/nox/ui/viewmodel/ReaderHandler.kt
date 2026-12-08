@@ -1,0 +1,107 @@
+package com.onlasdan.nox.ui.viewmodel
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import com.onlasdan.nox.ui.state.NoxRoute
+import kotlinx.coroutines.launch
+
+/**
+ * Opens the reader mode, the view source and the find-in-page state.
+ */
+internal class ReaderHandler(private val state: BrowserState) {
+    /**
+     * Opens the reader mode.
+     */
+    public fun openReaderMode() {
+        launchReaderMode(force = false)
+    }
+
+    private fun launchReaderMode(force: Boolean) {
+        val tab = state.activeTab.value ?: return
+        if (tab.isHomepage) {
+            state.showToast("Reader mode tersedia di halaman artikel.")
+            return
+        }
+        state.collapsePillPanel()
+        state.navigateEventMutable.value = NoxRoute.Browser
+        if (!force && state.settings.value.readerRequireConfirmation) {
+            state.pendingReaderConfirmMutable.value = true
+        } else {
+            state.pendingReaderConfirmMutable.value = false
+            state.isLoadingReaderMutable.value = true
+            state.webViewPool?.extractReaderContent(tab.id) { content ->
+                state.isLoadingReaderMutable.value = false
+                state.readerContentMutable.value = content
+            }
+        }
+    }
+
+    /**
+     * Performs the confirm reader mode operation.
+     */
+    public fun confirmReaderMode() {
+        launchReaderMode(force = true)
+    }
+
+    /**
+     * Performs the dismiss reader confirm operation.
+     */
+    public fun dismissReaderConfirm() {
+        state.pendingReaderConfirmMutable.value = false
+    }
+
+    /**
+     * Closes the reader mode.
+     */
+    public fun closeReaderMode() {
+        state.readerContentMutable.value = null
+        state.isLoadingReaderMutable.value = false
+        state.pendingReaderConfirmMutable.value = false
+    }
+
+    /**
+     * Toggles the reader serif font.
+     */
+    public fun toggleReaderSerifFont() {
+        state.scope.launch {
+            state.repository.updateSettings { it.copy(readerUseSerif = !it.readerUseSerif) }
+        }
+    }
+
+    // Padam + Clear Data
+
+    /**
+     * Opens the view source.
+     */
+    public fun openViewSource() {
+        val tab = state.activeTab.value ?: return
+        if (tab.isHomepage) {
+            state.showToast("Sumber tidak tersedia di Homepage.")
+            return
+        }
+        state.collapsePillPanel()
+        state.navigateEventMutable.value = NoxRoute.Browser
+        state.webViewPool?.extractSource(tab.id) { html ->
+            state.viewSourceHtmlMutable.value = html
+        }
+    }
+
+    /**
+     * Closes the view source.
+     */
+    public fun closeViewSource() {
+        state.viewSourceHtmlMutable.value = null
+    }
+
+    /**
+     * Performs the copy view source operation.
+     * @param context the context.
+     */
+    public fun copyViewSource(context: Context) {
+        val html = state.viewSourceHtmlMutable.value ?: return
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("HTML Source", html))
+        state.showToast("Sumber halaman disalin.")
+    }
+}
