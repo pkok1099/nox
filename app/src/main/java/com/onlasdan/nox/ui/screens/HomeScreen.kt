@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,7 +39,7 @@ internal const val MIN_BORDER_WIDTH_PX = 1
 
 internal const val MAX_BORDER_WIDTH_PX = 3
 
-internal const val MAX_RECENT_SEARCHES = 5
+internal const val MAX_HOME_RECENT_SEARCHES = 5
 
 internal const val MAX_HOME_FAVORITES = 4
 

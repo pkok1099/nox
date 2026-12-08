@@ -149,8 +149,8 @@ private fun CustomizationPreviewFavoriteChip(letter: String, state: Customizatio
 private fun customizationPreviewFavoriteSize(favoriteWidthPx: Int): Dp =
     favoriteWidthPx
         .coerceIn(
-            MIN_FAVORITE_WIDTH_PX,
-            MAX_FAVORITE_WIDTH_PX,
+            PREVIEW_MIN_FAVORITE_WIDTH_PX,
+            PREVIEW_MAX_FAVORITE_WIDTH_PX,
         ).dp
 
 /**

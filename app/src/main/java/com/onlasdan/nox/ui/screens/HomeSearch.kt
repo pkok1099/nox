@@ -147,7 +147,7 @@ private fun RowScope.HomeSearchHintText() {
 @Composable
 internal fun HomeRecentSearches(state: HomepageContentState) {
     val ext = LocalExtendedFeatures.current
-    val recentSearches = ext.state.searchHistory.take(MAX_RECENT_SEARCHES)
+    val recentSearches = ext.state.searchHistory.take(MAX_HOME_RECENT_SEARCHES)
     if (recentSearches.isEmpty()) {
         return
     }
