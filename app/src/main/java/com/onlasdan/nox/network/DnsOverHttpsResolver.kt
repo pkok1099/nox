@@ -295,7 +295,8 @@ public class DnsOverHttpsResolver {
             val addresses = mutableListOf<InetAddress>()
             var minTtl = Long.MAX_VALUE
             pos = start
-            for (answerIndex in 0 until anCount) {
+            var remainingAnswers = anCount
+            while (remainingAnswers-- > 0) {
                 val read = readAnswer() ?: continue
                 read.address?.let { addr ->
                     addresses.add(addr)
