@@ -67,7 +67,13 @@ internal fun SheetStackDragHandle(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .then(Modifier.sheetDragModifier(guardKey = guardKey, dragOffsetY = dragOffsetY, onDismissTop = onDismissTop))
+                .then(
+                    Modifier.sheetDragModifier(
+                        guardKey = guardKey,
+                        dragOffsetY = dragOffsetY,
+                        onDismissTop = onDismissTop,
+                    ),
+                )
                 .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

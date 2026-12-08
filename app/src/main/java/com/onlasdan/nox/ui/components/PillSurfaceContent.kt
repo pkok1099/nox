@@ -219,38 +219,45 @@ internal fun SharedTransitionScope.ExpandedPillSurface(
     surfaceState: ExpandedPillSurfaceState,
     contentState: PillSurfaceContentState,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Surface(
-            modifier = Modifier
-                .sharedElement(
-                    sharedContentState =
-                        rememberSharedContentState(
-                            key = PillSharedElementKey.Container,
-                        ),
-                    animatedVisibilityScope = scopes.animatedVisibilityScope,
-                    boundsTransform = scopes.boundsTransform,
-                ).then(Modifier.pillSurfaceOffsetModifier(surfaceState.layoutInputs.dragState, surfaceState.layoutInputs.pads))
-                .then(
-                    Modifier.pillSurfaceGraphicsLayerModifier(
-                        surfaceState.layoutInputs.dragState,
-                        surfaceState.visual.surfaceFlags,
-                        surfaceState.backState,
-                    ),
-                ).then(Modifier.pillSurfaceLayoutModifier(surfaceState.layoutInputs))
-                .testTag("morphing_navbar_pill")
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { /* consume clicks on panel */ },
-            shape = RoundedCornerShape(surfaceState.visual.panelCornerRadius.value),
-            color = pillSurfaceColor(),
-            border = BorderStroke(1.dp, NoxPalette.GlassBorder),
-            shadowElevation = pillSurfaceShadowElevation(surfaceState.visual.showShadow),
-        ) {
-            ExpandedPillSurfaceContent(scopes, surfaceState, contentState)
-        }
+        ExpandedPillSurfacePanel(scopes, surfaceState, contentState, interactionSource)
+    }
+}
+
+/**
+ * Sheet panel of an expanded pill surface: shared element, drag, size, and surface state.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun SharedTransitionScope.ExpandedPillSurfacePanel(
+    scopes: MorphTransitionScopes,
+    surfaceState: ExpandedPillSurfaceState,
+    contentState: PillSurfaceContentState,
+    interactionSource: MutableInteractionSource,
+) {
+    val inputs = surfaceState.layoutInputs
+    val visual = surfaceState.visual
+    val backState = surfaceState.backState
+    Surface(
+        modifier = Modifier
+            .sharedElement(
+                sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
+                animatedVisibilityScope = scopes.animatedVisibilityScope,
+                boundsTransform = scopes.boundsTransform,
+            ).then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
+            .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
+            .then(Modifier.pillSurfaceLayoutModifier(inputs))
+            .testTag("morphing_navbar_pill")
+            .clickable(interactionSource = interactionSource, indication = null) { /* consume clicks on panel */ },
+        shape = RoundedCornerShape(visual.panelCornerRadius.value),
+        color = pillSurfaceColor(),
+        border = BorderStroke(1.dp, NoxPalette.GlassBorder),
+        shadowElevation = pillSurfaceShadowElevation(visual.showShadow),
+    ) {
+        ExpandedPillSurfaceContent(scopes, surfaceState, contentState)
     }
 }

@@ -107,7 +107,10 @@ internal fun sheetBackdropNoiseAlpha(colors: NoxColors): Float =
 /**
  * Modifier that swallows all touches while the sheet is not accepting input yet.
  */
-internal fun Modifier.sheetInputBlockModifier(sheetGuardKey: Pair<NoxSheet, Int>, sheetAcceptsInput: Boolean): Modifier =
+internal fun Modifier.sheetInputBlockModifier(
+    sheetGuardKey: Pair<NoxSheet, Int>,
+    sheetAcceptsInput: Boolean,
+): Modifier =
     if (!sheetAcceptsInput) {
         Modifier.pointerInput(sheetGuardKey) {
             awaitPointerEventScope {
