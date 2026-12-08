@@ -1041,7 +1041,9 @@ public class WebViewPool(
                             syncNightModeCss(view, shouldForceDark)
                             if (currentSettings.privacy.disableWebRtc) {
                                 view?.evaluateJavascript(
-                                    "try{Object.defineProperty(window,'RTCPeerConnection',{value:undefined});Object.defineProperty(window,'webkitRTCPeerConnection',{value:undefined});}catch(e){}",
+                                    "try{Object.defineProperty(window,'RTCPeerConnection'," +
+                                        "{value:undefined});Object.defineProperty(window," +
+                                        "'webkitRTCPeerConnection',{value:undefined});}catch(e){}",
                                     null,
                                 )
                             }
@@ -1246,7 +1248,8 @@ public class WebViewPool(
         if (list.isEmpty()) { return }
         list.forEach { script ->
             if (matchesPattern(url, script.matchPattern) && script.code.isNotBlank()) {
-                val wrapped = "try { (function(){\n${script.code}\n})(); } catch(e) { console.warn('Nox script error:', e); }"
+                val wrapped = "try { (function(){\n${script.code}\n})(); } " +
+                    "catch(e) { console.warn('Nox script error:', e); }"
                 view.evaluateJavascript(wrapped, null)
             }
         }

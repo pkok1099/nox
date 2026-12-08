@@ -228,7 +228,8 @@ public object UrlHelper {
             return NoxDefaults.builtinUserAgents.firstOrNull { it.name == "desktop" }?.userAgentString
         }
         if (settings.userAgentName == "Default") {
-            // Use genuine system WebView User-Agent so UA matches Sec-CH-UA Client Hints (avoids Google reCAPTCHA mismatch)
+            // Use genuine system WebView User-Agent so UA matches Sec-CH-UA Client
+            // Hints (avoids Google reCAPTCHA mismatch)
             return null
         }
         val all = NoxDefaults.builtinUserAgents + settings.customUserAgents

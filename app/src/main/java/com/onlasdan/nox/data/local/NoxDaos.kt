@@ -57,7 +57,8 @@ public interface BookmarkDao : BaseDao<BookmarkEntity> {
     public suspend fun insertAll(bookmarks: List<BookmarkEntity>)
 
     @Query(
-        "SELECT * FROM bookmarks WHERE (',' || LOWER(tags) || ',') LIKE '%,' || LOWER(:tag) || ',%' ORDER BY createdAt DESC",
+        "SELECT * FROM bookmarks WHERE (',' || LOWER(tags) || " +
+            "',') LIKE '%,' || LOWER(:tag) || ',%' ORDER BY createdAt DESC",
     )
     /**
      * Observes the by tag as a flow.

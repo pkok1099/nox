@@ -153,7 +153,8 @@ public fun HomepageContent(
                             Modifier
                                 .fillMaxSize()
                                 .background(
-                                    (if (homeColors.isNight) { Color.Black } else { Color.White }).copy(alpha = overlayAlpha),
+                                    (if (homeColors.isNight) { Color.Black } else { Color.White })
+                                        .copy(alpha = overlayAlpha),
                                 ),
                     )
                 }

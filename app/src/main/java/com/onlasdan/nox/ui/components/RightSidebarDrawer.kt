@@ -361,7 +361,11 @@ public fun NoxRightSidebarDrawerSheet(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (isIncognitoMode) { Icons.Filled.VisibilityOff } else { Icons.Outlined.VisibilityOff },
+                            imageVector = if (isIncognitoMode) {
+                                Icons.Filled.VisibilityOff
+                            } else {
+                                Icons.Outlined.VisibilityOff
+                            },
                             contentDescription = stringResource(R.string.sidebar_incognito),
                             tint = if (isIncognitoMode) { NoxPalette.Ink } else { colors.ink },
                             modifier = Modifier.size(20.dp),
@@ -458,7 +462,11 @@ public fun NoxRightSidebarDrawerSheet(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = if (isIncognitoMode) { Icons.Outlined.VisibilityOff } else { Icons.Outlined.Layers },
+                                    imageVector = if (isIncognitoMode) {
+                                        Icons.Outlined.VisibilityOff
+                                    } else {
+                                        Icons.Outlined.Layers
+                                    },
                                     contentDescription = null,
                                     tint = colors.accentLabel,
                                     modifier = Modifier.size(24.dp),
@@ -548,7 +556,8 @@ public fun NoxRightSidebarDrawerSheet(
                                         isActive = tab.id == activeTabId,
                                         groupColorHex = group.colorHex,
                                         isDragging = isDragging,
-                                        dragOffsetYProvider = if (isDragging) { dragOffsetProvider } else { zeroOffsetProvider },
+                                        dragOffsetYProvider =
+                                            if (isDragging) { dragOffsetProvider } else { zeroOffsetProvider },
                                         reorderShiftY = computeShiftYFor(tab.id),
                                         isDropTargetForGroup = isDropTarget && dropAsGroup,
                                         isDropTargetForReorder = isDropTarget && !dropAsGroup,
@@ -663,7 +672,8 @@ public fun NoxRightSidebarDrawerSheet(
                                 isActive = tab.id == activeTabId,
                                 groupColorHex = null,
                                 isDragging = isDragging,
-                                dragOffsetYProvider = if (isDragging) { dragOffsetProvider } else { zeroOffsetProvider },
+                                dragOffsetYProvider =
+                                    if (isDragging) { dragOffsetProvider } else { zeroOffsetProvider },
                                 reorderShiftY = computeShiftYFor(tab.id),
                                 isDropTargetForGroup = isDropTarget && dropAsGroup,
                                 isDropTargetForReorder = isDropTarget && !dropAsGroup,
@@ -1031,7 +1041,11 @@ private fun TabGroupHeaderRow(
                 color = colors.muted,
             )
             Icon(
-                imageVector = if (group.isCollapsed) { Icons.AutoMirrored.Filled.KeyboardArrowRight } else { Icons.Default.KeyboardArrowDown },
+                imageVector = if (group.isCollapsed) {
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight
+                } else {
+                    Icons.Default.KeyboardArrowDown
+                },
                 contentDescription =
                     if (group.isCollapsed) {
                         stringResource(

@@ -230,7 +230,8 @@ public fun ReaderModeOverlay(
                             .testTag("reader_bookmark_button"),
                 ) {
                     Icon(
-                        imageVector = if (isBookmarked) { Icons.Filled.Bookmark } else { Icons.Outlined.BookmarkBorder },
+                        imageVector =
+                            if (isBookmarked) { Icons.Filled.Bookmark } else { Icons.Outlined.BookmarkBorder },
                         contentDescription = if (isBookmarked) { "Hapus bookmark" } else { "Simpan bookmark" },
                         tint = if (isBookmarked) { colors.accent } else { fg },
                     )
@@ -589,7 +590,11 @@ public fun ReaderModeOverlay(
                                         border =
                                             BorderStroke(
                                                 width = if (selected) { 2.5.dp } else { 1.dp },
-                                                color = if (selected) { colors.accent } else { panelMuted.copy(alpha = 0.4f) },
+                                                color = if (selected) {
+                                                    colors.accent
+                                                } else {
+                                                    panelMuted.copy(alpha = 0.4f)
+                                                },
                                             ),
                                     ) {}
                                     if (selected) {

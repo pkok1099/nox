@@ -130,7 +130,11 @@ public fun ResourceSnifferScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .then(if (inSheet) { Modifier } else { Modifier.background(colors.background).navigationBarsPadding() }),
+                .then(if (inSheet) {
+                    Modifier
+                } else {
+                    Modifier.background(colors.background).navigationBarsPadding()
+                }),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
@@ -338,7 +342,11 @@ public fun NetworkLogScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .then(if (inSheet) { Modifier } else { Modifier.background(colors.background).navigationBarsPadding() }),
+                .then(if (inSheet) {
+                    Modifier
+                } else {
+                    Modifier.background(colors.background).navigationBarsPadding()
+                }),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
@@ -493,7 +501,11 @@ public fun SavedPagesScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .then(if (inSheet) { Modifier } else { Modifier.background(colors.background).navigationBarsPadding() }),
+                .then(if (inSheet) {
+                    Modifier
+                } else {
+                    Modifier.background(colors.background).navigationBarsPadding()
+                }),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
@@ -527,7 +539,8 @@ public fun SavedPagesScreen(
                         BoxEmptyState(
                             icon = Icons.Outlined.Bookmarks,
                             title = "Belum ada halaman tersimpan",
-                            subtitle = "Gunakan aksi Save di Menu untuk menyimpan halaman web agar bisa dibaca offline.",
+                            subtitle = "Gunakan aksi Save di Menu untuk " +
+                                "menyimpan halaman web agar bisa dibaca offline.",
                         )
                     }
                 } else {
@@ -613,7 +626,11 @@ public fun FullPasswordManagerScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .then(if (inSheet) { Modifier } else { Modifier.background(colors.background).navigationBarsPadding() }),
+                .then(if (inSheet) {
+                    Modifier
+                } else {
+                    Modifier.background(colors.background).navigationBarsPadding()
+                }),
     ) {
         NoxAdaptiveHeader(
             inSheet = inSheet,
@@ -690,7 +707,11 @@ public fun FullPasswordManagerScreen(
                         val isRevealed = entry.id in revealedIds
                         val decrypted =
                             remember(entry.encryptedPassword, isRevealed) {
-                                if (isRevealed) { PasswordCrypto.decrypt(entry.encryptedPassword) } else { "••••••••••" }
+                                if (isRevealed) {
+                                    PasswordCrypto.decrypt(entry.encryptedPassword)
+                                } else {
+                                    "••••••••••"
+                                }
                             }
                         val passwordLabel = stringResource(R.string.vault_password_label)
                         val copyUsernameLabel = stringResource(R.string.vault_copy_username)
@@ -734,12 +755,20 @@ public fun FullPasswordManagerScreen(
                                     IconButton(
                                         onClick = {
                                             revealedIds =
-                                                if (isRevealed) { revealedIds - entry.id } else { revealedIds + entry.id }
+                                                if (isRevealed) {
+                                                    revealedIds - entry.id
+                                                } else {
+                                                    revealedIds + entry.id
+                                                }
                                         },
                                         modifier = Modifier.size(44.dp),
                                     ) {
                                         Icon(
-                                            if (isRevealed) { Icons.Outlined.VisibilityOff } else { Icons.Outlined.Visibility },
+                                            if (isRevealed) {
+                                                Icons.Outlined.VisibilityOff
+                                            } else {
+                                                Icons.Outlined.Visibility
+                                            },
                                             contentDescription = stringResource(R.string.vault_view_password),
                                             tint = colors.ink,
                                             modifier = Modifier.size(18.dp),
@@ -867,7 +896,8 @@ public fun FullPasswordManagerScreen(
                         onValueChange = { password = it },
                         label = { Text(stringResource(R.string.vault_password_label)) },
                         singleLine = true,
-                        visualTransformation = if (showPw) { VisualTransformation.None } else { PasswordVisualTransformation() },
+                        visualTransformation =
+                            if (showPw) { VisualTransformation.None } else { PasswordVisualTransformation() },
                         trailingIcon = {
                             IconButton(onClick = { showPw = !showPw }) {
                                 Icon(

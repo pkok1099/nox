@@ -403,7 +403,8 @@ public fun CustomizationScreen(
                                 Text("0–20dp", style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                             }
                             Text(
-                                text = "${c.favoriteCornerRadiusPercent}% · ${(c.favoriteCornerRadiusPercent * 0.2f).roundToInt()}dp",
+                                text = "${c.favoriteCornerRadiusPercent}% · " +
+                                    "${(c.favoriteCornerRadiusPercent * 0.2f).roundToInt()}dp",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.accentLabel,
@@ -636,7 +637,8 @@ public fun CustomizeMenuScreen(
         ) {
             item(key = "hdr_active", contentType = "section_header") {
                 Text(
-                    text = "Aktif di menu (${activeItems.size}/$totalCount) — ketuk panah untuk urutkan atau - untuk lepas",
+                    text = "Aktif di menu " +
+                        "(${activeItems.size}/$totalCount) — ketuk panah untuk urutkan atau - untuk lepas",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.muted,
                     modifier = Modifier.padding(vertical = 8.dp),

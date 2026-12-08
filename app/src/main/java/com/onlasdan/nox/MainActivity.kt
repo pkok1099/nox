@@ -1020,7 +1020,8 @@ public class MainActivity : ComponentActivity() {
                                                 NoxSheet.UserAgentPicker(
                                                     current = settings.userAgentName,
                                                     options =
-                                                        (NoxDefaults.builtinUserAgents + settings.customUserAgents).map {
+                                                        (NoxDefaults.builtinUserAgents + settings.customUserAgents)
+                                                            .map {
                                                             it.name
                                                         },
                                                 ),
@@ -1127,7 +1128,8 @@ public class MainActivity : ComponentActivity() {
 
                                                         "predBack" -> {
                                                             adv.copy(
-                                                                disablePredictiveBackGesture = !adv.disablePredictiveBackGesture,
+                                                                disablePredictiveBackGesture =
+                                                                    !adv.disablePredictiveBackGesture,
                                                             )
                                                         }
 
@@ -1399,7 +1401,8 @@ public class MainActivity : ComponentActivity() {
                                                 NoxSheet.UserAgentPicker(
                                                     current = settings.userAgentName,
                                                     options =
-                                                        (NoxDefaults.builtinUserAgents + settings.customUserAgents).map {
+                                                        (NoxDefaults.builtinUserAgents + settings.customUserAgents)
+                                                            .map {
                                                             it.name
                                                         },
                                                 ),
@@ -1514,7 +1517,8 @@ public class MainActivity : ComponentActivity() {
 
                                                         "predBack" -> {
                                                             adv.copy(
-                                                                disablePredictiveBackGesture = !adv.disablePredictiveBackGesture,
+                                                                disablePredictiveBackGesture =
+                                                                    !adv.disablePredictiveBackGesture,
                                                             )
                                                         }
 

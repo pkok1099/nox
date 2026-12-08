@@ -377,7 +377,11 @@ private fun TabSwitcherListBody(
                                     modifier = Modifier.testTag("empty_new_tab_button"),
                                 ) {
                                     Icon(
-                                        imageVector = if (isIncognitoMode) { Icons.Outlined.VisibilityOff } else { Icons.Default.Add },
+                                        imageVector = if (isIncognitoMode) {
+                                            Icons.Outlined.VisibilityOff
+                                        } else {
+                                            Icons.Default.Add
+                                        },
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -513,12 +517,17 @@ private fun TabSwitcherListBody(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(
-                                imageVector = if (isIncognitoMode) { Icons.Outlined.VisibilityOff } else { Icons.Default.Add },
+                                imageVector =
+                                    if (isIncognitoMode) { Icons.Outlined.VisibilityOff } else { Icons.Default.Add },
                                 contentDescription = null,
                                 tint = if (isIncognitoMode) { colors.accentLabel } else { colors.ink },
                             )
                             Text(
-                                text = if (isIncognitoMode) { stringResource(R.string.tabs_new_incognito) } else { "Tab baru" },
+                                text = if (isIncognitoMode) {
+                                    stringResource(R.string.tabs_new_incognito)
+                                } else {
+                                    "Tab baru"
+                                },
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (isIncognitoMode) { colors.accentLabel } else { colors.ink },

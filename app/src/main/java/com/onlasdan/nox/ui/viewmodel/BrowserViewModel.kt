@@ -280,7 +280,8 @@ public class BrowserViewModel(
     /**
      * The current pending external app request as a flow.
      */
-    public val pendingExternalAppRequest: StateFlow<PendingExternalAppRequest?> = _pendingExternalAppRequest.asStateFlow()
+    public val pendingExternalAppRequest: StateFlow<PendingExternalAppRequest?> =
+        _pendingExternalAppRequest.asStateFlow()
 
     private val _isEditingAddress = MutableStateFlow(false)
     /**
@@ -3220,7 +3221,8 @@ public class BrowserViewModel(
             repository.updateSettings {
                 it.copy(
                     downloadLocation = choice,
-                    downloadLocationTreeUri = if (choice == "Default location") { "" } else { it.downloadLocationTreeUri },
+                    downloadLocationTreeUri =
+                        if (choice == "Default location") { "" } else { it.downloadLocationTreeUri },
                 )
             }
         }
@@ -3827,7 +3829,8 @@ public class BrowserViewModel(
                                     } else {
                                         DownloadManager.STATUS_RUNNING
                                     }
-                                val totalBytes = if (totalCol >= 0) { cursor.getLong(totalCol).coerceAtLeast(0L) } else { 0L }
+                                val totalBytes =
+                                    if (totalCol >= 0) { cursor.getLong(totalCol).coerceAtLeast(0L) } else { 0L }
                                 when (status) {
                                     DownloadManager.STATUS_SUCCESSFUL -> {
                                         repository.updateDownloadStatus(rowId, "Selesai", totalBytes)
@@ -4278,7 +4281,11 @@ public class BrowserViewModel(
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val next = !cfg.adBlockBuiltinFilters
-                cfg.copy(adBlockBuiltinFilters = next, adBlockingEnabled = if (next) { true } else { cfg.adBlockingEnabled })
+                cfg.copy(adBlockBuiltinFilters = next, adBlockingEnabled = if (next) {
+                    true
+                } else {
+                    cfg.adBlockingEnabled
+                })
             }
         }
     }
