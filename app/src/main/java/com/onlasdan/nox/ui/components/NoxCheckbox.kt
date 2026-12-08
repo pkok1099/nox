@@ -101,8 +101,18 @@ public fun NoxCheckboxRow(
  */
 @Composable
 private fun CheckboxBox(checked: Boolean, colors: NoxColors = LocalNoxColors.current) {
-    val boxColor = if (checked) colors.accentDeep else Color.Transparent
-    val borderColor = if (checked) colors.accentDeep else colors.hairline
+    val boxColor =
+        if (checked) {
+            colors.accentDeep
+        } else {
+            Color.Transparent
+        }
+    val borderColor =
+        if (checked) {
+            colors.accentDeep
+        } else {
+            colors.hairline
+        }
     Surface(
         modifier = Modifier.size(22.dp),
         shape = RoundedCornerShape(4.dp),
