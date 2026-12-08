@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -80,14 +82,16 @@ internal fun FontScaleSection(
 ) {
     val colors = LocalNoxColors.current
     FontScaleHeader(config = config, scalePercent = scalePercent)
+    val valueRange = config.minPercent.toFloat()..config.maxPercent.toFloat()
+    val sliderState = remember(valueRange) { SliderState(value = scalePercent.toFloat(), trackRange = valueRange) }
+    sliderState.value = scalePercent.toFloat()
     Slider(
-        value = scalePercent.toFloat(),
+        state = sliderState,
         onValueChange = {
             onValueChange(
                 it.roundToInt().coerceIn(config.minPercent, config.maxPercent),
             )
         },
-        valueRange = config.minPercent.toFloat()..config.maxPercent.toFloat(),
         colors =
             SliderDefaults.colors(
                 thumbColor = colors.accentLabel,

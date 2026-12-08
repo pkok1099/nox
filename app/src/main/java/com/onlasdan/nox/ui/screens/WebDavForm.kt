@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextFieldState
+import androidx.compose.foundation.text.TextObfuscationMode
+import androidx.compose.foundation.text.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
@@ -18,21 +21,24 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxCheckboxRow
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 
 /** The content column of the WebDAV sync screen. */
 @Composable
@@ -130,13 +136,26 @@ private fun WebDavUsernameField(form: WebDavForm) {
 /** Renders the WebDAV password field. */
 @Composable
 private fun WebDavPasswordField(form: WebDavForm) {
-    OutlinedTextField(
-        value = form.credentials.plainPassword.value,
-        onValueChange = { form.credentials.plainPassword.value = it },
+    val passwordState = rememberTextFieldState(initialText = form.credentials.plainPassword.value)
+    LaunchedEffect(passwordState) {
+        snapshotFlow { passwordState.text.toString() }.drop(1).collectLatest {
+            form.credentials.plainPassword.value = it
+        }
+    }
+    LaunchedEffect(form.credentials.plainPassword.value) {
+        if (passwordState.text.toString() != form.credentials.plainPassword.value) {
+            passwordState.setTextAndPlaceCursorAtEnd(form.credentials.plainPassword.value)
+        }
+    }
+    OutlinedSecureTextField(
+        state = passwordState,
         label = { Text("Password / App token") },
-        singleLine = true,
-        visualTransformation =
-            VisualTransformation.None.takeIf { form.credentials.showPassword.value } ?: PasswordVisualTransformation(),
+        textObfuscationMode =
+            if (form.credentials.showPassword.value) {
+                TextObfuscationMode.Visible
+            } else {
+                TextObfuscationMode.Hidden
+            },
         trailingIcon = {
             IconButton(onClick = { form.credentials.showPassword.value = !form.credentials.showPassword.value }) {
                 Icon(

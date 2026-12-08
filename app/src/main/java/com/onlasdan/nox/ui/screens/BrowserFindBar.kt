@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextFieldDecorator
+import androidx.compose.foundation.text.TextFieldLineLimits
+import androidx.compose.foundation.text.TextFieldState
+import androidx.compose.foundation.text.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -23,7 +27,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -34,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 
 /**
  * Modifier of the find bar surface: absorbs non-button taps.
@@ -51,9 +59,9 @@ internal fun Modifier.findBarSurfaceModifier(): Modifier =
  * Placeholder of the find bar text field, shown while the query is empty.
  */
 @Composable
-internal fun BrowserFindBarDecoration(scope: BrowserTopZoneScope, content: @Composable () -> Unit) {
+internal fun BrowserFindBarDecoration(query: String, content: @Composable () -> Unit) {
     val colors = LocalNoxColors.current
-    if (scope.state.findQuery.isEmpty()) {
+    if (query.isEmpty()) {
         Text(
             stringResource(R.string.find_in_page_hint),
             color = colors.muted,
@@ -69,13 +77,25 @@ internal fun BrowserFindBarDecoration(scope: BrowserTopZoneScope, content: @Comp
 @Composable
 internal fun RowScope.BrowserFindBarField(scope: BrowserTopZoneScope) {
     val colors = LocalNoxColors.current
+    val textFieldState = rememberTextFieldState(initialText = scope.state.findQuery)
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.drop(1).collectLatest {
+            scope.actions.onFindQueryChange(it)
+        }
+    }
+    LaunchedEffect(scope.state.findQuery) {
+        if (textFieldState.text.toString() != scope.state.findQuery) {
+            textFieldState.setTextAndPlaceCursorAtEnd(scope.state.findQuery)
+        }
+    }
     BasicTextField(
-        value = scope.state.findQuery,
-        onValueChange = scope.actions.onFindQueryChange,
-        singleLine = true,
+        state = textFieldState,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = TextStyle(color = colors.ink, fontSize = 14.sp),
         cursorBrush = SolidColor(colors.accent),
-        decorationBox = { inner -> BrowserFindBarDecoration(scope, inner) },
+        decorator = TextFieldDecorator { inner ->
+            BrowserFindBarDecoration(textFieldState.text.toString(), inner)
+        },
         modifier =
             Modifier
                 .weight(1f)
