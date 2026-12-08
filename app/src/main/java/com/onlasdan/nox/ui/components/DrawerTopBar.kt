@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,7 +94,7 @@ internal fun DrawerTopBar(args: DrawerTopBarArgs) {
 @Composable
 private fun DrawerTabCountText(tabCount: Int, colors: NoxColors) {
     Text(
-        text = stringResource(R.string.sidebar_tab_count, tabCount),
+        text = pluralStringResource(R.plurals.sidebar_tab_count, tabCount, tabCount),
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
         color = colors.muted,

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -74,7 +75,7 @@ private fun RowScope.AdBlockingMasterTitles(state: AdBlockingScreenState) {
             color = colors.ink,
         )
         Text(
-            text = stringResource(R.string.blocker_interception_subtitle, state.activeRuleCount),
+            text = pluralStringResource(R.plurals.blocker_interception_subtitle, state.activeRuleCount, state.activeRuleCount),
             fontSize = 12.sp,
             color = colors.muted,
         )
