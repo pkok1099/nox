@@ -27,6 +27,19 @@ internal fun isSwipeRefreshChildScrolledUp(layout: NoxTopOffsetSwipeRefreshLayou
         layout.currentTopOffsetPx > layout.minTopOffsetPx + SCROLL_OFFSET_EPSILON
 
 /**
+ * Top-offset bounds for the swipe refresh layout, derived from the
+ * WebView scope: zero minimum, the computed maximum, the fullscreen flag
+ * and the current WebView scroll position.
+ */
+internal fun topOffsetBounds(scope: BrowserWebViewScope): TopOffsetBounds =
+    TopOffsetBounds(
+        minOffsetPx = 0f,
+        maxOffsetPx = maxTopOffsetPx(scope),
+        fullScreen = scope.state.isFullScreen,
+        webScrollY = scope.webView.scrollY,
+    )
+
+/**
  * Moves the WebView into the swipe-refresh layout, detaching it from any
  * previous parent first.
  */
@@ -60,12 +73,7 @@ internal fun createNoxSwipeRefreshLayout(
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
         targetWebView = scope.webView
-        syncTopOffsetBounds(
-            minOffsetPx = 0f,
-            maxOffsetPx = maxTopOffsetPx(scope),
-            fullScreen = scope.state.isFullScreen,
-            webScrollY = scope.webView.scrollY,
-        )
+        syncTopOffsetBounds(topOffsetBounds(scope))
         setColorSchemeColors(scope.refreshIndicatorArgb)
         setProgressBackgroundColorSchemeColor(scope.refreshBgArgb)
         setOnChildScrollUpCallback { _, _ -> isSwipeRefreshChildScrolledUp(this, scope.webView) }
@@ -84,12 +92,7 @@ internal fun updateNoxSwipeRefreshLayout(
 ) {
     attachWebViewToSwipeRefresh(swipeRefresh, scope)
     swipeRefresh.targetWebView = scope.webView
-    swipeRefresh.syncTopOffsetBounds(
-        minOffsetPx = 0f,
-        maxOffsetPx = maxTopOffsetPx(scope),
-        fullScreen = scope.state.isFullScreen,
-        webScrollY = scope.webView.scrollY,
-    )
+    swipeRefresh.syncTopOffsetBounds(topOffsetBounds(scope))
     scope.webView.setBackgroundColor(scope.webViewBgArgb)
     swipeRefresh.setColorSchemeColors(scope.refreshIndicatorArgb)
     swipeRefresh.setProgressBackgroundColorSchemeColor(scope.refreshBgArgb)
