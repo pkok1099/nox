@@ -109,14 +109,14 @@ private fun Modifier.sheetStackPanelSurfaceModifier(
     scope: AnimatedVisibilityScope,
     state: SheetStackSheetState,
 ): Modifier =
+    val dragOffsetY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
     with(scope) {
         animateEnterExit(enter = sheetStackEnterTransition(), exit = sheetStackExitTransition())
             .graphicsLayer {
                 compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-                translationY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
+                translationY = dragOffsetY
                 clip = true
-            }
-            .widthIn(max = 600.dp)
+            }.widthIn(max = 600.dp)
             .fillMaxWidth()
             .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
             .clickable(

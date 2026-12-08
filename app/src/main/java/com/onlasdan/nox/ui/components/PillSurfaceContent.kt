@@ -272,8 +272,7 @@ private fun Modifier.expandedPillSurfacePanelModifier(
             sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
             animatedVisibilityScope = args.scopes.animatedVisibilityScope,
             boundsTransform = args.scopes.boundsTransform,
-        )
-            .then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
+        ).then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
             .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
             .then(Modifier.pillSurfaceLayoutModifier(inputs))
             .testTag("morphing_navbar_pill")
