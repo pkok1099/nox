@@ -23,8 +23,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -75,7 +77,7 @@ internal fun ScriptsScreenImpl(args: ScriptsScreenArgs) {
 }
 
 /** Data of the scripts screen. */
-private data class ScriptsScreenData(
+internal data class ScriptsScreenData(
     val settings: NoxSettings,
     val scripts: List<UserScriptEntity>,
     val isUpdatingScripts: Boolean,
@@ -92,7 +94,7 @@ internal data class ScriptsScreenActions(
 )
 
 /** Sheet chrome of the scripts screen. */
-private data class ScriptsScreenChrome(
+internal data class ScriptsScreenChrome(
     val inSheet: Boolean,
     val onBack: () -> Unit,
     val onCloseSheet: (() -> Unit)?,
@@ -115,7 +117,7 @@ internal data class ScriptEditorFields(
 )
 
 /** Editor state of the scripts screen. */
-private class ScriptEditorState {
+internal class ScriptEditorState {
     var editingScript by mutableStateOf<UserScriptEntity?>(null)
     var isEditorOpen by mutableStateOf(false)
 
