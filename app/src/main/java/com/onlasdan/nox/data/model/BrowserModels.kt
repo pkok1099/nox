@@ -385,21 +385,22 @@ public data class ClearDataSelection(
      */
     val appCache: Boolean = true,
 ) {
-    /**
-     * Returns the checked count.
-     * @return the count.
-     */
-    public fun checkedCount(): Int =
-        listOf(
-            cache,
-            formData,
-            history,
-            closedTabs,
-            webStorage,
-            cookies,
-            appCache,
-        ).count { it }
 }
+
+/**
+ * Returns the checked count.
+ * @return the count.
+ */
+public fun ClearDataSelection.checkedCount(): Int =
+    listOf(
+        cache,
+        formData,
+        history,
+        closedTabs,
+        webStorage,
+        cookies,
+        appCache,
+    ).count { it }
 
 /**
  * The customization settings.
@@ -835,17 +836,18 @@ public data class NoxSettings(
      */
     val tabDisplayForm: String = "List",
 ) {
-    /**
-     * Returns the effective site config for.
-     * @param domain the domain.
-     * @return the site config for.
-     */
-    public fun effectiveSiteConfigFor(domain: String?): SiteConfig {
-        if (domain.isNullOrBlank()) {
-            return siteConfig
-        }
-        return siteConfigOverrides[domain.lowercase()] ?: siteConfig
+}
+
+/**
+ * Returns the effective site config for.
+ * @param domain the domain.
+ * @return the site config for.
+ */
+public fun NoxSettings.effectiveSiteConfigFor(domain: String?): SiteConfig {
+    if (domain.isNullOrBlank()) {
+        return siteConfig
     }
+    return siteConfigOverrides[domain.lowercase()] ?: siteConfig
 }
 
 /**

@@ -122,13 +122,13 @@ public class MainActivity : ComponentActivity() {
         NoxViewModelFactory(application, repo)
     }
 
-    private lateinit var webViewPool: WebViewPool
+    private val webViewPoolLazy = lazy { WebViewPool(this, viewModel) }
+    private val webViewPool: WebViewPool by webViewPoolLazy
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        webViewPool = WebViewPool(this, viewModel)
         viewModel.attachWebViewPool(webViewPool)
         handleIncomingIntent(intent)
 
@@ -1953,7 +1953,7 @@ public class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         viewModel.detachWebViewPool()
-        if (::webViewPool.isInitialized) {
+        if (webViewPoolLazy.isInitialized()) {
             webViewPool.destroyAll()
         }
         super.onDestroy()
