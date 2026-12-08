@@ -222,8 +222,6 @@ private const val MAX_SUGGESTIONS = 9
 private const val SUGGESTION_DEBOUNCE_MS = 180L
 private const val ACCENT_COLOR_HEX = 0xFFE4572EL
 private const val MAX_THUMBNAILS = 24
-private const val BYTES_PER_KIB = 1024.0
-private const val CACHE_CLEAR_SETTLE_DELAY_MS = 150L
 private const val MIN_CACHE_FREED_MB = 0.01
 private const val FONT_SCALE_STEP_85 = 85
 private const val FONT_SCALE_STEP_95 = 95
@@ -588,6 +586,7 @@ public class BrowserViewModel(
     private val systemDownloadHandler = SystemDownloadHandler(repository, viewModelScope, ::showToast)
     private val dnsTestHandler = DnsTestHandler(diagnosticsDohResolver, viewModelScope)
     private val webDavSyncHandler = WebDavSyncHandler(repository, viewModelScope, ::showToast)
+    private val cacheHandler = CacheHandler(getApplication(), viewModelScope)
 
     private val _toolbarsHidden = MutableStateFlow(false)
 
@@ -617,12 +616,10 @@ public class BrowserViewModel(
      */
     public val pillNavEvent: StateFlow<PillNavRoute?> = _pillNavEvent.asStateFlow()
 
-    private val _cacheSizeMb = MutableStateFlow(0.0)
-
     /**
      * The current cache size mb as a flow.
      */
-    public val cacheSizeMb: StateFlow<Double> = _cacheSizeMb.asStateFlow()
+    public val cacheSizeMb: StateFlow<Double> = cacheHandler.cacheSizeMb
 
     /**
      * The current dns test state as a flow.
@@ -1174,7 +1171,7 @@ public class BrowserViewModel(
     init {
         restoreTabsOnStartup()
         restoreAppPreferencesOnStartup()
-        refreshCacheSize()
+        cacheHandler.refreshCacheSize()
         startPeriodicFilterAutoUpdate()
         viewModelScope.launch {
             combine(settings, systemDarkMode) { cfg, _ ->
@@ -1339,7 +1336,7 @@ public class BrowserViewModel(
         isPillExpanded = expanded
         if (expanded) {
             _toolbarsHidden.value = false
-            refreshCacheSize()
+            cacheHandler.refreshCacheSize()
         }
     }
 
@@ -1918,7 +1915,7 @@ public class BrowserViewModel(
         _isEditingAddress.value = false
         _toolbarsHidden.value = false
         if (target == MorphSheet.Settings || target == MorphSheet.ClearData) {
-            refreshCacheSize()
+            cacheHandler.refreshCacheSize()
         }
         _morphStack.value = morphStackForTarget(target, current)
         val resetsMenuAnchor = target != MorphSheet.Menu && target != MorphSheet.Settings
@@ -1942,7 +1939,7 @@ public class BrowserViewModel(
         _toolbarsHidden.value = false
         val refreshesCache = sheet == MorphSheet.Settings || sheet == MorphSheet.Menu || sheet == MorphSheet.Tabs
         if (refreshesCache) {
-            refreshCacheSize()
+            cacheHandler.refreshCacheSize()
         }
         _morphStack.value = current + sheet
         isPillExpanded = true
@@ -2827,7 +2824,7 @@ public class BrowserViewModel(
      */
     private fun showCloseTabToast(target: BrowserTab) {
         if (target.isIncognito) {
-            refreshCacheSize(delayMs = 150L)
+            cacheHandler.refreshCacheSize(delayMs = 150L)
             showToast("Tab Incognito ditutup. Cache & riwayat dibersihkan.")
         } else if (settings.value.showUndoCloseTabToast) {
             showToast("Tab ditutup.", canUndo = true)
@@ -2896,7 +2893,7 @@ public class BrowserViewModel(
      */
     private fun showCloseAllTabsToast(hadIncognito: Boolean) {
         if (hadIncognito) {
-            refreshCacheSize(delayMs = 150L)
+            cacheHandler.refreshCacheSize(delayMs = 150L)
             showToast("Semua tab ditutup. Cache & riwayat Incognito dibersihkan.")
         } else {
             showToast("Semua tab ditutup.")
@@ -2963,7 +2960,7 @@ public class BrowserViewModel(
         }
         clearClosedTabsUiState()
         persistTabs()
-        refreshCacheSize(delayMs = 150L)
+        cacheHandler.refreshCacheSize(delayMs = 150L)
         showToast("Semua tab Incognito ditutup. Cache & riwayat dibersihkan.")
     }
 
@@ -3647,72 +3644,16 @@ public class BrowserViewModel(
             repository.updateSettings { it.copy(clearDataSelection = selection) }
         }
         if (selection.cache || selection.appCache) {
-            refreshCacheSize(delayMs = 150L)
+            cacheHandler.refreshCacheSize(delayMs = 150L)
         }
         showToast("Data terhapus: $count item.")
-    }
-
-    /**
-     * Performs the refresh cache size operation.
-     * @param delayMs the delay ms.
-     */
-    public fun refreshCacheSize(delayMs: Long = 0L) {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (delayMs > 0L) {
-                delay(delayMs)
-            }
-            _cacheSizeMb.value = calculateCacheSizeMb()
-        }
-    }
-
-    private fun calculateCacheSizeMb(): Double {
-        val app = getApplication<Application>()
-        val dirs = listOfNotNull(app.cacheDir, app.codeCacheDir, app.externalCacheDir).distinct()
-        val totalBytes = dirs.sumOf { directorySizeBytes(it) }
-        return totalBytes / (BYTES_PER_KIB * BYTES_PER_KIB)
-    }
-
-    private fun directorySizeBytes(dir: File?): Long {
-        if (dir == null || !dir.exists()) {
-            return 0L
-        }
-        return runCatching {
-            dir
-                .walkTopDown()
-                .filter { it.isFile }
-                .sumOf { it.length() }
-        }.getOrDefault(0L)
-    }
-
-    private fun deleteDirChildrenSafely(dir: File?, skipWebViewFolder: Boolean) {
-        if (dir == null || !dir.exists()) {
-            return
-        }
-        dir.listFiles()?.forEach { child ->
-            if (!skipWebViewFolder || !child.name.equals("WebView", ignoreCase = true)) {
-                runCatching { child.deleteRecursively() }
-            }
-        }
-    }
-
-    /**
-     * Deletes the app cache directories and refreshes the cache size.
-     * @param hasActiveWebViews whether WebViews are still active.
-     */
-    private suspend fun clearCacheDirs(hasActiveWebViews: Boolean) {
-        val app = getApplication<Application>()
-        deleteDirChildrenSafely(app.cacheDir, skipWebViewFolder = hasActiveWebViews)
-        deleteDirChildrenSafely(app.codeCacheDir, skipWebViewFolder = hasActiveWebViews)
-        deleteDirChildrenSafely(app.externalCacheDir, skipWebViewFolder = false)
-        delay(CACHE_CLEAR_SETTLE_DELAY_MS)
-        _cacheSizeMb.value = calculateCacheSizeMb()
     }
 
     /**
      * Deletes the cache only.
      */
     public fun clearCacheOnly() {
-        val previousMb = _cacheSizeMb.value
+        val previousMb = cacheHandler.cacheSizeMb.value
         val hasActiveWebViews = webViewPool?.hasActiveViews() == true
         webViewPool?.clearWebData(
             cache = true,
@@ -3721,7 +3662,7 @@ public class BrowserViewModel(
             cookies = false,
         )
         viewModelScope.launch(Dispatchers.IO) {
-            clearCacheDirs(hasActiveWebViews)
+            cacheHandler.clearCacheDirs(hasActiveWebViews)
         }
         val msg =
             if (previousMb >= MIN_CACHE_FREED_MB) {
@@ -4627,7 +4568,7 @@ public class BrowserViewModel(
         }
         persistTabs()
         recordPageFinishedHistory(PageFinishedHistorySpec(tabIsIncognito, url, title, dom))
-        refreshCacheSize()
+        cacheHandler.refreshCacheSize()
     }
 
     override fun onProgressChanged(tabId: Long, progress: Int) {
@@ -6266,7 +6207,7 @@ public class BrowserViewModel(
      * @param startedAt the sync start timestamp.
      */
     private suspend fun refreshLocalCaches(startedAt: Long) {
-        refreshCacheSize()
+        cacheHandler.refreshCacheSize()
         rebuildAdBlocker(settings.value, adFilterSubscriptions.value)
         webViewPool?.updateUserScripts(userScripts.value)
         val elapsed = System.currentTimeMillis() - startedAt
