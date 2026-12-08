@@ -35,7 +35,6 @@ internal data class SlimTabBorderArgs(
 
 /** Arguments for the drag scale and reorder-shift animation of a tab row. */
 internal data class SlimTabAnimatedArgs(
-    val base: Modifier,
     val isDragging: Boolean,
     val dragOffsetYProvider: () -> Float,
     val reorderShiftY: Float,
@@ -129,12 +128,12 @@ private fun GraphicsLayerScope.slimTabDragTransform(
 
 /** Applies drag scale and reorder-shift animation to a tab row. */
 @Composable
-internal fun slimTabAnimatedModifier(args: SlimTabAnimatedArgs): Modifier {
+internal fun Modifier.slimTabAnimatedModifier(args: SlimTabAnimatedArgs): Modifier {
     val (shiftTarget, scaleTarget) =
         slimTabAnimatedTargets(args.isDragging, args.reorderShiftY, args.isDropTargetForGroup)
     val shift = slimTabAnimatedFloat(targetValue = shiftTarget, label = "tab_reorder_shift")
     val scale = slimTabAnimatedFloat(targetValue = scaleTarget, label = "tab_drag_scale")
-    return args.base.graphicsLayer {
+    return this.graphicsLayer {
         slimTabDragTransform(
             isDragging = args.isDragging,
             offsetY =

@@ -488,7 +488,6 @@ public class BrowserViewModel(
 
     override fun onCleared() {
         state.cleanupOnCleared()
-        super.onCleared()
     }
 }
 

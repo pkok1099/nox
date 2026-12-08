@@ -125,7 +125,7 @@ private fun ReaderModeOverlayContent(state: ReaderModeOverlayState) {
         state.appearanceOpen.value = false
     }
     Box(
-        modifier = readerOverlayBoxModifier(state, theme),
+        modifier = state.modifier.readerOverlayBoxModifier(state, theme),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             ReaderTopBar(state, theme)
@@ -208,9 +208,8 @@ private fun rememberReaderAcceptsInput(): Boolean {
  * Returns the modifier for the reader mode overlay box.
  */
 @Composable
-private fun readerOverlayBoxModifier(state: ReaderModeOverlayState, theme: ReaderThemeColors): Modifier =
-    state.modifier
-        .fillMaxSize()
+private fun Modifier.readerOverlayBoxModifier(state: ReaderModeOverlayState, theme: ReaderThemeColors): Modifier =
+    this.fillMaxSize()
         .background(theme.bg)
         .testTag("reader_mode_overlay")
         .then(Modifier.readerInputBlockModifier(state.readerAcceptsInput))
