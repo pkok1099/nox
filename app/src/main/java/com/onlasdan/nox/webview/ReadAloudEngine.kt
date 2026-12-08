@@ -61,6 +61,11 @@ public class ReadAloudEngine(private val context: Context) {
                                 }
                             }
 
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) {
+                                mainHandler.post { stop() }
+                            }
+
                             override fun onError(utteranceId: String?, errorCode: Int) {
                                 mainHandler.post { stop() }
                             }
