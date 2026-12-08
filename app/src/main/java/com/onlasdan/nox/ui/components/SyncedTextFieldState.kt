@@ -74,10 +74,9 @@ internal fun rememberSyncedTextFieldValueState(
  * Returns the text obfuscation mode for a password field: visible when the
  * password is shown, hidden otherwise.
  */
-internal fun obfuscationMode(visible: Boolean): TextObfuscationMode {
-    return if (visible) {
+internal fun obfuscationMode(visible: Boolean): TextObfuscationMode =
+    if (visible) {
         TextObfuscationMode.Visible
     } else {
         TextObfuscationMode.Hidden
     }
-}
