@@ -107,6 +107,9 @@ private val TAB_GROUP_PALETTE =
     )
 
 @Composable
+/**
+ * Displays the nox right sidebar drawer sheet.
+ */
 public fun NoxRightSidebarDrawerSheet(
     showHistory: Boolean,
     tabs: List<BrowserTab>,

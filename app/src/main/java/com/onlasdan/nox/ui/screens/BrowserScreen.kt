@@ -170,6 +170,9 @@ import androidx.compose.material.icons.outlined.ContentCopy as OutlinedContentCo
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
+/**
+ * Displays the browser screen.
+ */
 public fun BrowserScreen(
     activeTab: BrowserTab?,
     tabs: List<BrowserTab>,

@@ -93,6 +93,9 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
+/**
+ * Displays the bookmarks screen.
+ */
 public fun BookmarksScreen(
     bookmarks: List<BookmarkEntity>,
     onBack: () -> Unit,
@@ -543,6 +546,9 @@ private fun BookmarkTagEditorDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+/**
+ * Displays the history screen.
+ */
 public fun HistoryScreen(
     history: List<HistoryEntity>,
     onBack: () -> Unit,
@@ -808,6 +814,9 @@ public fun HistoryScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+/**
+ * Displays the downloads screen.
+ */
 public fun DownloadsScreen(
     downloads: List<DownloadEntity>,
     settings: NoxSettings,
@@ -926,6 +935,9 @@ public fun DownloadsScreen(
 }
 
 @Composable
+/**
+ * Displays the clear data screen.
+ */
 public fun ClearDataScreen(
     initialSelection: ClearDataSelection,
     onBack: () -> Unit,

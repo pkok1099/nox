@@ -25,31 +25,76 @@ import kotlinx.coroutines.launch
     version = 3,
     exportSchema = false,
 )
+/**
+ * The Room database for the app.
+ */
 public abstract class AppDatabase : RoomDatabase() {
+    /**
+     * Returns the bookmark dao.
+     * @return the dao.
+     */
     public abstract fun bookmarkDao(): BookmarkDao
 
+    /**
+     * Returns the history dao.
+     * @return the dao.
+     */
     public abstract fun historyDao(): HistoryDao
 
+    /**
+     * Returns the download dao.
+     * @return the dao.
+     */
     public abstract fun downloadDao(): DownloadDao
 
+    /**
+     * Returns the tab dao.
+     * @return the dao.
+     */
     public abstract fun tabDao(): TabDao
 
+    /**
+     * Returns the search history dao.
+     * @return the history dao.
+     */
     public abstract fun searchHistoryDao(): SearchHistoryDao
 
+    /**
+     * Returns the saved password dao.
+     * @return the password dao.
+     */
     public abstract fun savedPasswordDao(): SavedPasswordDao
 
+    /**
+     * Returns the user script dao.
+     * @return the script dao.
+     */
     public abstract fun userScriptDao(): UserScriptDao
 
+    /**
+     * Returns the saved page dao.
+     * @return the page dao.
+     */
     public abstract fun savedPageDao(): SavedPageDao
 
+    /**
+     * Returns the ad filter subscription dao.
+     * @return the filter subscription dao.
+     */
     public abstract fun adFilterSubscriptionDao(): AdFilterSubscriptionDao
 
     public companion object {
+        /**
+         * The database name.
+         */
         public const val DATABASE_NAME: String = "nox_browser.db"
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
+        /**
+         * The migration 1 2.
+         */
         public val MIGRATION_1_2: Migration =
             object : Migration(1, 2) {
                 override fun migrate(db: SupportSQLiteDatabase) {
@@ -109,6 +154,9 @@ public abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * The migration 2 3.
+         */
         public val MIGRATION_2_3: Migration =
             object : Migration(2, 3) {
                 override fun migrate(db: SupportSQLiteDatabase) {
@@ -118,6 +166,11 @@ public abstract class AppDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * Returns the instance.
+         * @param context the context.
+         * @return the instance.
+         */
         public fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room

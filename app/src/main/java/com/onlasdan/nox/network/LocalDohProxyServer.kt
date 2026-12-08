@@ -12,6 +12,9 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
+/**
+ * The local doh proxy server.
+ */
 public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = DnsOverHttpsResolver()) {
     private val controlExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val clientExecutor: ExecutorService = Executors.newCachedThreadPool()
@@ -23,6 +26,11 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
     @Volatile
     private var activeDohEndpoint: String = ""
 
+    /**
+     * Starts the or update.
+     * @param dohEndpoint the doh endpoint.
+     * @param onReady the on ready.
+     */
     public fun startOrUpdate(dohEndpoint: String, onReady: (Int) -> Unit) {
         val cleanEndpoint = dohEndpoint.trim()
         if (cleanEndpoint.isEmpty()) {
@@ -64,6 +72,9 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         }
     }
 
+    /**
+     * Stops.
+     */
     public fun stop() {
         controlExecutor.execute {
             running.set(false)
@@ -73,6 +84,9 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         }
     }
 
+    /**
+     * Shutdowns.
+     */
     public fun shutdown() {
         running.set(false)
         activeDohEndpoint = ""

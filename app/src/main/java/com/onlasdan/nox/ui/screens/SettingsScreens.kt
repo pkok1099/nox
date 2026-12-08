@@ -107,6 +107,9 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
+/**
+ * Displays the settings screen.
+ */
 public fun SettingsScreen(
     settings: NoxSettings,
     cacheSizeMb: Double,
@@ -204,6 +207,9 @@ public fun SettingsScreen(
 }
 
 @Composable
+/**
+ * Displays the settings panel content.
+ */
 public fun SettingsPanelContent(
     settings: NoxSettings,
     cacheSizeMb: Double,
@@ -926,6 +932,9 @@ private fun SettingsPanelBody(
 }
 
 @Composable
+/**
+ * Displays the site config screen.
+ */
 public fun SiteConfigScreen(
     siteConfig: SiteConfig,
     userAgentName: String,
@@ -1081,6 +1090,9 @@ public fun SiteConfigScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+/**
+ * Displays the reader mode screen.
+ */
 public fun ReaderModeScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1306,6 +1318,9 @@ public fun ReaderModeScreen(
 }
 
 @Composable
+/**
+ * Displays the toolbars screen.
+ */
 public fun ToolbarsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1399,6 +1414,9 @@ public fun ToolbarsScreen(
 }
 
 @Composable
+/**
+ * Displays the privacy screen.
+ */
 public fun PrivacyScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1479,6 +1497,9 @@ public fun PrivacyScreen(
 }
 
 @Composable
+/**
+ * Displays the advanced screen.
+ */
 public fun AdvancedScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1542,6 +1563,9 @@ public fun AdvancedScreen(
 }
 
 @Composable
+/**
+ * Displays the password manager screen.
+ */
 public fun PasswordManagerScreen(
     offerToSave: Boolean,
     onBack: () -> Unit,
@@ -1571,6 +1595,9 @@ public fun PasswordManagerScreen(
 }
 
 @Composable
+/**
+ * Displays the font settings screen.
+ */
 public fun FontSettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -1734,6 +1761,9 @@ public fun FontSettingsScreen(
 }
 
 @Composable
+/**
+ * Displays the theme settings screen.
+ */
 public fun ThemeSettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,

@@ -13,6 +13,9 @@ import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.Locale
 
+/**
+ * The search suggestion service singleton.
+ */
 public object SearchSuggestionService {
     private const val MAX_CACHE_ENTRIES = 64
     private const val CACHE_TTL_MS = 5 * 60 * 1000L
@@ -30,10 +33,16 @@ public object SearchSuggestionService {
             },
         )
 
+    /**
+     * Deletes the cache.
+     */
     public fun clearCache() {
         cache.clear()
     }
 
+    /**
+     * Returns the suggestions.
+     */
     public fun fetchSuggestions(
         query: String,
         engine: SearchEngine,

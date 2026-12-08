@@ -93,6 +93,9 @@ import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
 import com.onlasdan.nox.webview.WebViewPool
 
+/**
+ * The main activity.
+ */
 public class MainActivity : ComponentActivity() {
     private val viewModel: BrowserViewModel by viewModels {
         val db = AppDatabase.getInstance(applicationContext)

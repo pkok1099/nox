@@ -29,6 +29,9 @@ import kotlinx.serialization.json.Json
 import java.io.File
 
 @Serializable
+/**
+ * The exported bookmark.
+ */
 public data class ExportedBookmark(
     val title: String,
     val url: String,
@@ -38,6 +41,9 @@ public data class ExportedBookmark(
     val createdAt: Long = 0L,
 )
 
+/**
+ * The bookmark import result.
+ */
 public data class BookmarkImportResult(
     val added: Int = 0,
     val updatedTags: Int = 0,
@@ -46,6 +52,9 @@ public data class BookmarkImportResult(
 )
 
 @Serializable
+/**
+ * The bookmark backup payload.
+ */
 public data class BookmarkBackupPayload(
     val app: String = "Nox",
     val version: Int = 1,
@@ -55,6 +64,9 @@ public data class BookmarkBackupPayload(
 )
 
 @Serializable
+/**
+ * The exported user script.
+ */
 public data class ExportedUserScript(
     val name: String,
     val matchPattern: String = "*://*/*",
@@ -64,6 +76,9 @@ public data class ExportedUserScript(
 )
 
 @Serializable
+/**
+ * The exported ad subscription.
+ */
 public data class ExportedAdSubscription(
     val name: String,
     val url: String,
@@ -71,6 +86,9 @@ public data class ExportedAdSubscription(
 )
 
 @Serializable
+/**
+ * The full backup payload.
+ */
 public data class FullBackupPayload(
     val version: Int = 1,
     val exportedAt: Long = System.currentTimeMillis(),
@@ -82,6 +100,9 @@ public data class FullBackupPayload(
     val adSubscriptions: List<ExportedAdSubscription> = emptyList(),
 )
 
+/**
+ * The repository for nox.
+ */
 public class NoxRepository(
     private val settingsRepository: SettingsRepository,
     private val bookmarkDao: BookmarkDao,
@@ -101,54 +122,151 @@ public class NoxRepository(
             encodeDefaults = true
         }
 
+    /**
+     * The current settings as a flow.
+     */
     public val settings: StateFlow<NoxSettings> = settingsRepository.settings
+    /**
+     * The current dynamic color enabled as a flow.
+     */
     public val dynamicColorEnabled: StateFlow<Boolean> = settingsRepository.dynamicColorEnabled
+    /**
+     * The current app preferences as a flow.
+     */
     public val appPreferences: StateFlow<AppPreferences> = settingsRepository.appPreferences
+    /**
+     * The bookmarks as a flow.
+     */
     public val bookmarks: Flow<List<BookmarkEntity>> = bookmarkDao.observeAll()
+    /**
+     * The favorites as a flow.
+     */
     public val favorites: Flow<List<BookmarkEntity>> = bookmarkDao.observeFavorites()
+    /**
+     * The history as a flow.
+     */
     public val history: Flow<List<HistoryEntity>> = historyDao.observeRecent()
+    /**
+     * The downloads as a flow.
+     */
     public val downloads: Flow<List<DownloadEntity>> = downloadDao.observeAll()
+    /**
+     * The tabs as a flow.
+     */
     public val tabs: Flow<List<TabEntity>> = tabDao.observeAll()
+    /**
+     * The search history as a flow.
+     */
     public val searchHistory: Flow<List<SearchHistoryEntity>> = searchHistoryDao.observeRecent()
+    /**
+     * The saved passwords as a flow.
+     */
     public val savedPasswords: Flow<List<SavedPasswordEntity>> = savedPasswordDao.observeAll()
+    /**
+     * The user scripts as a flow.
+     */
     public val userScripts: Flow<List<UserScriptEntity>> = userScriptDao.observeAll()
+    /**
+     * The saved pages as a flow.
+     */
     public val savedPages: Flow<List<SavedPageEntity>> = savedPageDao.observeAll()
+    /**
+     * The ad filter subscriptions as a flow.
+     */
     public val adFilterSubscriptions: Flow<List<AdFilterSubscriptionEntity>> = adFilterSubscriptionDao.observeAll()
 
+    /**
+     * Returns a snapshot of the settings snapshot.
+     * @return the settings snapshot.
+     */
     public suspend fun getSettingsSnapshot(): NoxSettings = settingsRepository.getSettingsSnapshot()
 
+    /**
+     * Returns a snapshot of the app preferences snapshot.
+     * @return the app preferences snapshot.
+     */
     public suspend fun getAppPreferencesSnapshot(): AppPreferences = settingsRepository.getAppPreferencesSnapshot()
 
+    /**
+     * Updates the settings.
+     * @param transform the transform.
+     */
     public suspend fun updateSettings(transform: (NoxSettings) -> NoxSettings) {
         settingsRepository.updateSettings(transform)
     }
 
+    /**
+     * Resets the settings.
+     */
     public suspend fun resetSettings() {
         settingsRepository.resetSettings()
     }
 
+    /**
+     * Sets the dynamic color enabled.
+     * @param enabled the enabled.
+     */
     public suspend fun setDynamicColorEnabled(enabled: Boolean): Unit = settingsRepository.setDynamicColorEnabled(enabled)
 
+    /**
+     * Toggles the dynamic color.
+     * @return the dynamic color.
+     */
     public suspend fun toggleDynamicColor(): Boolean = settingsRepository.toggleDynamicColor()
 
+    /**
+     * Sets the read aloud speech rate.
+     * @param rate the rate.
+     */
     public suspend fun setReadAloudSpeechRate(rate: Float): Unit = settingsRepository.setReadAloudSpeechRate(rate)
 
+    /**
+     * Sets the game mode enabled.
+     * @param enabled the enabled.
+     */
     public suspend fun setGameModeEnabled(enabled: Boolean): Unit = settingsRepository.setGameModeEnabled(enabled)
 
+    /**
+     * Sets the last active tab id.
+     * @param tabId the tab id.
+     */
     public suspend fun setLastActiveTabId(tabId: Long?): Unit = settingsRepository.setLastActiveTabId(tabId)
 
+    /**
+     * Increments the ads blocked.
+     * @param delta the delta.
+     */
     public suspend fun incrementAdsBlocked(delta: Long = 1L): Unit = settingsRepository.incrementAdsBlocked(delta)
 
+    /**
+     * Sets the last filter update at.
+     * @param timestampMs the timestamp ms.
+     */
     public suspend fun setLastFilterUpdateAt(timestampMs: Long): Unit = settingsRepository.setLastFilterUpdateAt(timestampMs)
 
+    /**
+     * Sets the last script update at.
+     * @param timestampMs the timestamp ms.
+     */
     public suspend fun setLastScriptUpdateAt(timestampMs: Long): Unit = settingsRepository.setLastScriptUpdateAt(timestampMs)
 
+    /**
+     * Returns a snapshot of the saved tabs snapshot.
+     * @return the saved tabs snapshot.
+     */
     public suspend fun getSavedTabsSnapshot(): List<TabEntity> = tabDao.getAllSnapshot()
 
+    /**
+     * Updates the tabs.
+     * @param tabs the tabs.
+     */
     public suspend fun saveTabs(tabs: List<TabEntity>) {
         tabDao.replaceAll(tabs)
     }
 
+    /**
+     * Inserts the bookmark.
+     */
     public suspend fun addBookmark(
         title: String,
         url: String,
@@ -173,6 +291,10 @@ public class NoxRepository(
         return true
     }
 
+    /**
+     * Deletes the bookmark.
+     * @param id the id.
+     */
     public suspend fun deleteBookmark(id: Long) {
         bookmarkDao.deleteById(id)
     }
@@ -204,6 +326,11 @@ public class NoxRepository(
         }
     }
 
+    /**
+     * Sets the bookmark favorite.
+     * @param id the id.
+     * @param isFavorite the is favorite.
+     */
     public suspend fun setBookmarkFavorite(id: Long, isFavorite: Boolean) {
         bookmarkDao.setFavorite(id, isFavorite)
     }
@@ -281,8 +408,18 @@ public class NoxRepository(
         }
     }
 
+    /**
+     * Observes the bookmarks by tag as a flow.
+     * @param tag the tag.
+     * @return a flow emitting the bookmark entity.
+     */
     public fun observeBookmarksByTag(tag: String): Flow<List<BookmarkEntity>> = bookmarkDao.observeByTag(tag.trim())
 
+    /**
+     * Updates the bookmark tags.
+     * @param id the id.
+     * @param tags the tags.
+     */
     public suspend fun updateBookmarkTags(id: Long, tags: List<String>) {
         bookmarkDao.updateTags(
             id,
@@ -291,11 +428,20 @@ public class NoxRepository(
         )
     }
 
+    /**
+     * Returns the export bookmarks snapshot json.
+     * @return the bookmarks snapshot json.
+     */
     public suspend fun exportBookmarksSnapshotJson(): Pair<String, Int> {
         val snapshot = bookmarkDao.getAllSnapshot()
         return exportBookmarksJson(snapshot) to snapshot.size
     }
 
+    /**
+     * Returns the export bookmarks json.
+     * @param list the list.
+     * @return the bookmarks json.
+     */
     public suspend fun exportBookmarksJson(list: List<BookmarkEntity>): String {
         val items =
             list.map {
@@ -317,6 +463,11 @@ public class NoxRepository(
         return json.encodeToString(payload)
     }
 
+    /**
+     * Returns the import bookmarks json.
+     * @param raw the raw.
+     * @return the bookmarks json.
+     */
     public suspend fun importBookmarksJson(raw: String): BookmarkImportResult {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return BookmarkImportResult(invalidFormat = true)
@@ -384,6 +535,9 @@ public class NoxRepository(
     }
 
     // Full data export / import (bookmarks, settings, scripts, ad filters)
+    /**
+     * Performs the export full backup json operation.
+     */
     public suspend fun exportFullBackupJson(
         includeFavorites: Boolean = true,
         includeBookmarks: Boolean = true,
@@ -437,6 +591,9 @@ public class NoxRepository(
         return json.encodeToString(payload)
     }
 
+    /**
+     * Performs the import full backup json operation.
+     */
     public suspend fun importFullBackupJson(
         raw: String,
         importFavorites: Boolean = true,
@@ -547,6 +704,9 @@ public class NoxRepository(
     }
 
     // History
+    /**
+     * Performs the record history operation.
+     */
     public suspend fun recordHistory(
         title: String,
         url: String,
@@ -573,17 +733,33 @@ public class NoxRepository(
         }
     }
 
+    /**
+     * Returns the search history.
+     * @param query the query.
+     * @return a flow emitting the history entity.
+     */
     public fun searchHistory(query: String): Flow<List<HistoryEntity>> = historyDao.search(query.trim())
 
+    /**
+     * Deletes the history item.
+     * @param id the id.
+     */
     public suspend fun deleteHistoryItem(id: Long) {
         historyDao.deleteById(id)
     }
 
+    /**
+     * Deletes the history.
+     */
     public suspend fun clearHistory() {
         historyDao.clearAll()
         searchHistoryDao.clearAll()
     }
 
+    /**
+     * Performs the record search query operation.
+     * @param query the query.
+     */
     public suspend fun recordSearchQuery(query: String) {
         val trimmed = query.trim()
         if (trimmed.isNotEmpty()) {
@@ -592,15 +768,25 @@ public class NoxRepository(
         }
     }
 
+    /**
+     * Deletes the search history item.
+     * @param id the id.
+     */
     public suspend fun deleteSearchHistoryItem(id: Long) {
         searchHistoryDao.deleteById(id)
     }
 
+    /**
+     * Deletes the search history.
+     */
     public suspend fun clearSearchHistory() {
         searchHistoryDao.clearAll()
     }
 
     // Downloads
+    /**
+     * Performs the record download operation.
+     */
     public suspend fun recordDownload(
         fileName: String,
         url: String,
@@ -617,6 +803,9 @@ public class NoxRepository(
             ),
         )
 
+    /**
+     * Updates the download status.
+     */
     public suspend fun updateDownloadStatus(
         id: Long,
         status: String,
@@ -625,11 +814,18 @@ public class NoxRepository(
         downloadDao.updateStatus(id, status, sizeBytes)
     }
 
+    /**
+     * Deletes the download.
+     * @param id the id.
+     */
     public suspend fun deleteDownload(id: Long) {
         downloadDao.deleteById(id)
     }
 
     // Password Manager
+    /**
+     * Updates the password.
+     */
     public suspend fun savePassword(
         id: Long = 0,
         title: String,
@@ -657,10 +853,18 @@ public class NoxRepository(
         return Result.success(Unit)
     }
 
+    /**
+     * Deletes the password.
+     * @param id the id.
+     */
     public suspend fun deletePassword(id: Long) {
         savedPasswordDao.deleteById(id)
     }
 
+    /**
+     * Returns the export passwords csv.
+     * @return the passwords csv.
+     */
     public suspend fun exportPasswordsCsv(): String {
         val list = savedPasswordDao.getAllSnapshot()
         val sb = StringBuilder()
@@ -675,6 +879,11 @@ public class NoxRepository(
         return sb.toString()
     }
 
+    /**
+     * Returns the import passwords csv.
+     * @param rawCsv the raw csv.
+     * @return the passwords csv.
+     */
     public suspend fun importPasswordsCsv(rawCsv: String): Int {
         val lines = rawCsv.lines().filter { it.isNotBlank() }
         if (lines.isEmpty()) return 0
@@ -762,15 +971,36 @@ public class NoxRepository(
     }
 
     // Userscripts
+    /**
+     * Updates the user script.
+     * @param script the script.
+     * @return the user script.
+     */
     public suspend fun saveUserScript(script: UserScriptEntity): Long = userScriptDao.upsert(script)
 
+    /**
+     * Sets the user script enabled.
+     * @param id the id.
+     * @param enabled the enabled.
+     */
     public suspend fun setUserScriptEnabled(id: Long, enabled: Boolean): Unit = userScriptDao.setEnabled(id, enabled)
 
+    /**
+     * Deletes the user script.
+     * @param id the id.
+     */
     public suspend fun deleteUserScript(id: Long): Unit = userScriptDao.deleteById(id)
 
+    /**
+     * Returns a snapshot of the user scripts snapshot.
+     * @return the user scripts snapshot.
+     */
     public suspend fun getUserScriptsSnapshot(): List<UserScriptEntity> = userScriptDao.getAllSnapshot()
 
     // Saved Pages
+    /**
+     * Performs the record saved page operation.
+     */
     public suspend fun recordSavedPage(
         title: String,
         url: String,
@@ -788,18 +1018,40 @@ public class NoxRepository(
             ),
         )
 
+    /**
+     * Deletes the saved page.
+     * @param page the page.
+     */
     public suspend fun deleteSavedPage(page: SavedPageEntity) {
         runCatching { File(page.filePath).delete() }
         savedPageDao.deleteById(page.id)
     }
 
     // Ad Filter Subscriptions
+    /**
+     * Updates the ad subscription.
+     * @param sub the sub.
+     * @return the ad subscription.
+     */
     public suspend fun saveAdSubscription(sub: AdFilterSubscriptionEntity): Long = adFilterSubscriptionDao.upsert(sub)
 
+    /**
+     * Sets the ad subscription enabled.
+     * @param id the id.
+     * @param enabled the enabled.
+     */
     public suspend fun setAdSubscriptionEnabled(id: Long, enabled: Boolean): Unit = adFilterSubscriptionDao.setEnabled(id, enabled)
 
+    /**
+     * Deletes the ad subscription.
+     * @param id the id.
+     */
     public suspend fun deleteAdSubscription(id: Long): Unit = adFilterSubscriptionDao.deleteById(id)
 
+    /**
+     * Returns a snapshot of the ad subscriptions snapshot.
+     * @return the ad subscriptions snapshot.
+     */
     public suspend fun getAdSubscriptionsSnapshot(): List<AdFilterSubscriptionEntity> =
         adFilterSubscriptionDao.getAllSnapshot()
 
@@ -831,6 +1083,9 @@ public class NoxRepository(
     }
 }
 
+/**
+ * The local sync result.
+ */
 public data class LocalSyncResult(
     val bookmarks: Int,
     val passwords: Int,

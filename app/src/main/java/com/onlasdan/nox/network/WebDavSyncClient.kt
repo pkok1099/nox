@@ -4,6 +4,9 @@ import android.util.Base64
 import java.net.HttpURLConnection
 import java.net.URL
 
+/**
+ * The web dav sync client singleton.
+ */
 public object WebDavSyncClient {
     private const val BACKUP_FILE_NAME = "nox-sync-backup.json"
 
@@ -25,6 +28,9 @@ public object WebDavSyncClient {
         return "Basic $token"
     }
 
+    /**
+     * Performs the upload backup operation.
+     */
     public fun uploadBackup(
         serverUrl: String,
         username: String,
@@ -58,6 +64,9 @@ public object WebDavSyncClient {
         }
     }
 
+    /**
+     * Performs the download backup operation.
+     */
     public fun downloadBackup(
         serverUrl: String,
         username: String,

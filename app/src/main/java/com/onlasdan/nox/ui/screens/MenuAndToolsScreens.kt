@@ -135,6 +135,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 @Composable
+/**
+ * Displays the menu screen.
+ */
 public fun MenuScreen(
     settings: NoxSettings,
     isDesktopActive: Boolean,
@@ -194,6 +197,9 @@ public fun MenuScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+/**
+ * Displays the menu panel content.
+ */
 public fun MenuPanelContent(
     settings: NoxSettings,
     isDesktopActive: Boolean,
@@ -868,6 +874,9 @@ private fun iconForMenuItem(label: String): ImageVector =
     }
 
 @Composable
+/**
+ * Displays the tools screen.
+ */
 public fun ToolsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,

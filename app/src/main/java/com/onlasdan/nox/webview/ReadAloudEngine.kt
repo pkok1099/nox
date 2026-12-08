@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
+/**
+ * The read aloud engine.
+ */
 public class ReadAloudEngine(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
@@ -21,6 +24,9 @@ public class ReadAloudEngine(private val context: Context) {
     private var pendingStart: Pair<String, List<String>>? = null
 
     private val _state = MutableStateFlow(ReadAloudState())
+    /**
+     * The current state as a flow.
+     */
     public val state: StateFlow<ReadAloudState> = _state.asStateFlow()
 
     private fun ensureInitialized() {
@@ -84,6 +90,11 @@ public class ReadAloudEngine(private val context: Context) {
             }
     }
 
+    /**
+     * Starts.
+     * @param title the title.
+     * @param paragraphs the paragraphs.
+     */
     public fun start(title: String, paragraphs: List<String>) {
         val cleaned = paragraphs.flatMap { splitIntoChunks(it) }.filter { it.isNotBlank() }
         if (cleaned.isEmpty()) return
@@ -124,6 +135,9 @@ public class ReadAloudEngine(private val context: Context) {
         engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nox_tts_$currentIndex")
     }
 
+    /**
+     * Toggles the pause resume.
+     */
     public fun togglePauseResume() {
         val s = _state.value
         if (!s.isActive) return
@@ -136,6 +150,10 @@ public class ReadAloudEngine(private val context: Context) {
         }
     }
 
+    /**
+     * Performs the step chunk operation.
+     * @param delta the delta.
+     */
     public fun stepChunk(delta: Int) {
         if (!_state.value.isActive || chunks.isEmpty()) return
         val next = (currentIndex + delta).coerceIn(0, chunks.lastIndex)
@@ -149,6 +167,10 @@ public class ReadAloudEngine(private val context: Context) {
         speakCurrentChunk()
     }
 
+    /**
+     * Sets the speech rate.
+     * @param rate the rate.
+     */
     public fun setSpeechRate(rate: Float) {
         val clamped = rate.coerceIn(0.5f, 2.5f)
         speechRate = clamped
@@ -158,6 +180,10 @@ public class ReadAloudEngine(private val context: Context) {
         }
     }
 
+    /**
+     * Returns the cycle speech rate.
+     * @return the speech rate.
+     */
     public fun cycleSpeechRate(): Float {
         val rates = listOf(0.75f, 1.0f, 1.25f, 1.5f, 1.75f)
         val idx = rates.indexOfFirst { it == speechRate }.takeIf { it >= 0 } ?: 1
@@ -169,6 +195,9 @@ public class ReadAloudEngine(private val context: Context) {
         return speechRate
     }
 
+    /**
+     * Stops.
+     */
     public fun stop() {
         pendingStart = null
         tts?.stop()
@@ -177,6 +206,9 @@ public class ReadAloudEngine(private val context: Context) {
         _state.value = ReadAloudState(speechRate = speechRate)
     }
 
+    /**
+     * Shutdowns.
+     */
     public fun shutdown() {
         stop()
         tts?.shutdown()

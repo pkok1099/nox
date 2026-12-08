@@ -27,45 +27,138 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 
+/**
+ * The nox palette singleton.
+ */
 public object NoxPalette {
+    /**
+     * The accent.
+     */
     public val Accent: Color = Color(0xFFE4572E)
+    /**
+     * The accent deep.
+     */
     public val AccentDeep: Color = Color(0xFFC2410C)
+    /**
+     * The accent soft light.
+     */
     public val AccentSoftLight: Color = Color(0xFFFDF0EC)
+    /**
+     * The accent soft dark.
+     */
     public val AccentSoftDark: Color = Color(0xFF2A1A14)
+    /**
+     * The accent soft text dark.
+     */
     public val AccentSoftTextDark: Color = Color(0xFFFF8A66)
 
     // Instrumen Light
+    /**
+     * The paper.
+     */
     public val Paper: Color = Color(0xFFFFFFFF)
+    /**
+     * The soft.
+     */
     public val Soft: Color = Color(0xFFF2F3F4)
+    /**
+     * The board.
+     */
     public val Board: Color = Color(0xFFDDE1E4)
+    /**
+     * The hair.
+     */
     public val Hair: Color = Color(0xFFC9CED2)
+    /**
+     * The divider light.
+     */
     public val DividerLight: Color = Color(0xFFE6E8EA)
+    /**
+     * The ink.
+     */
     public val Ink: Color = Color(0xFF191919)
+    /**
+     * The muted light.
+     */
     public val MutedLight: Color = Color(0xFF54575B)
 
     // Night Mode (Instrumen Dark)
+    /**
+     * The night bg.
+     */
     public val NightBg: Color = Color(0xFF17191C)
+    /**
+     * The night surface.
+     */
     public val NightSurface: Color = Color(0xFF1E2126)
+    /**
+     * The night elevated.
+     */
     public val NightElevated: Color = Color(0xFF22252A)
+    /**
+     * The night hair.
+     */
     public val NightHair: Color = Color(0xFF2E3238)
+    /**
+     * The night border.
+     */
     public val NightBorder: Color = Color(0xFF33373D)
+    /**
+     * The night ink.
+     */
     public val NightInk: Color = Color(0xFFECE9E2)
+    /**
+     * The night muted.
+     */
     public val NightMuted: Color = Color(0xFF9AA0A6)
 
     // Kaca Malam Floating Chrome (Dark translucent frosted glass — leans dark over dark content)
+    /**
+     * The glass.
+     */
     public val Glass: Color = Color(0xFF0E1013)
+    /**
+     * The glass frosted pill.
+     */
     public val GlassFrostedPill: Color = Color(0x730B0C0E)
+    /**
+     * The glass frosted sheet.
+     */
     public val GlassFrostedSheet: Color = Color(0x8C0B0C0E)
+    /**
+     * The glass translucent.
+     */
     public val GlassTranslucent: Color = Color(0x800B0C0E)
+    /**
+     * The glass menu.
+     */
     public val GlassMenu: Color = Color(0xFF0E1013)
+    /**
+     * The glass border.
+     */
     public val GlassBorder: Color = Color(0x1FFFFFFF)
+    /**
+     * The glass soft.
+     */
     public val GlassSoft: Color = Color(0x18FFFFFF)
+    /**
+     * The glass muted text.
+     */
     public val GlassMutedText: Color = Color(0xFFB9BDC4)
+    /**
+     * The glass close text.
+     */
     public val GlassCloseText: Color = Color(0xFFC9CDD3)
+    /**
+     * The badge zero.
+     */
     public val BadgeZero: Color = Color(0xFF6B6F73)
 }
 
 @Immutable
+/**
+ * The nox colors.
+ */
 public data class NoxColors(
     val isNight: Boolean,
     val background: Color,
@@ -86,6 +179,9 @@ public data class NoxColors(
     val menuSurface: Color,
 )
 
+/**
+ * The light nox colors.
+ */
 public val LightNoxColors: NoxColors =
     NoxColors(
         isNight = false,
@@ -107,6 +203,9 @@ public val LightNoxColors: NoxColors =
         menuSurface = NoxPalette.GlassMenu,
     )
 
+/**
+ * The night nox colors.
+ */
 public val NightNoxColors: NoxColors =
     NoxColors(
         isNight = true,
@@ -128,6 +227,9 @@ public val NightNoxColors: NoxColors =
         menuSurface = NoxPalette.GlassMenu,
     )
 
+/**
+ * The pill glass nox colors.
+ */
 public val PillGlassNoxColors: NoxColors =
     NoxColors(
         isNight = true,
@@ -149,9 +251,18 @@ public val PillGlassNoxColors: NoxColors =
         menuSurface = NoxPalette.GlassMenu,
     )
 
+/**
+ * The local nox colors.
+ */
 public val LocalNoxColors: ProvidableCompositionLocal<NoxColors> = staticCompositionLocalOf { LightNoxColors }
+/**
+ * The local dynamic color active.
+ */
 public val LocalDynamicColorActive: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
 
+/**
+ * The plus jakarta sans.
+ */
 public val PlusJakartaSans: FontFamily =
     FontFamily(
         Font(R.font.plus_jakarta_sans, FontWeight.Normal),
@@ -161,6 +272,9 @@ public val PlusJakartaSans: FontFamily =
         Font(R.font.plus_jakarta_sans, FontWeight.ExtraBold),
     )
 
+/**
+ * The jet brains mono.
+ */
 public val JetBrainsMono: FontFamily =
     FontFamily(
         Font(R.font.jetbrains_mono, FontWeight.Normal),
@@ -204,6 +318,9 @@ private val NoxLightColorScheme =
         onErrorContainer = NoxPalette.AccentDeep,
     )
 
+/**
+ * The nox dark color scheme.
+ */
 public val NoxDarkColorScheme: ColorScheme =
     darkColorScheme(
         primary = NoxPalette.AccentSoftTextDark,
@@ -241,6 +358,9 @@ public val NoxDarkColorScheme: ColorScheme =
         onErrorContainer = NoxPalette.AccentSoftTextDark,
     )
 
+/**
+ * The pill glass color scheme.
+ */
 public val PillGlassColorScheme: ColorScheme =
     darkColorScheme(
         primary = NoxPalette.AccentSoftTextDark,
@@ -278,6 +398,9 @@ public val PillGlassColorScheme: ColorScheme =
         onErrorContainer = NoxPalette.AccentSoftTextDark,
     )
 
+/**
+ * The nox typography.
+ */
 public val NoxTypography: Typography =
     Typography(
         displayLarge =
@@ -388,6 +511,9 @@ public val NoxTypography: Typography =
             ),
     )
 
+/**
+ * The nox shapes.
+ */
 public val NoxShapes: Shapes =
     Shapes(
         extraSmall = RoundedCornerShape(4.dp),
@@ -397,6 +523,12 @@ public val NoxShapes: Shapes =
         extraLarge = RoundedCornerShape(4.dp),
     )
 
+/**
+ * Returns the nox typography for.
+ * @param fontChoice the font choice.
+ * @param fontScalePercent the font scale percent.
+ * @return the typography for.
+ */
 public fun noxTypographyFor(fontChoice: String, fontScalePercent: Int = 100): Typography {
     val family =
         when (fontChoice) {
@@ -451,6 +583,9 @@ private fun noxColorsFromScheme(scheme: ColorScheme, isNight: Boolean): NoxColor
         menuSurface = NoxPalette.GlassMenu,
     )
 
+/**
+ * Performs the pill glass colors for operation.
+ */
 public fun pillGlassColorsFor(
     scheme: ColorScheme,
     useDynamic: Boolean,
@@ -467,6 +602,9 @@ public fun pillGlassColorsFor(
     )
 }
 
+/**
+ * Performs the pill glass color scheme for operation.
+ */
 public fun pillGlassColorSchemeFor(
     scheme: ColorScheme,
     useDynamic: Boolean,
@@ -488,6 +626,9 @@ public fun pillGlassColorSchemeFor(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+/**
+ * Displays the nox theme.
+ */
 public fun NoxTheme(
     nightMode: Boolean = androidx.compose.foundation.isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
@@ -528,6 +669,10 @@ public fun NoxTheme(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+/**
+ * Displays the nox pill glass theme.
+ * @param content the content.
+ */
 public fun NoxPillGlassTheme(content: @Composable () -> Unit) {
     val dynamicActive = LocalDynamicColorActive.current
     val isNight = LocalNoxColors.current.isNight
@@ -547,6 +692,10 @@ public fun NoxPillGlassTheme(content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+/**
+ * Displays the nox standard motion theme.
+ * @param content the content.
+ */
 public fun NoxStandardMotionTheme(content: @Composable () -> Unit) {
     MaterialExpressiveTheme(
         colorScheme = androidx.compose.material3.MaterialTheme.colorScheme,
