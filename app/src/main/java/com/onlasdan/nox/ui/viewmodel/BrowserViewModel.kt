@@ -2877,8 +2877,8 @@ public class BrowserViewModel(
                     val parts =
                         buildList {
                             add("${result.added} ditambah")
-                            if (result.updatedTags > 0) add("${result.updatedTags} tag diperbarui")
-                            if (result.skippedDuplicates > 0) add("${result.skippedDuplicates} duplikat dilewati")
+                            if (result.updatedTags > 0) { add("${result.updatedTags} tag diperbarui") }
+                            if (result.skippedDuplicates > 0) { add("${result.skippedDuplicates} duplikat dilewati") }
                         }
                     showToast("Import selesai: ${parts.joinToString(", ")}.")
                 }
@@ -5009,7 +5009,7 @@ public class BrowserViewModel(
             }
             _isUpdatingScripts.value = false
             showToast(
-                if (all.isEmpty()) "Tidak ada script dengan URL sumber." else "Script diperbarui: $ok/${all.size}.",
+                if (all.isEmpty()) { "Tidak ada script dengan URL sumber." } else { "Script diperbarui: $ok/${all.size}." },
             )
         }
     }

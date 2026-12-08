@@ -19,7 +19,7 @@ private const val CONNECT_TIMEOUT_MS = 2500
 private const val READ_TIMEOUT_MS = 2500
 private const val HTTP_SUCCESS_MIN = 200
 private const val HTTP_SUCCESS_MAX = 299
-private const val MAX_PROXY_PORT = 65535
+private const val MAX_PROXY_PORT = 65_535
 
 /**
  * The search suggestion service singleton.

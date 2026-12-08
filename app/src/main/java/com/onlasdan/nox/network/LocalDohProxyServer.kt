@@ -11,6 +11,7 @@ import java.net.URI
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+private const val LOOPBACK_FIRST_OCTET: Byte = 127
 
 private const val SERVER_BACKLOG = 64
 private const val SOCKET_TIMEOUT_MS = 30_000
@@ -61,7 +62,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
 
             val bound =
                 runCatching {
-                    val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+                    val loopback = InetAddress.getByAddress(byteArrayOf(LOOPBACK_FIRST_OCTET, 0, 0, 1))
                     ServerSocket(0, SERVER_BACKLOG, loopback)
                 }.getOrNull() ?: return@execute
 

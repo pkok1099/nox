@@ -114,7 +114,7 @@ private const val BACKGROUND_OPACITY_CYCLE = 120
 private const val FAVORITE_WIDTH_MAX_PX = 44
 private const val FAVORITE_WIDTH_MIN_PX = 32
 private const val FAVORITE_WIDTH_STEP_PX = 4
-private const val MAX_PROXY_PORT = 65535
+private const val MAX_PROXY_PORT = 65_535
 private const val DEFAULT_PROXY_PORT = 8080
 private const val TAB_FAVORITES_INDEX = 3
 private const val TAB_ADVANCED_INDEX = 4
@@ -779,9 +779,9 @@ public fun CustomizeMenuScreen(
             }
             itemsIndexed(filteredActive, key = {
                 _,
-                it,
+                item,
                 ->
-                "active_$it"
+                "active_$item"
             }, contentType = { _, _ -> "active_menu_item" }) { _, item ->
                 val actualIndex = activeIndexByItem[item] ?: -1
                 Column {
@@ -852,9 +852,9 @@ public fun CustomizeMenuScreen(
             }
             itemsIndexed(filteredAvailable, key = {
                 _,
-                it,
+                item,
                 ->
-                "avail_$it"
+                "avail_$item"
             }, contentType = { _, _ -> "avail_menu_item" }) { _, item ->
                 NoxRowItem(
                     title = item,
@@ -931,9 +931,9 @@ public fun CustomizeContextMenuScreen(
         ) {
             itemsIndexed(settings.contextMenuItems, key = {
                 _,
-                it,
+                item,
                 ->
-                it.id
+                item.id
             }, contentType = { _, _ -> "context_menu_item" }) { _, item ->
                 NoxRowItem(
                     title = item.label,

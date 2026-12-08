@@ -95,6 +95,7 @@ import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
+private const val DRAWER_SHADOW_ELEVATION_DP = 12f
 
 private const val DRAG_ACTIVATION_THRESHOLD_PX = 12f
 private const val CENTER_HALF = 0.5f
@@ -1228,7 +1229,7 @@ private fun SlimTabRow(
                         scaleX = s
                         scaleY = s
                         if (isDragging) {
-                            shadowElevation = 12f
+                            shadowElevation = DRAWER_SHADOW_ELEVATION_DP
                         }
                     }
                 }.then(
