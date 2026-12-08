@@ -220,7 +220,8 @@ private fun Modifier.readerOverlayBoxModifier(state: ReaderModeOverlayState, the
             if (state.appearanceOpen.value) {
                 state.appearanceOpen.value = false
             }
-        }.statusBarsPadding()
+        }
+        .statusBarsPadding()
         .navigationBarsPadding()
 
 /**
