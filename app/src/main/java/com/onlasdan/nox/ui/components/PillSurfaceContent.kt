@@ -241,21 +241,9 @@ private data class ExpandedPillSurfacePanelArgs(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SharedTransitionScope.ExpandedPillSurfacePanel(args: ExpandedPillSurfacePanelArgs) {
-    val inputs = args.surfaceState.layoutInputs
     val visual = args.surfaceState.visual
-    val backState = args.surfaceState.backState
     Surface(
-        modifier =
-            Modifier
-                .sharedElement(
-                    sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
-                    animatedVisibilityScope = args.scopes.animatedVisibilityScope,
-                    boundsTransform = args.scopes.boundsTransform,
-                ).then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
-                .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
-                .then(Modifier.pillSurfaceLayoutModifier(inputs))
-                .testTag("morphing_navbar_pill")
-                .clickable(interactionSource = args.interactionSource, indication = null) { /* consume clicks on panel */ },
+        modifier = Modifier.expandedPillSurfacePanelModifier(args),
         shape = RoundedCornerShape(visual.panelCornerRadius.value),
         color = pillSurfaceColor(),
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
@@ -267,4 +255,25 @@ private fun SharedTransitionScope.ExpandedPillSurfacePanel(args: ExpandedPillSur
             args.contentState,
         )
     }
+}
+
+/** Modifier of the expanded pill surface panel: shared element, drag, size, click consume. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun SharedTransitionScope.Modifier.expandedPillSurfacePanelModifier(
+    args: ExpandedPillSurfacePanelArgs,
+): Modifier {
+    val inputs = args.surfaceState.layoutInputs
+    val visual = args.surfaceState.visual
+    val backState = args.surfaceState.backState
+    return sharedElement(
+        sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
+        animatedVisibilityScope = args.scopes.animatedVisibilityScope,
+        boundsTransform = args.scopes.boundsTransform,
+    )
+        .then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
+        .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
+        .then(Modifier.pillSurfaceLayoutModifier(inputs))
+        .testTag("morphing_navbar_pill")
+        .clickable(interactionSource = args.interactionSource, indication = null) { /* consume clicks on panel */ }
 }
