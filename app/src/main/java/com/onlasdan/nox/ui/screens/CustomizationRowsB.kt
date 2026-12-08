@@ -9,8 +9,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -48,14 +50,19 @@ internal fun CustomizationFavoriteCornerRadiusRow(state: CustomizationScreenStat
  */
 @Composable
 internal fun CustomizationFavoriteCornerRadiusSlider(state: CustomizationScreenState) {
+    val valueRange = 0f..PERCENT_MAX_FLOAT
+    val sliderState =
+        remember(valueRange) {
+            SliderState(value = state.customization.favoriteCornerRadiusPercent.toFloat(), trackRange = valueRange)
+        }
+    sliderState.value = state.customization.favoriteCornerRadiusPercent.toFloat()
     Slider(
-        value = state.customization.favoriteCornerRadiusPercent.toFloat(),
+        state = sliderState,
         onValueChange = { v ->
             state.onUpdateCustomization {
                 it.copy(favoriteCornerRadiusPercent = v.roundToInt().coerceIn(0, PERCENT_MAX))
             }
         },
-        valueRange = 0f..PERCENT_MAX_FLOAT,
         colors = customizationFavoriteSliderColors(state.colors),
         modifier = Modifier.testTag("customize_favorite_corner_radius_slider"),
     )

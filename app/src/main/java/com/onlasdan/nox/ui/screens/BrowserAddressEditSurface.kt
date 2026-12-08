@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextFieldDecorator
+import androidx.compose.foundation.text.TextFieldLineLimits
+import androidx.compose.foundation.text.TextFieldState
+import androidx.compose.foundation.text.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.UnfoldMore
@@ -28,8 +32,10 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -39,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,6 +57,8 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import com.onlasdan.nox.ui.theme.NoxPillGlassTheme
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 
 /**
  * Background color of the address edit container: transparent on a
@@ -152,14 +161,12 @@ internal fun AddressEditOverlay(state: BrowserScreenState, actions: BrowserScree
  * Placeholder of the address edit field, shown while the query is empty.
  */
 @Composable
-internal fun AddressEditTextFieldDecoration(editState: AddressEditState, content: @Composable () -> Unit) {
+internal fun AddressEditTextFieldDecoration(text: String, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (editState.textFieldValue.value.text
-                .isEmpty()
-        ) {
+        if (text.isEmpty()) {
             Text(
                 text = stringResource(R.string.search_hint),
                 color = NoxPalette.NightMuted,
@@ -178,19 +185,40 @@ internal fun AddressEditTextFieldDecoration(editState: AddressEditState, content
  */
 @Composable
 internal fun RowScope.AddressEditTextField(editState: AddressEditState, glassColors: NoxColors) {
+    val initialValue = editState.textFieldValue.value
+    val textFieldState =
+        rememberTextFieldState(
+            initialText = initialValue.text,
+            initialSelection = initialValue.selection,
+        )
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() to textFieldState.selection }
+            .drop(1)
+            .collectLatest { (text, selection) ->
+                val updated = TextFieldValue(text = text, selection = selection)
+                editState.textFieldValue.value = updated
+                editState.onUpdateInput(text)
+            }
+    }
+    LaunchedEffect(editState.textFieldValue.value) {
+        val current = editState.textFieldValue.value
+        if (textFieldState.text.toString() != current.text || textFieldState.selection != current.selection) {
+            textFieldState.edit {
+                replace(0, length, current.text)
+                selection = current.selection
+            }
+        }
+    }
     BasicTextField(
-        value = editState.textFieldValue.value,
-        onValueChange = { updated ->
-            editState.textFieldValue.value = updated
-            editState.onUpdateInput(updated.text)
-        },
-        singleLine = true,
-        maxLines = 1,
+        state = textFieldState,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
         cursorBrush = SolidColor(glassColors.accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-        keyboardActions = addressEditKeyboardActions(editState),
-        decorationBox = { inner -> AddressEditTextFieldDecoration(editState, inner) },
+        onKeyboardAction = { _ -> editState.finishAndSubmit() },
+        decorator = TextFieldDecorator { inner ->
+            AddressEditTextFieldDecoration(textFieldState.text.toString(), inner)
+        },
         modifier =
             Modifier
                 .weight(1f)

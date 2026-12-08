@@ -15,9 +15,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,11 +79,15 @@ private fun ReaderTextSizeHeader(textSizeSp: Int) {
 private fun ReaderTextSizeSection(settings: NoxSettings, onTextSizeChange: (Int) -> Unit) {
     val colors = LocalNoxColors.current
     ReaderTextSizeHeader(textSizeSp = settings.readerTextSizeSp)
+    val valueRange = MIN_READER_TEXT_SIZE_SP.toFloat()..MAX_READER_TEXT_SIZE_SP.toFloat()
+    val sliderState =
+        remember(valueRange) {
+            SliderState(value = settings.readerTextSizeSp.toFloat(), steps = 11, trackRange = valueRange)
+        }
+    sliderState.value = settings.readerTextSizeSp.toFloat()
     Slider(
-        value = settings.readerTextSizeSp.toFloat(),
+        state = sliderState,
         onValueChange = { onTextSizeChange(it.roundToInt()) },
-        valueRange = MIN_READER_TEXT_SIZE_SP.toFloat()..MAX_READER_TEXT_SIZE_SP.toFloat(),
-        steps = 11,
         colors =
             SliderDefaults.colors(
                 thumbColor = colors.accentLabel,

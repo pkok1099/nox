@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -156,11 +155,3 @@ internal fun AddressEditDropdownContent(editState: AddressEditState, glassColors
     }
 }
 
-/**
- * Keyboard actions of the address edit field: Go and Done both submit.
- */
-internal fun addressEditKeyboardActions(editState: AddressEditState): KeyboardActions =
-    KeyboardActions(
-        onGo = { editState.finishAndSubmit() },
-        onDone = { editState.finishAndSubmit() },
-    )
