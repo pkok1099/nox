@@ -1,0 +1,7 @@
+# detekt config for Nox.
+# Formatting is owned by ktlint, so the detekt formatting ruleset is off
+# to avoid two tools disagreeing about the same code.
+# Everything else uses detekt's defaults (buildUponDefaultConfig = true).
+
+formatting:
+  active: false

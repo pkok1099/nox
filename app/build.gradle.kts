@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
 }
 
 android {
@@ -102,4 +103,10 @@ dependencies {
 ktlint {
     android.set(true)
     ignoreFailures.set(false)
+}
+
+detekt {
+    config.setFrom(file("${rootDir}/config/detekt/detekt.yml"))
+    buildUponDefaultConfig = true
+    ignoreFailures = false
 }
