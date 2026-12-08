@@ -68,12 +68,18 @@ internal data class SheetConfirmCallbacks(
 )
 
 /**
- * Picker callbacks for user-agent and search engine sheets.
+ * Picker callbacks for user-agent sheets.
  */
-internal data class SheetPickerCallbacks(
+internal data class SheetUserAgentCallbacks(
     val onPickUserAgent: (String) -> Unit,
     val onOpenCustomUserAgent: () -> Unit,
     val onSaveCustomUserAgent: (String) -> Unit,
+)
+
+/**
+ * Picker callbacks for search engine sheets.
+ */
+internal data class SheetSearchEngineCallbacks(
     val onPickSearchEngine: (String) -> Unit,
     val onOpenCustomSearchEngine: () -> Unit,
 )
@@ -112,7 +118,8 @@ internal data class SheetDisplayCallbacks(
  */
 internal data class SheetContentCallbacks(
     val confirm: SheetConfirmCallbacks,
-    val pickers: SheetPickerCallbacks,
+    val userAgent: SheetUserAgentCallbacks,
+    val searchEngine: SheetSearchEngineCallbacks,
     val inputs: SheetInputCallbacks,
     val options: SheetOptionCallbacks,
     val display: SheetDisplayCallbacks,
@@ -149,14 +156,8 @@ public fun NoxBottomSheetStack(
     val callbacks =
         SheetContentCallbacks(
             confirm = SheetConfirmCallbacks(onDismissTop, onConfirmPadam, onConfirmClearOnExit),
-            pickers =
-                SheetPickerCallbacks(
-                    onPickUserAgent,
-                    onOpenCustomUserAgent,
-                    onSaveCustomUserAgent,
-                    onPickSearchEngine,
-                    onOpenCustomSearchEngine,
-                ),
+            userAgent = SheetUserAgentCallbacks(onPickUserAgent, onOpenCustomUserAgent, onSaveCustomUserAgent),
+            searchEngine = SheetSearchEngineCallbacks(onPickSearchEngine, onOpenCustomSearchEngine),
             inputs = SheetInputCallbacks(onSaveCustomSearchEngine, onSaveCustomHomepageUrl, onPickHomepage),
             options =
                 SheetOptionCallbacks(
@@ -168,6 +169,17 @@ public fun NoxBottomSheetStack(
                 ),
             display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
         )
+    NoxBottomSheetStack(sheets = sheets, callbacks = callbacks, initialClearSelection = initialClearSelection)
+}
+
+/** Displays the nox bottom sheet stack with grouped callbacks. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun NoxBottomSheetStack(
+    sheets: List<NoxSheet>,
+    callbacks: SheetContentCallbacks,
+    initialClearSelection: ClearDataSelection,
+) {
     SheetStackVisibility(sheets = sheets, callbacks = callbacks, initialClearSelection = initialClearSelection)
 }
 
@@ -218,14 +230,8 @@ public fun ColumnScope.NoxSheetContentBody(
     val callbacks =
         SheetContentCallbacks(
             confirm = SheetConfirmCallbacks(onDismissTop, onConfirmPadam, onConfirmClearOnExit),
-            pickers =
-                SheetPickerCallbacks(
-                    onPickUserAgent,
-                    onOpenCustomUserAgent,
-                    onSaveCustomUserAgent,
-                    onPickSearchEngine,
-                    onOpenCustomSearchEngine,
-                ),
+            userAgent = SheetUserAgentCallbacks(onPickUserAgent, onOpenCustomUserAgent, onSaveCustomUserAgent),
+            searchEngine = SheetSearchEngineCallbacks(onPickSearchEngine, onOpenCustomSearchEngine),
             inputs = SheetInputCallbacks(onSaveCustomSearchEngine, onSaveCustomHomepageUrl, onPickHomepage),
             options =
                 SheetOptionCallbacks(
@@ -237,6 +243,16 @@ public fun ColumnScope.NoxSheetContentBody(
                 ),
             display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
         )
+    NoxSheetContentBody(sheet = sheet, initialClearSelection = initialClearSelection, callbacks = callbacks)
+}
+
+/** Displays the column scope with grouped callbacks. */
+@Composable
+internal fun ColumnScope.NoxSheetContentBody(
+    sheet: NoxSheet,
+    initialClearSelection: ClearDataSelection,
+    callbacks: SheetContentCallbacks,
+) {
     SheetContentSections(sheet = sheet, initialClearSelection = initialClearSelection, callbacks = callbacks)
 }
 
