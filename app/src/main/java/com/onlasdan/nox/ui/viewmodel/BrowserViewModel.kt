@@ -234,7 +234,6 @@ internal const val HTTP_SUCCESS_MIN = 200
 internal const val HTTP_SUCCESS_MAX = 299
 private const val MAX_SAVED_PAGE_NAME_LENGTH = 32
 private const val MAX_SHORTCUT_LABEL_LENGTH = 24
-private const val MIN_REFRESH_DURATION_MS = 300L
 
 /**
  * The view model for the browser.
@@ -821,6 +820,22 @@ public class BrowserViewModel(
      */
     public val activeAdRuleCount: StateFlow<Int> = _activeAdRuleCount.asStateFlow()
 
+    private val adBlockerRebuildHandler =
+        AdBlockerRebuildHandler({ webViewPool }, _activeAdRuleCount)
+    private val morphSheetHandler =
+        MorphSheetHandler(_menuSheetAnchor, _menuLowerToHalfTrigger, _menuDismissTrigger)
+    private val siteAdBlockingHandler = SiteAdBlockingHandler(::showToast)
+    private val localDataRefreshHandler =
+        LocalDataRefreshHandler(
+            LocalDataRefreshState(settings, adFilterSubscriptions, userScripts),
+            LocalDataRefreshDeps(
+                cacheHandler,
+                adBlockerRebuildHandler::rebuildAdBlocker,
+                { webViewPool },
+                ::showToast,
+            ),
+        )
+
     /**
      * The current is updating filters as a flow.
      */
@@ -1210,7 +1225,7 @@ public class BrowserViewModel(
         viewModelScope.launch {
             combine(settings, adFilterSubscriptions) { cfg, subs -> cfg to subs }
                 .collect { (cfg, subs) ->
-                    rebuildAdBlockerAsync(cfg, subs)
+                    adBlockerRebuildHandler.rebuildAdBlockerAsync(cfg, subs)
                 }
         }
         viewModelScope.launch {
@@ -1282,36 +1297,6 @@ public class BrowserViewModel(
         )
     }
 
-    private fun rebuildAdBlocker(cfg: NoxSettings, subs: List<AdFilterSubscriptionEntity>) {
-        val pool = webViewPool ?: return
-        val enabledSubTexts = subs.filter { it.enabled && it.rulesText.isNotBlank() }.map { it.rulesText }
-        pool.updateAdBlocker(
-            enabled = cfg.adBlockingEnabled || cfg.siteConfig.adBlocking,
-            includeBuiltin = cfg.adBlockBuiltinFilters,
-            customFilters = cfg.customAdFilters,
-            customCosmeticByDomain = cfg.customCosmeticAdSelectors,
-            subscriptionRulesTexts = enabledSubTexts,
-        )
-        _activeAdRuleCount.value = pool.totalAdRules()
-    }
-
-    private suspend fun rebuildAdBlockerAsync(cfg: NoxSettings, subs: List<AdFilterSubscriptionEntity>) {
-        val pool = webViewPool ?: return
-        val enabledSubTexts = subs.filter { it.enabled && it.rulesText.isNotBlank() }.map { it.rulesText }
-        val total =
-            withContext(Dispatchers.Default) {
-                pool.updateAdBlocker(
-                    enabled = cfg.adBlockingEnabled || cfg.siteConfig.adBlocking,
-                    includeBuiltin = cfg.adBlockBuiltinFilters,
-                    customFilters = cfg.customAdFilters,
-                    customCosmeticByDomain = cfg.customCosmeticAdSelectors,
-                    subscriptionRulesTexts = enabledSubTexts,
-                )
-                pool.totalAdRules()
-            }
-        _activeAdRuleCount.value = total
-    }
-
     /**
      * Performs the attach web view pool operation.
      * @param pool the pool.
@@ -1322,7 +1307,7 @@ public class BrowserViewModel(
         pool.applyNetworkSettings(cfg)
         pool.updateAllTabsSettings(_tabs.value, cfg)
         pool.updateUserScripts(userScripts.value)
-        viewModelScope.launch { rebuildAdBlockerAsync(cfg, adFilterSubscriptions.value) }
+        viewModelScope.launch { adBlockerRebuildHandler.rebuildAdBlockerAsync(cfg, adFilterSubscriptions.value) }
     }
 
     /**
@@ -1601,26 +1586,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Computes the morph stack for a newly selected morph root.
-     * @param target the target sheet.
-     * @param current the current morph stack.
-     */
-    private fun morphStackForTarget(target: MorphSheet, current: List<MorphSheet>): List<MorphSheet> =
-        when {
-            target == MorphSheet.Settings && current.lastOrNull() == MorphSheet.Menu -> {
-                listOf(MorphSheet.Menu, MorphSheet.Settings)
-            }
-
-            target == MorphSheet.Settings && current.contains(MorphSheet.Settings) -> {
-                current.dropLastWhile { it != MorphSheet.Settings }
-            }
-
-            else -> {
-                listOf(target)
-            }
-        }
-
-    /**
      * Performs the select morph root operation.
      * @param target the target.
      */
@@ -1638,7 +1603,7 @@ public class BrowserViewModel(
         if (target == MorphSheet.Settings || target == MorphSheet.ClearData) {
             cacheHandler.refreshCacheSize()
         }
-        _morphStack.value = morphStackForTarget(target, current)
+        _morphStack.value = morphSheetHandler.morphStackForTarget(target, current)
         val resetsMenuAnchor = target != MorphSheet.Menu && target != MorphSheet.Settings
         if (resetsMenuAnchor) {
             _menuSheetAnchor.value = MenuSheetAnchor.Half
@@ -1667,31 +1632,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Handles a menu sheet on top of the morph stack, true when it consumed the pop.
-     * @param current the current morph stack.
-     */
-    private fun handleTopMenuSheetDismiss(current: List<MorphSheet>): Boolean =
-        when {
-            current.lastOrNull() != MorphSheet.Menu && current.lastOrNull() != MorphSheet.Settings -> {
-                false
-            }
-
-            _menuSheetAnchor.value == MenuSheetAnchor.Expanded -> {
-                _menuLowerToHalfTrigger.value += 1
-                true
-            }
-
-            current.size == 1 -> {
-                _menuDismissTrigger.value += 1
-                true
-            }
-
-            else -> {
-                false
-            }
-        }
-
-    /**
      * Performs the pop morph operation.
      */
     public fun popMorph() {
@@ -1699,7 +1639,7 @@ public class BrowserViewModel(
         if (current.isEmpty()) {
             return
         }
-        if (handleTopMenuSheetDismiss(current)) {
+        if (morphSheetHandler.handleTopMenuSheetDismiss(current)) {
             return
         }
         val next = current.dropLast(1)
@@ -2369,7 +2309,7 @@ public class BrowserViewModel(
             val result =
                 withGlobalLoading("Mengimpor bookmark…") {
                     bookmarksJsonHandler.importBookmarksJsonText(
-                        bookmarksJsonHandler.readBookmarksJson(context, uri),
+                        bookmarksJsonHandler.readTextFromUri(context, uri),
                     )
                 }
             bookmarksJsonHandler.showBookmarkImportResult(result)
@@ -3796,38 +3736,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Toggles the ad blocking override of one site in the settings.
-     * @param cfg the current settings.
-     * @param clean the normalized domain.
-     * @param enabledAfter whether ad blocking is enabled after the toggle.
-     */
-    private fun toggleSiteAdBlockingInSettings(
-        cfg: NoxSettings,
-        clean: String,
-        enabledAfter: Boolean,
-    ): NoxSettings {
-        val currentSite = cfg.effectiveSiteConfigFor(clean)
-        val nextMap = cfg.siteConfigOverrides.toMutableMap()
-        nextMap[clean] = currentSite.copy(adBlocking = enabledAfter)
-        return cfg.copy(siteConfigOverrides = nextMap)
-    }
-
-    /**
-     * Shows the toast for toggling site ad blocking.
-     * @param clean the normalized domain.
-     * @param enabledAfter whether ad blocking is enabled after the toggle.
-     */
-    private fun showSiteAdBlockingToast(clean: String, enabledAfter: Boolean) {
-        showToast(
-            if (enabledAfter) {
-                "Pemblokir konten aktif untuk $clean."
-            } else {
-                "Pemblokir konten dijeda untuk $clean."
-            },
-        )
-    }
-
-    /**
      * Toggles the site ad blocking.
      * @param domain the domain.
      */
@@ -3840,9 +3748,9 @@ public class BrowserViewModel(
             var enabledAfter = true
             repository.updateSettings { cfg ->
                 enabledAfter = !cfg.effectiveSiteConfigFor(clean).adBlocking
-                toggleSiteAdBlockingInSettings(cfg, clean, enabledAfter)
+                siteAdBlockingHandler.toggleSiteAdBlockingInSettings(cfg, clean, enabledAfter)
             }
-            showSiteAdBlockingToast(clean, enabledAfter)
+            siteAdBlockingHandler.showSiteAdBlockingToast(clean, enabledAfter)
             val currentTab = activeTab.value
             val shouldReloadTab =
                 currentTab != null &&
@@ -4320,21 +4228,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Reads password csv text from a uri, or null when it cannot be read.
-     * @param context the context for the content resolver.
-     * @param uri the source uri.
-     */
-    private suspend fun readPasswordsCsv(context: Context, uri: Uri): String? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                context.contentResolver
-                    .openInputStream(uri)
-                    ?.bufferedReader()
-                    ?.use { it.readText() }
-            }.getOrNull()
-        }
-
-    /**
      * Performs the import passwords csv from uri operation.
      * @param context the context.
      * @param uri the uri.
@@ -4343,7 +4236,7 @@ public class BrowserViewModel(
         viewModelScope.launch {
             val count =
                 withGlobalLoading("Mengimpor kata sandi…") {
-                    val raw = readPasswordsCsv(context, uri)
+                    val raw = bookmarksJsonHandler.readTextFromUri(context, uri)
                     if (raw.isNullOrBlank()) {
                         null
                     } else {
@@ -4568,40 +4461,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Refreshes the caches after a local data sync and waits out the minimum duration.
-     * @param startedAt the sync start timestamp.
-     */
-    private suspend fun refreshLocalCaches(startedAt: Long) {
-        cacheHandler.refreshCacheSize()
-        rebuildAdBlocker(settings.value, adFilterSubscriptions.value)
-        webViewPool?.updateUserScripts(userScripts.value)
-        val elapsed = System.currentTimeMillis() - startedAt
-        if (elapsed < MIN_REFRESH_DURATION_MS) {
-            delay(MIN_REFRESH_DURATION_MS - elapsed)
-        }
-    }
-
-    /**
-     * Shows the toast for a local data sync result.
-     * @param scopeLabel the sync scope label.
-     * @param result the local sync result.
-     */
-    private fun showLocalDataRefreshResult(scopeLabel: String, result: Result<LocalSyncResult>) {
-        result
-            .onSuccess { summary ->
-                val suffix =
-                    if (summary.prunedMissingFiles > 0) {
-                        " (${summary.prunedMissingFiles} file hilang dibersihkan)"
-                    } else {
-                        ""
-                    }
-                showToast("$scopeLabel tersinkron$suffix.")
-            }.onFailure { err ->
-                showToast("Gagal menyinkronkan $scopeLabel: ${err.message ?: "kesalahan"}")
-            }
-    }
-
-    /**
      * Performs the refresh local data operation.
      * @param scopeLabel the scope label.
      */
@@ -4616,9 +4475,9 @@ public class BrowserViewModel(
                 withContext(Dispatchers.IO) {
                     runCatching { repository.syncLocalEntities() }
                 }
-            refreshLocalCaches(startedAt)
+            localDataRefreshHandler.refreshLocalCaches(startedAt)
             _isRefreshingLocalData.value = false
-            showLocalDataRefreshResult(scopeLabel, result)
+            localDataRefreshHandler.showLocalDataRefreshResult(scopeLabel, result)
         }
     }
 
