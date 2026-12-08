@@ -83,11 +83,12 @@ private fun RowScope.SlimTabRowTitle(
     Text(
         text = titleText,
         style = MaterialTheme.typography.bodyMedium,
-        fontWeight = if (isActive) {
-            FontWeight.Bold
-        } else {
-            FontWeight.Medium
-        },
+        fontWeight =
+            if (isActive) {
+                FontWeight.Bold
+            } else {
+                FontWeight.Medium
+            },
         color = colors.ink,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -177,7 +178,14 @@ private fun SlimTabRowSurface(
 ) {
     val borderColor =
         slimTabBorderColor(
-            SlimTabBorderArgs(isDragging, isDropTargetForGroup, isDropTargetForReorder, isActive, groupColorHex, colors),
+            SlimTabBorderArgs(
+                isDragging,
+                isDropTargetForGroup,
+                isDropTargetForReorder,
+                isActive,
+                groupColorHex,
+                colors,
+            ),
         )
     Surface(
         modifier = modifier,
@@ -186,49 +194,38 @@ private fun SlimTabRowSurface(
         border =
             BorderStroke(width = slimTabBorderWidth(isDropTargetForGroup, isActive, isDragging), color = borderColor),
     ) {
-        SlimTabRowContent(
-            SlimTabRowContentArgs(
-                titleText = resolveTabTitle(tab),
-                favicon = favicon,
-                isActive = isActive,
-                tabId = tab.id,
-                colors = colors,
-                onClose = onClose,
-            ),
-        )
+        SlimTabRowContent(SlimTabRowContentArgs(resolveTabTitle(tab), favicon, isActive, tab.id, colors, onClose))
     }
 }
 
+/** Modifier chain of a slim tab row, with drag animation, indent, and gestures. */
+@Composable
+private fun slimTabRowModifier(args: SlimTabRowArgs): Modifier =
+    Modifier
+        .fillMaxWidth()
+        .zIndex(slimTabDraggingZIndex(args.isDragging))
+        .slimTabBoundsReporter(args.onBoundsChanged)
+        .let {
+            slimTabAnimatedModifier(
+                SlimTabAnimatedArgs(
+                    it,
+                    args.isDragging,
+                    args.dragOffsetYProvider,
+                    args.reorderShiftY,
+                    args.isDropTargetForGroup,
+                ),
+            )
+        }.slimTabGroupIndent(args.groupColorHex)
+        .testTag("tab_row_${args.tab.id}")
+        .slimTabDragPointer(
+            SlimTabDragPointerArgs(args.tab.id, args.onDragStart, args.onDragDelta, args.onDragEnd),
+        ).clickable(onClick = args.onSelect)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun SlimTabRow(
-    args: SlimTabRowArgs,
-    colors: NoxColors = LocalNoxColors.current,
-) {
-    val rowModifier =
-        Modifier
-            .fillMaxWidth()
-            .zIndex(slimTabDraggingZIndex(args.isDragging))
-            .slimTabBoundsReporter(args.onBoundsChanged)
-            .let {
-                slimTabAnimatedModifier(
-                    SlimTabAnimatedArgs(
-                        it,
-                        args.isDragging,
-                        args.dragOffsetYProvider,
-                        args.reorderShiftY,
-                        args.isDropTargetForGroup,
-                    ),
-                )
-            }
-            .slimTabGroupIndent(args.groupColorHex)
-            .testTag("tab_row_${args.tab.id}")
-            .slimTabDragPointer(
-                SlimTabDragPointerArgs(args.tab.id, args.onDragStart, args.onDragDelta, args.onDragEnd),
-            )
-            .clickable(onClick = args.onSelect)
+internal fun SlimTabRow(args: SlimTabRowArgs, colors: NoxColors = LocalNoxColors.current) {
     SlimTabRowSurface(
-        modifier = rowModifier,
+        modifier = slimTabRowModifier(args),
         tab = args.tab,
         favicon = args.favicon,
         isActive = args.isActive,
