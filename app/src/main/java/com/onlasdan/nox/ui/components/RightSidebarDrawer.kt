@@ -73,11 +73,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.packFloats
@@ -95,6 +95,7 @@ import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
+
 private const val DRAWER_SHADOW_ELEVATION_DP = 12f
 
 private const val DRAG_ACTIVATION_THRESHOLD_PX = 12f
@@ -119,6 +120,591 @@ private val TAB_GROUP_PALETTE =
         TAB_GROUP_PINK, // Pink
         TAB_GROUP_AMBER, // Amber
     )
+
+/** Derived tab lists for the drawer sheet. */
+private data class DrawerTabLists(
+    val modeTabs: List<BrowserTab>,
+    val displayedTabs: List<BrowserTab>,
+    val displayedTabMap: Map<Long, BrowserTab>,
+    val activeGroups: List<Pair<TabGroup, List<BrowserTab>>>,
+    val groupedTabIds: Set<Long>,
+    val ungroupedTabs: List<BrowserTab>,
+    val rowGroupIds: Map<Long, Long?>,
+    val orderedListTabIds: List<Long>,
+    val orderedTabIndexMap: Map<Long, Int>,
+)
+
+/** Filters tabs to the current incognito mode. */
+private fun filterModeTabs(tabs: List<BrowserTab>, isIncognitoMode: Boolean): List<BrowserTab> =
+    tabs.filter { it.isIncognito == isIncognitoMode }
+
+/** Filters mode tabs by the search query. */
+private fun filterDisplayedTabs(modeTabs: List<BrowserTab>, searchQuery: String): List<BrowserTab> {
+    val q = searchQuery.trim()
+    if (q.isEmpty()) {
+        return modeTabs
+    }
+    return modeTabs.filter { tab ->
+        tab.title.contains(q, ignoreCase = true) ||
+            tab.domain.contains(q, ignoreCase = true) ||
+            tab.url.contains(q, ignoreCase = true)
+    }
+}
+
+/** Groups with their visible members for the drawer sheet. */
+private fun computeActiveGroups(
+    tabGroups: List<TabGroup>,
+    displayedTabMap: Map<Long, BrowserTab>,
+    isIncognitoMode: Boolean,
+    searchQuery: String,
+): List<Pair<TabGroup, List<BrowserTab>>> {
+    if (isIncognitoMode) {
+        return emptyList()
+    }
+    return tabGroups.mapNotNull { group ->
+        val members = group.memberTabIds.mapNotNull { displayedTabMap[it] }
+        if (members.isEmpty() && searchQuery.isNotBlank()) {
+            null
+        } else {
+            group to members
+        }
+    }
+}
+
+/** Ids of tabs that belong to a group. */
+private fun computeGroupedTabIds(tabGroups: List<TabGroup>, isIncognitoMode: Boolean): Set<Long> {
+    if (isIncognitoMode) {
+        return emptySet()
+    }
+    return tabGroups.flatMap { it.memberTabIds }.toSet()
+}
+
+/** Maps each visible tab row to its group id, if any. */
+private fun computeRowGroupIds(
+    activeGroups: List<Pair<TabGroup, List<BrowserTab>>>,
+    ungroupedTabs: List<BrowserTab>,
+): Map<Long, Long?> =
+    buildMap<Long, Long?> {
+        activeGroups.forEach { (group, members) ->
+            if (!group.isCollapsed) {
+                members.forEach { put(it.id, group.id) }
+            }
+        }
+        ungroupedTabs.forEach { put(it.id, null) }
+    }
+
+/** Visible tab ids in list order, groups first. */
+private fun computeOrderedListTabIds(
+    activeGroups: List<Pair<TabGroup, List<BrowserTab>>>,
+    ungroupedTabs: List<BrowserTab>,
+): List<Long> =
+    buildList {
+        activeGroups.forEach { (group, members) ->
+            if (!group.isCollapsed) {
+                members.forEach { add(it.id) }
+            }
+        }
+        ungroupedTabs.forEach { add(it.id) }
+    }
+
+/** Computes all derived tab lists for the drawer sheet. */
+private fun computeDrawerTabLists(
+    tabs: List<BrowserTab>,
+    tabGroups: List<TabGroup>,
+    isIncognitoMode: Boolean,
+    searchQuery: String,
+): DrawerTabLists {
+    val modeTabs = filterModeTabs(tabs, isIncognitoMode)
+    val displayedTabs = filterDisplayedTabs(modeTabs, searchQuery)
+    val displayedTabMap = displayedTabs.associateBy { it.id }
+    val activeGroups = computeActiveGroups(tabGroups, displayedTabMap, isIncognitoMode, searchQuery)
+    val groupedTabIds = computeGroupedTabIds(tabGroups, isIncognitoMode)
+    val ungroupedTabs = displayedTabs.filterNot { it.id in groupedTabIds }
+    val rowGroupIds = computeRowGroupIds(activeGroups, ungroupedTabs)
+    val orderedListTabIds = computeOrderedListTabIds(activeGroups, ungroupedTabs)
+    val orderedTabIndexMap = orderedListTabIds.withIndex().associate { (i, id) -> id to i }
+    return DrawerTabLists(
+        modeTabs,
+        displayedTabs,
+        displayedTabMap,
+        activeGroups,
+        groupedTabIds,
+        ungroupedTabs,
+        rowGroupIds,
+        orderedListTabIds,
+        orderedTabIndexMap,
+    )
+}
+
+/** A row hit by the dragged tab center. */
+private data class DropTargetHit(
+    val id: Long,
+    val top: Float,
+    val bottom: Float,
+)
+
+/** Finds the first row whose bounds contain the dragged center. */
+private fun findDropTargetHit(
+    centerY: Float,
+    rowBounds: Map<Long, Long>,
+    draggedId: Long,
+): DropTargetHit? {
+    for ((id, packed) in rowBounds) {
+        if (id != draggedId) {
+            val top = unpackFloat1(packed)
+            val bottom = unpackFloat2(packed)
+            if (centerY in top..bottom) {
+                return DropTargetHit(id, top, bottom)
+            }
+        }
+    }
+    return null
+}
+
+/** Requests thumbnails for visible grid rows lacking one. */
+private fun requestVisibleGridThumbnails(
+    visibleKeys: List<Any?>,
+    tabMap: Map<Long, BrowserTab>,
+    thumbs: Map<Long, Bitmap>,
+    onRequestThumbnail: (Long) -> Unit,
+) {
+    for (key in visibleKeys) {
+        val keyStr = key as? String ?: continue
+        val idsPart = keyStr.substringAfter("grid_", "")
+        if (idsPart.isEmpty()) {
+            continue
+        }
+        for (idStr in idsPart.split('+')) {
+            val tabId = idStr.toLongOrNull() ?: continue
+            val tab = tabMap[tabId]
+            if (tab != null && !tab.isHomepage && thumbs[tabId] == null) {
+                onRequestThumbnail(tabId)
+            }
+        }
+    }
+}
+
+/** Resolves the display title for a tab. */
+@Composable
+private fun resolveTabTitle(tab: BrowserTab): String {
+    val homepageLabel = stringResource(R.string.sidebar_tab_homepage)
+    val newTabLabel = stringResource(R.string.sidebar_tab_new)
+    return remember(tab.title, tab.domain, tab.isHomepage) {
+        when {
+            tab.title.isNotBlank() -> tab.title
+            tab.domain.isNotBlank() -> tab.domain
+            tab.isHomepage -> homepageLabel
+            else -> newTabLabel
+        }
+    }
+}
+
+/** Close button shared by slim rows and grid cards. */
+@Composable
+private fun TabCloseButton(
+    tabId: Long,
+    onClose: () -> Unit,
+    colors: NoxColors,
+) {
+    IconButton(
+        onClick = onClose,
+        modifier =
+            Modifier
+                .size(44.dp)
+                .testTag("tab_close_$tabId"),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Close,
+            contentDescription = stringResource(R.string.sidebar_close_tab),
+            tint = colors.muted,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+/** Actions for the drawer top bar. */
+private data class DrawerTopBarActions(
+    val onNewTab: () -> Unit,
+    val onNewGroup: () -> Unit,
+    val onToggleTabDisplayForm: () -> Unit,
+    val onToggleIncognitoMode: () -> Unit,
+    val onCloseDrawer: () -> Unit,
+)
+
+/** Top bar of the drawer with tab actions. */
+@Composable
+private fun DrawerTopBar(
+    tabCount: Int,
+    tabDisplayForm: String,
+    isIncognitoMode: Boolean,
+    colors: NoxColors,
+    actions: DrawerTopBarActions,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        DrawerNewTabButton(onNewTab = actions.onNewTab, colors = colors)
+        DrawerTabCountText(tabCount = tabCount, colors = colors)
+        Spacer(modifier = Modifier.weight(1f))
+        if (!isIncognitoMode) {
+            DrawerNewGroupButton(onNewGroup = actions.onNewGroup, colors = colors)
+        }
+        DrawerDisplayFormToggleButton(
+            isGrid = tabDisplayForm == "Grid",
+            onToggle = actions.onToggleTabDisplayForm,
+            colors = colors,
+        )
+        DrawerIncognitoToggleButton(
+            isIncognitoMode = isIncognitoMode,
+            onToggle = actions.onToggleIncognitoMode,
+            colors = colors,
+        )
+        DrawerCloseButton(onCloseDrawer = actions.onCloseDrawer, colors = colors)
+    }
+}
+
+/** Tab count badge in the drawer top bar. */
+@Composable
+private fun DrawerTabCountText(tabCount: Int, colors: NoxColors) {
+    Text(
+        text = stringResource(R.string.sidebar_tab_count, tabCount),
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        color = colors.muted,
+        modifier =
+            Modifier
+                .padding(horizontal = 4.dp)
+                .testTag("tabs_count_badge"),
+    )
+}
+
+/** New-tab button in the drawer top bar. */
+@Composable
+private fun DrawerNewTabButton(onNewTab: () -> Unit, colors: NoxColors) {
+    IconButton(
+        onClick = onNewTab,
+        modifier =
+            Modifier
+                .size(44.dp)
+                .testTag("right_sidebar_new_tab_button"),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Add,
+            contentDescription = stringResource(R.string.sidebar_new_tab),
+            tint = colors.ink,
+        )
+    }
+}
+
+/** New-group button in the drawer top bar. */
+@Composable
+private fun DrawerNewGroupButton(onNewGroup: () -> Unit, colors: NoxColors) {
+    IconButton(
+        onClick = onNewGroup,
+        modifier =
+            Modifier
+                .size(44.dp)
+                .testTag("right_sidebar_new_group_button"),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CreateNewFolder,
+            contentDescription = stringResource(R.string.sidebar_new_group),
+            tint = colors.ink,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** Display-form toggle in the drawer top bar. */
+@Composable
+private fun DrawerDisplayFormToggleButton(
+    isGrid: Boolean,
+    onToggle: () -> Unit,
+    colors: NoxColors,
+) {
+    IconButton(
+        onClick = onToggle,
+        modifier =
+            Modifier
+                .size(44.dp)
+                .testTag("right_sidebar_display_form_toggle"),
+    ) {
+        Icon(
+            imageVector = if (isGrid) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView,
+            contentDescription =
+                if (isGrid) {
+                    stringResource(R.string.sidebar_list_view)
+                } else {
+                    stringResource(R.string.sidebar_grid_view)
+                },
+            tint = colors.ink,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** Incognito toggle in the drawer top bar. */
+@Composable
+private fun DrawerIncognitoToggleButton(
+    isIncognitoMode: Boolean,
+    onToggle: () -> Unit,
+    colors: NoxColors,
+) {
+    val bg = if (isIncognitoMode) colors.accent else colors.softSurface
+    val borderColor = if (isIncognitoMode) colors.accent else colors.hairline
+    val icon = if (isIncognitoMode) Icons.Filled.VisibilityOff else Icons.Outlined.VisibilityOff
+    val tint = if (isIncognitoMode) NoxPalette.Ink else colors.ink
+    Surface(
+        shape = CircleShape,
+        color = bg,
+        border = BorderStroke(1.dp, borderColor),
+        modifier =
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .testTag("tabs_incognito_toggle")
+                .clickable(onClick = onToggle),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = stringResource(R.string.sidebar_incognito),
+                tint = tint,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** Close button in the drawer top bar. */
+@Composable
+private fun DrawerCloseButton(onCloseDrawer: () -> Unit, colors: NoxColors) {
+    IconButton(
+        onClick = onCloseDrawer,
+        modifier =
+            Modifier
+                .size(44.dp)
+                .testTag("right_sidebar_close_button"),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Close,
+            contentDescription = stringResource(R.string.sidebar_close),
+            tint = colors.muted,
+        )
+    }
+}
+
+/** Empty state shown when no tabs match. */
+@Composable
+private fun DrawerEmptyState(
+    isIncognitoMode: Boolean,
+    searchQuery: String,
+    onNewTab: () -> Unit,
+    colors: NoxColors,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 32.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        DrawerEmptyIcon(isIncognitoMode = isIncognitoMode, colors = colors)
+        Text(
+            text =
+                if (searchQuery.isNotBlank()) {
+                    stringResource(R.string.sidebar_no_matching_tabs)
+                } else if (isIncognitoMode) {
+                    stringResource(R.string.sidebar_no_incognito_tabs)
+                } else {
+                    stringResource(R.string.sidebar_no_open_tabs)
+                },
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.ink,
+        )
+        DrawerEmptyNewTabButton(onNewTab = onNewTab, colors = colors)
+    }
+}
+
+/** Icon shown in the drawer empty state. */
+@Composable
+private fun DrawerEmptyIcon(isIncognitoMode: Boolean, colors: NoxColors) {
+    Box(
+        modifier =
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(colors.softSurface),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector =
+                if (isIncognitoMode) {
+                    Icons.Outlined.VisibilityOff
+                } else {
+                    Icons.Outlined.Layers
+                },
+            contentDescription = null,
+            tint = colors.accentLabel,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+/** New-tab button in the drawer empty state. */
+@Composable
+private fun DrawerEmptyNewTabButton(onNewTab: () -> Unit, colors: NoxColors) {
+    Button(
+        onClick = onNewTab,
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = colors.accent,
+                contentColor = NoxPalette.Ink,
+            ),
+        shape = RoundedCornerShape(4.dp),
+        modifier = Modifier.testTag("empty_new_tab_button"),
+    ) {
+        Icon(
+            imageVector = Icons.Default.Add,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.sidebar_new_tab),
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+/** Long-press tab menu dialog. */
+@Composable
+private fun TabActionDialog(
+    tab: BrowserTab,
+    inGroup: Boolean,
+    hasGroups: Boolean,
+    onDismiss: () -> Unit,
+    onNewGroup: () -> Unit,
+    onMoveToGroup: () -> Unit,
+    onRemoveFromGroup: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = tab.title.ifBlank { tab.domain.ifBlank { stringResource(R.string.tabs_title) } },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            TabActionDialogContent(
+                hasGroups = hasGroups,
+                inGroup = inGroup,
+                onNewGroup = onNewGroup,
+                onMoveToGroup = onMoveToGroup,
+                onRemoveFromGroup = onRemoveFromGroup,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.height(44.dp)) {
+                Text(stringResource(R.string.action_cancel_en))
+            }
+        },
+    )
+}
+
+/** Action buttons of the long-press tab menu dialog. */
+@Composable
+private fun TabActionDialogContent(
+    hasGroups: Boolean,
+    inGroup: Boolean,
+    onNewGroup: () -> Unit,
+    onMoveToGroup: () -> Unit,
+    onRemoveFromGroup: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(
+            onClick = onNewGroup,
+            modifier = Modifier.fillMaxWidth().height(44.dp),
+        ) {
+            Text(stringResource(R.string.sidebar_new_group), modifier = Modifier.fillMaxWidth())
+        }
+        if (hasGroups) {
+            TextButton(
+                onClick = onMoveToGroup,
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+            ) {
+                Text(stringResource(R.string.sidebar_move_to_group), modifier = Modifier.fillMaxWidth())
+            }
+        }
+        if (inGroup) {
+            TextButton(
+                onClick = onRemoveFromGroup,
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+            ) {
+                Text(stringResource(R.string.sidebar_remove_from_group), modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** Picker dialog for moving a tab to a group. */
+@Composable
+private fun MoveToGroupDialog(
+    moveTab: BrowserTab,
+    tabGroups: List<TabGroup>,
+    colors: NoxColors,
+    onDismiss: () -> Unit,
+    onMoveToGroup: (Long) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sidebar_move_to_group)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tabGroups.forEach { group ->
+                    MoveToGroupRow(
+                        group = group,
+                        colors = colors,
+                        onClick = { onMoveToGroup(group.id) },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.height(44.dp)) {
+                Text(stringResource(R.string.action_cancel_en))
+            }
+        },
+    )
+}
+
+/** One group row in the move-to-group picker. */
+@Composable
+private fun MoveToGroupRow(
+    group: TabGroup,
+    colors: NoxColors,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onClick)
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(Color(group.colorHex)))
+        Text(text = group.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(text = "${group.memberTabIds.size}", style = MaterialTheme.typography.labelMedium, color = colors.muted)
+    }
+}
 
 /**
  * Displays the nox right sidebar drawer sheet.
@@ -161,78 +747,19 @@ public fun NoxRightSidebarDrawerSheet(
     var dropAsGroup by remember { mutableStateOf(false) }
     val rowBounds = remember { mutableMapOf<Long, Long>() }
 
-    val modeTabs =
-        remember(tabs, isIncognitoMode) {
-            tabs.filter { it.isIncognito == isIncognitoMode }
+    val lists =
+        remember(tabs, tabGroups, isIncognitoMode, searchQuery) {
+            computeDrawerTabLists(tabs, tabGroups, isIncognitoMode, searchQuery)
         }
-    val displayedTabs =
-        remember(modeTabs, searchQuery) {
-            val q = searchQuery.trim()
-            if (q.isEmpty()) {
-                modeTabs
-            } else {
-                modeTabs.filter { tab ->
-                    tab.title.contains(q, ignoreCase = true) ||
-                        tab.domain.contains(q, ignoreCase = true) ||
-                        tab.url.contains(q, ignoreCase = true)
-                }
-            }
-        }
-
-    val displayedTabMap = remember(displayedTabs) { displayedTabs.associateBy { it.id } }
-    val activeGroups =
-        remember(tabGroups, displayedTabMap, isIncognitoMode) {
-            if (isIncognitoMode) {
-                emptyList()
-            } else {
-                tabGroups.mapNotNull { group ->
-                    val members = group.memberTabIds.mapNotNull { displayedTabMap[it] }
-                    if (members.isEmpty() && searchQuery.isNotBlank()) {
-                        null
-                    } else {
-                        group to members
-                    }
-                }
-            }
-        }
-    val groupedTabIds =
-        remember(tabGroups, isIncognitoMode) {
-            if (isIncognitoMode) {
-                emptySet()
-            } else {
-                tabGroups.flatMap { it.memberTabIds }.toSet()
-            }
-        }
-    val ungroupedTabs =
-        remember(displayedTabs, groupedTabIds) {
-            displayedTabs.filterNot { it.id in groupedTabIds }
-        }
-    val rowGroupIds =
-        remember(activeGroups, ungroupedTabs) {
-            buildMap<Long, Long?> {
-                activeGroups.forEach { (group, members) ->
-                    if (!group.isCollapsed) {
-                        members.forEach { put(it.id, group.id) }
-                    }
-                }
-                ungroupedTabs.forEach { put(it.id, null) }
-            }
-        }
-    val orderedListTabIds =
-        remember(activeGroups, ungroupedTabs) {
-            buildList {
-                activeGroups.forEach { (group, members) ->
-                    if (!group.isCollapsed) {
-                        members.forEach { add(it.id) }
-                    }
-                }
-                ungroupedTabs.forEach { add(it.id) }
-            }
-        }
-    val orderedTabIndexMap =
-        remember(orderedListTabIds) {
-            orderedListTabIds.withIndex().associate { (i, id) -> id to i }
-        }
+    val modeTabs = lists.modeTabs
+    val displayedTabs = lists.displayedTabs
+    val displayedTabMap = lists.displayedTabMap
+    val activeGroups = lists.activeGroups
+    val groupedTabIds = lists.groupedTabIds
+    val ungroupedTabs = lists.ungroupedTabs
+    val rowGroupIds = lists.rowGroupIds
+    val orderedListTabIds = lists.orderedListTabIds
+    val orderedTabIndexMap = lists.orderedTabIndexMap
     val rowSpacingPx = with(density) { 8.dp.toPx() }
 
     fun computeShiftYFor(tabId: Long): Float {
@@ -278,151 +805,26 @@ public fun NoxRightSidebarDrawerSheet(
             )
         } else {
             // Top bar: "+" (new tab), tab count, optional "+ Group", Incognito toggle, close button
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                IconButton(
-                    onClick = onNewTab,
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .testTag("right_sidebar_new_tab_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(R.string.sidebar_new_tab),
-                        tint = colors.ink,
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.sidebar_tab_count, modeTabs.size),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.muted,
-                    modifier =
-                        Modifier
-                            .padding(horizontal = 4.dp)
-                            .testTag("tabs_count_badge"),
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                if (!isIncognitoMode) {
-                    IconButton(
-                        onClick = {
+            DrawerTopBar(
+                tabCount = modeTabs.size,
+                tabDisplayForm = tabDisplayForm,
+                isIncognitoMode = isIncognitoMode,
+                colors = colors,
+                actions =
+                    DrawerTopBarActions(
+                        onNewTab = onNewTab,
+                        onNewGroup = {
                             newGroupTargetTabId =
                                 activeTabId?.takeIf { id ->
                                     modeTabs.any { it.id == id }
                                 }
                             showNewGroupDialog = true
                         },
-                        modifier =
-                            Modifier
-                                .size(44.dp)
-                                .testTag("right_sidebar_new_group_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CreateNewFolder,
-                            contentDescription = stringResource(R.string.sidebar_new_group),
-                            tint = colors.ink,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = ext.actions.onToggleTabDisplayForm,
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .testTag("right_sidebar_display_form_toggle"),
-                ) {
-                    Icon(
-                        imageVector =
-                            if (tabDisplayForm ==
-                                "Grid"
-                            ) {
-                                Icons.Outlined.ViewAgenda
-                            } else {
-                                Icons.Outlined.GridView
-                            },
-                        contentDescription =
-                            if (tabDisplayForm ==
-                                "Grid"
-                            ) {
-                                stringResource(R.string.sidebar_list_view)
-                            } else {
-                                stringResource(R.string.sidebar_grid_view)
-                            },
-                        tint = colors.ink,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-
-                Surface(
-                    shape = CircleShape,
-                    color =
-                        if (isIncognitoMode) {
-                            colors.accent
-                        } else {
-                            colors.softSurface
-                        },
-                    border =
-                        BorderStroke(
-                            1.dp,
-                            if (isIncognitoMode) {
-                                colors.accent
-                            } else {
-                                colors.hairline
-                            },
-                        ),
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .testTag("tabs_incognito_toggle")
-                            .clickable(onClick = onToggleIncognitoMode),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector =
-                                if (isIncognitoMode) {
-                                    Icons.Filled.VisibilityOff
-                                } else {
-                                    Icons.Outlined.VisibilityOff
-                                },
-                            contentDescription = stringResource(R.string.sidebar_incognito),
-                            tint =
-                                if (isIncognitoMode) {
-                                    NoxPalette.Ink
-                                } else {
-                                    colors.ink
-                                },
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = onCloseDrawer,
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .testTag("right_sidebar_close_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.sidebar_close),
-                        tint = colors.muted,
-                    )
-                }
-            }
+                        onToggleTabDisplayForm = ext.actions.onToggleTabDisplayForm,
+                        onToggleIncognitoMode = onToggleIncognitoMode,
+                        onCloseDrawer = onCloseDrawer,
+                    ),
+            )
 
             // Search bar "Search your tabs"
             NoxSearchField(
@@ -447,27 +849,63 @@ public fun NoxRightSidebarDrawerSheet(
             val latestOnRequestThumbnail by rememberUpdatedState(ext.actions.onRequestTabThumbnail)
             val dragOffsetProvider = remember { { dragOffsetY } }
             val zeroOffsetProvider = remember { { 0f } }
+            val onSlimBoundsChanged: (BrowserTab, Float, Float) -> Unit = { tab, top, bottom ->
+                val next = packFloats(top, bottom)
+                if (rowBounds[tab.id] != next) {
+                    rowBounds[tab.id] = next
+                }
+            }
+            val onSlimDragStart: (BrowserTab) -> Unit = { tab ->
+                draggingTabId = tab.id
+                dragOffsetY = 0f
+                dropTargetTabId = null
+                dropAsGroup = false
+            }
+            val onSlimDragDelta: (BrowserTab, Float) -> Unit = { tab, dy ->
+                dragOffsetY += dy
+                val b = rowBounds[tab.id]
+                if (b != null && abs(dragOffsetY) > DRAG_ACTIVATION_THRESHOLD_PX) {
+                    val centerY = (unpackFloat1(b) + unpackFloat2(b)) * CENTER_HALF + dragOffsetY
+                    val hit = findDropTargetHit(centerY, rowBounds, tab.id)
+                    if (hit != null) {
+                        dropTargetTabId = hit.id
+                        val h = (hit.bottom - hit.top).coerceAtLeast(1f)
+                        val rel = (centerY - hit.top) / h
+                        dropAsGroup = !isIncognitoMode && rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
+                    } else {
+                        dropTargetTabId = null
+                        dropAsGroup = false
+                    }
+                }
+            }
+            val onSlimDragEnd: (BrowserTab, Boolean) -> Unit = { tab, moved ->
+                if (!moved) {
+                    if (!tab.isIncognito) {
+                        tabActionTarget = tab
+                    }
+                } else if (dropAsGroup && dropTargetTabId != null) {
+                    ext.actions.onDropTabOnTab(tab.id, dropTargetTabId!!)
+                } else {
+                    val targetId = dropTargetTabId
+                    val targetGrp = targetId?.let { rowGroupIds[it] }
+                    ext.actions.onReorderTabInList(tab.id, targetId, targetGrp)
+                }
+                draggingTabId = null
+                dragOffsetY = 0f
+                dropTargetTabId = null
+                dropAsGroup = false
+            }
             if (isGrid) {
                 LaunchedEffect(listState, displayedTabMap) {
                     snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.key } }
                         .distinctUntilChanged()
                         .collect { visibleKeys ->
-                            val tabMap = latestDisplayedTabMap
-                            val thumbs = latestThumbnails
-                            for (key in visibleKeys) {
-                                val keyStr = key as? String ?: continue
-                                val idsPart = keyStr.substringAfter("grid_", "")
-                                if (idsPart.isEmpty()) {
-                                    continue
-                                }
-                                for (idStr in idsPart.split('+')) {
-                                    val tabId = idStr.toLongOrNull() ?: continue
-                                    val tab = tabMap[tabId]
-                                    if (tab != null && !tab.isHomepage && thumbs[tabId] == null) {
-                                        latestOnRequestThumbnail(tabId)
-                                    }
-                                }
-                            }
+                            requestVisibleGridThumbnails(
+                                visibleKeys,
+                                latestDisplayedTabMap,
+                                latestThumbnails,
+                                latestOnRequestThumbnail,
+                            )
                         }
                 }
             }
@@ -483,68 +921,12 @@ public fun NoxRightSidebarDrawerSheet(
             ) {
                 if (displayedTabs.isEmpty() && activeGroups.isEmpty()) {
                     item(key = "right_sidebar_tabs_empty") {
-                        Column(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 32.dp, horizontal = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.softSurface),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector =
-                                        if (isIncognitoMode) {
-                                            Icons.Outlined.VisibilityOff
-                                        } else {
-                                            Icons.Outlined.Layers
-                                        },
-                                    contentDescription = null,
-                                    tint = colors.accentLabel,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                            Text(
-                                text =
-                                    if (searchQuery.isNotBlank()) {
-                                        stringResource(R.string.sidebar_no_matching_tabs)
-                                    } else if (isIncognitoMode) {
-                                        stringResource(R.string.sidebar_no_incognito_tabs)
-                                    } else {
-                                        stringResource(R.string.sidebar_no_open_tabs)
-                                    },
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.ink,
-                            )
-                            Button(
-                                onClick = onNewTab,
-                                colors =
-                                    ButtonDefaults.buttonColors(
-                                        containerColor = colors.accent,
-                                        contentColor = NoxPalette.Ink,
-                                    ),
-                                shape = RoundedCornerShape(4.dp),
-                                modifier = Modifier.testTag("empty_new_tab_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = stringResource(R.string.sidebar_new_tab),
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
+                        DrawerEmptyState(
+                            isIncognitoMode = isIncognitoMode,
+                            searchQuery = searchQuery,
+                            onNewTab = onNewTab,
+                            colors = colors,
+                        )
                     }
                 } else {
                     activeGroups.forEach { (group, members) ->
@@ -598,93 +980,17 @@ public fun NoxRightSidebarDrawerSheet(
                                         groupColorHex = group.colorHex,
                                         isDragging = isDragging,
                                         dragOffsetYProvider =
-                                            if (isDragging) {
-                                                dragOffsetProvider
-                                            } else {
-                                                zeroOffsetProvider
-                                            },
+                                            if (isDragging) dragOffsetProvider else zeroOffsetProvider,
                                         reorderShiftY = computeShiftYFor(tab.id),
                                         isDropTargetForGroup = isDropTarget && dropAsGroup,
                                         isDropTargetForReorder = isDropTarget && !dropAsGroup,
-                                        onBoundsChanged = {
-                                            top,
-                                            bottom,
-                                            ->
-                                            val next = packFloats(top, bottom)
-                                            if (rowBounds[tab.id] !=
-                                                next
-                                            ) {
-                                                rowBounds[tab.id] = next
-                                            }
-                                        },
-                                        onDragStart = {
-                                            draggingTabId = tab.id
-                                            dragOffsetY = 0f
-                                            dropTargetTabId = null
-                                            dropAsGroup = false
-                                        },
-                                        onDragDelta = { dy ->
-                                            dragOffsetY += dy
-                                            val b = rowBounds[tab.id]
-                                            if (b != null && abs(dragOffsetY) > DRAG_ACTIVATION_THRESHOLD_PX) {
-                                                val centerY =
-                                                    (unpackFloat1(b) + unpackFloat2(b)) * CENTER_HALF + dragOffsetY
-                                                /**
-                                                 * The hit id of the .
-                                                 */
-                                                var hitId: Long? = null
-                                                var hitTop = 0f
-                                                var hitBottom = 0f
-                                                for ((id, packed) in rowBounds) {
-                                                    if (id != tab.id) {
-                                                        val t = unpackFloat1(packed)
-                                                        val bt = unpackFloat2(packed)
-                                                        if (centerY in t..bt) {
-                                                            hitId = id
-                                                            hitTop = t
-                                                            hitBottom = bt
-                                                            break
-                                                        }
-                                                    }
-                                                }
-                                                if (hitId != null) {
-                                                    dropTargetTabId = hitId
-                                                    val h = (hitBottom - hitTop).coerceAtLeast(1f)
-                                                    val rel = (centerY - hitTop) / h
-                                                    dropAsGroup =
-                                                        !isIncognitoMode &&
-                                                        rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
-                                                } else {
-                                                    dropTargetTabId = null
-                                                    dropAsGroup = false
-                                                }
-                                            }
-                                        },
-                                        onDragEnd = { moved ->
-                                            if (!moved) {
-                                                if (!tab.isIncognito) {
-                                                    tabActionTarget = tab
-                                                }
-                                            } else if (dropAsGroup && dropTargetTabId != null) {
-                                                ext.actions.onDropTabOnTab(tab.id, dropTargetTabId!!)
-                                            } else {
-                                                val targetId = dropTargetTabId
-                                                val targetGrp = targetId?.let { rowGroupIds[it] }
-                                                ext.actions.onReorderTabInList(tab.id, targetId, targetGrp)
-                                            }
-                                            draggingTabId = null
-                                            dragOffsetY = 0f
-                                            dropTargetTabId = null
-                                            dropAsGroup = false
-                                        },
+                                        onBoundsChanged = { top, bottom -> onSlimBoundsChanged(tab, top, bottom) },
+                                        onDragStart = { onSlimDragStart(tab) },
+                                        onDragDelta = { dy -> onSlimDragDelta(tab, dy) },
+                                        onDragEnd = { moved -> onSlimDragEnd(tab, moved) },
                                         onSelect = {
                                             onSelectTab(tab.id)
                                             onCloseDrawer()
-                                        },
-                                        onLongPress = {
-                                            if (!tab.isIncognito) {
-                                                tabActionTarget = tab
-                                            }
                                         },
                                         onClose = { onCloseTab(tab.id) },
                                     )
@@ -728,93 +1034,17 @@ public fun NoxRightSidebarDrawerSheet(
                                 isActive = tab.id == activeTabId,
                                 groupColorHex = null,
                                 isDragging = isDragging,
-                                dragOffsetYProvider =
-                                    if (isDragging) {
-                                        dragOffsetProvider
-                                    } else {
-                                        zeroOffsetProvider
-                                    },
+                                dragOffsetYProvider = if (isDragging) dragOffsetProvider else zeroOffsetProvider,
                                 reorderShiftY = computeShiftYFor(tab.id),
                                 isDropTargetForGroup = isDropTarget && dropAsGroup,
                                 isDropTargetForReorder = isDropTarget && !dropAsGroup,
-                                onBoundsChanged = {
-                                    top,
-                                    bottom,
-                                    ->
-                                    val next = packFloats(top, bottom)
-                                    if (rowBounds[tab.id] !=
-                                        next
-                                    ) {
-                                        rowBounds[tab.id] = next
-                                    }
-                                },
-                                onDragStart = {
-                                    draggingTabId = tab.id
-                                    dragOffsetY = 0f
-                                    dropTargetTabId = null
-                                    dropAsGroup = false
-                                },
-                                onDragDelta = { dy ->
-                                    dragOffsetY += dy
-                                    val b = rowBounds[tab.id]
-                                    if (b != null && abs(dragOffsetY) > DRAG_ACTIVATION_THRESHOLD_PX) {
-                                        val centerY = (unpackFloat1(b) + unpackFloat2(b)) * CENTER_HALF + dragOffsetY
-                                        /**
-                                         * The hit id of the .
-                                         */
-                                        var hitId: Long? = null
-                                        var hitTop = 0f
-                                        var hitBottom = 0f
-                                        for ((id, packed) in rowBounds) {
-                                            if (id != tab.id) {
-                                                val t = unpackFloat1(packed)
-                                                val bt = unpackFloat2(packed)
-                                                if (centerY in t..bt) {
-                                                    hitId = id
-                                                    hitTop = t
-                                                    hitBottom = bt
-                                                    break
-                                                }
-                                            }
-                                        }
-                                        if (hitId != null) {
-                                            dropTargetTabId = hitId
-                                            val h = (hitBottom - hitTop).coerceAtLeast(1f)
-                                            val rel = (centerY - hitTop) / h
-                                            dropAsGroup =
-                                                !isIncognitoMode &&
-                                                rel in DROP_AS_GROUP_RANGE_START..DROP_AS_GROUP_RANGE_END
-                                        } else {
-                                            dropTargetTabId = null
-                                            dropAsGroup = false
-                                        }
-                                    }
-                                },
-                                onDragEnd = { moved ->
-                                    if (!moved) {
-                                        if (!tab.isIncognito) {
-                                            tabActionTarget = tab
-                                        }
-                                    } else if (dropAsGroup && dropTargetTabId != null) {
-                                        ext.actions.onDropTabOnTab(tab.id, dropTargetTabId!!)
-                                    } else {
-                                        val targetId = dropTargetTabId
-                                        val targetGrp = targetId?.let { rowGroupIds[it] }
-                                        ext.actions.onReorderTabInList(tab.id, targetId, targetGrp)
-                                    }
-                                    draggingTabId = null
-                                    dragOffsetY = 0f
-                                    dropTargetTabId = null
-                                    dropAsGroup = false
-                                },
+                                onBoundsChanged = { top, bottom -> onSlimBoundsChanged(tab, top, bottom) },
+                                onDragStart = { onSlimDragStart(tab) },
+                                onDragDelta = { dy -> onSlimDragDelta(tab, dy) },
+                                onDragEnd = { moved -> onSlimDragEnd(tab, moved) },
                                 onSelect = {
                                     onSelectTab(tab.id)
                                     onCloseDrawer()
-                                },
-                                onLongPress = {
-                                    if (!tab.isIncognito) {
-                                        tabActionTarget = tab
-                                    }
                                 },
                                 onClose = { onCloseTab(tab.id) },
                             )
@@ -828,56 +1058,23 @@ public fun NoxRightSidebarDrawerSheet(
     // Long-press tab menu dialog (non-incognito only)
     val actionTab = tabActionTarget
     if (actionTab != null) {
-        val inGroup = actionTab.id in groupedTabIds
-        AlertDialog(
-            onDismissRequest = { tabActionTarget = null },
-            title = {
-                Text(
-                    text = actionTab.title.ifBlank { actionTab.domain.ifBlank { stringResource(R.string.tabs_title) } },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        TabActionDialog(
+            tab = actionTab,
+            inGroup = actionTab.id in groupedTabIds,
+            hasGroups = tabGroups.isNotEmpty(),
+            onDismiss = { tabActionTarget = null },
+            onNewGroup = {
+                tabActionTarget = null
+                newGroupTargetTabId = actionTab.id
+                showNewGroupDialog = true
             },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(
-                        onClick = {
-                            tabActionTarget = null
-                            newGroupTargetTabId = actionTab.id
-                            showNewGroupDialog = true
-                        },
-                        modifier = Modifier.fillMaxWidth().height(44.dp),
-                    ) {
-                        Text(stringResource(R.string.sidebar_new_group), modifier = Modifier.fillMaxWidth())
-                    }
-                    if (tabGroups.isNotEmpty()) {
-                        TextButton(
-                            onClick = {
-                                tabActionTarget = null
-                                moveTargetTab = actionTab
-                            },
-                            modifier = Modifier.fillMaxWidth().height(44.dp),
-                        ) {
-                            Text(stringResource(R.string.sidebar_move_to_group), modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                    if (inGroup) {
-                        TextButton(
-                            onClick = {
-                                tabActionTarget = null
-                                ext.actions.onRemoveTabFromGroup(actionTab.id)
-                            },
-                            modifier = Modifier.fillMaxWidth().height(44.dp),
-                        ) {
-                            Text(stringResource(R.string.sidebar_remove_from_group), modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                }
+            onMoveToGroup = {
+                tabActionTarget = null
+                moveTargetTab = actionTab
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    tabActionTarget = null
-                }, modifier = Modifier.height(44.dp)) { Text(stringResource(R.string.action_cancel_en)) }
+            onRemoveFromGroup = {
+                tabActionTarget = null
+                ext.actions.onRemoveTabFromGroup(actionTab.id)
             },
         )
     }
@@ -885,49 +1082,14 @@ public fun NoxRightSidebarDrawerSheet(
     // Move to group picker dialog
     val moveTab = moveTargetTab
     if (moveTab != null) {
-        AlertDialog(
-            onDismissRequest = { moveTargetTab = null },
-            title = { Text(stringResource(R.string.sidebar_move_to_group)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tabGroups.forEach { group ->
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable {
-                                        ext.actions.onMoveTabToGroup(moveTab.id, group.id)
-                                        moveTargetTab = null
-                                    }.padding(horizontal = 8.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(group.colorHex)),
-                            )
-                            Text(
-                                text = group.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = "${group.memberTabIds.size}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.muted,
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    moveTargetTab = null
-                }, modifier = Modifier.height(44.dp)) { Text(stringResource(R.string.action_cancel_en)) }
+        MoveToGroupDialog(
+            moveTab = moveTab,
+            tabGroups = tabGroups,
+            colors = colors,
+            onDismiss = { moveTargetTab = null },
+            onMoveToGroup = { groupId ->
+                ext.actions.onMoveTabToGroup(moveTab.id, groupId)
+                moveTargetTab = null
             },
         )
     }
@@ -1131,6 +1293,145 @@ private fun TabGroupHeaderRow(
     }
 }
 
+/** Border color for a slim tab row. */
+private fun slimTabBorderColor(
+    isDragging: Boolean,
+    isDropTargetForGroup: Boolean,
+    isDropTargetForReorder: Boolean,
+    isActive: Boolean,
+    groupColorHex: Long?,
+    colors: NoxColors,
+): Color =
+    when {
+        isDragging -> colors.accent
+        isDropTargetForGroup -> colors.accent
+        isDropTargetForReorder -> colors.accentLabel
+        isActive -> colors.accent
+        groupColorHex != null -> Color(groupColorHex).copy(alpha = 0.5f)
+        else -> colors.divider
+    }
+
+/** Background color for a slim tab row. */
+private fun slimTabBackgroundColor(
+    isDropTargetForGroup: Boolean,
+    isActive: Boolean,
+    colors: NoxColors,
+): Color =
+    when {
+        isDropTargetForGroup -> colors.accentSoft
+        isActive -> colors.accentSoft
+        else -> colors.surface
+    }
+
+/** Border width for a slim tab row. */
+private fun slimTabBorderWidth(
+    isDropTargetForGroup: Boolean,
+    isActive: Boolean,
+    isDragging: Boolean,
+): Dp =
+    when {
+        isDropTargetForGroup -> 2.dp
+        isActive || isDragging -> 1.5.dp
+        else -> 1.dp
+    }
+
+/** Reports row bounds on placement. */
+private fun Modifier.slimTabBoundsReporter(onBoundsChanged: (Float, Float) -> Unit): Modifier =
+    onPlaced { coords ->
+        val top = coords.positionInParent().y
+        onBoundsChanged(top, top + coords.size.height.toFloat())
+    }
+
+/** Applies drag scale and reorder-shift animation to a tab row. */
+@Composable
+private fun slimTabAnimatedModifier(
+    base: Modifier,
+    isDragging: Boolean,
+    dragOffsetYProvider: () -> Float,
+    reorderShiftY: Float,
+    isDropTargetForGroup: Boolean,
+): Modifier {
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val shiftTarget = if (isDragging) 0f else reorderShiftY
+    val scaleTarget =
+        when {
+            isDragging -> DRAG_SCALE
+            isDropTargetForGroup -> DRAG_SCALE
+            else -> 1f
+        }
+    val shift = animateFloatAsState(targetValue = shiftTarget, animationSpec = fastSpatial, label = "tab_reorder_shift")
+    val scale = animateFloatAsState(targetValue = scaleTarget, animationSpec = fastSpatial, label = "tab_drag_scale")
+    return base.graphicsLayer {
+        translationY = if (isDragging) dragOffsetYProvider() else shift.value
+        val s = scale.value
+        scaleX = s
+        scaleY = s
+        if (isDragging) {
+            shadowElevation = DRAWER_SHADOW_ELEVATION_DP
+        }
+    }
+}
+
+/** Long-press drag gesture handling for a tab row. */
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.slimTabDragPointer(
+    tabId: Long,
+    onDragStart: () -> Unit,
+    onDragDelta: (Float) -> Unit,
+    onDragEnd: (Boolean) -> Unit,
+): Modifier =
+    pointerInput(tabId) {
+        var totalMoved = 0f
+        detectDragGesturesAfterLongPress(
+            onDragStart = {
+                totalMoved = 0f
+                onDragStart()
+            },
+            onDrag = { change, dragAmount ->
+                change.consume()
+                totalMoved += abs(dragAmount.y)
+                onDragDelta(dragAmount.y)
+            },
+            onDragEnd = { onDragEnd(totalMoved > DRAG_ACTIVATION_THRESHOLD_PX) },
+            onDragCancel = { onDragEnd(false) },
+        )
+    }
+
+/** Content row of a slim tab row. */
+@Composable
+private fun SlimTabRowContent(
+    titleText: String,
+    favicon: Bitmap?,
+    isActive: Boolean,
+    tabId: Long,
+    colors: NoxColors,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        NoxTabFavicon(
+            letter = titleText.firstOrNull()?.toString() ?: "N",
+            favicon = favicon,
+            highlighted = isActive,
+            sizeDp = 28,
+        )
+        Text(
+            text = titleText,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+            color = colors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TabCloseButton(tabId = tabId, onClose = onClose, colors = colors)
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SlimTabRow(
@@ -1148,172 +1449,37 @@ private fun SlimTabRow(
     onDragDelta: (Float) -> Unit = {},
     onDragEnd: (Boolean) -> Unit = {},
     onSelect: () -> Unit,
-    onLongPress: () -> Unit,
     onClose: () -> Unit,
     colors: NoxColors = LocalNoxColors.current,
 ) {
-    val homepageLabel = stringResource(R.string.sidebar_tab_homepage)
-    val newTabLabel = stringResource(R.string.sidebar_tab_new)
-    val titleText =
-        remember(tab.title, tab.domain, tab.isHomepage) {
-            when {
-                tab.title.isNotBlank() -> tab.title
-                tab.domain.isNotBlank() -> tab.domain
-                tab.isHomepage -> homepageLabel
-                else -> newTabLabel
-            }
-        }
+    val titleText = resolveTabTitle(tab)
     val borderColor =
-        when {
-            isDragging -> colors.accent
-            isDropTargetForGroup -> colors.accent
-            isDropTargetForReorder -> colors.accentLabel
-            isActive -> colors.accent
-            groupColorHex != null -> Color(groupColorHex).copy(alpha = 0.5f)
-            else -> colors.divider
-        }
-    val bgColor =
-        when {
-            isDropTargetForGroup -> colors.accentSoft
-            isActive -> colors.accentSoft
-            else -> colors.surface
-        }
-
+        slimTabBorderColor(isDragging, isDropTargetForGroup, isDropTargetForReorder, isActive, groupColorHex, colors)
+    val rowModifier =
+        Modifier
+            .fillMaxWidth()
+            .zIndex(if (isDragging) DRAGGING_Z_INDEX else 0f)
+            .slimTabBoundsReporter(onBoundsChanged)
+            .let { slimTabAnimatedModifier(it, isDragging, dragOffsetYProvider, reorderShiftY, isDropTargetForGroup) }
+            .then(if (groupColorHex != null) Modifier.padding(start = 12.dp) else Modifier)
+            .testTag("tab_row_${tab.id}")
+            .slimTabDragPointer(tab.id, onDragStart, onDragDelta, onDragEnd)
+            .clickable(onClick = onSelect)
     Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .zIndex(
-                    if (isDragging) {
-                        DRAGGING_Z_INDEX
-                    } else {
-                        0f
-                    },
-                ).onPlaced { coords ->
-                    val top = coords.positionInParent().y
-                    onBoundsChanged(top, top + coords.size.height.toFloat())
-                }.let { mod ->
-                    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-                    val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-                    val animatedShiftYState =
-                        animateFloatAsState(
-                            targetValue =
-                                if (isDragging) {
-                                    0f
-                                } else {
-                                    reorderShiftY
-                                },
-                            animationSpec = fastSpatial,
-                            label = "tab_reorder_shift",
-                        )
-                    val targetScaleState =
-                        animateFloatAsState(
-                            targetValue =
-                                when {
-                                    isDragging -> DRAG_SCALE
-                                    isDropTargetForGroup -> DRAG_SCALE
-                                    else -> 1f
-                                },
-                            animationSpec = fastSpatial,
-                            label = "tab_drag_scale",
-                        )
-                    mod.graphicsLayer {
-                        translationY =
-                            if (isDragging) {
-                                dragOffsetYProvider()
-                            } else {
-                                animatedShiftYState.value
-                            }
-                        val s = targetScaleState.value
-                        scaleX = s
-                        scaleY = s
-                        if (isDragging) {
-                            shadowElevation = DRAWER_SHADOW_ELEVATION_DP
-                        }
-                    }
-                }.then(
-                    if (groupColorHex != null) {
-                        Modifier.padding(start = 12.dp)
-                    } else {
-                        Modifier
-                    },
-                ).testTag("tab_row_${tab.id}")
-                .pointerInput(tab.id) {
-                    var totalMoved = 0f
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = {
-                            totalMoved = 0f
-                            onDragStart()
-                        },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            totalMoved += abs(dragAmount.y)
-                            onDragDelta(dragAmount.y)
-                        },
-                        onDragEnd = {
-                            onDragEnd(totalMoved > DRAG_ACTIVATION_THRESHOLD_PX)
-                        },
-                        onDragCancel = {
-                            onDragEnd(false)
-                        },
-                    )
-                }.clickable(onClick = onSelect),
+        modifier = rowModifier,
         shape = RoundedCornerShape(8.dp),
-        color = bgColor,
+        color = slimTabBackgroundColor(isDropTargetForGroup, isActive, colors),
         border =
-            BorderStroke(
-                width =
-                    when {
-                        isDropTargetForGroup -> 2.dp
-                        isActive || isDragging -> 1.5.dp
-                        else -> 1.dp
-                    },
-                color = borderColor,
-            ),
+            BorderStroke(width = slimTabBorderWidth(isDropTargetForGroup, isActive, isDragging), color = borderColor),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            NoxTabFavicon(
-                letter = titleText.firstOrNull()?.toString() ?: "N",
-                favicon = favicon,
-                highlighted = isActive,
-                sizeDp = 28,
-            )
-            Text(
-                text = titleText,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight =
-                    if (isActive) {
-                        FontWeight.Bold
-                    } else {
-                        FontWeight.Medium
-                    },
-                color = colors.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(
-                onClick = onClose,
-                modifier =
-                    Modifier
-                        .size(44.dp)
-                        .testTag("tab_close_${tab.id}"),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.sidebar_close_tab),
-                    tint = colors.muted,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
+        SlimTabRowContent(
+            titleText = titleText,
+            favicon = favicon,
+            isActive = isActive,
+            tabId = tab.id,
+            colors = colors,
+            onClose = onClose,
+        )
     }
 }
 
@@ -1362,6 +1528,84 @@ private fun GridTabPairRow(
     }
 }
 
+/** Border color for a grid tab card. */
+private fun gridTabBorderColor(
+    isActive: Boolean,
+    groupColorHex: Long?,
+    colors: NoxColors,
+): Color =
+    when {
+        isActive -> colors.accent
+        groupColorHex != null -> Color(groupColorHex).copy(alpha = 0.55f)
+        else -> colors.divider
+    }
+
+/** Header row of a grid tab card. */
+@Composable
+private fun GridTabCardHeader(
+    titleText: String,
+    favicon: Bitmap?,
+    isActive: Boolean,
+    tabId: Long,
+    colors: NoxColors,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        NoxTabFavicon(
+            letter = titleText.firstOrNull()?.toString() ?: "N",
+            favicon = favicon,
+            highlighted = isActive,
+            sizeDp = 20,
+        )
+        Text(
+            text = titleText,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+            color = colors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TabCloseButton(tabId = tabId, onClose = onClose, colors = colors)
+    }
+}
+
+/** Thumbnail area of a grid tab card. */
+@Composable
+private fun GridTabCardThumbnail(
+    thumbnail: Bitmap?,
+    titleText: String,
+    favicon: Bitmap?,
+    isActive: Boolean,
+    colors: NoxColors,
+) {
+    Box(
+        modifier = Modifier.weight(1f).fillMaxWidth().background(colors.softSurface),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (thumbnail != null && !thumbnail.isRecycled) {
+            val img = remember(thumbnail) { thumbnail.asImageBitmap() }
+            Image(
+                bitmap = img,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            NoxTabFavicon(
+                letter = titleText.firstOrNull()?.toString() ?: "N",
+                favicon = favicon,
+                highlighted = isActive,
+                sizeDp = 36,
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GridTabCard(
@@ -1376,121 +1620,35 @@ private fun GridTabCard(
     modifier: Modifier = Modifier,
     colors: NoxColors = LocalNoxColors.current,
 ) {
-    val homepageLabel = stringResource(R.string.sidebar_tab_homepage)
-    val newTabLabel = stringResource(R.string.sidebar_tab_new)
-    val titleText =
-        remember(tab.title, tab.domain, tab.isHomepage) {
-            when {
-                tab.title.isNotBlank() -> tab.title
-                tab.domain.isNotBlank() -> tab.domain
-                tab.isHomepage -> homepageLabel
-                else -> newTabLabel
-            }
-        }
-    val borderColor =
-        when {
-            isActive -> colors.accent
-            groupColorHex != null -> Color(groupColorHex).copy(alpha = 0.55f)
-            else -> colors.divider
-        }
-
+    val titleText = resolveTabTitle(tab)
+    val borderColor = gridTabBorderColor(isActive, groupColorHex, colors)
     Surface(
         modifier =
             modifier
                 .height(148.dp)
                 .testTag("tab_grid_card_${tab.id}")
-                .combinedClickable(
-                    onClick = onSelect,
-                    onLongClick = onLongPress,
-                ),
+                .combinedClickable(onClick = onSelect, onLongClick = onLongPress),
         shape = RoundedCornerShape(8.dp),
-        color =
-            if (isActive) {
-                colors.accentSoft
-            } else {
-                colors.surface
-            },
-        border =
-            BorderStroke(
-                width =
-                    if (isActive) {
-                        1.5.dp
-                    } else {
-                        1.dp
-                    },
-                color = borderColor,
-            ),
+        color = if (isActive) colors.accentSoft else colors.surface,
+        border = BorderStroke(width = if (isActive) 1.5.dp else 1.dp, color = borderColor),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                NoxTabFavicon(
-                    letter = titleText.firstOrNull()?.toString() ?: "N",
-                    favicon = favicon,
-                    highlighted = isActive,
-                    sizeDp = 20,
-                )
-                Text(
-                    text = titleText,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight =
-                        if (isActive) {
-                            FontWeight.Bold
-                        } else {
-                            FontWeight.Medium
-                        },
-                    color = colors.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = onClose,
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .testTag("tab_close_${tab.id}"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.sidebar_close_tab),
-                        tint = colors.muted,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
+            GridTabCardHeader(
+                titleText = titleText,
+                favicon = favicon,
+                isActive = isActive,
+                tabId = tab.id,
+                colors = colors,
+                onClose = onClose,
+            )
             HorizontalDivider(thickness = 1.dp, color = colors.divider)
-            Box(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .background(colors.softSurface),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (thumbnail != null && !thumbnail.isRecycled) {
-                    val img = remember(thumbnail) { thumbnail.asImageBitmap() }
-                    Image(
-                        bitmap = img,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    NoxTabFavicon(
-                        letter = titleText.firstOrNull()?.toString() ?: "N",
-                        favicon = favicon,
-                        highlighted = isActive,
-                        sizeDp = 36,
-                    )
-                }
-            }
+            GridTabCardThumbnail(
+                thumbnail = thumbnail,
+                titleText = titleText,
+                favicon = favicon,
+                isActive = isActive,
+                colors = colors,
+            )
         }
     }
 }
