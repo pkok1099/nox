@@ -2,6 +2,8 @@ package com.onlasdan.nox.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -33,11 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.delay
 
@@ -109,35 +113,69 @@ private fun AnimatedVisibilityScope.SheetStackPanel(
     callbacks: SheetContentCallbacks,
     initialClearSelection: ClearDataSelection,
 ) {
+    val panelColors = rememberSheetStackPanelColors()
+    SheetStackPanelSurface(state, callbacks, initialClearSelection, panelColors)
+}
+
+/** Colors of the displayed sheet panel. */
+private data class SheetStackPanelColors(
+    val colors: NoxColors,
+    val sheetBaseColor: Color,
+)
+
+/** Remembers the colors of the displayed sheet panel. */
+@Composable
+private fun rememberSheetStackPanelColors(): SheetStackPanelColors {
     val colors = LocalNoxColors.current
     val isTransparan = LocalFrostedBackdropState.current?.backdropStyle == "Transparan"
-    val sheetBaseColor = sheetBaseColor(colors = colors, isTransparan = isTransparan)
+    return SheetStackPanelColors(colors, sheetBaseColor(colors = colors, isTransparan = isTransparan))
+}
+
+/** Enter transition of the displayed sheet panel. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun sheetStackEnterTransition(): EnterTransition =
+    slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 }
+
+/** Exit transition of the displayed sheet panel. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun sheetStackExitTransition(): ExitTransition =
+    slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it / 2 }
+
+/** Border of the displayed sheet panel. */
+private fun sheetStackPanelBorder(colors: NoxColors): BorderStroke? =
+    if (colors.isNight) {
+        BorderStroke(1.dp, NoxPalette.GlassBorder)
+    } else {
+        null
+    }
+
+/** Surface of the displayed sheet panel. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AnimatedVisibilityScope.SheetStackPanelSurface(
+    state: SheetStackSheetState,
+    callbacks: SheetContentCallbacks,
+    initialClearSelection: ClearDataSelection,
+    panelColors: SheetStackPanelColors,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         modifier = Modifier
-            .animateEnterExit(
-                enter = slideInVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) { it / 2 },
-                exit = slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it / 2 },
-            ).graphicsLayer {
+            .animateEnterExit(enter = sheetStackEnterTransition(), exit = sheetStackExitTransition())
+            .graphicsLayer {
                 compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                 translationY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
                 clip = true
             }.widthIn(max = 600.dp)
             .fillMaxWidth()
-            .animateContentSize(
-                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-            ).clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) { /* consume click inside sheet */ },
+            .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+            .clickable(interactionSource = interactionSource, indication = null) { /* consume click inside sheet */ },
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
-        color = sheetBaseColor,
-        contentColor = colors.ink,
-        border =
-            if (colors.isNight) {
-                BorderStroke(1.dp, NoxPalette.GlassBorder)
-            } else {
-                null
-            },
+        color = panelColors.sheetBaseColor,
+        contentColor = panelColors.colors.ink,
+        border = sheetStackPanelBorder(panelColors.colors),
         tonalElevation = 0.dp,
     ) {
         SheetStackPanelTheme(state = state, callbacks = callbacks, initialClearSelection = initialClearSelection)

@@ -68,7 +68,10 @@ internal data class CollapsedMorphPillActions(
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun Modifier.collapsedPillSurfaceModifier(scopes: MorphTransitionScopes, state: CollapsedMorphPillState): Modifier =
+private fun Modifier.collapsedPillSurfaceModifier(
+    scopes: MorphTransitionScopes,
+    state: CollapsedMorphPillState,
+): Modifier =
     with(scopes.sharedTransitionScope) {
         Modifier
             .sharedElement(
