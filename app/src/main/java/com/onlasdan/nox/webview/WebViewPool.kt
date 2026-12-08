@@ -433,10 +433,7 @@ public class WebViewPool(
      * @return the or create web view.
      */
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
-    public fun getOrCreateWebView(
-        tab: BrowserTab,
-        settings: NoxSettings,
-    ): WebView {
+    public fun getOrCreateWebView(tab: BrowserTab, settings: NoxSettings): WebView {
         currentSettings = settings
         val existing = views[tab.id]
         if (existing != null) {

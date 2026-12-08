@@ -633,10 +633,7 @@ private fun iconForContextAction(id: String): ImageVector =
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun GlobalLoadingOverlay(
-    state: GlobalLoadingState,
-    modifier: Modifier = Modifier,
-) {
+public fun GlobalLoadingOverlay(state: GlobalLoadingState, modifier: Modifier = Modifier) {
     val label = state.message.ifBlank { "Memproses…" }
     val motionScheme = MaterialTheme.motionScheme
     AnimatedVisibility(

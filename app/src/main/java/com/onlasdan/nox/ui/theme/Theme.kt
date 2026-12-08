@@ -837,9 +837,7 @@ public fun NoxTheme(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun NoxPillGlassTheme(
-    content: @Composable () -> Unit,
-) {
+public fun NoxPillGlassTheme(content: @Composable () -> Unit) {
     val dynamicActive = LocalDynamicColorActive.current
     val isNight = LocalNoxColors.current.isNight
     val outerScheme = androidx.compose.material3.MaterialTheme.colorScheme
@@ -862,9 +860,7 @@ public fun NoxPillGlassTheme(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun NoxStandardMotionTheme(
-    content: @Composable () -> Unit,
-) {
+public fun NoxStandardMotionTheme(content: @Composable () -> Unit) {
     MaterialExpressiveTheme(
         colorScheme = androidx.compose.material3.MaterialTheme.colorScheme,
         motionScheme = MotionScheme.standard(),

@@ -991,9 +991,7 @@ private fun ReaderFontChoicePill(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-public fun ReaderExtractionLoadingOverlay(
-    modifier: Modifier = Modifier,
-) {
+public fun ReaderExtractionLoadingOverlay(modifier: Modifier = Modifier) {
     val colors = LocalNoxColors.current
     Box(
         modifier =
