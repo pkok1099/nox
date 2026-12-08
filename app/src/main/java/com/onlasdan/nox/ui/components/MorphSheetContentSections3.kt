@@ -121,23 +121,22 @@ internal fun MorphSheetAboutContent(actions: MorphSheetContentActions) {
 private fun MorphSheetPickerHeader(
     sheet: NoxSheet,
     stackDepth: Int,
-    onPopMorph: () -> Unit,
-    onCollapseAll: () -> Unit,
+    actions: MorphSheetContentActions,
 ) {
     NoxSheetPanelHeader(
         title = sheet.title,
         subtitle = sheet.subtitle,
         onBack =
             if (stackDepth > 1) {
-                onPopMorph
+                actions.onPopMorph
             } else {
                 null
             },
         onClose =
             if (stackDepth > 1) {
-                onCollapseAll
+                actions.onCollapseAll
             } else {
-                onPopMorph
+                actions.onPopMorph
             },
     )
 }
@@ -188,8 +187,7 @@ internal fun MorphSheetPickerContent(
         MorphSheetPickerHeader(
             sheet = sheet,
             stackDepth = state.stackDepth,
-            onPopMorph = actions.onPopMorph,
-            onCollapseAll = actions.onCollapseAll,
+            actions = actions,
         )
         Column(
             modifier =

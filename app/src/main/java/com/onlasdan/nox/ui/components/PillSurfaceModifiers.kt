@@ -131,11 +131,7 @@ internal fun pillSurfaceWidthPx(inputs: PillSurfaceLayoutInputs, expandFraction:
 /**
  * Height of the pill surface in px: dragged height for menu sheets, animated height otherwise.
  */
-internal fun pillSurfaceHeightPx(
-    inputs: PillSurfaceLayoutInputs,
-    expandFraction: Float,
-    bottomPadPx: Int,
-): Int =
+internal fun pillSurfaceHeightPx(inputs: PillSurfaceLayoutInputs, bottomPadPx: Int): Int =
     if (inputs.dragState.isMenuSheet) {
         (inputs.dragState.availHeightPx - bottomPadPx - dragTopOffsetPx(inputs.dragState))
             .coerceAtLeast(inputs.pads.halfHeightPx)

@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -137,14 +139,9 @@ private fun DrawerBookmarkRowFavoriteButton(data: DrawerBookmarkRowData) {
 /** The star icon of the drawer bookmark row favorite button. */
 @Composable
 private fun DrawerBookmarkRowFavoriteIcon(data: DrawerBookmarkRowData) {
-    val colors = LocalNoxColors.current
+    val style = favoriteIconStyle(data.bookmark.isFavorite, LocalNoxColors.current)
     Icon(
-        imageVector =
-            if (data.bookmark.isFavorite) {
-                Icons.Filled.Star
-            } else {
-                Icons.Outlined.StarOutline
-            },
+        imageVector = style.imageVector,
         contentDescription =
             stringResource(
                 if (data.bookmark.isFavorite) {
@@ -153,15 +150,24 @@ private fun DrawerBookmarkRowFavoriteIcon(data: DrawerBookmarkRowData) {
                     R.string.bookmarks_make_favorite
                 },
             ),
-        tint =
-            if (data.bookmark.isFavorite) {
-                colors.accent
-            } else {
-                colors.muted
-            },
+        tint = style.tint,
         modifier = Modifier.size(20.dp),
     )
 }
+
+/** Icon and tint of a drawer bookmark row favorite icon. */
+private data class FavoriteIconStyle(
+    val imageVector: ImageVector,
+    val tint: Color,
+)
+
+/** Computes the favorite icon style for the bookmarked state. */
+private fun favoriteIconStyle(isFavorite: Boolean, colors: NoxColors): FavoriteIconStyle =
+    if (isFavorite) {
+        FavoriteIconStyle(imageVector = Icons.Filled.Star, tint = colors.accent)
+    } else {
+        FavoriteIconStyle(imageVector = Icons.Outlined.StarOutline, tint = colors.muted)
+    }
 
 /** Displays the drawer bookmark row delete button. */
 @Composable
