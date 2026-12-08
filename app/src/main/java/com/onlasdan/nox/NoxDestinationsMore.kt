@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import com.onlasdan.nox.ui.screens.AboutScreen
 import com.onlasdan.nox.ui.screens.CustomizationScreen
 import com.onlasdan.nox.ui.screens.CustomizeContextMenuScreen
 import com.onlasdan.nox.ui.screens.CustomizeMenuScreen
@@ -13,7 +12,6 @@ import com.onlasdan.nox.ui.screens.DnsSettingsScreen
 import com.onlasdan.nox.ui.screens.FontSettingsScreen
 import com.onlasdan.nox.ui.screens.ProxySettingsScreen
 import com.onlasdan.nox.ui.screens.ThemeSettingsScreen
-import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 
 @Composable

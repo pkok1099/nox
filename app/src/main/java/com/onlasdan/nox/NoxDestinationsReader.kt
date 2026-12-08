@@ -6,13 +6,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.onlasdan.nox.ui.screens.AdBlockingScreenActions
-import com.onlasdan.nox.ui.screens.AdBlockingScreenState
 import com.onlasdan.nox.ui.screens.AdvancedScreen
 import com.onlasdan.nox.ui.screens.PasswordManagerScreen
 import com.onlasdan.nox.ui.screens.PrivacyScreen
 import com.onlasdan.nox.ui.screens.ReaderModeScreen
 import com.onlasdan.nox.ui.screens.ToolbarsScreen
-import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 
 @Composable

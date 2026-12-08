@@ -2,7 +2,6 @@ package com.onlasdan.nox.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
 import com.onlasdan.nox.data.local.BookmarkEntity
 import com.onlasdan.nox.ui.state.BrowserTab
 

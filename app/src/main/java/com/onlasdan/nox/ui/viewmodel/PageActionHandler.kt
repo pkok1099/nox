@@ -14,7 +14,6 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
-import java.net.URL
 import java.net.URLEncoder
 
 /**
