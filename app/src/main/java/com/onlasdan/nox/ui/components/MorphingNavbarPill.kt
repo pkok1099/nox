@@ -436,14 +436,17 @@ private fun pillDockTabsIcon(bottomDockIsHistory: Boolean): ImageVector =
 /**
  * Click action of the tabs dock chip: collapse, then open the right sidebar.
  */
-@Composable
-private fun onDockTabsClick(bottomDockIsHistory: Boolean, onCollapsePill: () -> Unit) {
-    val dockExtActions = LocalExtendedFeatures.current.actions
+private fun onDockTabsClick(
+    bottomDockIsHistory: Boolean,
+    onCollapsePill: () -> Unit,
+    onOpenRightSidebarHistory: () -> Unit,
+    onOpenRightSidebar: (Boolean) -> Unit,
+) {
     onCollapsePill()
     if (bottomDockIsHistory) {
-        dockExtActions.onOpenRightSidebarHistory()
+        onOpenRightSidebarHistory()
     } else {
-        dockExtActions.onOpenRightSidebar(true)
+        onOpenRightSidebar(true)
     }
 }
 
@@ -3491,6 +3494,7 @@ private fun ExpandedPillDockBar(
     actions: PillDockBarActions,
     modifier: Modifier = Modifier,
 ) {
+    val dockExtActions = LocalExtendedFeatures.current.actions
     Row(
         modifier = modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -3503,7 +3507,14 @@ private fun ExpandedPillDockBar(
                     pillDockTabsIcon(state.bottomDockIsHistory),
                 ),
             selected = state.activeRootTab == MorphSheet.Tabs,
-            onClick = { onDockTabsClick(state.bottomDockIsHistory, actions.onCollapsePill) },
+            onClick = {
+                onDockTabsClick(
+                    state.bottomDockIsHistory,
+                    actions.onCollapsePill,
+                    dockExtActions.onOpenRightSidebarHistory,
+                    dockExtActions.onOpenRightSidebar,
+                )
+            },
             modifier = Modifier.weight(1f).testTag("pill_dock_tabs"),
         )
         PillDockTabChip(

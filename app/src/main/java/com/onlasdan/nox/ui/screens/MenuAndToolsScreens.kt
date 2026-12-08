@@ -780,12 +780,12 @@ private fun menuGridDragModifier(state: MenuPanelState): Modifier =
     }
 
 /** Builds the bottom-fade brush of the menu grid, or null when there is no fade. */
-private fun DrawScope.menuFadeBrush(fadeHeightPx: Float): Brush? =
+private fun menuFadeBrush(fadeHeightPx: Float, containerHeight: Float): Brush? =
     if (fadeHeightPx > 0f) {
         Brush.verticalGradient(
             colors = listOf(Color.Transparent, Color.Black),
-            startY = this.size.height - fadeHeightPx,
-            endY = this.size.height,
+            startY = containerHeight - fadeHeightPx,
+            endY = containerHeight,
         )
     } else {
         null
@@ -797,7 +797,7 @@ private fun menuGridFadeModifier(bottomFadeAlphaState: State<Float>): Modifier =
         .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
         .drawWithCache {
             val fadeHeightPx = 24.dp.toPx().coerceAtMost(size.height)
-            val fadeBrush = menuFadeBrush(fadeHeightPx)
+            val fadeBrush = menuFadeBrush(fadeHeightPx, size.height)
             onDrawWithContent {
                 drawContent()
                 val fadeAlpha = bottomFadeAlphaState.value
