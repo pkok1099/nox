@@ -10,7 +10,7 @@ private val zeroOffsetProvider: () -> Float = { 0f }
 
 /** One grid row of two tab cards. */
 @Composable
-internal fun drawerGridTabRow(
+internal fun DrawerGridTabRow(
     args: DrawerTabListArgs,
     rowTabs: List<BrowserTab>,
     groupColorHex: Long?,
@@ -48,7 +48,7 @@ private fun slimTabRowOffsetProvider(dragState: DrawerDragState, isDragging: Boo
 
 /** Slim tab row wired to the drawer drag state and callbacks. */
 @Composable
-internal fun drawerSlimTabRow(
+internal fun DrawerSlimTabRow(
     args: DrawerTabListArgs,
     tab: BrowserTab,
     groupColorHex: Long?,

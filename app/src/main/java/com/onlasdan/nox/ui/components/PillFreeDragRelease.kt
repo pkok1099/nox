@@ -87,7 +87,7 @@ private fun shouldSnapToHalfForIme(controller: PillFreeDragController, isImeOpen
  * Returns whether the IME is open.
  */
 @Composable
-internal fun PillImeEffects(controller: PillFreeDragController, sheetKey: String): Boolean {
+internal fun pillImeEffects(controller: PillFreeDragController, sheetKey: String): Boolean {
     val isImeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     // When IME opens inside Menu/Settings (e.g. searching), expand sheet to top of available
     // above-keyboard space so the keyboard never covers the search bar or results.
