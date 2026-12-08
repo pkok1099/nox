@@ -1,0 +1,148 @@
+package com.onlasdan.nox.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
+import com.onlasdan.nox.ui.theme.LocalNoxColors
+
+/** Filter input state of the add-custom-filter row. */
+internal data class AdBlockingFilterInput(
+    val rule: String,
+    val onRuleChange: (String) -> Unit,
+)
+
+/** Add-subscription dialog field values. */
+internal data class AdBlockingSubFields(
+    val name: String,
+    val url: String,
+)
+
+/** Add-subscription dialog field values plus their change callback. */
+internal data class AdBlockingSubDialogInput(
+    val fields: AdBlockingSubFields,
+    val onFieldsChange: (AdBlockingSubFields) -> Unit,
+)
+
+/** One preset subscription chip state. */
+internal data class AdBlockingPreset(
+    val name: String,
+    val url: String,
+    val alreadyAdded: Boolean,
+    val isUpdatingFilters: Boolean,
+)
+
+/** Builds the outer modifier of the ad blocking screen. */
+@Composable
+private fun adBlockingOuterModifier(inSheet: Boolean): Modifier {
+    val colors = LocalNoxColors.current
+    return if (inSheet) {
+        Modifier.fillMaxSize()
+    } else {
+        Modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .navigationBarsPadding()
+    }
+}
+
+/** Builds the centered scrollable content modifier of the ad blocking screen. */
+@Composable
+private fun ColumnScope.adBlockingContentModifier(): Modifier =
+    Modifier
+        .widthIn(max = 600.dp)
+        .align(Alignment.CenterHorizontally)
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 16.dp, vertical = 8.dp)
+
+/** Renders the body of the ad blocking screen. */
+@Composable
+internal fun AdBlockingContent(
+    state: AdBlockingScreenState,
+    actions: AdBlockingScreenActions,
+    onShowAddSubDialog: () -> Unit,
+) {
+    var newFilterRule by remember { mutableStateOf("") }
+    val filterInput = AdBlockingFilterInput(newFilterRule, { newFilterRule = it })
+    Column(modifier = adBlockingOuterModifier(state.inSheet)) {
+        AdBlockingHeader(state, actions)
+        Column(modifier = adBlockingContentModifier(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            AdBlockingMasterCard(state, actions)
+            AdBlockingBuiltinRow(state, actions)
+            AdBlockingMarkAsAdRow(actions)
+            Spacer(modifier = Modifier.height(4.dp))
+            AdBlockingCustomFiltersSection(state, actions, filterInput)
+            HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
+            AdBlockingSubscriptionsHeader(state, onShowAddSubDialog)
+            AdBlockingPresetFlowRow(state, actions)
+            AdBlockingSubscriptionsList(state, actions)
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+/** Renders the header of the ad blocking screen. */
+@Composable
+private fun AdBlockingHeader(state: AdBlockingScreenState, actions: AdBlockingScreenActions) {
+    val colors = LocalNoxColors.current
+    NoxAdaptiveHeader(
+        inSheet = state.inSheet,
+        title = "Ad blocking",
+        onBack = actions.onBack,
+        onCloseSheet = actions.onCloseSheet,
+        trailing = {
+            IconButton(
+                onClick = actions.onUpdateAllSubscriptions,
+                enabled = !state.isUpdatingFilters && state.subscriptions.isNotEmpty(),
+            ) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "Perbarui filter", tint = colors.ink)
+            }
+        },
+    )
+}
+
+/** Renders the master toggle card of the ad blocking screen. */
+@Composable
+private fun AdBlockingMasterCard(state: AdBlockingScreenState, actions: AdBlockingScreenActions) {
+    val colors = LocalNoxColors.current
+    val surfaceColor = colors.accentSoft.takeIf { state.settings.adBlockingEnabled } ?: colors.softSurface
+    val borderColor = colors.accent.copy(alpha = 0.45f).takeIf { state.settings.adBlockingEnabled } ?: colors.hairline
+    Surface(
+        shape = RoundedCornerShape(4.dp),
+        color = surfaceColor,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AdBlockingMasterHeader(state, actions)
+            AdBlockingStatsRow(state)
+        }
+    }
+}
