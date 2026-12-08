@@ -73,31 +73,8 @@ public class DnsOverHttpsResolver {
 
         val cacheKey = "$normalizedEndpoint|$cleanHost"
         val now = System.currentTimeMillis()
-        cache[cacheKey]?.let { entry ->
-            if (entry.expiresAtMs > now && entry.addresses.isNotEmpty()) {
-                return entry.addresses
-            }
-        }
-
-        val dohResult =
-            runCatching {
-                val v4 = queryRecord(cleanHost, normalizedEndpoint, RECORD_TYPE_A)
-                if (v4.first.isNotEmpty()) {
-                    v4
-                } else {
-                    queryRecord(cleanHost, normalizedEndpoint, RECORD_TYPE_AAAA)
-                }
-            }.getOrNull()
-
-        if (dohResult != null && dohResult.first.isNotEmpty()) {
-            val ttlMs = dohResult.second.coerceIn(MIN_TTL_SECONDS, MAX_TTL_SECONDS) * MILLIS_PER_SECOND
-            cache[cacheKey] =
-                CacheEntry(
-                    addresses = dohResult.first,
-                    expiresAtMs = now + ttlMs,
-                )
-            return dohResult.first
-        }
+        cachedAddresses(cacheKey, now)?.let { return it }
+        queryDohAddresses(cleanHost, normalizedEndpoint, cacheKey, now)?.let { return it }
 
         // Graceful fallback to platform resolver if DoH endpoint is unreachable
         return InetAddress.getAllByName(cleanHost).toList()
@@ -145,46 +122,94 @@ public class DnsOverHttpsResolver {
             (url.openConnection(Proxy.NO_PROXY) as? HttpsURLConnection)
                 ?: throw IllegalArgumentException("Endpoint DoH harus menggunakan HTTPS.")
         return try {
-            conn.requestMethod = "POST"
-            conn.doOutput = true
-            conn.useCaches = false
-            conn.connectTimeout = DOH_TIMEOUT_MS
-            conn.readTimeout = DOH_TIMEOUT_MS
-            conn.setRequestProperty("Content-Type", "application/dns-message")
-            conn.setRequestProperty("Accept", "application/dns-message")
-            conn.setRequestProperty("User-Agent", "NoxBrowser/1.0")
-            conn.outputStream.use { out ->
-                out.write(wireQuery)
-                out.flush()
-            }
-            val code = conn.responseCode
-            if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                error("DoH HTTP $code")
-            }
-            val responseBytes = conn.inputStream.use { it.readBytes() }
-            parseDnsResponse(hostname, responseBytes)
+            executeDohPost(conn, hostname, wireQuery)
         } finally {
             conn.disconnect()
         }
+    }
+
+    /**
+     * Posts the DNS query and parses the response.
+     * @param conn the conn.
+     * @param hostname the hostname.
+     * @param wireQuery the wire query.
+     * @return the post.
+     */
+    private fun executeDohPost(
+        conn: HttpsURLConnection,
+        hostname: String,
+        wireQuery: ByteArray,
+    ): Pair<List<InetAddress>, Long> {
+        conn.requestMethod = "POST"
+        conn.doOutput = true
+        conn.useCaches = false
+        conn.connectTimeout = DOH_TIMEOUT_MS
+        conn.readTimeout = DOH_TIMEOUT_MS
+        conn.setRequestProperty("Content-Type", "application/dns-message")
+        conn.setRequestProperty("Accept", "application/dns-message")
+        conn.setRequestProperty("User-Agent", "NoxBrowser/1.0")
+        conn.outputStream.use { out ->
+            out.write(wireQuery)
+            out.flush()
+        }
+        val code = conn.responseCode
+        if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+            error("DoH HTTP $code")
+        }
+        val responseBytes = conn.inputStream.use { it.readBytes() }
+        return DnsResponseParser(hostname, responseBytes).parse()
+    }
+
+    /**
+     * Returns the cached addresses for [cacheKey] when still valid.
+     * @param cacheKey the cache key.
+     * @param now the now.
+     * @return the cached addresses, or null if none.
+     */
+    private fun cachedAddresses(cacheKey: String, now: Long): List<InetAddress>? {
+        val entry = cache[cacheKey] ?: return null
+        if (entry.expiresAtMs > now && entry.addresses.isNotEmpty()) {
+            return entry.addresses
+        }
+        return null
+    }
+
+    /**
+     * Queries DoH for the host and caches a non-empty answer.
+     * @param cleanHost the clean host.
+     * @param endpoint the endpoint.
+     * @param cacheKey the cache key.
+     * @param now the now.
+     * @return the doh addresses, or null if none.
+     */
+    private fun queryDohAddresses(
+        cleanHost: String,
+        endpoint: String,
+        cacheKey: String,
+        now: Long,
+    ): List<InetAddress>? {
+        val dohResult =
+            runCatching {
+                val v4 = queryRecord(cleanHost, endpoint, RECORD_TYPE_A)
+                if (v4.first.isNotEmpty()) {
+                    v4
+                } else {
+                    queryRecord(cleanHost, endpoint, RECORD_TYPE_AAAA)
+                }
+            }.getOrNull()
+        if (dohResult == null || dohResult.first.isEmpty()) {
+            return null
+        }
+        val ttlMs = dohResult.second.coerceIn(MIN_TTL_SECONDS, MAX_TTL_SECONDS) * MILLIS_PER_SECOND
+        cache[cacheKey] = CacheEntry(addresses = dohResult.first, expiresAtMs = now + ttlMs)
+        return dohResult.first
     }
 
     private fun buildDnsQuery(hostname: String, qType: Int): ByteArray {
         val asciiHost = IDN.toASCII(hostname)
         val out = ByteArrayOutputStream(QUERY_BUFFER_INITIAL_CAPACITY)
         // Header (12 bytes): ID=0, Flags=0x0100 (RD=1), QDCOUNT=1, AN/NS/AR=0
-        out.write(0x00)
-        out.write(0x00)
-        out.write(0x01)
-        out.write(0x00)
-        out.write(0x00)
-        out.write(0x01)
-        out.write(0x00)
-        out.write(0x00)
-        out.write(0x00)
-        out.write(0x00)
-        out.write(0x00)
-        out.write(0x00)
-
+        out.write(byteArrayOf(0x00, 0x00, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00))
         for (label in asciiHost.split('.')) {
             if (label.isEmpty()) {
                 continue
@@ -202,102 +227,196 @@ public class DnsOverHttpsResolver {
         return out.toByteArray()
     }
 
-    private fun parseDnsResponse(hostname: String, data: ByteArray): Pair<List<InetAddress>, Long> {
-        if (data.size < DNS_HEADER_SIZE) {
-            return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS
-        }
-
-        val qdCount = u16(data, DNS_QDCOUNT_OFFSET)
-        val anCount = u16(data, DNS_ANCOUNT_OFFSET)
-        var pos = DNS_HEADER_SIZE
-
-        repeat(qdCount) {
-            pos = skipName(data, pos)
-            if (pos + DNS_TYPE_CLASS_SIZE > data.size) {
-                return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS
-            }
-            pos += DNS_TYPE_CLASS_SIZE // QTYPE + QCLASS
-        }
-
-        val addresses = mutableListOf<InetAddress>()
-        var minTtl = Long.MAX_VALUE
-
-        repeat(anCount) {
-            if (pos >= data.size) {
-                return@repeat
-            }
-            pos = skipName(data, pos)
-            if (pos + DNS_RECORD_HEADER_SIZE > data.size) {
-                return@repeat
-            }
-
-            val type = u16(data, pos)
-            val rrClass = u16(data, pos + 2)
-            val ttl = u32(data, pos + DNS_TYPE_CLASS_SIZE)
-            val rdLength = u16(data, pos + DNS_RDLENGTH_OFFSET)
-            pos += DNS_RECORD_HEADER_SIZE
-
-            if (pos + rdLength > data.size) {
-                return@repeat
-            }
-            if (rrClass == 1 &&
-                (
-                    (type == RECORD_TYPE_A && rdLength == IPV4_ADDRESS_LENGTH) ||
-                        (type == RECORD_TYPE_AAAA && rdLength == IPV6_ADDRESS_LENGTH)
-                )
-            ) {
-                val rawIp = data.copyOfRange(pos, pos + rdLength)
-                runCatching {
-                    InetAddress.getByAddress(hostname, rawIp)
-                }.getOrNull()?.let { addr ->
-                    addresses.add(addr)
-                    if (ttl in 1 until minTtl) {
-                        minTtl = ttl
-                    }
-                }
-            }
-            pos += rdLength
-        }
-
-        val effectiveTtl =
-            if (minTtl == Long.MAX_VALUE) {
-                FALLBACK_TTL_SECONDS
-            } else {
-                minTtl
-            }
-        return addresses to effectiveTtl
-    }
-
-    private fun skipName(data: ByteArray, start: Int): Int {
-        var pos = start
-        var steps = 0
-        while (pos < data.size && steps < MAX_COMPRESSION_STEPS) {
-            steps++
-            val len = data[pos].toInt() and BYTE_MASK
-            if (len == 0) {
-                return pos + 1
-            }
-            if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) {
-                return (pos + 2).coerceAtMost(data.size)
-            }
-            pos += 1 + len
-        }
-        return data.size
-    }
-
-    private fun u16(data: ByteArray, offset: Int): Int =
-        ((data[offset].toInt() and BYTE_MASK) shl BYTE_SHIFT) or (data[offset + 1].toInt() and BYTE_MASK)
-
-    private fun u32(data: ByteArray, offset: Int): Long =
-        ((data[offset].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT_24) or
-            ((data[offset + 1].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT_16) or
-            ((data[offset + 2].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT) or
-            (data[offset + LAST_BYTE_OFFSET].toLong() and BYTE_MASK.toLong())
-
     private fun isIpLiteral(host: String): Boolean {
         val clean = host.removePrefix("[").removeSuffix("]")
         val ipv4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
         return ipv4.matches(clean) || clean.contains(':')
+    }
+
+    /**
+     * Parses DNS wire-format responses into addresses and a TTL.
+     */
+    private class DnsResponseParser(
+        private val hostname: String,
+        private val data: ByteArray,
+    ) {
+        private data class AnswerRead(
+            /**
+             * The address of the answer read.
+             */
+            val address: InetAddress?,
+            /**
+             * The ttl of the answer read.
+             */
+            val ttl: Long,
+        )
+
+        private var pos: Int = DNS_HEADER_SIZE
+
+        /**
+         * Parses the response into addresses and the effective TTL.
+         * @return the parsed addresses and TTL.
+         */
+        fun parse(): Pair<List<InetAddress>, Long> {
+            if (data.size < DNS_HEADER_SIZE) {
+                return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS
+            }
+            val qdCount = u16(DNS_QDCOUNT_OFFSET)
+            val anCount = u16(DNS_ANCOUNT_OFFSET)
+            val answersPos =
+                skipQuestions(qdCount)
+                    ?: return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS
+            return parseAnswers(answersPos, anCount)
+        }
+
+        /**
+         * Skips the question section and returns the answers position.
+         * @param qdCount the qd count.
+         * @return the answers position, or null when truncated.
+         */
+        private fun skipQuestions(qdCount: Int): Int? {
+            repeat(qdCount) {
+                pos = skipName(pos)
+                if (pos + DNS_TYPE_CLASS_SIZE > data.size) {
+                    return null
+                }
+                pos += DNS_TYPE_CLASS_SIZE // QTYPE + QCLASS
+            }
+            return pos
+        }
+
+        /**
+         * Parses the answer records starting at [start].
+         * @param start the start.
+         * @param anCount the an count.
+         * @return the parsed addresses and TTL.
+         */
+        private fun parseAnswers(start: Int, anCount: Int): Pair<List<InetAddress>, Long> {
+            val addresses = mutableListOf<InetAddress>()
+            var minTtl = Long.MAX_VALUE
+            pos = start
+            repeat(anCount) {
+                val read = readAnswer() ?: return@repeat
+                read.address?.let { addr ->
+                    addresses.add(addr)
+                    if (read.ttl in 1 until minTtl) {
+                        minTtl = read.ttl
+                    }
+                }
+            }
+            val effectiveTtl =
+                if (minTtl == Long.MAX_VALUE) {
+                    FALLBACK_TTL_SECONDS
+                } else {
+                    minTtl
+                }
+            return addresses to effectiveTtl
+        }
+
+        /**
+         * Reads one answer record at the current position.
+         * @return the answer, or null when truncated.
+         */
+        private fun readAnswer(): AnswerRead? {
+            if (pos >= data.size) {
+                return null
+            }
+            pos = skipName(pos)
+            if (pos + DNS_RECORD_HEADER_SIZE > data.size) {
+                return null
+            }
+            val type = u16(pos)
+            val rrClass = u16(pos + 2)
+            val ttl = u32(pos + DNS_TYPE_CLASS_SIZE)
+            val rdLength = u16(pos + DNS_RDLENGTH_OFFSET)
+            pos += DNS_RECORD_HEADER_SIZE
+            if (pos + rdLength > data.size) {
+                return null
+            }
+            val address = readAddress(type, rrClass, rdLength)
+            pos += rdLength
+            return AnswerRead(address = address, ttl = ttl)
+        }
+
+        /**
+         * Reads the record address when it holds an A or AAAA record.
+         * @param type the type.
+         * @param rrClass the rr class.
+         * @param rdLength the rd length.
+         * @return the address, or null if none.
+         */
+        private fun readAddress(
+            type: Int,
+            rrClass: Int,
+            rdLength: Int,
+        ): InetAddress? {
+            if (!isAddressRecord(type, rrClass, rdLength)) {
+                return null
+            }
+            val rawIp = data.copyOfRange(pos, pos + rdLength)
+            return runCatching { InetAddress.getByAddress(hostname, rawIp) }.getOrNull()
+        }
+
+        /**
+         * Returns whether the record holds an A or AAAA address in the IN class.
+         * @param type the type.
+         * @param rrClass the rr class.
+         * @param rdLength the rd length.
+         * @return whether it is an address record.
+         */
+        private fun isAddressRecord(
+            type: Int,
+            rrClass: Int,
+            rdLength: Int,
+        ): Boolean {
+            if (rrClass != 1) {
+                return false
+            }
+            val isIpv4Record = type == RECORD_TYPE_A && rdLength == IPV4_ADDRESS_LENGTH
+            val isIpv6Record = type == RECORD_TYPE_AAAA && rdLength == IPV6_ADDRESS_LENGTH
+            return isIpv4Record || isIpv6Record
+        }
+
+        /**
+         * Skips a domain name starting at [start].
+         * @param start the start.
+         * @return the position after the name.
+         */
+        private fun skipName(start: Int): Int {
+            var current = start
+            var steps = 0
+            while (current < data.size && steps < MAX_COMPRESSION_STEPS) {
+                steps++
+                val len = data[current].toInt() and BYTE_MASK
+                if (len == 0) {
+                    return current + 1
+                }
+                if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) {
+                    return (current + 2).coerceAtMost(data.size)
+                }
+                current += 1 + len
+            }
+            return data.size
+        }
+
+        /**
+         * Reads a big-endian unsigned 16-bit value at [offset].
+         * @param offset the offset.
+         * @return the value.
+         */
+        private fun u16(offset: Int): Int =
+            ((data[offset].toInt() and BYTE_MASK) shl BYTE_SHIFT) or (data[offset + 1].toInt() and BYTE_MASK)
+
+        /**
+         * Reads a big-endian unsigned 32-bit value at [offset].
+         * @param offset the offset.
+         * @return the value.
+         */
+        private fun u32(offset: Int): Long =
+            ((data[offset].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT_24) or
+                ((data[offset + 1].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT_16) or
+                ((data[offset + 2].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT) or
+                (data[offset + LAST_BYTE_OFFSET].toLong() and BYTE_MASK.toLong())
     }
 
     /**

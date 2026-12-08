@@ -104,61 +104,138 @@ public abstract class AppDatabase : RoomDatabase() {
         public val MIGRATION_1_2: Migration =
             object : Migration(1, 2) {
                 override fun migrate(db: SupportSQLiteDatabase) {
-                    db.execSQL(
-                        """
-                        CREATE TABLE IF NOT EXISTS `saved_passwords` (
-                            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                            `title` TEXT NOT NULL,
-                            `domain` TEXT NOT NULL,
-                            `url` TEXT NOT NULL,
-                            `username` TEXT NOT NULL,
-                            `encryptedPassword` TEXT NOT NULL,
-                            `createdAt` INTEGER NOT NULL,
-                            `updatedAt` INTEGER NOT NULL
-                        )
-                        """.trimIndent(),
-                    )
-                    db.execSQL(
-                        """
-                        CREATE TABLE IF NOT EXISTS `user_scripts` (
-                            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                            `name` TEXT NOT NULL,
-                            `matchPattern` TEXT NOT NULL,
-                            `code` TEXT NOT NULL,
-                            `sourceUrl` TEXT NOT NULL,
-                            `enabled` INTEGER NOT NULL,
-                            `updatedAt` INTEGER NOT NULL
-                        )
-                        """.trimIndent(),
-                    )
-                    db.execSQL(
-                        """
-                        CREATE TABLE IF NOT EXISTS `saved_pages` (
-                            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                            `title` TEXT NOT NULL,
-                            `url` TEXT NOT NULL,
-                            `domain` TEXT NOT NULL,
-                            `filePath` TEXT NOT NULL,
-                            `sizeBytes` INTEGER NOT NULL,
-                            `savedAt` INTEGER NOT NULL
-                        )
-                        """.trimIndent(),
-                    )
-                    db.execSQL(
-                        """
-                        CREATE TABLE IF NOT EXISTS `ad_filter_subscriptions` (
-                            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                            `name` TEXT NOT NULL,
-                            `url` TEXT NOT NULL,
-                            `enabled` INTEGER NOT NULL,
-                            `ruleCount` INTEGER NOT NULL,
-                            `rulesText` TEXT NOT NULL,
-                            `lastUpdatedAt` INTEGER NOT NULL
-                        )
-                        """.trimIndent(),
-                    )
+                    createSavedPasswordsTable(db)
+                    createUserScriptsTable(db)
+                    createSavedPagesTable(db)
+                    createAdFilterSubscriptionsTable(db)
                 }
             }
+
+        /**
+         * Creates the saved passwords table.
+         * @param db the db.
+         */
+        private fun createSavedPasswordsTable(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `saved_passwords` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `domain` TEXT NOT NULL,
+                    `url` TEXT NOT NULL,
+                    `username` TEXT NOT NULL,
+                    `encryptedPassword` TEXT NOT NULL,
+                    `createdAt` INTEGER NOT NULL,
+                    `updatedAt` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+        }
+
+        /**
+         * Creates the user scripts table.
+         * @param db the db.
+         */
+        private fun createUserScriptsTable(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `user_scripts` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `name` TEXT NOT NULL,
+                    `matchPattern` TEXT NOT NULL,
+                    `code` TEXT NOT NULL,
+                    `sourceUrl` TEXT NOT NULL,
+                    `enabled` INTEGER NOT NULL,
+                    `updatedAt` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+        }
+
+        /**
+         * Creates the saved pages table.
+         * @param db the db.
+         */
+        private fun createSavedPagesTable(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `saved_pages` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `title` TEXT NOT NULL,
+                    `url` TEXT NOT NULL,
+                    `domain` TEXT NOT NULL,
+                    `filePath` TEXT NOT NULL,
+                    `sizeBytes` INTEGER NOT NULL,
+                    `savedAt` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+        }
+
+        /**
+         * Creates the ad filter subscriptions table.
+         * @param db the db.
+         */
+        private fun createAdFilterSubscriptionsTable(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `ad_filter_subscriptions` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `name` TEXT NOT NULL,
+                    `url` TEXT NOT NULL,
+                    `enabled` INTEGER NOT NULL,
+                    `ruleCount` INTEGER NOT NULL,
+                    `rulesText` TEXT NOT NULL,
+                    `lastUpdatedAt` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+        }
+
+        /**
+         * Seeds the default bookmarks.
+         * @param context the context.
+         */
+        private suspend fun seedDefaultBookmarks(context: Context) {
+            val dao = getInstance(context).bookmarkDao()
+            val now = System.currentTimeMillis()
+            dao.insertAll(defaultBookmarks(now))
+        }
+
+        /**
+         * Returns the default bookmarks.
+         * @param now the now.
+         * @return the default bookmarks.
+         */
+        private fun defaultBookmarks(now: Long): List<BookmarkEntity> =
+            listOf(
+                seedBookmark("Wikipedia", "https://id.wikipedia.org", "id.wikipedia.org", now),
+                seedBookmark("GitHub", "https://github.com", "github.com", now + 1),
+                seedBookmark("MDN", "https://developer.mozilla.org", "developer.mozilla.org", now + 2),
+                seedBookmark("Kompas", "https://www.kompas.com", "kompas.com", now + SEED_KOMPAS_CREATED_AT_OFFSET),
+            )
+
+        /**
+         * Returns a favorite seed bookmark.
+         * @param title the title.
+         * @param url the url.
+         * @param domain the domain.
+         * @param createdAt the created at.
+         * @return the seed bookmark.
+         */
+        private fun seedBookmark(
+            title: String,
+            url: String,
+            domain: String,
+            createdAt: Long,
+        ): BookmarkEntity =
+            BookmarkEntity(
+                title = title,
+                url = url,
+                domain = domain,
+                isFavorite = true,
+                createdAt = createdAt,
+            )
 
         /**
          * The migration 2 3.
@@ -190,40 +267,7 @@ public abstract class AppDatabase : RoomDatabase() {
                             override fun onCreate(db: SupportSQLiteDatabase) {
                                 super.onCreate(db)
                                 CoroutineScope(Dispatchers.IO).launch {
-                                    val dao = getInstance(context).bookmarkDao()
-                                    val now = System.currentTimeMillis()
-                                    dao.insertAll(
-                                        listOf(
-                                            BookmarkEntity(
-                                                title = "Wikipedia",
-                                                url = "https://id.wikipedia.org",
-                                                domain = "id.wikipedia.org",
-                                                isFavorite = true,
-                                                createdAt = now,
-                                            ),
-                                            BookmarkEntity(
-                                                title = "GitHub",
-                                                url = "https://github.com",
-                                                domain = "github.com",
-                                                isFavorite = true,
-                                                createdAt = now + 1,
-                                            ),
-                                            BookmarkEntity(
-                                                title = "MDN",
-                                                url = "https://developer.mozilla.org",
-                                                domain = "developer.mozilla.org",
-                                                isFavorite = true,
-                                                createdAt = now + 2,
-                                            ),
-                                            BookmarkEntity(
-                                                title = "Kompas",
-                                                url = "https://www.kompas.com",
-                                                domain = "kompas.com",
-                                                isFavorite = true,
-                                                createdAt = now + SEED_KOMPAS_CREATED_AT_OFFSET,
-                                            ),
-                                        ),
-                                    )
+                                    seedDefaultBookmarks(context)
                                 }
                             }
                         },

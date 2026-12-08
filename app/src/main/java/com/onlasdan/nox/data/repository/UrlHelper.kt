@@ -109,9 +109,18 @@ public object UrlHelper {
         val trimmed = rawInput.trim()
         val shortcut = matchShortcut(trimmed, settings)
         return when {
-            trimmed.isEmpty() -> null
-            isDirectSchemeUrl(trimmed) -> null
-            isBareDomainOrIp(trimmed) -> null
+            trimmed.isEmpty() -> {
+                null
+            }
+
+            isDirectSchemeUrl(trimmed) -> {
+                null
+            }
+
+            isBareDomainOrIp(trimmed) -> {
+                null
+            }
+
             shortcut != null && shortcut.second.isNotEmpty() -> {
                 val prefix = trimmed.substring(0, trimmed.indexOf(' ')).lowercase(Locale.ROOT)
                 SuggestionQueryTarget(
@@ -120,11 +129,17 @@ public object UrlHelper {
                     shortcutPrefix = "$prefix ",
                 )
             }
-            shortcut != null -> null
-            else -> SuggestionQueryTarget(
-                engine = activeSearchEngine(settings),
-                query = trimmed,
-            )
+
+            shortcut != null -> {
+                null
+            }
+
+            else -> {
+                SuggestionQueryTarget(
+                    engine = activeSearchEngine(settings),
+                    query = trimmed,
+                )
+            }
         }
     }
 
@@ -151,9 +166,10 @@ public object UrlHelper {
         } else {
             val prefix = trimmed.substring(0, spaceIdx).lowercase(Locale.ROOT)
             val query = trimmed.substring(spaceIdx + 1).trim()
-            val engine = allSearchEngines(settings).firstOrNull {
-                it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
-            }
+            val engine =
+                allSearchEngines(settings).firstOrNull {
+                    it.shortcut.equals(prefix, ignoreCase = true) && it.shortcut.isNotBlank()
+                }
             engine?.let { it to query }
         }
     }
@@ -178,15 +194,21 @@ public object UrlHelper {
         val shortcut = matchShortcut(trimmed, settings)
         val shortcutQuery = shortcut?.second.orEmpty()
         return when {
-            shortcut != null && shortcutQuery.isNotEmpty() -> ResolvedInput(
-                url = buildSearchUrl(shortcut.first, shortcutQuery),
-                isSearch = true,
-                searchQuery = shortcutQuery,
-            )
-            isBareDomainOrIp(trimmed) -> ResolvedInput(
-                url = guessUrlFor(trimmed),
-                isSearch = false,
-            )
+            shortcut != null && shortcutQuery.isNotEmpty() -> {
+                ResolvedInput(
+                    url = buildSearchUrl(shortcut.first, shortcutQuery),
+                    isSearch = true,
+                    searchQuery = shortcutQuery,
+                )
+            }
+
+            isBareDomainOrIp(trimmed) -> {
+                ResolvedInput(
+                    url = guessUrlFor(trimmed),
+                    isSearch = false,
+                )
+            }
+
             else -> {
                 val engine = activeSearchEngine(settings)
                 ResolvedInput(

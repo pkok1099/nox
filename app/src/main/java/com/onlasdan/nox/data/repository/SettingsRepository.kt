@@ -566,19 +566,26 @@ public class SettingsRepository private constructor(
                 runCatching { json.decodeFromString<NoxSettings>(raw) }
                     .getOrDefault(NoxSettings())
             }
-        val existingIds = base.contextMenuItems.mapTo(HashSet()) { it.id }
-        val missingContextItems = DEFAULT_CONTEXT_MENU_ITEMS.filter { it.id !in existingIds }
-        val mergedContext =
-            if (missingContextItems.isEmpty()) {
-                base
-            } else {
-                base.copy(contextMenuItems = base.contextMenuItems + missingContextItems)
-            }
+        val mergedContext = mergeMissingContextItems(base)
         return if (mergedContext.dynamicColorEnabled == resolvedDynamicColor) {
             mergedContext
         } else {
             mergedContext.copy(dynamicColorEnabled = resolvedDynamicColor)
         }
+    }
+
+    /**
+     * Merges missing default context menu items into [base].
+     * @param base the base.
+     * @return the merged settings.
+     */
+    private fun mergeMissingContextItems(base: NoxSettings): NoxSettings {
+        val existingIds = base.contextMenuItems.mapTo(HashSet()) { it.id }
+        val missingContextItems = DEFAULT_CONTEXT_MENU_ITEMS.filter { it.id !in existingIds }
+        if (missingContextItems.isEmpty()) {
+            return base
+        }
+        return base.copy(contextMenuItems = base.contextMenuItems + missingContextItems)
     }
 
     private fun writeSettings(prefs: MutablePreferences, settings: NoxSettings): NoxSettings {
@@ -597,6 +604,16 @@ public class SettingsRepository private constructor(
         prefs[Keys.SCHEMA_VERSION] = CURRENT_SCHEMA_VERSION
         prefs[Keys.SETTINGS_JSON] = json.encodeToString(normalized)
         // Mirror core scalar keys for lightweight key-level inspection/observation
+        mirrorScalarKeys(prefs, normalized)
+        return normalized
+    }
+
+    /**
+     * Mirrors core scalar keys for lightweight key-level inspection/observation.
+     * @param prefs the prefs.
+     * @param normalized the normalized.
+     */
+    private fun mirrorScalarKeys(prefs: MutablePreferences, normalized: NoxSettings) {
         prefs[Keys.FOLLOW_SYSTEM_DARK_MODE] = normalized.followSystemDarkMode
         prefs[Keys.NIGHT_MODE] = normalized.nightMode
         prefs[Keys.DYNAMIC_COLOR_ENABLED] = normalized.dynamicColorEnabled
@@ -609,7 +626,6 @@ public class SettingsRepository private constructor(
         prefs[Keys.FONT_CHOICE] = normalized.fontChoice
         prefs[Keys.TRANSLATE_TARGET_LANG] = normalized.translateTargetLang
         prefs[Keys.DNS_PROVIDER] = normalized.dnsProvider.name
-        return normalized
     }
 
     private fun decodeAppPreferences(prefs: Preferences): AppPreferences =

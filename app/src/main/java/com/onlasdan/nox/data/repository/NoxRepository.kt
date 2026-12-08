@@ -428,16 +428,25 @@ public class NoxRepository(
             bookmarkDao.deleteById(existing.id)
             false
         } else {
-            bookmarkDao.insert(
-                BookmarkEntity(
-                    title = title.trim().ifBlank { domain.ifBlank { cleanUrl } },
-                    url = cleanUrl,
-                    domain = domain.ifBlank { UrlHelper.extractDomain(cleanUrl) },
-                    isFavorite = false,
-                ),
-            )
-            true
+            insertToggleBookmark(title, cleanUrl, domain)
         }
+    }
+
+    /** Inserts a new non-favorite bookmark, returning true. */
+    private suspend fun insertToggleBookmark(
+        title: String,
+        cleanUrl: String,
+        domain: String,
+    ): Boolean {
+        bookmarkDao.insert(
+            BookmarkEntity(
+                title = title.trim().ifBlank { domain.ifBlank { cleanUrl } },
+                url = cleanUrl,
+                domain = domain.ifBlank { UrlHelper.extractDomain(cleanUrl) },
+                isFavorite = false,
+            ),
+        )
+        return true
     }
 
     /**
@@ -468,17 +477,26 @@ public class NoxRepository(
             bookmarkDao.setFavorite(existing.id, nextFav)
             nextFav
         } else {
-            val resolvedDomain = domain.ifBlank { UrlHelper.extractDomain(cleanUrl) }
-            bookmarkDao.insert(
-                BookmarkEntity(
-                    title = title.trim().ifBlank { resolvedDomain },
-                    url = cleanUrl,
-                    domain = resolvedDomain,
-                    isFavorite = true,
-                ),
-            )
-            true
+            insertFavoriteBookmark(title, cleanUrl, domain)
         }
+    }
+
+    /** Inserts a new favorite bookmark for a URL, returning true. */
+    private suspend fun insertFavoriteBookmark(
+        title: String,
+        cleanUrl: String,
+        domain: String,
+    ): Boolean {
+        val resolvedDomain = domain.ifBlank { UrlHelper.extractDomain(cleanUrl) }
+        bookmarkDao.insert(
+            BookmarkEntity(
+                title = title.trim().ifBlank { resolvedDomain },
+                url = cleanUrl,
+                domain = resolvedDomain,
+                isFavorite = true,
+            ),
+        )
+        return true
     }
 
     /**
@@ -494,17 +512,30 @@ public class NoxRepository(
         if (trimmed.isEmpty()) {
             return false
         }
-        val normalizedUrl =
-            if (
-                trimmed.startsWith("http://", ignoreCase = true) ||
-                trimmed.startsWith("https://", ignoreCase = true)
-            ) {
-                trimmed
-            } else {
-                "https://$trimmed"
-            }
+        val normalizedUrl = normalizeManualUrl(trimmed)
         val domain = UrlHelper.extractDomain(normalizedUrl)
         val resolvedTitle = title.trim().ifBlank { domain }
+        return upsertManualBookmark(resolvedTitle, normalizedUrl, isFavorite)
+    }
+
+    /** Prepends `https://` to a user-entered URL that has no scheme. */
+    private fun normalizeManualUrl(trimmed: String): String {
+        val hasScheme =
+            trimmed.startsWith("http://", ignoreCase = true) ||
+                trimmed.startsWith("https://", ignoreCase = true)
+        return if (hasScheme) {
+            trimmed
+        } else {
+            "https://$trimmed"
+        }
+    }
+
+    /** Inserts a manual bookmark, or updates the existing one; returns true when inserted. */
+    private suspend fun upsertManualBookmark(
+        resolvedTitle: String,
+        normalizedUrl: String,
+        isFavorite: Boolean,
+    ): Boolean {
         val existing = bookmarkDao.findByUrl(normalizedUrl)
         return if (existing != null) {
             bookmarkDao.updateTitleAndFavorite(
@@ -514,16 +545,25 @@ public class NoxRepository(
             )
             false
         } else {
-            bookmarkDao.insert(
-                BookmarkEntity(
-                    title = resolvedTitle,
-                    url = normalizedUrl,
-                    domain = domain,
-                    isFavorite = isFavorite,
-                ),
-            )
-            true
+            insertManualBookmark(resolvedTitle, normalizedUrl, isFavorite)
         }
+    }
+
+    /** Inserts a new manual bookmark, returning true. */
+    private suspend fun insertManualBookmark(
+        resolvedTitle: String,
+        normalizedUrl: String,
+        isFavorite: Boolean,
+    ): Boolean {
+        bookmarkDao.insert(
+            BookmarkEntity(
+                title = resolvedTitle,
+                url = normalizedUrl,
+                domain = UrlHelper.extractDomain(normalizedUrl),
+                isFavorite = isFavorite,
+            ),
+        )
+        return true
     }
 
     /**
@@ -591,30 +631,21 @@ public class NoxRepository(
         if (trimmed.isEmpty()) {
             return BookmarkImportResult(invalidFormat = true)
         }
-        /**
-         * The parsed of the nox repository.
-         */
-        val parsed: List<ExportedBookmark> =
-            when {
-                trimmed.startsWith("[") -> {
-                    runCatching {
-                        json.decodeFromString<List<ExportedBookmark>>(trimmed)
-                    }.getOrNull() ?: return BookmarkImportResult(invalidFormat = true)
-                }
+        val parsed = parseImportedBookmarks(trimmed)
+        if (parsed == null) {
+            return BookmarkImportResult(invalidFormat = true)
+        }
+        val (added, updatedTags, skipped) = importParsedBookmarks(parsed)
+        return BookmarkImportResult(
+            added = added,
+            updatedTags = updatedTags,
+            skippedDuplicates = skipped,
+            invalidFormat = false,
+        )
+    }
 
-                trimmed.startsWith("{") -> {
-                    runCatching {
-                        json.decodeFromString<BookmarkBackupPayload>(trimmed).bookmarks
-                    }.getOrElse {
-                        runCatching { json.decodeFromString<FullBackupPayload>(trimmed).bookmarks }
-                            .getOrNull() ?: return BookmarkImportResult(invalidFormat = true)
-                    }
-                }
-
-                else -> {
-                    return BookmarkImportResult(invalidFormat = true)
-                }
-            }
+    /** Imports parsed bookmarks, returning (added, updatedTags, skipped) counts. */
+    private suspend fun importParsedBookmarks(parsed: List<ExportedBookmark>): Triple<Int, Int, Int> {
         var added = 0
         var updatedTags = 0
         var skipped = 0
@@ -625,44 +656,79 @@ public class NoxRepository(
             }
             val existing = bookmarkDao.findByUrl(cleanUrl)
             if (existing == null) {
-                bookmarkDao.insert(
-                    BookmarkEntity(
-                        title = item.title.trim().ifBlank { item.domain.ifBlank { cleanUrl } },
-                        url = cleanUrl,
-                        domain = item.domain.ifBlank { UrlHelper.extractDomain(cleanUrl) },
-                        isFavorite = item.isFavorite,
-                        tags =
-                            com.onlasdan.nox.data.local
-                                .encodeBookmarkTags(item.tags),
-                        createdAt =
-                            if (item.createdAt > 0L) {
-                                item.createdAt
-                            } else {
-                                System.currentTimeMillis()
-                            },
-                    ),
-                )
+                insertImportedBookmark(item, cleanUrl)
                 added++
+            } else if (mergeImportedBookmarkTags(existing, item)) {
+                updatedTags++
             } else {
-                val merged =
-                    com.onlasdan.nox.data.local
-                        .normalizeBookmarkTags(existing.tagList() + item.tags)
-                val encodedMerged = merged.joinToString(",")
-                if (encodedMerged != existing.tags) {
-                    bookmarkDao.updateTags(existing.id, encodedMerged)
-                    updatedTags++
-                } else {
-                    skipped++
-                }
+                skipped++
             }
         }
-        return BookmarkImportResult(
-            added = added,
-            updatedTags = updatedTags,
-            skippedDuplicates = skipped,
-            invalidFormat = false,
+        return Triple(added, updatedTags, skipped)
+    }
+
+    /** Decodes an imported bookmark list, or null when the format is invalid. */
+    private fun parseImportedBookmarks(trimmed: String): List<ExportedBookmark>? =
+        when {
+            trimmed.startsWith("[") -> {
+                runCatching {
+                    json.decodeFromString<List<ExportedBookmark>>(trimmed)
+                }.getOrNull()
+            }
+
+            trimmed.startsWith("{") -> {
+                parseObjectBookmarks(trimmed)
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    /** Decodes bookmarks from a backup-payload object, or null when the format is invalid. */
+    private fun parseObjectBookmarks(trimmed: String): List<ExportedBookmark>? =
+        runCatching {
+            json.decodeFromString<BookmarkBackupPayload>(trimmed).bookmarks
+        }.getOrElse {
+            runCatching { json.decodeFromString<FullBackupPayload>(trimmed).bookmarks }.getOrNull()
+        }
+
+    /** Inserts one imported bookmark that has no existing entry. */
+    private suspend fun insertImportedBookmark(item: ExportedBookmark, cleanUrl: String) {
+        bookmarkDao.insert(
+            BookmarkEntity(
+                title = item.title.trim().ifBlank { item.domain.ifBlank { cleanUrl } },
+                url = cleanUrl,
+                domain = item.domain.ifBlank { UrlHelper.extractDomain(cleanUrl) },
+                isFavorite = item.isFavorite,
+                tags =
+                    com.onlasdan.nox.data.local
+                        .encodeBookmarkTags(item.tags),
+                createdAt = resolvedCreatedAt(item.createdAt),
+            ),
         )
     }
+
+    /** Merges an imported bookmark's tags into the existing entry; returns true when updated. */
+    private suspend fun mergeImportedBookmarkTags(existing: BookmarkEntity, item: ExportedBookmark): Boolean {
+        val merged =
+            com.onlasdan.nox.data.local
+                .normalizeBookmarkTags(existing.tagList() + item.tags)
+        val encodedMerged = merged.joinToString(",")
+        if (encodedMerged != existing.tags) {
+            bookmarkDao.updateTags(existing.id, encodedMerged)
+            return true
+        }
+        return false
+    }
+
+    /** Returns the stored creation time, or now when the imported value is missing. */
+    private fun resolvedCreatedAt(createdAt: Long): Long =
+        if (createdAt > 0L) {
+            createdAt
+        } else {
+            System.currentTimeMillis()
+        }
 
     // Full data export / import (bookmarks, settings, scripts, ad filters)
 
@@ -677,60 +743,79 @@ public class NoxRepository(
         includeAdFilters: Boolean = true,
     ): String {
         val cfg = settings.first()
-        val allBookmarks =
-            bookmarkDao
-                .getAllSnapshot()
-                .filter {
-                    (it.isFavorite && includeFavorites) || (!it.isFavorite && includeBookmarks)
-                }.map {
-                    ExportedBookmark(it.title, it.url, it.domain, it.isFavorite, it.tagList(), it.createdAt)
-                }
-        val scripts =
-            if (includeScripts) {
-                userScriptDao.getAllSnapshot().map {
-                    ExportedUserScript(it.name, it.matchPattern, it.code, it.sourceUrl, it.enabled)
-                }
-            } else {
-                emptyList()
-            }
-        val subs =
-            if (includeAdFilters) {
-                adFilterSubscriptionDao.getAllSnapshot().map {
-                    ExportedAdSubscription(it.name, it.url, it.enabled)
-                }
-            } else {
-                emptyList()
-            }
-
-        // Strip encrypted WebDAV password from exported backup for safety
-        val safeSettings =
-            if (includeSettings) {
-                cfg.copy(webDavSync = cfg.webDavSync.copy(encryptedPassword = ""))
-            } else {
-                null
-            }
-
+        val allBookmarks = exportedBackupBookmarks(includeFavorites, includeBookmarks)
+        val safeSettings = strippedExportSettings(cfg, includeSettings)
         val payload =
             FullBackupPayload(
                 bookmarks = allBookmarks,
                 settings = safeSettings,
-                scripts = scripts,
-                customAdFilters =
-                    if (includeAdFilters) {
-                        cfg.customAdFilters
-                    } else {
-                        emptyList()
-                    },
-                customCosmeticAdSelectors =
-                    if (includeAdFilters) {
-                        cfg.customCosmeticAdSelectors
-                    } else {
-                        emptyMap()
-                    },
-                adSubscriptions = subs,
+                scripts = exportedBackupScripts(includeScripts),
+                customAdFilters = exportedCustomAdFilters(cfg, includeAdFilters),
+                customCosmeticAdSelectors = exportedCustomCosmeticSelectors(cfg, includeAdFilters),
+                adSubscriptions = exportedBackupSubscriptions(includeAdFilters),
             )
         return json.encodeToString(payload)
     }
+
+    /** Returns the exported custom ad filters, or an empty list when excluded. */
+    private fun exportedCustomAdFilters(cfg: NoxSettings, includeAdFilters: Boolean): List<String> =
+        if (includeAdFilters) {
+            cfg.customAdFilters
+        } else {
+            emptyList()
+        }
+
+    /** Returns the exported cosmetic ad selectors, or an empty map when excluded. */
+    private fun exportedCustomCosmeticSelectors(
+        cfg: NoxSettings,
+        includeAdFilters: Boolean,
+    ): Map<String, List<String>> =
+        if (includeAdFilters) {
+            cfg.customCosmeticAdSelectors
+        } else {
+            emptyMap()
+        }
+
+    /** Returns the bookmarks selected for a full backup export. */
+    private suspend fun exportedBackupBookmarks(
+        includeFavorites: Boolean,
+        includeBookmarks: Boolean,
+    ): List<ExportedBookmark> =
+        bookmarkDao
+            .getAllSnapshot()
+            .filter {
+                (it.isFavorite && includeFavorites) || (!it.isFavorite && includeBookmarks)
+            }.map {
+                ExportedBookmark(it.title, it.url, it.domain, it.isFavorite, it.tagList(), it.createdAt)
+            }
+
+    /** Returns the user scripts selected for a full backup export. */
+    private suspend fun exportedBackupScripts(includeScripts: Boolean): List<ExportedUserScript> =
+        if (includeScripts) {
+            userScriptDao.getAllSnapshot().map {
+                ExportedUserScript(it.name, it.matchPattern, it.code, it.sourceUrl, it.enabled)
+            }
+        } else {
+            emptyList()
+        }
+
+    /** Returns the ad subscriptions selected for a full backup export. */
+    private suspend fun exportedBackupSubscriptions(includeAdFilters: Boolean): List<ExportedAdSubscription> =
+        if (includeAdFilters) {
+            adFilterSubscriptionDao.getAllSnapshot().map {
+                ExportedAdSubscription(it.name, it.url, it.enabled)
+            }
+        } else {
+            emptyList()
+        }
+
+    /** Returns export settings with the encrypted WebDAV password stripped, or null. */
+    private fun strippedExportSettings(cfg: NoxSettings, includeSettings: Boolean): NoxSettings? =
+        if (includeSettings) {
+            cfg.copy(webDavSync = cfg.webDavSync.copy(encryptedPassword = ""))
+        } else {
+            null
+        }
 
     /**
      * Performs the import full backup json operation.
@@ -744,35 +829,55 @@ public class NoxRepository(
         importAdFilters: Boolean = true,
     ): String {
         val payload = json.decodeFromString<FullBackupPayload>(raw)
+        val addedBookmarks = importBackupBookmarks(payload, importFavorites, importBookmarks)
+        val addedScripts = importBackupScripts(payload, importScripts)
+        val addedSubs = importBackupSubscriptions(payload, importAdFilters)
+        importBackupSettings(payload, importSettings, importAdFilters)
+        return "$addedBookmarks bookmark, $addedScripts script, $addedSubs filter dipulihkan."
+    }
+
+    /** Imports the bookmarks of a full backup; returns how many were added. */
+    private suspend fun importBackupBookmarks(
+        payload: FullBackupPayload,
+        importFavorites: Boolean,
+        importBookmarks: Boolean,
+    ): Int {
         var addedBookmarks = 0
         payload.bookmarks.forEach { b ->
             val allowed = (b.isFavorite && importFavorites) || (!b.isFavorite && importBookmarks)
-            if (allowed && b.url.isNotBlank() && bookmarkDao.findByUrl(b.url) == null) {
-                bookmarkDao.insert(
-                    BookmarkEntity(
-                        title = b.title.ifBlank { b.domain },
-                        url = b.url,
-                        domain = b.domain.ifBlank { UrlHelper.extractDomain(b.url) },
-                        isFavorite = b.isFavorite,
-                        tags =
-                            com.onlasdan.nox.data.local
-                                .encodeBookmarkTags(b.tags),
-                        createdAt =
-                            if (b.createdAt > 0L) {
-                                b.createdAt
-                            } else {
-                                System.currentTimeMillis()
-                            },
-                    ),
-                )
+            val isNewBookmark = allowed && b.url.isNotBlank() && bookmarkDao.findByUrl(b.url) == null
+            if (isNewBookmark) {
+                insertBackupBookmark(b)
                 addedBookmarks++
             }
         }
+        return addedBookmarks
+    }
+
+    /** Inserts one imported backup bookmark. */
+    private suspend fun insertBackupBookmark(b: ExportedBookmark) {
+        bookmarkDao.insert(
+            BookmarkEntity(
+                title = b.title.ifBlank { b.domain },
+                url = b.url,
+                domain = b.domain.ifBlank { UrlHelper.extractDomain(b.url) },
+                isFavorite = b.isFavorite,
+                tags =
+                    com.onlasdan.nox.data.local
+                        .encodeBookmarkTags(b.tags),
+                createdAt = resolvedCreatedAt(b.createdAt),
+            ),
+        )
+    }
+
+    /** Imports the user scripts of a full backup; returns how many were added. */
+    private suspend fun importBackupScripts(payload: FullBackupPayload, importScripts: Boolean): Int {
         var addedScripts = 0
         if (importScripts && payload.scripts.isNotEmpty()) {
             val existingNames = userScriptDao.getAllSnapshot().map { it.name.lowercase() }.toSet()
             payload.scripts.forEach { s ->
-                if (s.name.isNotBlank() && s.name.lowercase() !in existingNames) {
+                val isNewScript = s.name.isNotBlank() && s.name.lowercase() !in existingNames
+                if (isNewScript) {
                     userScriptDao.upsert(
                         UserScriptEntity(
                             name = s.name,
@@ -786,11 +891,17 @@ public class NoxRepository(
                 }
             }
         }
+        return addedScripts
+    }
+
+    /** Imports the ad subscriptions of a full backup; returns how many were added. */
+    private suspend fun importBackupSubscriptions(payload: FullBackupPayload, importAdFilters: Boolean): Int {
         var addedSubs = 0
         if (importAdFilters && payload.adSubscriptions.isNotEmpty()) {
             val existingUrls = adFilterSubscriptionDao.getAllSnapshot().map { it.url }.toSet()
             payload.adSubscriptions.forEach { sub ->
-                if (sub.url.isNotBlank() && sub.url !in existingUrls) {
+                val isNewSubscription = sub.url.isNotBlank() && sub.url !in existingUrls
+                if (isNewSubscription) {
                     adFilterSubscriptionDao.upsert(
                         AdFilterSubscriptionEntity(
                             name = sub.name.ifBlank { sub.url },
@@ -802,28 +913,53 @@ public class NoxRepository(
                 }
             }
         }
-        if (importSettings && payload.settings != null) {
-            val incoming = payload.settings
-            settingsRepository.updateSettings { current ->
-                incoming.copy(
-                    webDavSync = current.webDavSync,
-                    customAdFilters =
-                        if (importAdFilters) {
-                            (current.customAdFilters + incoming.customAdFilters + payload.customAdFilters).distinct()
-                        } else {
-                            current.customAdFilters
-                        },
-                    customCosmeticAdSelectors =
-                        if (importAdFilters) {
-                            mergeCosmeticMaps(current.customCosmeticAdSelectors, payload.customCosmeticAdSelectors)
-                        } else {
-                            current.customCosmeticAdSelectors
-                        },
-                )
-            }
-        } else if (importAdFilters &&
-            (payload.customAdFilters.isNotEmpty() || payload.customCosmeticAdSelectors.isNotEmpty())
-        ) {
+        return addedSubs
+    }
+
+    /** Imports the settings and ad filters of a full backup. */
+    private suspend fun importBackupSettings(
+        payload: FullBackupPayload,
+        importSettings: Boolean,
+        importAdFilters: Boolean,
+    ) {
+        val incoming = payload.settings
+        if (importSettings && incoming != null) {
+            applyBackupSettings(incoming, payload, importAdFilters)
+        } else {
+            importBackupAdFiltersOnly(payload, importAdFilters)
+        }
+    }
+
+    /** Applies the settings of a full backup, merging ad filters when requested. */
+    private suspend fun applyBackupSettings(
+        incoming: NoxSettings,
+        payload: FullBackupPayload,
+        importAdFilters: Boolean,
+    ) {
+        settingsRepository.updateSettings { current ->
+            incoming.copy(
+                webDavSync = current.webDavSync,
+                customAdFilters =
+                    if (importAdFilters) {
+                        (current.customAdFilters + incoming.customAdFilters + payload.customAdFilters).distinct()
+                    } else {
+                        current.customAdFilters
+                    },
+                customCosmeticAdSelectors =
+                    if (importAdFilters) {
+                        mergeCosmeticMaps(current.customCosmeticAdSelectors, payload.customCosmeticAdSelectors)
+                    } else {
+                        current.customCosmeticAdSelectors
+                    },
+            )
+        }
+    }
+
+    /** Imports only the ad filters of a full backup when settings are not imported. */
+    private suspend fun importBackupAdFiltersOnly(payload: FullBackupPayload, importAdFilters: Boolean) {
+        val hasAdFilterChanges =
+            payload.customAdFilters.isNotEmpty() || payload.customCosmeticAdSelectors.isNotEmpty()
+        if (importAdFilters && hasAdFilterChanges) {
             settingsRepository.updateSettings { current ->
                 current.copy(
                     customAdFilters = (current.customAdFilters + payload.customAdFilters).distinct(),
@@ -835,7 +971,6 @@ public class NoxRepository(
                 )
             }
         }
-        return "$addedBookmarks bookmark, $addedScripts script, $addedSubs filter dipulihkan."
     }
 
     private fun mergeCosmeticMaps(
@@ -859,9 +994,19 @@ public class NoxRepository(
         url: String,
         domain: String,
     ) {
-        if (url.isBlank() || url.startsWith("about:") || url.startsWith("file:")) {
+        val isSkippedHistoryUrl = url.isBlank() || url.startsWith("about:") || url.startsWith("file:")
+        if (isSkippedHistoryUrl) {
             return
         }
+        recordHistoryVisit(title, url, domain)
+    }
+
+    /** Records a history visit, updating the latest row or inserting a new one. */
+    private suspend fun recordHistoryVisit(
+        title: String,
+        url: String,
+        domain: String,
+    ) {
         val resolvedTitle = title.trim().ifBlank { domain }
         val now = System.currentTimeMillis()
         val updated =
@@ -985,33 +1130,68 @@ public class NoxRepository(
         plainPassword: String,
     ): Result<Unit> {
         val encrypted = PasswordCrypto.encrypt(plainPassword).getOrElse { return Result.failure(it) }
-        val normalizedUrl =
-            if (url.startsWith("http://") || url.startsWith("https://")) {
-                url
-            } else {
-                "https://$url"
-            }
+        val normalizedUrl = normalizePasswordUrl(url)
         val domain = UrlHelper.extractDomain(normalizedUrl).lowercase()
-        val existing =
-            if (id > 0) {
-                null
-            } else {
-                savedPasswordDao.findByDomainAndUsername(domain, username)
-            }
-        val now = System.currentTimeMillis()
-        savedPasswordDao.upsert(
-            SavedPasswordEntity(
-                id = existing?.id ?: id,
-                title = title.ifBlank { domain },
-                domain = domain,
-                url = normalizedUrl,
-                username = username.trim(),
-                encryptedPassword = encrypted,
-                createdAt = existing?.createdAt ?: now,
-                updatedAt = now,
+        val existing = findExistingPassword(id, domain, username)
+        upsertPasswordEntity(
+            PasswordUpsertInput(
+                id = id,
+                title = title,
+                normalizedUrl = normalizedUrl,
+                username = username,
+                encrypted = encrypted,
+                existing = existing,
             ),
         )
         return Result.success(Unit)
+    }
+
+    /** Returns the existing password entry for an update, or null for a new one. */
+    private suspend fun findExistingPassword(
+        id: Long,
+        domain: String,
+        username: String,
+    ): SavedPasswordEntity? =
+        if (id > 0) {
+            null
+        } else {
+            savedPasswordDao.findByDomainAndUsername(domain, username)
+        }
+
+    /** The inputs needed to insert or update a saved password entry. */
+    private data class PasswordUpsertInput(
+        val id: Long,
+        val title: String,
+        val normalizedUrl: String,
+        val username: String,
+        val encrypted: String,
+        val existing: SavedPasswordEntity?,
+    )
+
+    /** Prepends `https://` to a password URL that has no scheme. */
+    private fun normalizePasswordUrl(url: String): String =
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            url
+        } else {
+            "https://$url"
+        }
+
+    /** Inserts or updates a saved password entry, preserving the original creation time. */
+    private suspend fun upsertPasswordEntity(input: PasswordUpsertInput) {
+        val now = System.currentTimeMillis()
+        val domain = UrlHelper.extractDomain(input.normalizedUrl).lowercase()
+        savedPasswordDao.upsert(
+            SavedPasswordEntity(
+                id = input.existing?.id ?: input.id,
+                title = input.title.ifBlank { domain },
+                domain = domain,
+                url = input.normalizedUrl,
+                username = input.username.trim(),
+                encryptedPassword = input.encrypted,
+                createdAt = input.existing?.createdAt ?: now,
+                updatedAt = now,
+            ),
+        )
     }
 
     /**
@@ -1050,42 +1230,63 @@ public class NoxRepository(
         if (lines.isEmpty()) {
             return 0
         }
-        var startIdx = 0
-        val header = lines.first().lowercase()
-        if (header.contains("url") && header.contains("username") && header.contains("password")) {
-            startIdx = 1
-        }
+        val startIdx = csvImportStartIndex(lines)
         var count = 0
         for (i in startIdx until lines.size) {
-            val cols = parseCsvLine(lines[i])
-            if (cols.size >= MIN_CSV_COLUMNS_WITH_PASSWORD) {
-                val name = cols[0].trim()
-                val url = cols[1].trim()
-                val user = cols[2].trim()
-                val pass = cols[CSV_PASSWORD_COLUMN_INDEX]
-                if (url.isNotBlank() && (user.isNotBlank() || pass.isNotBlank())) {
-                    if (savePassword(title = name, url = url, username = user, plainPassword = pass).isSuccess) {
-                        count++
-                    }
-                }
-            } else if (cols.size == CSV_COLUMNS_WITHOUT_PASSWORD) {
-                val url = cols[0].trim()
-                val user = cols[1].trim()
-                val pass = cols[2]
-                if (url.isNotBlank()) {
-                    if (savePassword(
-                            title = UrlHelper.extractDomain(url),
-                            url = url,
-                            username = user,
-                            plainPassword = pass,
-                        ).isSuccess
-                    ) {
-                        count++
-                    }
-                }
+            if (importCsvRow(parseCsvLine(lines[i]))) {
+                count++
             }
         }
         return count
+    }
+
+    /** Returns the first data row index, skipping a header row when present. */
+    private fun csvImportStartIndex(lines: List<String>): Int {
+        val header = lines.first().lowercase()
+        val isPasswordHeader =
+            header.contains("url") && header.contains("username") && header.contains("password")
+        return if (isPasswordHeader) {
+            1
+        } else {
+            0
+        }
+    }
+
+    /** Imports one parsed CSV row; returns true when a password was saved. */
+    private suspend fun importCsvRow(cols: List<String>): Boolean =
+        when {
+            cols.size >= MIN_CSV_COLUMNS_WITH_PASSWORD -> importFourColumnPasswordRow(cols)
+            cols.size == CSV_COLUMNS_WITHOUT_PASSWORD -> importThreeColumnPasswordRow(cols)
+            else -> false
+        }
+
+    /** Imports a `name,url,username,password` CSV row; returns true when saved. */
+    private suspend fun importFourColumnPasswordRow(cols: List<String>): Boolean {
+        val name = cols[0].trim()
+        val url = cols[1].trim()
+        val user = cols[2].trim()
+        val pass = cols[CSV_PASSWORD_COLUMN_INDEX]
+        val hasCredentials = url.isNotBlank() && (user.isNotBlank() || pass.isNotBlank())
+        if (!hasCredentials) {
+            return false
+        }
+        return savePassword(title = name, url = url, username = user, plainPassword = pass).isSuccess
+    }
+
+    /** Imports a `url,username,password` CSV row; returns true when saved. */
+    private suspend fun importThreeColumnPasswordRow(cols: List<String>): Boolean {
+        val url = cols[0].trim()
+        val user = cols[1].trim()
+        val pass = cols[2]
+        if (url.isBlank()) {
+            return false
+        }
+        return savePassword(
+            title = UrlHelper.extractDomain(url),
+            url = url,
+            username = user,
+            plainPassword = pass,
+        ).isSuccess
     }
 
     private fun csvEscape(value: String): String {
@@ -1097,40 +1298,59 @@ public class NoxRepository(
         }
     }
 
-    private fun parseCsvLine(line: String): List<String> {
-        val result = mutableListOf<String>()
-        val cur = StringBuilder()
-        var inQuotes = false
-        var i = 0
-        while (i < line.length) {
-            val ch = line[i]
-            when {
+    private fun parseCsvLine(line: String): List<String> = CsvLineParser(line).parse()
+
+    /** Parses one CSV line, honouring double-quoted fields. */
+    private class CsvLineParser(private val line: String) {
+        private val result = mutableListOf<String>()
+        private val current = StringBuilder()
+        private var inQuotes = false
+
+        /** Parses the line into its fields. */
+        fun parse(): List<String> {
+            var i = 0
+            while (i < line.length) {
+                i = consumeChar(i)
+            }
+            result.add(current.toString())
+            return result
+        }
+
+        /** Consumes the character at [index] and returns the next index. */
+        private fun consumeChar(index: Int): Int {
+            val ch = line[index]
+            return when {
                 inQuotes && ch == '"' -> {
-                    if (i + 1 < line.length && line[i + 1] == '"') {
-                        cur.append('"')
-                        i++
-                    } else {
-                        inQuotes = false
-                    }
+                    consumeClosingQuote(index)
                 }
 
                 !inQuotes && ch == '"' -> {
                     inQuotes = true
+                    index + 1
                 }
 
                 !inQuotes && ch == ',' -> {
-                    result.add(cur.toString())
-                    cur.clear()
+                    result.add(current.toString())
+                    current.clear()
+                    index + 1
                 }
 
                 else -> {
-                    cur.append(ch)
+                    current.append(ch)
+                    index + 1
                 }
             }
-            i++
         }
-        result.add(cur.toString())
-        return result
+
+        /** Consumes a quote inside a quoted field, handling an escaped double quote. */
+        private fun consumeClosingQuote(index: Int): Int {
+            if (index + 1 < line.length && line[index + 1] == '"') {
+                current.append('"')
+                return index + 2
+            }
+            inQuotes = false
+            return index + 1
+        }
     }
 
     // Userscripts
