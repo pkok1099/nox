@@ -2,15 +2,14 @@ package com.onlasdan.nox.ui.viewmodel
 
 import android.app.DownloadManager
 import android.database.Cursor
-import android.net.Uri
 import android.os.Environment
+import androidx.core.net.toUri
 import com.onlasdan.nox.data.repository.NoxRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.core.net.toUri
 
 private const val MAX_DOWNLOAD_STATUS_ATTEMPTS = 150
 private const val DOWNLOAD_STATUS_POLL_DELAY_MS = 800L

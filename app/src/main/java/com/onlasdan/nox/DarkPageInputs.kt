@@ -5,11 +5,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.core.graphics.toColorInt
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.ReaderTheme
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ReaderContent
-import androidx.core.graphics.toColorInt
 
 /** The inputs for deciding whether the page behind the system bars is dark. */
 internal data class DarkPageInputs(

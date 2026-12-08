@@ -11,9 +11,9 @@ import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
+import androidx.core.graphics.createBitmap
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.state.BrowserTab
-import androidx.core.graphics.createBitmap
 
 /** Owns the lifecycle of a tab's WebView: creation, parking, and destruction. */
 internal class WebViewTabManager(

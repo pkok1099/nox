@@ -5,17 +5,16 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.net.toUri
 import com.onlasdan.nox.MainActivity
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
-import androidx.core.net.toUri
 
 /**
  * Shares, prints and opens the active page, and copies text.

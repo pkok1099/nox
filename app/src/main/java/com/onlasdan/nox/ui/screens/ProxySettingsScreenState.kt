@@ -81,12 +81,13 @@ internal fun ProxySettingsContent(state: ProxySettingsScreenState) {
 @Composable
 private fun ColumnScope.ProxySettingsFields(state: ProxySettingsScreenState) {
     Column(
-        modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ProxySettingsIntroText()

@@ -177,7 +177,6 @@ private fun Modifier.webDavOuterModifier(inSheet: Boolean): Modifier {
     }
 }
 
-
 /** Arguments of [WebDavSyncContent]. */
 internal data class WebDavSyncContentArgs(
     val cfg: WebDavSyncSettings,

@@ -1,9 +1,9 @@
 package com.onlasdan.nox.network
 
 import android.net.Uri
+import androidx.core.net.toUri
 import java.net.HttpURLConnection
 import java.net.URL
-import androidx.core.net.toUri
 
 /**
  * The remove param rule.

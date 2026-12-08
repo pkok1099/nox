@@ -30,7 +30,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
-
 /** Applies the drag offset of a dragged menu tile to the graphics layer. */
 internal fun GraphicsLayerScope.applyTileDragOffset(state: MenuPanelState, label: String) {
     val currentItemInfo =

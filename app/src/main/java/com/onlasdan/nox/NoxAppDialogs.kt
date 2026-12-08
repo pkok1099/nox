@@ -2,7 +2,6 @@ package com.onlasdan.nox
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
@@ -16,11 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import com.onlasdan.nox.ui.state.CustomVideoViewState
 import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingPopupRequest
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
-import androidx.core.net.toUri
 
 /** The pop-up permission dialog for a pending pop-up request. */
 @Composable

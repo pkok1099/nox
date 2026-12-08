@@ -71,10 +71,11 @@ internal fun CustomizationContent(state: CustomizationScreenState) {
 @Composable
 private fun ColumnScope.CustomizationBodyColumn(state: CustomizationScreenState) {
     Column(
-        modifier = Modifier
-            .widthIn(max = 600.dp)
-            .align(Alignment.CenterHorizontally)
-            .fillMaxSize(),
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize(),
     ) {
         CustomizationPreviewCard(state)
         Spacer(modifier = Modifier.height(12.dp))
