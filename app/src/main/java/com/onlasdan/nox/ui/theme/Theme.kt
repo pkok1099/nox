@@ -1,7 +1,6 @@
 package com.onlasdan.nox.ui.theme
 
 import android.content.Context
-import android.os.Build
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -813,7 +812,7 @@ public fun NoxTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val useDynamic = dynamicColor
     val colorScheme = dynamicColorSchemeFor(context, useDynamic, nightMode)
     val noxColors =
         when {
