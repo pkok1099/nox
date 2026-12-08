@@ -381,7 +381,7 @@ public class BrowserViewModel(
         SavedPageHandler(state, tabAddressHandler, tabOpenHandler)
 
     /** The password handler. */
-    internal val passwordHandler: PasswordHandler = PasswordHandler(state, bookmarksJsonHandler)
+    internal val passwordHandler: PasswordHandler = PasswordHandler(state)
 
     /** The backup handler. */
     internal val backupHandler: BackupHandler =

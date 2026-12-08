@@ -7,7 +7,6 @@ import kotlinx.coroutines.launch
  */
 internal class PasswordHandler(
     private val state: BrowserState,
-    private val bookmarksJsonHandler: BookmarksJsonHandler,
 ) {
     /**
      * Updates the password entry.
