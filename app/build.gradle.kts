@@ -10,6 +10,9 @@ plugins {
 android {
     namespace = "com.onlasdan.nox"
     compileSdk = 37
+    // Minor 2: compose 1.13.1 (update versi atas perintah lint) mensyaratkan
+    // compileSdk >= 37.1 (checkDebugAarMetadata); targetSdk tetap 37.
+    compileSdkMinor = 2
 
     lint {
         warningsAsErrors = true
