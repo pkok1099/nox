@@ -142,62 +142,65 @@ public class BrowserViewModel(
     private val repository: NoxRepository,
 ) : AndroidViewModel(application) {
     /** The browser state. */
-    public val state = BrowserState(application, repository, viewModelScope)
+    internal val state: BrowserState = BrowserState(application, repository, viewModelScope)
 
     /** The toast manager. */
-    public val toastManager = state.toastManager
+    internal val toastManager: ToastManager = state.toastManager
 
     /** The cache handler. */
-    public val cacheHandler = state.cacheHandler
+    internal val cacheHandler: CacheHandler = state.cacheHandler
 
     /** The network buffer handler. */
-    public val networkBufferHandler = state.networkBufferHandler
+    internal val networkBufferHandler: NetworkBufferHandler = state.networkBufferHandler
 
     /** The tab initial handler. */
-    public val tabInitialHandler = state.tabInitialHandler
+    internal val tabInitialHandler: TabInitialHandler = state.tabInitialHandler
 
     /** The ad blocker rebuild handler. */
-    public val adBlockerRebuildHandler = state.adBlockerRebuildHandler
+    internal val adBlockerRebuildHandler: AdBlockerRebuildHandler = state.adBlockerRebuildHandler
 
     /** The morph sheet handler. */
-    public val morphSheetHandler = state.morphSheetHandler
+    internal val morphSheetHandler: MorphSheetHandler = state.morphSheetHandler
 
     /** The site ad blocking handler. */
-    public val siteAdBlockingHandler = state.siteAdBlockingHandler
+    internal val siteAdBlockingHandler: SiteAdBlockingHandler = state.siteAdBlockingHandler
 
     /** The tree download handler. */
-    public val treeDownloadHandler =
+    internal val treeDownloadHandler: TreeDownloadHandler =
         TreeDownloadHandler(state.application, state.repository, state.scope, state::showToast)
 
     /** The system download handler. */
-    public val systemDownloadHandler = SystemDownloadHandler(state.repository, state.scope, state::showToast)
+    internal val systemDownloadHandler: SystemDownloadHandler =
+        SystemDownloadHandler(state.repository, state.scope, state::showToast)
 
     /** The content callbacks handler. */
-    public val contentCallbacksHandler =
+    internal val contentCallbacksHandler: ContentCallbacksHandler =
         ContentCallbacksHandler(state, systemDownloadHandler, treeDownloadHandler)
 
     /** The dns test handler. */
-    public val dnsTestHandler = DnsTestHandler(diagnosticsDohResolver, state.scope)
+    internal val dnsTestHandler: DnsTestHandler = DnsTestHandler(state.diagnosticsDohResolver, state.scope)
 
     /** The web dav sync handler. */
-    public val webDavSyncHandler = WebDavSyncHandler(state.repository, state.scope, state::showToast)
+    internal val webDavSyncHandler: WebDavSyncHandler =
+        WebDavSyncHandler(state.repository, state.scope, state::showToast)
 
     /** The ad filter subscription handler. */
-    public val adFilterSubscriptionHandler =
+    internal val adFilterSubscriptionHandler: AdFilterSubscriptionHandler =
         AdFilterSubscriptionHandler(state.application, state.repository, state.scope, state::showToast)
 
     /** The user script handler. */
-    public val userScriptHandler = UserScriptHandler(state.repository, state.scope, state::showToast)
+    internal val userScriptHandler: UserScriptHandler =
+        UserScriptHandler(state.repository, state.scope, state::showToast)
 
     /** The bookmarks json handler. */
-    public val bookmarksJsonHandler = BookmarksJsonHandler(state.repository, state::showToast)
+    internal val bookmarksJsonHandler: BookmarksJsonHandler = BookmarksJsonHandler(state.repository, state::showToast)
 
     /** The media player handler. */
-    public val mediaPlayerHandler =
+    internal val mediaPlayerHandler: MediaPlayerHandler =
         MediaPlayerHandler({ state.settings.value.externalVideoPlayer }, state::showToast)
 
     /** The local data refresh handler. */
-    public val localDataRefreshHandler =
+    internal val localDataRefreshHandler: LocalDataRefreshHandler =
         LocalDataRefreshHandler(
             state.localDataRefreshState,
             state.localDataRefreshDeps,
@@ -210,7 +213,7 @@ public class BrowserViewModel(
         )
 
     /** The tab restore handler. */
-    public val tabRestoreHandler =
+    internal val tabRestoreHandler: TabRestoreHandler =
         TabRestoreHandler(
             state.application,
             state.repository,
@@ -220,7 +223,7 @@ public class BrowserViewModel(
         )
 
     /** The tab address handler. */
-    public val tabAddressHandler =
+    internal val tabAddressHandler: TabAddressHandler =
         TabAddressHandler(
             state.tabNavigationState,
             state.tabNavigationWeb,
@@ -230,7 +233,7 @@ public class BrowserViewModel(
         )
 
     /** The tab open handler. */
-    public val tabOpenHandler =
+    internal val tabOpenHandler: TabOpenHandler =
         TabOpenHandler(
             state.tabNavigationState,
             state.tabNavigationWeb,
@@ -239,18 +242,18 @@ public class BrowserViewModel(
         )
 
     /** The tab lifecycle handler. */
-    public val tabLifecycleHandler = TabLifecycleHandler(state, tabOpenHandler)
+    internal val tabLifecycleHandler: TabLifecycleHandler = TabLifecycleHandler(state, tabOpenHandler)
 
     /** The tab navigation handler. */
-    public val tabNavigationHandler =
+    internal val tabNavigationHandler: TabNavigationHandler =
         TabNavigationHandler(state, tabAddressHandler, tabOpenHandler)
 
     /** The page action handler. */
-    public val pageActionHandler =
+    internal val pageActionHandler: PageActionHandler =
         PageActionHandler(state, tabAddressHandler, tabOpenHandler)
 
     /** The tab close handler. */
-    public val tabCloseHandler =
+    internal val tabCloseHandler: TabCloseHandler =
         TabCloseHandler(
             state.tabNavigationState,
             TabCloseDeps(
@@ -267,11 +270,11 @@ public class BrowserViewModel(
                 { state.settings.value.showUndoCloseTabToast },
             ),
             state.tabCloseUi,
-            tabGroupHandler::removeTabFromGroupEntry,
+            { group, tabId -> tabGroupHandler.removeTabFromGroupEntry(group, tabId) },
         )
 
     /** The tab close all handler. */
-    public val tabCloseAllHandler =
+    internal val tabCloseAllHandler: TabCloseAllHandler =
         TabCloseAllHandler(
             state.tabNavigationState,
             { id, privacy, shared ->
@@ -287,7 +290,7 @@ public class BrowserViewModel(
         )
 
     /** The tab group handler. */
-    public val tabGroupHandler =
+    internal val tabGroupHandler: TabGroupHandler =
         TabGroupHandler(
             state.repository,
             state.scope,
@@ -297,7 +300,7 @@ public class BrowserViewModel(
         )
 
     /** The tab drop handler. */
-    public val tabDropHandler =
+    internal val tabDropHandler: TabDropHandler =
         TabDropHandler(
             state.repository,
             state.scope,
@@ -307,89 +310,89 @@ public class BrowserViewModel(
         )
 
     /** The address bar handler. */
-    public val addressBarHandler = AddressBarHandler(state)
+    internal val addressBarHandler: AddressBarHandler = AddressBarHandler(state)
 
     /** The sidebar handler. */
-    public val sidebarHandler = SidebarHandler(state)
+    internal val sidebarHandler: SidebarHandler = SidebarHandler(state)
 
     /** The sheet handler. */
-    public val sheetHandler = SheetHandler(state, sidebarHandler)
+    internal val sheetHandler: SheetHandler = SheetHandler(state, sidebarHandler)
 
     /** The tab group settings handler. */
-    public val tabGroupSettingsHandler = TabGroupSettingsHandler(state)
+    internal val tabGroupSettingsHandler: TabGroupSettingsHandler = TabGroupSettingsHandler(state)
 
     /** The tab drop ui handler. */
-    public val tabDropUiHandler = TabDropUiHandler(state, tabDropHandler)
+    internal val tabDropUiHandler: TabDropUiHandler = TabDropUiHandler(state, tabDropHandler)
 
     /** The tab display handler. */
-    public val tabDisplayHandler = TabDisplayHandler(state, sheetHandler)
+    internal val tabDisplayHandler: TabDisplayHandler = TabDisplayHandler(state, sheetHandler)
 
     /** The suggestion handler. */
-    public val suggestionHandler =
+    internal val suggestionHandler: SuggestionHandler =
         SuggestionHandler(state, tabOpenHandler, tabAddressHandler, tabLifecycleHandler)
 
     /** The bookmark handler. */
-    public val bookmarkHandler =
+    internal val bookmarkHandler: BookmarkHandler =
         BookmarkHandler(state, bookmarksJsonHandler, localDataRefreshHandler)
 
     /** The history handler. */
-    public val historyHandler = HistoryHandler(state)
+    internal val historyHandler: HistoryHandler = HistoryHandler(state)
 
     /** The reader handler. */
-    public val readerHandler = ReaderHandler(state)
+    internal val readerHandler: ReaderHandler = ReaderHandler(state)
 
     /** The find handler. */
-    public val findHandler = FindHandler(state)
+    internal val findHandler: FindHandler = FindHandler(state)
 
     /** The appearance settings handler. */
-    public val appearanceSettingsHandler = AppearanceSettingsHandler(state)
+    internal val appearanceSettingsHandler: AppearanceSettingsHandler = AppearanceSettingsHandler(state)
 
     /** The search settings handler. */
-    public val searchSettingsHandler = SearchSettingsHandler(state, sheetHandler)
+    internal val searchSettingsHandler: SearchSettingsHandler = SearchSettingsHandler(state, sheetHandler)
 
     /** The download settings handler. */
-    public val downloadSettingsHandler = DownloadSettingsHandler(state, sheetHandler)
+    internal val downloadSettingsHandler: DownloadSettingsHandler = DownloadSettingsHandler(state, sheetHandler)
 
     /** The display settings handler. */
-    public val displaySettingsHandler = DisplaySettingsHandler(state, sheetHandler)
+    internal val displaySettingsHandler: DisplaySettingsHandler = DisplaySettingsHandler(state, sheetHandler)
 
     /** The menu settings handler. */
-    public val menuSettingsHandler = MenuSettingsHandler(state)
+    internal val menuSettingsHandler: MenuSettingsHandler = MenuSettingsHandler(state)
 
     /** The network settings handler. */
-    public val networkSettingsHandler = NetworkSettingsHandler(state)
+    internal val networkSettingsHandler: NetworkSettingsHandler = NetworkSettingsHandler(state)
 
     /** The script settings handler. */
-    public val scriptSettingsHandler = ScriptSettingsHandler(state)
+    internal val scriptSettingsHandler: ScriptSettingsHandler = ScriptSettingsHandler(state)
 
     /** The ad blocking handler. */
-    public val adBlockingHandler = AdBlockingHandler(state, state.siteAdBlockingHandler)
+    internal val adBlockingHandler: AdBlockingHandler = AdBlockingHandler(state, state.siteAdBlockingHandler)
 
     /** The sniffer handler. */
-    public val snifferHandler = SnifferHandler(state, contentCallbacksHandler)
+    internal val snifferHandler: SnifferHandler = SnifferHandler(state, contentCallbacksHandler)
 
     /** The read aloud handler. */
-    public val readAloudHandler = ReadAloudHandler(state)
+    internal val readAloudHandler: ReadAloudHandler = ReadAloudHandler(state)
 
     /** The ui mode handler. */
-    public val uiModeHandler = UiModeHandler(state, sheetHandler)
+    internal val uiModeHandler: UiModeHandler = UiModeHandler(state, sheetHandler)
 
     /** The saved page handler. */
-    public val savedPageHandler =
+    internal val savedPageHandler: SavedPageHandler =
         SavedPageHandler(state, tabAddressHandler, tabOpenHandler)
 
     /** The password handler. */
-    public val passwordHandler = PasswordHandler(state, bookmarksJsonHandler)
+    internal val passwordHandler: PasswordHandler = PasswordHandler(state, bookmarksJsonHandler)
 
     /** The backup handler. */
-    public val backupHandler =
+    internal val backupHandler: BackupHandler =
         BackupHandler(state, bookmarksJsonHandler, localDataRefreshHandler)
 
     /** The clear data handler. */
-    public val clearDataHandler = ClearDataHandler(state)
+    internal val clearDataHandler: ClearDataHandler = ClearDataHandler(state)
 
     /** The context menu link handler. */
-    public val contextMenuLinkHandler =
+    internal val contextMenuLinkHandler: ContextMenuLinkHandler =
         ContextMenuLinkHandler(
             state.tabNavigationState,
             state.tabNavigationWeb,
@@ -399,7 +402,7 @@ public class BrowserViewModel(
         )
 
     /** The context menu image handler. */
-    public val contextMenuImageHandler =
+    internal val contextMenuImageHandler: ContextMenuImageHandler =
         ContextMenuImageHandler(
             { url, title, forceNewTab -> tabOpenHandler.openOrSwitchToUrl(url, title, forceNewTab) },
             contentCallbacksHandler::onDownloadRequested,
@@ -409,7 +412,7 @@ public class BrowserViewModel(
         )
 
     /** The context menu page handler. */
-    public val contextMenuPageHandler =
+    internal val contextMenuPageHandler: ContextMenuPageHandler =
         ContextMenuPageHandler(
             state.tabNavigationState,
             state.tabNavigationWeb,
@@ -432,7 +435,7 @@ public class BrowserViewModel(
         )
 
     /** The page lifecycle handler. */
-    public val pageLifecycleHandler =
+    internal val pageLifecycleHandler: PageLifecycleHandler =
         PageLifecycleHandler(
             state.application,
             state.repository,
@@ -447,13 +450,13 @@ public class BrowserViewModel(
         )
 
     /** The page events handler. */
-    public val pageEventsHandler = PageEventsHandler(state, pageLifecycleHandler)
+    internal val pageEventsHandler: PageEventsHandler = PageEventsHandler(state, pageLifecycleHandler)
 
     /** The interaction callbacks handler. */
-    public val interactionCallbacksHandler = InteractionCallbacksHandler(state)
+    internal val interactionCallbacksHandler: InteractionCallbacksHandler = InteractionCallbacksHandler(state)
 
     /** The web permission handler. */
-    public val webPermissionHandler =
+    internal val webPermissionHandler: WebPermissionHandler =
         WebPermissionHandler(
             { state.pendingPopupRequestMutable.value = it },
             { state.pendingWebPermissionMutable.value },
@@ -461,14 +464,14 @@ public class BrowserViewModel(
         )
 
     /** The window callbacks handler. */
-    public val windowCallbacksHandler =
+    internal val windowCallbacksHandler: WindowCallbacksHandler =
         WindowCallbacksHandler(state, tabLifecycleHandler, webPermissionHandler)
 
     /** The web view pool handler. */
-    public val webViewPoolHandler = WebViewPoolHandler(state)
+    internal val webViewPoolHandler: WebViewPoolHandler = WebViewPoolHandler(state)
 
     /** The startup handler. */
-    public val startupHandler =
+    internal val startupHandler: StartupHandler =
         StartupHandler(state, tabRestoreHandler, adFilterSubscriptionHandler, suggestionHandler)
 
     /** The web view callbacks. */
