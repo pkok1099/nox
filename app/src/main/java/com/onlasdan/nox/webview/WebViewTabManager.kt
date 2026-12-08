@@ -190,7 +190,16 @@ internal class WebViewFactory(
         }
     }
 
-    /** Wires the listeners of a newly created WebView. */
+    /**
+     * Wires the listeners of a newly created WebView.
+     *
+     * ClickableViewAccessibility is a false positive for the setOnTouchListener
+     * below: it only observes touch coordinates for drag/long-press tracking and
+     * returns false (see trackTouch); it implements no click behaviour, so there
+     * is nothing for performClick() to trigger. WebView is a system class, so it
+     * cannot be made to override performClick().
+     */
+    @Suppress("ClickableViewAccessibility")
     private fun wireWebViewListeners(
         wv: WebView,
         tab: BrowserTab,
@@ -203,10 +212,7 @@ internal class WebViewFactory(
             notifyScrollDirection(scrollY - oldScrollY, scrollY)
             state.scrollObservers[tab.id]?.invoke(scrollX, scrollY)
         }
-        wv.setOnTouchListener { view, event ->
-            if (event.actionMasked == MotionEvent.ACTION_UP) {
-                view.performClick()
-            }
+        wv.setOnTouchListener { _, event ->
             trackTouch(event, lastTouch)
         }
         wv.setOnLongClickListener(LongPressHandler(tab, lastTouch, state, callbacks).createListener())

@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,7 +50,7 @@ internal fun SheetInfoContent(sheet: NoxSheet, onDismissTop: () -> Unit) {
 @Composable
 internal fun PadamConfirmContent(sheet: NoxSheet.PadamConfirm, callbacks: SheetConfirmCallbacks) {
     Text(
-        text = stringResource(R.string.padam_confirm_message, sheet.tabCount),
+        text = pluralStringResource(R.plurals.padam_confirm_message, sheet.tabCount, sheet.tabCount),
         style = MaterialTheme.typography.bodyMedium,
         color = LocalNoxColors.current.muted,
     )
