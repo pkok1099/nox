@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.TextFieldDecorator
-import androidx.compose.foundation.text.TextFieldLineLimits
-import androidx.compose.foundation.text.TextFieldState
-import androidx.compose.foundation.text.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Search
@@ -17,8 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,8 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.ui.theme.LocalNoxColors
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 
 /**
  * Text input area of the search field.
@@ -72,15 +66,7 @@ private fun RowScope.SearchFieldInput(
     inputTestTag: String? = null,
 ) {
     val focusManager = LocalFocusManager.current
-    val textFieldState = rememberTextFieldState(initialText = query)
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }.drop(1).collectLatest { onQueryChange(it) }
-    }
-    LaunchedEffect(query) {
-        if (textFieldState.text.toString() != query) {
-            textFieldState.setTextAndPlaceCursorAtEnd(query)
-        }
-    }
+    val textFieldState = rememberSyncedTextFieldState(text = query, onTextChange = onQueryChange)
     BasicTextField(
         state = textFieldState,
         lineLimits = TextFieldLineLimits.SingleLine,
@@ -94,13 +80,7 @@ private fun RowScope.SearchFieldInput(
         modifier =
             Modifier
                 .weight(1f)
-                .then(
-                    if (inputTestTag != null) {
-                        Modifier.testTag(inputTestTag)
-                    } else {
-                        Modifier
-                    },
-                ),
+                .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier),
     )
 }
 

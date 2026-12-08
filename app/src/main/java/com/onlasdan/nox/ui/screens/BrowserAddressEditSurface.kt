@@ -18,10 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.TextFieldDecorator
-import androidx.compose.foundation.text.TextFieldLineLimits
-import androidx.compose.foundation.text.TextFieldState
-import androidx.compose.foundation.text.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.UnfoldMore
@@ -32,10 +30,8 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -45,7 +41,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,12 +48,11 @@ import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.FrostedGlassBackdrop
 import com.onlasdan.nox.ui.components.LocalFrostedBackdropState
+import com.onlasdan.nox.ui.components.rememberSyncedTextFieldValueState
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import com.onlasdan.nox.ui.theme.NoxPillGlassTheme
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 
 /**
  * Background color of the address edit container: transparent on a
@@ -183,32 +177,24 @@ internal fun AddressEditTextFieldDecoration(text: String, content: @Composable (
 /**
  * Address input text field of the edit overlay.
  */
+/** Modifier for the address edit input: full width, focusable, padded, tagged for tests. */
+private fun addressEditModifier(editState: AddressEditState): Modifier =
+    Modifier
+        .weight(1f)
+        .focusRequester(editState.focusRequester)
+        .padding(vertical = 8.dp)
+        .testTag("address_edit_input")
+
 @Composable
 internal fun RowScope.AddressEditTextField(editState: AddressEditState, glassColors: NoxColors) {
-    val initialValue = editState.textFieldValue.value
     val textFieldState =
-        rememberTextFieldState(
-            initialText = initialValue.text,
-            initialSelection = initialValue.selection,
-        )
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() to textFieldState.selection }
-            .drop(1)
-            .collectLatest { (text, selection) ->
-                val updated = TextFieldValue(text = text, selection = selection)
+        rememberSyncedTextFieldValueState(
+            value = editState.textFieldValue.value,
+            onValueChange = { updated ->
                 editState.textFieldValue.value = updated
-                editState.onUpdateInput(text)
-            }
-    }
-    LaunchedEffect(editState.textFieldValue.value) {
-        val current = editState.textFieldValue.value
-        if (textFieldState.text.toString() != current.text || textFieldState.selection != current.selection) {
-            textFieldState.edit {
-                replace(0, length, current.text)
-                selection = current.selection
-            }
-        }
-    }
+                editState.onUpdateInput(updated.text)
+            },
+        )
     BasicTextField(
         state = textFieldState,
         lineLimits = TextFieldLineLimits.SingleLine,
@@ -219,12 +205,7 @@ internal fun RowScope.AddressEditTextField(editState: AddressEditState, glassCol
         decorator = TextFieldDecorator { inner ->
             AddressEditTextFieldDecoration(textFieldState.text.toString(), inner)
         },
-        modifier =
-            Modifier
-                .weight(1f)
-                .focusRequester(editState.focusRequester)
-                .padding(vertical = 8.dp)
-                .testTag("address_edit_input"),
+        modifier = addressEditModifier(editState),
     )
 }
 

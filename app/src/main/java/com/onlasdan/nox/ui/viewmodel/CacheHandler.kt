@@ -1,6 +1,7 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import android.app.Application
+import com.onlasdan.nox.runQuietly
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -66,10 +67,7 @@ internal class CacheHandler(
         }
         dir.listFiles()?.forEach { child ->
             if (!skipWebViewFolder || !child.name.equals("WebView", ignoreCase = true)) {
-                try {
-                    child.deleteRecursively()
-                } catch (_: Throwable) {
-                }
+                runQuietly { child.deleteRecursively() }
             }
         }
     }

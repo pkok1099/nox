@@ -16,6 +16,7 @@ import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.data.repository.UrlHelper
+import com.onlasdan.nox.runQuietly
 import com.onlasdan.nox.ui.state.BrowserTab
 
 /** Applies WebSettings, cookies, dark mode, and cache policy to a WebView. */
@@ -94,13 +95,12 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
     /** Applies the service-worker cache mode for a non-incognito tab. */
     private fun configureServiceWorkerCache(tab: BrowserTab, resolvedCacheMode: Int) {
         if (!tab.isIncognito) {
-            try {
+            runQuietly {
                 ServiceWorkerController.getInstance().serviceWorkerWebSettings.apply {
                     cacheMode = resolvedCacheMode
                     allowContentAccess = true
                     allowFileAccess = true
                 }
-            } catch (_: Throwable) {
             }
         }
     }
