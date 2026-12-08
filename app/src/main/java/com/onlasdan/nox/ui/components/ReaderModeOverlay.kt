@@ -93,6 +93,9 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+/**
+ * Displays the reader mode overlay.
+ */
 public fun ReaderModeOverlay(
     readerContent: ReaderContent,
     settings: NoxSettings,
@@ -828,6 +831,10 @@ private fun ReaderFontChoicePill(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+/**
+ * Displays the reader extraction loading overlay.
+ * @param modifier the modifier.
+ */
 public fun ReaderExtractionLoadingOverlay(modifier: Modifier = Modifier) {
     val colors = LocalNoxColors.current
     Box(
@@ -865,6 +872,9 @@ public fun ReaderExtractionLoadingOverlay(modifier: Modifier = Modifier) {
 }
 
 @Composable
+/**
+ * Displays the reader confirm dialog.
+ */
 public fun ReaderConfirmDialog(
     pageTitle: String,
     domain: String,

@@ -7,6 +7,9 @@ import android.util.LruCache
 import java.io.File
 import java.io.FileOutputStream
 
+/**
+ * The favicon cache singleton.
+ */
 public object FaviconCache {
     private val memoryCache = LruCache<String, Bitmap>(96)
 
@@ -18,12 +21,23 @@ public object FaviconCache {
         return File(dir, "$safeName.png")
     }
 
+    /**
+     * Returns the memory.
+     * @param domain the domain.
+     * @return the memory, or null if not found.
+     */
     public fun getMemory(domain: String): Bitmap? {
         val key = normalizeDomain(domain)
         if (key.isEmpty()) return null
         return memoryCache.get(key)
     }
 
+    /**
+     * Returns the or null.
+     * @param context the context.
+     * @param domain the domain.
+     * @return the or null, or null if not found.
+     */
     public fun loadOrNull(context: Context, domain: String): Bitmap? {
         val key = normalizeDomain(domain)
         if (key.isEmpty()) return null
@@ -35,6 +49,9 @@ public object FaviconCache {
         return bmp
     }
 
+    /**
+     * Performs the put operation.
+     */
     public fun put(
         context: Context,
         domain: String,
@@ -54,6 +71,11 @@ public object FaviconCache {
         }
     }
 
+    /**
+     * Returns the scale for favicon.
+     * @param bitmap the bitmap.
+     * @return the for favicon.
+     */
     public fun scaleForFavicon(bitmap: Bitmap): Bitmap {
         val maxSide = 64
         val w = bitmap.width.coerceAtLeast(1)

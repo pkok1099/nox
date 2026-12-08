@@ -91,6 +91,9 @@ import com.onlasdan.nox.ui.theme.NightNoxColors
 import kotlin.math.roundToInt
 
 @Composable
+/**
+ * Displays the customization screen.
+ */
 public fun CustomizationScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -514,6 +517,9 @@ private fun NoxConnectedOptionGroup(
 }
 
 @Composable
+/**
+ * Displays the customize menu screen.
+ */
 public fun CustomizeMenuScreen(
     activeItems: List<String>,
     onBack: () -> Unit,
@@ -724,6 +730,9 @@ public fun CustomizeMenuScreen(
 }
 
 @Composable
+/**
+ * Displays the customize context menu screen.
+ */
 public fun CustomizeContextMenuScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -801,6 +810,9 @@ public fun CustomizeContextMenuScreen(
 }
 
 @Composable
+/**
+ * Displays the proxy settings screen.
+ */
 public fun ProxySettingsScreen(
     settings: NoxSettings,
     onBack: () -> Unit,
@@ -928,6 +940,9 @@ public fun ProxySettingsScreen(
 }
 
 @Composable
+/**
+ * Displays the about screen.
+ */
 public fun AboutScreen(
     onBack: () -> Unit,
     inSheet: Boolean = false,

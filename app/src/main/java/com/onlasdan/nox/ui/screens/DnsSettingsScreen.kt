@@ -63,6 +63,9 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+/**
+ * Displays the dns settings screen.
+ */
 public fun DnsSettingsScreen(
     settings: NoxSettings,
     dnsTestState: DnsTestState,

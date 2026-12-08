@@ -54,8 +54,17 @@ import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader as AndroidShader
 
 @Stable
+/**
+ * The frosted backdrop state.
+ */
 public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
+    /**
+     * The source origin in root.
+     */
     public var sourceOriginInRoot: Offset by mutableStateOf(Offset.Zero)
+    /**
+     * The capture tick.
+     */
     public var captureTick: Long by mutableLongStateOf(0L)
 
     /** True when capturing pure Compose UI via [GraphicsLayer] (e.g. Homepage). */
@@ -64,6 +73,9 @@ public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
     /** Backdrop rendering mode: "Blur" (frosted glass), "Solid" (opaque flat), or "Transparan" (flat tint, no blur). */
     public var backdropStyle: String by mutableStateOf("Solid")
 
+    /**
+     * Whether is blur enabled.
+     */
     public val isBlurEnabled: Boolean
         get() = backdropStyle == "Blur"
 
@@ -72,15 +84,42 @@ public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
      * never overwrites the full-viewport backdrop needed by an expanding bottom sheet.
      */
     public var webViewViewportBitmap: ImageBitmap? by mutableStateOf<ImageBitmap?>(null)
+    /**
+     * The web view viewport left in root.
+     */
     public var webViewViewportLeftInRoot: Float by mutableStateOf(0f)
+    /**
+     * The web view viewport top in root.
+     */
     public var webViewViewportTopInRoot: Float by mutableStateOf(0f)
+    /**
+     * The web view viewport width px.
+     */
     public var webViewViewportWidthPx: Float by mutableStateOf(0f)
+    /**
+     * The web view viewport height px.
+     */
     public var webViewViewportHeightPx: Float by mutableStateOf(0f)
 
+    /**
+     * The web view strip bitmap.
+     */
     public var webViewStripBitmap: ImageBitmap? by mutableStateOf<ImageBitmap?>(null)
+    /**
+     * The web view strip left in root.
+     */
     public var webViewStripLeftInRoot: Float by mutableStateOf(0f)
+    /**
+     * The web view strip top in root.
+     */
     public var webViewStripTopInRoot: Float by mutableStateOf(0f)
+    /**
+     * The web view strip width px.
+     */
     public var webViewStripWidthPx: Float by mutableStateOf(0f)
+    /**
+     * The web view strip height px.
+     */
     public var webViewStripHeightPx: Float by mutableStateOf(0f)
 
     internal var viewportBmpA: Bitmap? = null
@@ -90,17 +129,27 @@ public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
     internal var stripBmpB: Bitmap? = null
     internal var stripUseB: Boolean = false
 
+    /**
+     * Performs the invalidate operation.
+     */
     public fun invalidate() {
         captureTick++
     }
 }
 
 @Composable
+/**
+ * Returns the remember frosted backdrop state.
+ * @return the frosted backdrop state.
+ */
 public fun rememberFrostedBackdropState(): FrostedBackdropState {
     val layer = rememberGraphicsLayer()
     return remember(layer) { FrostedBackdropState(layer) }
 }
 
+/**
+ * The local frosted backdrop state.
+ */
 public val LocalFrostedBackdropState: ProvidableCompositionLocal<FrostedBackdropState?> = staticCompositionLocalOf<FrostedBackdropState?> { null }
 
 /**
@@ -189,6 +238,9 @@ public fun captureWebViewPixelCopy(
     }
 }
 
+/**
+ * Performs the capture web view snapshot operation.
+ */
 public fun captureWebViewSnapshot(
     webView: WebView,
     state: FrostedBackdropState,

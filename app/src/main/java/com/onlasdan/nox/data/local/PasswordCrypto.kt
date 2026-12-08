@@ -9,6 +9,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/**
+ * The password crypto singleton.
+ */
 public object PasswordCrypto {
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "nox_local_vault_aes_key"
@@ -35,6 +38,11 @@ public object PasswordCrypto {
         return generator.generateKey()
     }
 
+    /**
+     * Returns the encrypt.
+     * @param plainText the plain text.
+     * @return the result.
+     */
     public fun encrypt(plainText: String): Result<String> {
         if (plainText.isEmpty()) return Result.success("")
         return runCatching {
@@ -48,6 +56,11 @@ public object PasswordCrypto {
         }
     }
 
+    /**
+     * Returns the decrypt.
+     * @param stored the stored.
+     * @return the result.
+     */
     public fun decrypt(stored: String): String {
         if (stored.isEmpty()) return ""
         if (!stored.startsWith(PREFIX_ENC)) return stored

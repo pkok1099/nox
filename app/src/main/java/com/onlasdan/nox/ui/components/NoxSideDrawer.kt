@@ -29,6 +29,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
+/**
+ * The class options.
+ */
 public enum class NoxDrawerSide {
     Left,
     Right,

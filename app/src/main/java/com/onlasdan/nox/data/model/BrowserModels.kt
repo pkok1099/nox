@@ -3,6 +3,9 @@ package com.onlasdan.nox.data.model
 import kotlinx.serialization.Serializable
 
 @Serializable
+/**
+ * The class options.
+ */
 public enum class HomepageMode(public val label: String) {
     DEFAULT("Default"),
     BLANK("Blank page"),
@@ -11,16 +14,34 @@ public enum class HomepageMode(public val label: String) {
 }
 
 @Serializable
+/**
+ * The class options.
+ */
 public enum class UrlFieldContent(public val label: String) {
     DOMAIN("Domain"),
     FULL_URL("Full URL"),
 }
 
 @Serializable
+/**
+ * The class options.
+ */
 public enum class DnsProviderMode(
+    /**
+     * The unique id.
+     */
     public val id: String,
+    /**
+     * The display name.
+     */
     public val displayName: String,
+    /**
+     * The description.
+     */
     public val description: String,
+    /**
+     * The doh url.
+     */
     public val dohUrl: String,
 ) {
     SYSTEM(
@@ -61,14 +82,34 @@ public enum class DnsProviderMode(
     ),
     ;
 
+    /**
+     * Returns the resolve endpoint.
+     * @param customUrl the custom url.
+     * @return the endpoint.
+     */
     public fun resolveEndpoint(customUrl: String): String = if (this == CUSTOM) customUrl.trim() else dohUrl
 }
 
 @Serializable
+/**
+ * The class options.
+ */
 public enum class ReaderTheme(
+    /**
+     * The display name.
+     */
     public val displayName: String,
+    /**
+     * The bg hex.
+     */
     public val bgHex: Long,
+    /**
+     * The fg hex.
+     */
     public val fgHex: Long,
+    /**
+     * The muted hex.
+     */
     public val mutedHex: Long,
 ) {
     TERANG("Terang", 0xFFFFFFFF, 0xFF191919, 0xFF54575B),
@@ -79,6 +120,9 @@ public enum class ReaderTheme(
 }
 
 @Serializable
+/**
+ * The search engine.
+ */
 public data class SearchEngine(
     val name: String,
     val shortcut: String,
@@ -87,6 +131,9 @@ public data class SearchEngine(
 )
 
 @Serializable
+/**
+ * The user agent preset.
+ */
 public data class UserAgentPreset(
     val name: String,
     val userAgentString: String,
@@ -94,6 +141,9 @@ public data class UserAgentPreset(
 )
 
 @Serializable
+/**
+ * The site config.
+ */
 public data class SiteConfig(
     val textSizePercent: Int = 100,
     val userAgentName: String = "Default",
@@ -114,6 +164,9 @@ public data class SiteConfig(
 )
 
 @Serializable
+/**
+ * The privacy settings.
+ */
 public data class PrivacySettings(
     val doNotTrack: Boolean = true,
     val disableWebRtc: Boolean = true,
@@ -121,6 +174,9 @@ public data class PrivacySettings(
 )
 
 @Serializable
+/**
+ * The advanced settings.
+ */
 public data class AdvancedSettings(
     val saveData: Boolean = true,
     val showSnifferButton: Boolean = true,
@@ -132,6 +188,9 @@ public data class AdvancedSettings(
 )
 
 @Serializable
+/**
+ * Holds the data for a clear data selection.
+ */
 public data class ClearDataSelection(
     val cache: Boolean = true,
     val formData: Boolean = false,
@@ -141,6 +200,10 @@ public data class ClearDataSelection(
     val cookies: Boolean = false,
     val appCache: Boolean = true,
 ) {
+    /**
+     * Returns the checked count.
+     * @return the count.
+     */
     public fun checkedCount(): Int =
         listOf(
             cache,
@@ -154,6 +217,9 @@ public data class ClearDataSelection(
 }
 
 @Serializable
+/**
+ * The customization settings.
+ */
 public data class CustomizationSettings(
     val logoWidthMode: String = "Adaptive",
     val logoHeightPx: Int = 127,
@@ -179,6 +245,9 @@ public data class CustomizationSettings(
 )
 
 @Serializable
+/**
+ * The context menu item.
+ */
 public data class ContextMenuItem(
     val id: String,
     val label: String,
@@ -186,6 +255,9 @@ public data class ContextMenuItem(
 )
 
 @Serializable
+/**
+ * The web dav sync settings.
+ */
 public data class WebDavSyncSettings(
     val serverUrl: String = "",
     val username: String = "",
@@ -199,6 +271,9 @@ public data class WebDavSyncSettings(
 )
 
 @Serializable
+/**
+ * The tab group.
+ */
 public data class TabGroup(
     val id: Long,
     val name: String,
@@ -208,6 +283,9 @@ public data class TabGroup(
 )
 
 @Serializable
+/**
+ * The nox settings.
+ */
 public data class NoxSettings(
     val followSystemDarkMode: Boolean = true,
     val nightMode: Boolean = false,
@@ -272,13 +350,24 @@ public data class NoxSettings(
     val tabGroups: List<TabGroup> = emptyList(),
     val tabDisplayForm: String = "List",
 ) {
+    /**
+     * Returns the effective site config for.
+     * @param domain the domain.
+     * @return the site config for.
+     */
     public fun effectiveSiteConfigFor(domain: String?): SiteConfig {
         if (domain.isNullOrBlank()) return siteConfig
         return siteConfigOverrides[domain.lowercase()] ?: siteConfig
     }
 }
 
+/**
+ * The nox defaults singleton.
+ */
 public object NoxDefaults {
+    /**
+     * The list of builtin search engines.
+     */
     public val builtinSearchEngines: List<SearchEngine> =
         listOf(
             SearchEngine("DuckDuckGo", "dd", "https://duckduckgo.com/?q=%s"),
@@ -289,6 +378,9 @@ public object NoxDefaults {
             SearchEngine("Yandex", "yx", "https://yandex.com/search/?text=%s"),
         )
 
+    /**
+     * The list of builtin user agents.
+     */
     public val builtinUserAgents: List<UserAgentPreset> =
         listOf(
             UserAgentPreset(
@@ -341,6 +433,9 @@ public object NoxDefaults {
             ),
         )
 
+    /**
+     * The list of all customize menu items.
+     */
     public val allCustomizeMenuItems: List<String> =
         listOf(
             "Night mode",
@@ -384,6 +479,9 @@ public object NoxDefaults {
         )
 }
 
+/**
+ * The list of default mvp menu items.
+ */
 public val DEFAULT_MVP_MENU_ITEMS: List<String> =
     listOf(
         "Night mode",
@@ -398,6 +496,9 @@ public val DEFAULT_MVP_MENU_ITEMS: List<String> =
         "Settings",
     )
 
+/**
+ * The list of default context menu items.
+ */
 public val DEFAULT_CONTEXT_MENU_ITEMS: List<ContextMenuItem> =
     listOf(
         ContextMenuItem("open_bg", "Open in background", true),
@@ -422,6 +523,9 @@ public val DEFAULT_CONTEXT_MENU_ITEMS: List<ContextMenuItem> =
         ContextMenuItem("copy_link_text", "Copy link text", true),
     )
 
+/**
+ * The suggestion item.
+ */
 public data class SuggestionItem(
     val id: String,
     val title: String,

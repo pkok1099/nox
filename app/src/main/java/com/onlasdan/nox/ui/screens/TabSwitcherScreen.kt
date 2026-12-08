@@ -90,6 +90,9 @@ import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 
 @Composable
+/**
+ * Displays the tab switcher screen.
+ */
 public fun TabSwitcherScreen(
     tabs: List<BrowserTab>,
     activeTabId: Long?,
@@ -178,6 +181,9 @@ public fun TabSwitcherScreen(
 }
 
 @Composable
+/**
+ * Displays the tab switcher panel content.
+ */
 public fun TabSwitcherPanelContent(
     tabs: List<BrowserTab>,
     activeTabId: Long?,

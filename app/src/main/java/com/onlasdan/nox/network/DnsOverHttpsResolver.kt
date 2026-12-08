@@ -8,12 +8,18 @@ import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import javax.net.ssl.HttpsURLConnection
 
+/**
+ * The dns diagnostics result.
+ */
 public data class DnsDiagnosticsResult(
     val addresses: List<String>,
     val latencyMs: Long,
     val usedDoh: Boolean,
 )
 
+/**
+ * The dns over https resolver.
+ */
 public class DnsOverHttpsResolver {
     private data class CacheEntry(
         val addresses: List<InetAddress>,
@@ -22,10 +28,19 @@ public class DnsOverHttpsResolver {
 
     private val cache = ConcurrentHashMap<String, CacheEntry>()
 
+    /**
+     * Deletes the cache.
+     */
     public fun clearCache() {
         cache.clear()
     }
 
+    /**
+     * Returns the resolve.
+     * @param hostname the hostname.
+     * @param dohEndpoint the doh endpoint.
+     * @return the result.
+     */
     public fun resolve(hostname: String, dohEndpoint: String): List<InetAddress> {
         val cleanHost = hostname.trim().trimEnd('.')
         if (cleanHost.isEmpty()) return emptyList()
@@ -71,6 +86,12 @@ public class DnsOverHttpsResolver {
         return InetAddress.getAllByName(cleanHost).toList()
     }
 
+    /**
+     * Returns the lookup for diagnostics.
+     * @param hostname the hostname.
+     * @param dohEndpoint the doh endpoint.
+     * @return the for diagnostics.
+     */
     public fun lookupForDiagnostics(hostname: String, dohEndpoint: String?): DnsDiagnosticsResult {
         val cleanHost = hostname.trim().trimEnd('.')
         require(cleanHost.isNotEmpty()) { "Domain tidak boleh kosong." }

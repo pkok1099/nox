@@ -70,6 +70,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
+/**
+ * Displays the homepage content.
+ */
 public fun HomepageContent(
     settings: NoxSettings,
     tabCount: Int = 0,

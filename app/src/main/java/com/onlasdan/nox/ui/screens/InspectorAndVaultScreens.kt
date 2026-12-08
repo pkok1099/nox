@@ -88,6 +88,9 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
+/**
+ * Displays the resource sniffer screen.
+ */
 public fun ResourceSnifferScreen(
     resources: List<SniffedResource>,
     onBack: () -> Unit,
@@ -288,6 +291,9 @@ public fun ResourceSnifferScreen(
 }
 
 @Composable
+/**
+ * Displays the network log screen.
+ */
 public fun NetworkLogScreen(
     entries: List<NetworkLogEntry>,
     onBack: () -> Unit,
@@ -469,6 +475,9 @@ public fun NetworkLogScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+/**
+ * Displays the saved pages screen.
+ */
 public fun SavedPagesScreen(
     savedPages: List<SavedPageEntity>,
     onBack: () -> Unit,
@@ -552,6 +561,9 @@ public fun SavedPagesScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+/**
+ * Displays the full password manager screen.
+ */
 public fun FullPasswordManagerScreen(
     offerToSave: Boolean,
     passwords: List<SavedPasswordEntity>,

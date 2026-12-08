@@ -96,6 +96,9 @@ import com.onlasdan.nox.ui.theme.NoxPalette
 import java.util.Locale
 
 @Composable
+/**
+ * Displays the read aloud floating bar.
+ */
 public fun ReadAloudFloatingBar(
     state: ReadAloudState,
     onPrev: () -> Unit,
@@ -194,6 +197,9 @@ public fun ReadAloudFloatingBar(
 }
 
 @Composable
+/**
+ * Displays the sniffer floating badge.
+ */
 public fun SnifferFloatingBadge(
     mediaCount: Int,
     onClick: () -> Unit,
@@ -233,6 +239,9 @@ public fun SnifferFloatingBadge(
 }
 
 @Composable
+/**
+ * Displays the save password banner.
+ */
 public fun SavePasswordBanner(
     pending: PendingPasswordSave,
     onSave: () -> Unit,
@@ -308,6 +317,9 @@ private data class ContextActionRow(
 )
 
 @Composable
+/**
+ * Displays the web context menu dialog.
+ */
 public fun WebContextMenuDialog(
     target: WebContextMenuTarget,
     contextItems: List<ContextMenuItem>,
@@ -590,6 +602,11 @@ private fun iconForContextAction(id: String): ImageVector =
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+/**
+ * Displays the global loading overlay.
+ * @param state the state.
+ * @param modifier the modifier.
+ */
 public fun GlobalLoadingOverlay(state: GlobalLoadingState, modifier: Modifier = Modifier) {
     val label = state.message.ifBlank { "Memproses…" }
     val motionScheme = MaterialTheme.motionScheme

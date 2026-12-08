@@ -123,6 +123,11 @@ import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.delay
 
 @Composable
+/**
+ * Displays the nox wordmark.
+ * @param fontSize the font size.
+ * @param modifier the modifier.
+ */
 public fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier) {
     val colors = LocalNoxColors.current
     Text(
@@ -139,6 +144,9 @@ public fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier
 }
 
 @Composable
+/**
+ * Displays the nox screen header.
+ */
 public fun NoxScreenHeader(
     title: String,
     subtitle: String? = null,
@@ -196,6 +204,9 @@ public fun NoxScreenHeader(
 }
 
 @Composable
+/**
+ * Displays the nox sheet panel header.
+ */
 public fun NoxSheetPanelHeader(
     title: String,
     subtitle: String? = null,
@@ -272,6 +283,9 @@ public fun NoxSheetPanelHeader(
 }
 
 @Composable
+/**
+ * Displays the nox tab favicon.
+ */
 public fun NoxTabFavicon(
     letter: String,
     favicon: Bitmap? = null,
@@ -301,6 +315,9 @@ public fun NoxTabFavicon(
 }
 
 @Composable
+/**
+ * Displays the nox favicon letter.
+ */
 public fun NoxFaviconLetter(
     letter: String,
     highlighted: Boolean = false,
@@ -332,6 +349,9 @@ public fun NoxFaviconLetter(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+/**
+ * Displays the nox toggle switch.
+ */
 public fun NoxToggleSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
@@ -384,6 +404,9 @@ public fun NoxToggleSwitch(
 }
 
 @Composable
+/**
+ * Displays the nox row item.
+ */
 public fun NoxRowItem(
     title: String,
     subtitle: String? = null,
@@ -466,6 +489,9 @@ public fun NoxRowItem(
 }
 
 @Composable
+/**
+ * Displays the nox toast overlay.
+ */
 public fun NoxToastOverlay(
     toast: NoxToastState?,
     onUndo: () -> Unit,
@@ -537,6 +563,9 @@ public fun NoxToastOverlay(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
+/**
+ * Displays the nox bottom sheet stack.
+ */
 public fun NoxBottomSheetStack(
     sheets: List<NoxSheet>,
     onDismissTop: () -> Unit,
@@ -841,6 +870,9 @@ public fun NoxBottomSheetStack(
 }
 
 @Composable
+/**
+ * Displays the column scope.
+ */
 public fun ColumnScope.NoxSheetContentBody(
     sheet: NoxSheet,
     initialClearSelection: ClearDataSelection,
@@ -1393,6 +1425,11 @@ private fun PickerRow(
 }
 
 @Composable
+/**
+ * Displays the clear data checklist.
+ * @param selection the selection.
+ * @param onUpdate the on update.
+ */
 public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDataSelection) -> Unit) {
     val items =
         listOf(
@@ -1417,6 +1454,9 @@ public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDat
 }
 
 @Composable
+/**
+ * Displays the nox checkbox row.
+ */
 public fun NoxCheckboxRow(
     label: String,
     checked: Boolean,
@@ -1463,6 +1503,9 @@ public fun NoxCheckboxRow(
 }
 
 @Composable
+/**
+ * Displays the tab count glyph icon.
+ */
 public fun TabCountGlyphIcon(
     tabCount: Int,
     tint: Color,
@@ -1496,6 +1539,9 @@ public fun TabCountGlyphIcon(
 }
 
 @Composable
+/**
+ * Displays the nox adaptive header.
+ */
 public fun NoxAdaptiveHeader(
     inSheet: Boolean,
     title: String,
@@ -1523,6 +1569,9 @@ public fun NoxAdaptiveHeader(
 }
 
 @Composable
+/**
+ * Displays the nox search field.
+ */
 public fun NoxSearchField(
     query: String,
     onQueryChange: (String) -> Unit,

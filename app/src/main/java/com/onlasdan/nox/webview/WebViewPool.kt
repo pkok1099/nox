@@ -60,9 +60,20 @@ import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 
+/**
+ * Defines the contract for web view callbacks.
+ */
 public interface WebViewCallbacks {
+    /**
+     * Called when page started.
+     * @param tabId the tab id.
+     * @param url the url.
+     */
     public fun onPageStarted(tabId: Long, url: String)
 
+    /**
+     * Called when page finished.
+     */
     public fun onPageFinished(
         tabId: Long,
         url: String,
@@ -71,18 +82,39 @@ public interface WebViewCallbacks {
         canGoForward: Boolean,
     )
 
+    /**
+     * Called when progress changed.
+     * @param tabId the tab id.
+     * @param progress the progress.
+     */
     public fun onProgressChanged(tabId: Long, progress: Int)
 
+    /**
+     * Called when title changed.
+     * @param tabId the tab id.
+     * @param title the title.
+     */
     public fun onTitleChanged(tabId: Long, title: String)
 
+    /**
+     * Called when favicon received.
+     */
     public fun onFaviconReceived(
         tabId: Long,
         domain: String,
         icon: Bitmap,
     )
 
+    /**
+     * Called when page error.
+     * @param tabId the tab id.
+     * @param description the description.
+     */
     public fun onPageError(tabId: Long, description: String)
 
+    /**
+     * Called when download requested.
+     */
     public fun onDownloadRequested(
         url: String,
         userAgent: String,
@@ -90,14 +122,24 @@ public interface WebViewCallbacks {
         mimeType: String,
     )
 
+    /**
+     * Called when find result.
+     */
     public fun onFindResult(
         tabId: Long,
         activeIndex: Int,
         totalMatches: Int,
     )
 
+    /**
+     * Called when scroll direction changed.
+     * @param scrollingDown the scrolling down.
+     */
     public fun onScrollDirectionChanged(scrollingDown: Boolean)
 
+    /**
+     * Called when network request.
+     */
     public fun onNetworkRequest(
         tabId: Long,
         method: String,
@@ -106,6 +148,9 @@ public interface WebViewCallbacks {
         blocked: Boolean,
     )
 
+    /**
+     * Called when resource sniffed.
+     */
     public fun onResourceSniffed(
         tabId: Long,
         url: String,
@@ -114,8 +159,16 @@ public interface WebViewCallbacks {
         mimeHint: String,
     )
 
+    /**
+     * Called when ad element marked.
+     * @param domain the domain.
+     * @param cssSelector the css selector.
+     */
     public fun onAdElementMarked(domain: String, cssSelector: String)
 
+    /**
+     * Called when password form submitted.
+     */
     public fun onPasswordFormSubmitted(
         domain: String,
         url: String,
@@ -123,21 +176,39 @@ public interface WebViewCallbacks {
         password: String,
     )
 
+    /**
+     * Called when web long press.
+     * @param tabId the tab id.
+     * @param target the target.
+     */
     public fun onWebLongPress(tabId: Long, target: WebContextMenuTarget)
 
+    /**
+     * Called when show file chooser.
+     */
     public fun onShowFileChooser(
         filePathCallback: ValueCallback<Array<Uri>>,
         fileChooserParams: WebChromeClient.FileChooserParams?,
     ): Boolean
 
+    /**
+     * Called when show custom view.
+     */
     public fun onShowCustomView(
         tabId: Long,
         view: View,
         callback: WebChromeClient.CustomViewCallback,
     )
 
+    /**
+     * Called when hide custom view.
+     * @param tabId the tab id.
+     */
     public fun onHideCustomView(tabId: Long)
 
+    /**
+     * Called when create window requested.
+     */
     public fun onCreateWindowRequested(
         sourceTabId: Long,
         isIncognito: Boolean,
@@ -146,23 +217,42 @@ public interface WebViewCallbacks {
         popupsMode: String,
     )
 
+    /**
+     * Called when geolocation permission requested.
+     */
     public fun onGeolocationPermissionRequested(
         origin: String,
         isIncognito: Boolean,
         callback: GeolocationPermissions.Callback,
     )
 
+    /**
+     * Called when web permission requested.
+     */
     public fun onWebPermissionRequested(
         request: PermissionRequest,
         requiredAndroidPermissions: List<String>,
         grantedResources: List<String>,
     )
 
+    /**
+     * Called when open external app requested.
+     * @param tabId the tab id.
+     * @param url the url.
+     */
     public fun onOpenExternalAppRequested(tabId: Long, url: String)
 
+    /**
+     * Called when render process gone.
+     * @param tabId the tab id.
+     * @param didCrash the did crash.
+     */
     public fun onRenderProcessGone(tabId: Long, didCrash: Boolean)
 }
 
+/**
+ * The web view pool.
+ */
 public class WebViewPool(
     private val context: Context,
     private val callbacks: WebViewCallbacks,
@@ -184,6 +274,9 @@ public class WebViewPool(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val mainExecutor = Executor { command -> mainHandler.post(command) }
 
+    /**
+     * Updates the ad blocker.
+     */
     public fun updateAdBlocker(
         enabled: Boolean,
         includeBuiltin: Boolean,
@@ -200,14 +293,27 @@ public class WebViewPool(
         )
     }
 
+    /**
+     * Returns the total ad rules.
+     * @return the ad rules.
+     */
     public fun totalAdRules(): Int = adBlocker.totalActiveRules()
 
     private var allowNextNativeLongPress: Boolean = false
 
+    /**
+     * Performs the enable next native text selection operation.
+     */
     public fun enableNextNativeTextSelection() {
         allowNextNativeLongPress = true
     }
 
+    /**
+     * Sets the scroll observer.
+     * @param tabId the tab id.
+     * @param observer the observer.
+     * @param scrollY the scroll y.
+     */
     public fun setScrollObserver(tabId: Long, observer: ((scrollX: Int, scrollY: Int) -> Unit)?) {
         if (observer == null) {
             scrollObservers.remove(tabId)
@@ -216,6 +322,10 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Updates the user scripts.
+     * @param scripts the scripts.
+     */
     public fun updateUserScripts(scripts: List<UserScriptEntity>) {
         activeScripts = scripts.filter { it.enabled }
     }
@@ -305,6 +415,12 @@ public class WebViewPool(
     }
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
+    /**
+     * Returns the or create web view.
+     * @param tab the tab.
+     * @param settings the settings.
+     * @return the or create web view.
+     */
     public fun getOrCreateWebView(tab: BrowserTab, settings: NoxSettings): WebView {
         currentSettings = settings
         val existing = views[tab.id]
@@ -1219,10 +1335,19 @@ public class WebViewPool(
         view.evaluateJavascript(js, null)
     }
 
+    /**
+     * Performs the scan dom media for tab operation.
+     * @param tabId the tab id.
+     */
     public fun scanDomMediaForTab(tabId: Long) {
         scanDomMedia(tabId, views[tabId])
     }
 
+    /**
+     * Starts the mark as ad picker.
+     * @param tabId the tab id.
+     * @return the mark as ad picker.
+     */
     public fun startMarkAsAdPicker(tabId: Long): Boolean {
         val wv = views[tabId] ?: return false
         val token = getOrCreatePageBridgeToken(tabId)
@@ -1269,6 +1394,9 @@ public class WebViewPool(
         return true
     }
 
+    /**
+     * Updates the web archive.
+     */
     public fun saveWebArchive(
         tabId: Long,
         filePath: String,
@@ -1469,6 +1597,9 @@ public class WebViewPool(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
+    /**
+     * Applies the settings.
+     */
     public fun applySettings(
         webView: WebView,
         tab: BrowserTab,
@@ -1563,6 +1694,11 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Updates the all tabs settings.
+     * @param tabs the tabs.
+     * @param settings the settings.
+     */
     public fun updateAllTabsSettings(tabs: List<BrowserTab>, settings: NoxSettings) {
         currentSettings = settings
         tabs.forEach { tab ->
@@ -1586,13 +1722,25 @@ public class WebViewPool(
             else -> WebSettings.LOAD_DEFAULT
         }
 
+    /**
+     * Returns whether has web view.
+     * @param tabId the tab id.
+     * @return the web view.
+     */
     public fun hasWebView(tabId: Long): Boolean = views.containsKey(tabId)
 
+    /**
+     * Performs the park at homepage operation.
+     * @param tabId the tab id.
+     */
     public fun parkAtHomepage(tabId: Long) {
         scrollObservers.remove(tabId)
         destroyTab(tabId)
     }
 
+    /**
+     * Returns the url.
+     */
     public fun loadUrl(
         tab: BrowserTab,
         url: String,
@@ -1624,6 +1772,10 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Performs the reload operation.
+     * @param tabId the tab id.
+     */
     public fun reload(tabId: Long) {
         views[tabId]?.let { wv ->
             val isIncognito = !wv.settings.domStorageEnabled
@@ -1632,8 +1784,19 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Returns whether can go back.
+     * @param tabId the tab id.
+     * @return the go back.
+     */
     public fun canGoBack(tabId: Long): Boolean = views[tabId]?.canGoBack() == true
 
+    /**
+     * Returns the go back.
+     * @param tabId the tab id.
+     * @param withoutReloading the without reloading.
+     * @return the back.
+     */
     public fun goBack(tabId: Long, withoutReloading: Boolean = true): Boolean {
         val wv = views[tabId] ?: return false
         val isIncognito = !wv.settings.domStorageEnabled
@@ -1658,6 +1821,12 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Returns the go forward.
+     * @param tabId the tab id.
+     * @param withoutReloading the without reloading.
+     * @return the forward.
+     */
     public fun goForward(tabId: Long, withoutReloading: Boolean = true): Boolean {
         val wv = views[tabId] ?: return false
         val isIncognito = !wv.settings.domStorageEnabled
@@ -1682,6 +1851,11 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Returns the in page.
+     * @param tabId the tab id.
+     * @param query the query.
+     */
     public fun findInPage(tabId: Long, query: String) {
         val wv = views[tabId] ?: return
         if (query.isBlank()) {
@@ -1692,14 +1866,28 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Returns the next.
+     * @param tabId the tab id.
+     * @param forward the forward.
+     */
     public fun findNext(tabId: Long, forward: Boolean) {
         views[tabId]?.findNext(forward)
     }
 
+    /**
+     * Deletes the find.
+     * @param tabId the tab id.
+     */
     public fun clearFind(tabId: Long) {
         views[tabId]?.clearMatches()
     }
 
+    /**
+     * Performs the extract source operation.
+     * @param tabId the tab id.
+     * @param onResult the on result.
+     */
     public fun extractSource(tabId: Long, onResult: (String) -> Unit) {
         val wv = views[tabId]
         if (wv == null) {
@@ -1715,6 +1903,11 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Performs the extract reader content operation.
+     * @param tabId the tab id.
+     * @param onResult the on result.
+     */
     public fun extractReaderContent(tabId: Long, onResult: (ReaderContent) -> Unit) {
         val wv = views[tabId]
         if (wv == null) {
@@ -1773,6 +1966,10 @@ public class WebViewPool(
         view.evaluateJavascript(script, null)
     }
 
+    /**
+     * Applies the network settings.
+     * @param settings the settings.
+     */
     public fun applyNetworkSettings(settings: NoxSettings) {
         currentSettings = settings
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
@@ -1812,6 +2009,9 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Applies the proxy.
+     */
     public fun applyProxy(
         enabled: Boolean,
         host: String,
@@ -1822,6 +2022,9 @@ public class WebViewPool(
         )
     }
 
+    /**
+     * Deletes the web data.
+     */
     public fun clearWebData(
         cache: Boolean,
         formData: Boolean,
@@ -1844,8 +2047,18 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Returns whether has active views.
+     * @return the active views.
+     */
     public fun hasActiveViews(): Boolean = views.isNotEmpty()
 
+    /**
+     * Returns the print page.
+     * @param tabId the tab id.
+     * @param activity the activity.
+     * @return the page.
+     */
     public fun printPage(tabId: Long, activity: Activity): Boolean {
         val wv = views[tabId] ?: return false
         val printManager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return false
@@ -1855,6 +2068,11 @@ public class WebViewPool(
         return true
     }
 
+    /**
+     * Returns the capture tab thumbnail.
+     * @param tabId the tab id.
+     * @return the tab thumbnail, or null if not found.
+     */
     public fun captureTabThumbnail(tabId: Long): Bitmap? {
         val wv = views[tabId] ?: return null
         val w = wv.width
@@ -1873,6 +2091,9 @@ public class WebViewPool(
         }.getOrNull()
     }
 
+    /**
+     * Performs the destroy tab operation.
+     */
     public fun destroyTab(
         tabId: Long,
         clearPrivacyData: Boolean = false,
@@ -1910,6 +2131,9 @@ public class WebViewPool(
         }
     }
 
+    /**
+     * Performs the destroy all operation.
+     */
     public fun destroyAll() {
         dohProxyServer.shutdown()
         tabDomains.clear()
