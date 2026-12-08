@@ -83,7 +83,7 @@ internal fun morphBoundsTransform(motionScheme: MotionScheme): BoundsTransform =
  * Returns a provider of the current back progress.
  */
 @Composable
-internal fun MorphPredictiveBackHandler(isExpanded: Boolean, onPopMorph: () -> Unit): () -> Float {
+internal fun morphPredictiveBackHandler(isExpanded: Boolean, onPopMorph: () -> Unit): () -> Float {
     var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
     PredictiveBackHandler(enabled = isExpanded) { progressFlow ->
         try {

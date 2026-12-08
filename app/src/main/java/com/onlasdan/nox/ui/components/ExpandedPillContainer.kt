@@ -76,7 +76,7 @@ internal fun ExpandedPillContainer(
     val isMenuSheet = sheet.sheetKey == MorphSheet.Menu.stackKey || sheet.sheetKey == MorphSheet.Settings.stackKey
     val geometry = pillDragGeometry(sheet.availHeight, sheet.targetHeight)
     val controller = rememberPillFreeDragController(geometry, isMenuSheet, sheet.sheetKey)
-    val isImeOpen = PillImeEffects(controller, sheet.sheetKey)
+    val isImeOpen = pillImeEffects(controller, sheet.sheetKey)
     PillMenuAnchorEffect(controller.isMenuSheet, controller.dragState.topOffsetAnim, callbacks.onMenuAnchorChanged)
     PillMenuLowerEffect(controller.dragState, callbacks.menuLowerToHalfTrigger, controller.expandSpring)
     PillMenuDismissEffect(controller.isMenuSheet, callbacks.menuDismissTrigger, callbacks.onCollapseAll)

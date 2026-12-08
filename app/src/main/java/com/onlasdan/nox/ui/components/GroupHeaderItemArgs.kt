@@ -64,7 +64,7 @@ private fun LazyListScope.drawerGroupGridItems(
     items(memberRows, key = { row ->
         "grp_${group.id}_grid_${row.joinToString("+") { it.id.toString() }}"
     }, contentType = { "tab_grid_row" }) { rowTabs ->
-        drawerGridTabRow(
+        DrawerGridTabRow(
             args = args,
             rowTabs = rowTabs,
             groupColorHex = group.colorHex,
@@ -83,7 +83,7 @@ private fun LazyListScope.drawerGroupListItems(
         key = { "grp_${group.id}_tab_${it.id}" },
         contentType = { "tab_row" },
     ) { tab ->
-        drawerSlimTabRow(
+        DrawerSlimTabRow(
             args = args,
             tab = tab,
             groupColorHex = group.colorHex,
@@ -108,7 +108,7 @@ private fun LazyListScope.drawerUngroupedGridItems(args: DrawerTabListArgs) {
     items(ungroupedRows, key = { row ->
         "grid_${row.joinToString("+") { it.id.toString() }}"
     }, contentType = { "tab_grid_row" }) { rowTabs ->
-        drawerGridTabRow(
+        DrawerGridTabRow(
             args = args,
             rowTabs = rowTabs,
             groupColorHex = null,
@@ -119,7 +119,7 @@ private fun LazyListScope.drawerUngroupedGridItems(args: DrawerTabListArgs) {
 /** List rows for tabs that belong to no group. */
 private fun LazyListScope.drawerUngroupedListItems(args: DrawerTabListArgs) {
     items(args.state.lists.ungroupedTabs, key = { it.id }, contentType = { "tab_row" }) { tab ->
-        drawerSlimTabRow(
+        DrawerSlimTabRow(
             args = args,
             tab = tab,
             groupColorHex = null,

@@ -122,7 +122,7 @@ public fun MorphingNavbarPillOverlay(
     MorphOverlayFocusEffect(topState.currentTop)
     val motionScheme = MaterialTheme.motionScheme
     val pillBoundsTransform = morphBoundsTransform(motionScheme)
-    val predictiveBackProgressProvider = MorphPredictiveBackHandler(topState.isExpanded, actions.onPopMorph)
+    val predictiveBackProgressProvider = morphPredictiveBackHandler(topState.isExpanded, actions.onPopMorph)
     val extActions = LocalExtendedFeatures.current.actions
     // K-07: the sheet's dismiss fraction is exposed by ExpandedPillContainer as a
     // lambda provider (see onDismissProgressProviderChanged), never as a Float state.
