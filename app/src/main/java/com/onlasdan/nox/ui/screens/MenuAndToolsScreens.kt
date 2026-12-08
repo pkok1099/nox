@@ -139,10 +139,10 @@ public fun MenuPanelContent(
     settings: NoxSettings,
     isDesktopActive: Boolean,
     isIncognitoNext: Boolean,
+    modifier: Modifier = Modifier,
     onMenuItemClick: (String) -> Unit = { _ -> },
     onReorderMenuItems: (List<String>) -> Unit = {},
     onCustomizeMenu: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     MenuPanelContentImpl(
         MenuPanelContentArgs(

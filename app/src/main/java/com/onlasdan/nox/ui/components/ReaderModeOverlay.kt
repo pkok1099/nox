@@ -86,11 +86,11 @@ internal data class ReaderPanelColors(
 public fun ReaderModeOverlay(
     readerContent: ReaderContent,
     settings: NoxSettings,
+    modifier: Modifier = Modifier,
     isBookmarked: Boolean = false,
     onCloseReader: () -> Unit = {},
     onSelectReaderTheme: (ReaderTheme) -> Unit = {},
     onReaderTextSizeChange: (Int) -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
     val readingProgress = rememberReaderReadingProgress(scrollState)

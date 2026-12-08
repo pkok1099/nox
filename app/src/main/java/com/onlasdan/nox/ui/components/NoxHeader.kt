@@ -38,7 +38,7 @@ import com.onlasdan.nox.ui.theme.NoxColors
  * @param modifier the modifier.
  */
 @Composable
-public fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier) {
+public fun NoxWordmark(modifier: Modifier = Modifier, fontSize: TextUnit = 52.sp) {
     val colors = LocalNoxColors.current
     Text(
         text =
@@ -59,10 +59,10 @@ public fun NoxWordmark(fontSize: TextUnit = 52.sp, modifier: Modifier = Modifier
 @Composable
 public fun NoxScreenHeader(
     title: String,
+    modifier: Modifier = Modifier,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =
@@ -114,8 +114,8 @@ private fun HeaderBackButton(
 private fun HeaderTitleColumn(
     title: String,
     subtitle: String?,
-    colors: NoxColors = LocalNoxColors.current,
     modifier: Modifier = Modifier,
+    colors: NoxColors = LocalNoxColors.current,
 ) {
     Column(modifier = modifier) {
         Text(
@@ -143,11 +143,11 @@ private fun HeaderTitleColumn(
 @Composable
 public fun NoxSheetPanelHeader(
     title: String,
+    modifier: Modifier = Modifier,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier =

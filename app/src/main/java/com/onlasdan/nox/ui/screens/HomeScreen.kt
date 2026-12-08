@@ -53,9 +53,10 @@ internal const val MAX_FAVORITE_WIDTH_PX = 44
 @Composable
 public fun HomepageContent(
     settings: NoxSettings,
-    tabCount: Int = 0,
     favorites: List<BookmarkEntity>,
     recentHistory: List<HistoryEntity>,
+    modifier: Modifier = Modifier,
+    tabCount: Int = 0,
     onSearchClick: () -> Unit = {},
     onOpenUrl: (String, String) -> Unit = { _, _ -> },
     onOpenIncognito: () -> Unit = {},
@@ -64,7 +65,6 @@ public fun HomepageContent(
     onOpenDrawer: () -> Unit = {},
     isEditingAddress: Boolean = false,
     hasOverlayOpen: Boolean = false,
-    modifier: Modifier = Modifier,
 ) {
     HomepageContentImpl(
         HomepageContentArgs(

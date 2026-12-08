@@ -87,9 +87,9 @@ internal fun CollapsedNavbarPillRow(
     tabCount: Int,
     navActions: CollapsedNavActions,
     tabsActions: TabsButtonActions,
+    modifier: Modifier = Modifier,
     bottomIsHistory: Boolean = false,
     enabled: Boolean = true,
-    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier.padding(horizontal = 8.dp),
