@@ -243,7 +243,7 @@ private data class ExpandedPillSurfacePanelArgs(
 private fun SharedTransitionScope.ExpandedPillSurfacePanel(args: ExpandedPillSurfacePanelArgs) {
     val visual = args.surfaceState.visual
     Surface(
-        modifier = Modifier.expandedPillSurfacePanelModifier(args),
+        modifier = Modifier.expandedPillSurfacePanelModifier(this, args),
         shape = RoundedCornerShape(visual.panelCornerRadius.value),
         color = pillSurfaceColor(),
         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
@@ -260,20 +260,23 @@ private fun SharedTransitionScope.ExpandedPillSurfacePanel(args: ExpandedPillSur
 /** Modifier of the expanded pill surface panel: shared element, drag, size, click consume. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun SharedTransitionScope.Modifier.expandedPillSurfacePanelModifier(
+private fun Modifier.expandedPillSurfacePanelModifier(
+    scope: SharedTransitionScope,
     args: ExpandedPillSurfacePanelArgs,
 ): Modifier {
     val inputs = args.surfaceState.layoutInputs
     val visual = args.surfaceState.visual
     val backState = args.surfaceState.backState
-    return sharedElement(
-        sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
-        animatedVisibilityScope = args.scopes.animatedVisibilityScope,
-        boundsTransform = args.scopes.boundsTransform,
-    )
-        .then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
-        .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
-        .then(Modifier.pillSurfaceLayoutModifier(inputs))
-        .testTag("morphing_navbar_pill")
-        .clickable(interactionSource = args.interactionSource, indication = null) { /* consume clicks on panel */ }
+    return with(scope) {
+        sharedElement(
+            sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
+            animatedVisibilityScope = args.scopes.animatedVisibilityScope,
+            boundsTransform = args.scopes.boundsTransform,
+        )
+            .then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
+            .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
+            .then(Modifier.pillSurfaceLayoutModifier(inputs))
+            .testTag("morphing_navbar_pill")
+            .clickable(interactionSource = args.interactionSource, indication = null) { /* consume clicks on panel */ }
+    }
 }

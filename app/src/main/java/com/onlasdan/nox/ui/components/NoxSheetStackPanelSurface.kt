@@ -88,7 +88,7 @@ private data class SheetStackPanelSurfaceArgs(
 @Composable
 private fun AnimatedVisibilityScope.SheetStackPanelSurface(args: SheetStackPanelSurfaceArgs) {
     Surface(
-        modifier = Modifier.sheetStackPanelSurfaceModifier(args.state),
+        modifier = Modifier.sheetStackPanelSurfaceModifier(this, args.state),
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
         color = args.panelColors.sheetBaseColor,
         contentColor = args.panelColors.colors.ink,
@@ -105,22 +105,25 @@ private fun AnimatedVisibilityScope.SheetStackPanelSurface(args: SheetStackPanel
 /** Modifier of the sheet panel surface: enter/exit, drag offset, size, click consume. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun AnimatedVisibilityScope.Modifier.sheetStackPanelSurfaceModifier(
+private fun Modifier.sheetStackPanelSurfaceModifier(
+    scope: AnimatedVisibilityScope,
     state: SheetStackSheetState,
 ): Modifier =
-    animateEnterExit(enter = sheetStackEnterTransition(), exit = sheetStackExitTransition())
-        .graphicsLayer {
-            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-            translationY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
-            clip = true
-        }
-        .widthIn(max = 600.dp)
-        .fillMaxWidth()
-        .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
-        .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-        ) { /* consume click inside sheet */ }
+    with(scope) {
+        animateEnterExit(enter = sheetStackEnterTransition(), exit = sheetStackExitTransition())
+            .graphicsLayer {
+                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                translationY = state.dragOffsetY.floatValue.coerceAtLeast(0f)
+                clip = true
+            }
+            .widthIn(max = 600.dp)
+            .fillMaxWidth()
+            .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { /* consume click inside sheet */ }
+    }
 
 /** The expressive theme wrapper of the displayed sheet panel. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
