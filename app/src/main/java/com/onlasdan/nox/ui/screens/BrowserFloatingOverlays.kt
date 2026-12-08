@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.ui.components.ContextMenuCallbacks
+import com.onlasdan.nox.ui.components.SavePasswordActions
 import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
 import com.onlasdan.nox.ui.theme.NoxPalette
 
@@ -32,9 +34,12 @@ internal fun BoxScope.BrowserPasswordBanner(state: BrowserScreenState, ext: Exte
     if (pendingPw != null && !state.morphStack.isNotEmpty()) {
         com.onlasdan.nox.ui.components.SavePasswordBanner(
             pending = pendingPw,
-            onSave = ext.actions.onAcceptPendingPassword,
-            onNever = ext.actions.onNeverPendingPassword,
-            onDismiss = ext.actions.onDismissPendingPassword,
+            actions =
+                SavePasswordActions(
+                    onSave = ext.actions.onAcceptPendingPassword,
+                    onNever = ext.actions.onNeverPendingPassword,
+                    onDismiss = ext.actions.onDismissPendingPassword,
+                ),
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
@@ -54,8 +59,11 @@ internal fun BrowserContextMenuDialog(state: BrowserScreenState, ext: ExtendedFe
         com.onlasdan.nox.ui.components.WebContextMenuDialog(
             target = ctxTarget,
             contextItems = state.settings.contextMenuItems,
-            onAction = ext.actions.onContextMenuAction,
-            onDismiss = ext.actions.onDismissContextMenu,
+            callbacks =
+                ContextMenuCallbacks(
+                    onAction = ext.actions.onContextMenuAction,
+                    onDismiss = ext.actions.onDismissContextMenu,
+                ),
         )
     }
 }

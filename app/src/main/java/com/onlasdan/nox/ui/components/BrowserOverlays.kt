@@ -33,26 +33,6 @@ import com.onlasdan.nox.ui.state.WebContextMenuTarget
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 
-/**
- * Displays the read aloud floating bar.
- */
-@Composable
-public fun ReadAloudFloatingBar(
-    state: ReadAloudState,
-    onPrev: () -> Unit,
-    onTogglePlayPause: () -> Unit,
-    onNext: () -> Unit,
-    onCycleRate: () -> Unit,
-    onStop: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ReadAloudFloatingBar(
-        state = state,
-        actions = ReadAloudActions(onPrev, onTogglePlayPause, onNext, onStop, onCycleRate),
-        modifier = modifier,
-    )
-}
-
 /** Displays the read aloud floating bar with grouped callbacks. */
 @Composable
 internal fun ReadAloudFloatingBar(
@@ -87,24 +67,6 @@ internal data class ReadAloudActions(
     /** The playback-rate cycle callback. */
     val onCycleRate: () -> Unit,
 )
-
-/**
- * Displays the save password banner.
- */
-@Composable
-public fun SavePasswordBanner(
-    pending: PendingPasswordSave,
-    onSave: () -> Unit,
-    onNever: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SavePasswordBanner(
-        pending = pending,
-        actions = SavePasswordActions(onSave, onNever, onDismiss),
-        modifier = modifier,
-    )
-}
 
 /** Displays the save password banner with grouped callbacks. */
 @Composable
@@ -187,23 +149,6 @@ private fun SavePasswordBannerActions(
             )
         }
     }
-}
-
-/**
- * Displays the web context menu dialog.
- */
-@Composable
-public fun WebContextMenuDialog(
-    target: WebContextMenuTarget,
-    contextItems: List<ContextMenuItem>,
-    onAction: (id: String, target: WebContextMenuTarget) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    WebContextMenuDialog(
-        target = target,
-        contextItems = contextItems,
-        callbacks = ContextMenuCallbacks(onAction, onDismiss),
-    )
 }
 
 /** Displays the web context menu dialog with grouped callbacks. */
