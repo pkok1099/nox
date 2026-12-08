@@ -204,17 +204,15 @@ private fun Modifier.slimTabRowModifier(args: SlimTabRowArgs): Modifier =
     fillMaxWidth()
         .zIndex(slimTabDraggingZIndex(args.isDragging))
         .slimTabBoundsReporter(args.onBoundsChanged)
-        .let {
-            slimTabAnimatedModifier(
-                SlimTabAnimatedArgs(
-                    it,
-                    args.isDragging,
-                    args.dragOffsetYProvider,
-                    args.reorderShiftY,
-                    args.isDropTargetForGroup,
-                ),
-            )
-        }.slimTabGroupIndent(args.groupColorHex)
+        .slimTabAnimatedModifier(
+            SlimTabAnimatedArgs(
+                args.isDragging,
+                args.dragOffsetYProvider,
+                args.reorderShiftY,
+                args.isDropTargetForGroup,
+            ),
+        )
+        .slimTabGroupIndent(args.groupColorHex)
         .testTag("tab_row_${args.tab.id}")
         .slimTabDragPointer(
             SlimTabDragPointerArgs(args.tab.id, args.onDragStart, args.onDragDelta, args.onDragEnd),

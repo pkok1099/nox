@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Message
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -116,6 +117,11 @@ internal class PopupWindowOpener(
                 if (shouldDispatchPopupUrl(targetUrl) && targetUrl != ABOUT_BLANK_URL) {
                     dispatchPopupUrl(targetUrl, isUserGesture, popupsMode)
                 }
+            }
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                destroyTempWebView()
+                return true
             }
         }
 
