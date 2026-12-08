@@ -1029,7 +1029,7 @@ public class WebViewPool(
                             if (safeUrl == "about:blank") { return }
                             val safeTitle = view?.title?.takeIf { it.isNotBlank() } ?: UrlHelper.extractDomain(safeUrl)
                             val pageDomain = UrlHelper.extractDomain(safeUrl)
-                            if (pageDomain.isNotBlank()) { tabDomains }[tab.id] = pageDomain
+                            if (pageDomain.isNotBlank()) { tabDomains[tab.id] = pageDomain }
                             callbacks.onPageFinished(
                                 tabId = tab.id,
                                 url = safeUrl,
@@ -1609,7 +1609,7 @@ public class WebViewPool(
         settings: NoxSettings,
     ) {
         currentSettings = settings
-        if (tab.domain.isNotBlank()) { tabDomains }[tab.id] = tab.domain
+        if (tab.domain.isNotBlank()) { tabDomains[tab.id] = tab.domain }
         val ws = webView.settings
         val site = settings.effectiveSiteConfigFor(tab.domain)
 
@@ -1765,9 +1765,9 @@ public class WebViewPool(
             return
         }
         val headers = mutableMapOf<String, String>()
-        if (settings.privacy.doNotTrack) { headers }["DNT"] = "1"
-        if (settings.privacy.doNotSellOrShareData) { headers }["Sec-GPC"] = "1"
-        if (settings.advanced.saveData) { headers }["Save-Data"] = "on"
+        if (settings.privacy.doNotTrack) { headers["DNT"] = "1" }
+        if (settings.privacy.doNotSellOrShareData) { headers["Sec-GPC"] = "1" }
+        if (settings.advanced.saveData) { headers["Save-Data"] = "on" }
         if (headers.isEmpty()) {
             webView.loadUrl(url)
         } else {
