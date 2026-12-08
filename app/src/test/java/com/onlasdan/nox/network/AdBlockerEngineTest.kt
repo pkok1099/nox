@@ -13,7 +13,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class AdBlockerEngineTest {
-
     private lateinit var engine: AdBlockerEngine
 
     @Before
@@ -28,7 +27,7 @@ class AdBlockerEngineTest {
             includeBuiltin = true,
             customFilters = emptyList(),
             customCosmeticByDomain = emptyMap(),
-            subscriptionRulesTexts = emptyList()
+            subscriptionRulesTexts = emptyList(),
         )
 
         assertTrue(engine.totalActiveRules() > 0)
@@ -36,15 +35,15 @@ class AdBlockerEngineTest {
             engine.shouldBlockUri(
                 uri = Uri.parse("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"),
                 isMainFrame = false,
-                pageDomain = "example.com"
-            )
+                pageDomain = "example.com",
+            ),
         )
         assertFalse(
             engine.shouldBlockUri(
                 uri = Uri.parse("https://pagead2.googlesyndication.com/"),
                 isMainFrame = true,
-                pageDomain = "example.com"
-            )
+                pageDomain = "example.com",
+            ),
         )
     }
 
@@ -53,51 +52,52 @@ class AdBlockerEngineTest {
         engine.rebuild(
             enabled = true,
             includeBuiltin = false,
-            customFilters = listOf(
-                "! Comment line should be ignored",
-                "||ads.example.net^",
-                "@@||safe.ads.example.net^",
-                "||tracker.thirdparty.io^\$third-party",
-                "0.0.0.0 metrics.badhost.org"
-            ),
+            customFilters =
+                listOf(
+                    "! Comment line should be ignored",
+                    "||ads.example.net^",
+                    "@@||safe.ads.example.net^",
+                    "||tracker.thirdparty.io^\$third-party",
+                    "0.0.0.0 metrics.badhost.org",
+                ),
             customCosmeticByDomain = emptyMap(),
-            subscriptionRulesTexts = emptyList()
+            subscriptionRulesTexts = emptyList(),
         )
 
         assertTrue(
             engine.shouldBlockUri(
                 uri = Uri.parse("https://sub.ads.example.net/banner.js"),
                 isMainFrame = false,
-                pageDomain = "news.id"
-            )
+                pageDomain = "news.id",
+            ),
         )
         assertFalse(
             engine.shouldBlockUri(
                 uri = Uri.parse("https://safe.ads.example.net/widget.js"),
                 isMainFrame = false,
-                pageDomain = "news.id"
-            )
+                pageDomain = "news.id",
+            ),
         )
         assertTrue(
             engine.shouldBlockUri(
                 uri = Uri.parse("https://tracker.thirdparty.io/pixel.gif"),
                 isMainFrame = false,
-                pageDomain = "news.id"
-            )
+                pageDomain = "news.id",
+            ),
         )
         assertFalse(
             engine.shouldBlockUri(
                 uri = Uri.parse("https://tracker.thirdparty.io/pixel.gif"),
                 isMainFrame = false,
-                pageDomain = "thirdparty.io"
-            )
+                pageDomain = "thirdparty.io",
+            ),
         )
         assertTrue(
             engine.shouldBlockUri(
                 uri = Uri.parse("https://metrics.badhost.org/collect"),
                 isMainFrame = false,
-                pageDomain = "news.id"
-            )
+                pageDomain = "news.id",
+            ),
         )
     }
 
@@ -108,7 +108,7 @@ class AdBlockerEngineTest {
             includeBuiltin = false,
             customFilters = listOf("||ads.sample.com^"),
             customCosmeticByDomain = emptyMap(),
-            subscriptionRulesTexts = emptyList()
+            subscriptionRulesTexts = emptyList(),
         )
 
         assertFalse(
@@ -116,8 +116,8 @@ class AdBlockerEngineTest {
                 uri = Uri.parse("https://ads.sample.com/ad.js"),
                 isMainFrame = false,
                 pageDomain = "sample.org",
-                siteOverrideBlocking = false
-            )
+                siteOverrideBlocking = false,
+            ),
         )
 
         engine.rebuild(
@@ -125,7 +125,7 @@ class AdBlockerEngineTest {
             includeBuiltin = false,
             customFilters = listOf("||ads.sample.com^"),
             customCosmeticByDomain = emptyMap(),
-            subscriptionRulesTexts = emptyList()
+            subscriptionRulesTexts = emptyList(),
         )
 
         assertTrue(
@@ -133,8 +133,8 @@ class AdBlockerEngineTest {
                 uri = Uri.parse("https://ads.sample.com/ad.js"),
                 isMainFrame = false,
                 pageDomain = "sample.org",
-                siteOverrideBlocking = true
-            )
+                siteOverrideBlocking = true,
+            ),
         )
     }
 
@@ -143,12 +143,13 @@ class AdBlockerEngineTest {
         engine.rebuild(
             enabled = true,
             includeBuiltin = false,
-            customFilters = listOf(
-                "##.global-ad-slot",
-                "example.com##.site-banner"
-            ),
+            customFilters =
+                listOf(
+                    "##.global-ad-slot",
+                    "example.com##.site-banner",
+                ),
             customCosmeticByDomain = mapOf("www.example.com" to listOf("#floating-promo")),
-            subscriptionRulesTexts = emptyList()
+            subscriptionRulesTexts = emptyList(),
         )
 
         val selectors = engine.cosmeticSelectorsForDomain("m.example.com")
@@ -163,13 +164,14 @@ class AdBlockerEngineTest {
         engine.rebuild(
             enabled = true,
             includeBuiltin = false,
-            customFilters = listOf(
-                "||analytics.example.com/ga.js\$script,redirect=noopjs",
-                "*\$removeparam=utm_source|fbclid",
-                "/https?:\\/\\/ads\\.[a-z0-9-]+\\.example\\.org\\/banner.*/"
-            ),
+            customFilters =
+                listOf(
+                    "||analytics.example.com/ga.js\$script,redirect=noopjs",
+                    "*\$removeparam=utm_source|fbclid",
+                    "/https?:\\/\\/ads\\.[a-z0-9-]+\\.example\\.org\\/banner.*/",
+                ),
             customCosmeticByDomain = emptyMap(),
-            subscriptionRulesTexts = emptyList()
+            subscriptionRulesTexts = emptyList(),
         )
 
         val gaUri = Uri.parse("https://analytics.example.com/ga.js")
@@ -184,8 +186,8 @@ class AdBlockerEngineTest {
             engine.shouldBlockUri(
                 Uri.parse("https://ads.promo-1.example.org/banner_top.png"),
                 isMainFrame = false,
-                pageDomain = "news.id"
-            )
+                pageDomain = "news.id",
+            ),
         )
     }
 }
