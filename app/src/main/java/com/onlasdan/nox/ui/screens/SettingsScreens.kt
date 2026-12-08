@@ -456,10 +456,10 @@ private fun SiteConfigIntroText() {
 }
 
 /**
- * Text and display rows of the site config screen.
+ * Text size and user-agent rows of the site config screen.
  */
 @Composable
-private fun SiteConfigTextRows(
+private fun SiteConfigTextSizeRows(
     siteConfig: SiteConfig,
     userAgentName: String,
     actions: SiteConfigActions,
@@ -474,6 +474,14 @@ private fun SiteConfigTextRows(
         },
     )
     SettingsValueRow(title = "User-agent", value = userAgentName, onClick = actions.onOpenUserAgent)
+}
+
+/**
+ * Display toggle rows of the site config screen: desktop site, images, JavaScript.
+ */
+@Composable
+private fun SiteConfigDisplayRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
+    val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
         title = "Desktop site",
         value = onOffLabel(siteConfig.desktopSite),
@@ -492,10 +500,23 @@ private fun SiteConfigTextRows(
 }
 
 /**
- * Privacy rows of the site config screen.
+ * Text and display rows of the site config screen.
  */
 @Composable
-private fun SiteConfigPrivacyRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
+private fun SiteConfigTextRows(
+    siteConfig: SiteConfig,
+    userAgentName: String,
+    actions: SiteConfigActions,
+) {
+    SiteConfigTextSizeRows(siteConfig = siteConfig, userAgentName = userAgentName, actions = actions)
+    SiteConfigDisplayRows(siteConfig = siteConfig, actions = actions)
+}
+
+/**
+ * Cookie, pop-up, and ad blocking rows of the site config screen.
+ */
+@Composable
+private fun SiteConfigCookieRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
         title = "Cookies",
@@ -512,6 +533,14 @@ private fun SiteConfigPrivacyRows(siteConfig: SiteConfig, actions: SiteConfigAct
         value = onOffLabel(siteConfig.adBlocking),
         onClick = { updateConfig { it.copy(adBlocking = !it.adBlocking) } },
     )
+}
+
+/**
+ * Clipboard and open-app rows of the site config screen.
+ */
+@Composable
+private fun SiteConfigClipboardRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
+    val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
         title = "Clipboard",
         value = allowedLabel(siteConfig.clipboardAllowed),
@@ -525,10 +554,19 @@ private fun SiteConfigPrivacyRows(siteConfig: SiteConfig, actions: SiteConfigAct
 }
 
 /**
- * Permission rows of the site config screen.
+ * Privacy rows of the site config screen.
  */
 @Composable
-private fun SiteConfigPermissionRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
+private fun SiteConfigPrivacyRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
+    SiteConfigCookieRows(siteConfig = siteConfig, actions = actions)
+    SiteConfigClipboardRows(siteConfig = siteConfig, actions = actions)
+}
+
+/**
+ * Device permission rows of the site config screen: location, camera, microphone.
+ */
+@Composable
+private fun SiteConfigDevicePermissionRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
         title = "Location",
@@ -545,6 +583,14 @@ private fun SiteConfigPermissionRows(siteConfig: SiteConfig, actions: SiteConfig
         value = allowedLabel(siteConfig.microphoneAllowed),
         onClick = { updateConfig { it.copy(microphoneAllowed = !it.microphoneAllowed) } },
     )
+}
+
+/**
+ * Page behaviour permission rows of the site config screen.
+ */
+@Composable
+private fun SiteConfigPagePermissionRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
+    val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
         title = "Page redirection",
         value = siteConfig.pageRedirectionMode,
@@ -562,6 +608,15 @@ private fun SiteConfigPermissionRows(siteConfig: SiteConfig, actions: SiteConfig
         value = onOffLabel(siteConfig.goBackWithoutReloading),
         onClick = { updateConfig { it.copy(goBackWithoutReloading = !it.goBackWithoutReloading) } },
     )
+}
+
+/**
+ * Permission rows of the site config screen.
+ */
+@Composable
+private fun SiteConfigPermissionRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
+    SiteConfigDevicePermissionRows(siteConfig = siteConfig, actions = actions)
+    SiteConfigPagePermissionRows(siteConfig = siteConfig, actions = actions)
 }
 
 /**
@@ -642,74 +697,109 @@ private data class SettingsPanelActions(
 )
 
 /**
+ * Preference actions bundle of the settings panel body.
+ */
+private fun preferenceActions(actions: SettingsScreenActions): PreferenceActions =
+    PreferenceActions(
+        onOpenTheme = actions.onOpenTheme,
+        onToggleFollowSystemDark = actions.onToggleFollowSystemDark,
+        onToggleShowImages = actions.onToggleShowImages,
+        onToggleSearchSuggestions = actions.onToggleSearchSuggestions,
+        onToggleUndoCloseTab = actions.onToggleUndoCloseTab,
+    )
+
+/**
+ * Storage actions bundle of the settings panel body.
+ */
+private fun storageActions(actions: SettingsScreenActions): StorageActions =
+    StorageActions(
+        onClearCache = actions.onClearCache,
+        onOpenClearData = actions.onOpenClearData,
+        onOpenPrivacy = actions.onOpenPrivacy,
+        onOpenPasswordManager = actions.onOpenPasswordManager,
+        onToggleClearOnExit = actions.onToggleClearOnExit,
+    )
+
+/**
+ * Browser actions bundle of the settings panel body.
+ */
+private fun browserActions(actions: SettingsScreenActions): BrowserActions =
+    BrowserActions(
+        onOpenSearchEngine = actions.onOpenSearchEngine,
+        onOpenHomepage = actions.onOpenHomepage,
+        onOpenUserAgent = actions.onOpenUserAgent,
+        onOpenSiteConfig = actions.onOpenSiteConfig,
+        onOpenReaderMode = actions.onOpenReaderMode,
+    )
+
+/**
+ * Interface actions bundle of the settings panel body.
+ */
+private fun interfaceActions(actions: SettingsScreenActions): InterfaceActions =
+    InterfaceActions(
+        onOpenToolbars = actions.onOpenToolbars,
+        onOpenCustomization = actions.onOpenCustomization,
+        onOpenCustomizeMenu = actions.onOpenCustomizeMenu,
+        onOpenCustomizeContext = actions.onOpenCustomizeContext,
+    )
+
+/**
+ * System actions bundle of the settings panel body.
+ */
+private fun systemActions(actions: SettingsScreenActions): SystemActions =
+    SystemActions(
+        onOpenDownloadManager = actions.onOpenDownloadManager,
+        onOpenDownloadLocation = actions.onOpenDownloadLocation,
+        onOpenVideoPlayer = actions.onOpenVideoPlayer,
+        onOpenDns = actions.onOpenDns,
+        onOpenProxy = actions.onOpenProxy,
+    )
+
+/**
+ * More system actions bundle of the settings panel body.
+ */
+private fun systemMoreActions(actions: SettingsScreenActions): SystemMoreActions =
+    SystemMoreActions(
+        onOpenAdvanced = actions.onOpenAdvanced,
+        onOpenLanguage = actions.onOpenLanguage,
+        onOpenOrientation = actions.onOpenOrientation,
+        onOpenFont = actions.onOpenFont,
+        onOpenAbout = actions.onOpenAbout,
+    )
+
+/**
  * Groups the screen actions into the bundles used by the settings panel body.
  */
 private fun settingsPanelActions(actions: SettingsScreenActions): SettingsPanelActions =
     SettingsPanelActions(
-        preference =
-            PreferenceActions(
-                onOpenTheme = actions.onOpenTheme,
-                onToggleFollowSystemDark = actions.onToggleFollowSystemDark,
-                onToggleShowImages = actions.onToggleShowImages,
-                onToggleSearchSuggestions = actions.onToggleSearchSuggestions,
-                onToggleUndoCloseTab = actions.onToggleUndoCloseTab,
-            ),
-        storage =
-            StorageActions(
-                onClearCache = actions.onClearCache,
-                onOpenClearData = actions.onOpenClearData,
-                onOpenPrivacy = actions.onOpenPrivacy,
-                onOpenPasswordManager = actions.onOpenPasswordManager,
-                onToggleClearOnExit = actions.onToggleClearOnExit,
-            ),
-        browser =
-            BrowserActions(
-                onOpenSearchEngine = actions.onOpenSearchEngine,
-                onOpenHomepage = actions.onOpenHomepage,
-                onOpenUserAgent = actions.onOpenUserAgent,
-                onOpenSiteConfig = actions.onOpenSiteConfig,
-                onOpenReaderMode = actions.onOpenReaderMode,
-            ),
-        interfaceActions =
-            InterfaceActions(
-                onOpenToolbars = actions.onOpenToolbars,
-                onOpenCustomization = actions.onOpenCustomization,
-                onOpenCustomizeMenu = actions.onOpenCustomizeMenu,
-                onOpenCustomizeContext = actions.onOpenCustomizeContext,
-            ),
-        system =
-            SystemActions(
-                onOpenDownloadManager = actions.onOpenDownloadManager,
-                onOpenDownloadLocation = actions.onOpenDownloadLocation,
-                onOpenVideoPlayer = actions.onOpenVideoPlayer,
-                onOpenDns = actions.onOpenDns,
-                onOpenProxy = actions.onOpenProxy,
-            ),
-        systemMore =
-            SystemMoreActions(
-                onOpenAdvanced = actions.onOpenAdvanced,
-                onOpenLanguage = actions.onOpenLanguage,
-                onOpenOrientation = actions.onOpenOrientation,
-                onOpenFont = actions.onOpenFont,
-                onOpenAbout = actions.onOpenAbout,
-            ),
+        preference = preferenceActions(actions = actions),
+        storage = storageActions(actions = actions),
+        browser = browserActions(actions = actions),
+        interfaceActions = interfaceActions(actions = actions),
+        system = systemActions(actions = actions),
+        systemMore = systemMoreActions(actions = actions),
     )
 
 /**
- * Theme and toggle entries of the preferences section.
+ * Displayed value of the theme entry: dark or light.
  */
-private fun preferenceThemeEntries(settings: NoxSettings, actions: PreferenceActions): List<SettingEntry> =
+private fun themeEntryValue(settings: NoxSettings): String =
+    if (settings.nightMode) {
+        "Dark"
+    } else {
+        "Light"
+    }
+
+/**
+ * Theme and follow-system entries of the preferences section.
+ */
+private fun preferenceThemeDisplayEntries(settings: NoxSettings, actions: PreferenceActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "theme",
             icon = Icons.Outlined.Palette,
             title = "Theme",
-            value =
-                if (settings.nightMode) {
-                    "Dark"
-                } else {
-                    "Light"
-                },
+            value = themeEntryValue(settings = settings),
             keywords = "dark mode dynamic color blur tema gelap malam",
             testTag = "setting_theme",
             onClick = actions.onOpenTheme,
@@ -723,6 +813,13 @@ private fun preferenceThemeEntries(settings: NoxSettings, actions: PreferenceAct
             toggleChecked = settings.followSystemDarkMode,
             onToggle = actions.onToggleFollowSystemDark,
         ),
+    )
+
+/**
+ * Image and search suggestion entries of the preferences section.
+ */
+private fun preferenceThemeToggleEntries(settings: NoxSettings, actions: PreferenceActions): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "show_images",
             icon = Icons.Outlined.Image,
@@ -741,17 +838,22 @@ private fun preferenceThemeEntries(settings: NoxSettings, actions: PreferenceAct
             toggleChecked = settings.searchSuggestionsEnabled,
             onToggle = actions.onToggleSearchSuggestions,
         ),
+    )
+
+/**
+ * Theme and toggle entries of the preferences section.
+ */
+private fun preferenceThemeEntries(settings: NoxSettings, actions: PreferenceActions): List<SettingEntry> =
+    (
+        preferenceThemeDisplayEntries(settings = settings, actions = actions) +
+            preferenceThemeToggleEntries(settings = settings, actions = actions)
     ).map { it.copy(section = "Preferences") }
 
 /**
- * Data entries of the preferences section.
+ * Navigation and media entries of the preferences section.
  */
 @Composable
-private fun preferenceDataEntries(
-    settings: NoxSettings,
-    preference: PreferenceActions,
-    storage: StorageActions,
-): List<SettingEntry> {
+private fun preferenceNavigationEntries(settings: NoxSettings): List<SettingEntry> {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     return listOf(
         SettingEntry(
@@ -772,6 +874,18 @@ private fun preferenceDataEntries(
             toggleChecked = settings.advanced.showSnifferButton,
             onToggle = ext.actions.onToggleShowSnifferButton,
         ),
+    )
+}
+
+/**
+ * Tab and exit entries of the preferences section.
+ */
+private fun preferenceTabEntries(
+    settings: NoxSettings,
+    preference: PreferenceActions,
+    storage: StorageActions,
+): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "undo_close_tab",
             icon = Icons.Outlined.History,
@@ -790,20 +904,37 @@ private fun preferenceDataEntries(
             toggleChecked = settings.clearDataOnExitEnabled,
             onToggle = storage.onToggleClearOnExit,
         ),
-    ).map { it.copy(section = "Preferences") }
-}
+    )
 
 /**
- * Cache entries of the storage section.
+ * Data entries of the preferences section.
  */
 @Composable
-private fun storageCacheEntries(
+private fun preferenceDataEntries(
     settings: NoxSettings,
-    cacheSizeMb: Double,
-    actions: StorageActions,
-): List<SettingEntry> {
-    val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-    return listOf(
+    preference: PreferenceActions,
+    storage: StorageActions,
+): List<SettingEntry> =
+    (
+        preferenceNavigationEntries(settings = settings) +
+            preferenceTabEntries(settings = settings, preference = preference, storage = storage)
+    ).map { it.copy(section = "Preferences") }
+
+/**
+ * Displayed value of the sync and backup entry: configured or nothing.
+ */
+private fun syncBackupValue(settings: NoxSettings): String? =
+    if (settings.webDavSync.serverUrl.isNotBlank()) {
+        "Configured"
+    } else {
+        null
+    }
+
+/**
+ * Cache clearing entries of the storage section.
+ */
+private fun storageClearEntries(cacheSizeMb: Double, actions: StorageActions): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "clear_cache",
             icon = Icons.Outlined.Cached,
@@ -821,6 +952,15 @@ private fun storageCacheEntries(
             testTag = "setting_clear_data",
             onClick = actions.onOpenClearData,
         ),
+    )
+
+/**
+ * Privacy and sync entries of the storage section.
+ */
+@Composable
+private fun storagePrivacyEntries(settings: NoxSettings, actions: StorageActions): List<SettingEntry> {
+    val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    return listOf(
         SettingEntry(
             id = "privacy",
             icon = Icons.Outlined.Shield,
@@ -833,34 +973,75 @@ private fun storageCacheEntries(
             id = "sync_backup",
             icon = Icons.Outlined.Cached,
             title = "Sync & backup (WebDAV)",
-            value =
-                if (settings.webDavSync.serverUrl.isNotBlank()) {
-                    "Configured"
-                } else {
-                    null
-                },
+            value = syncBackupValue(settings = settings),
             keywords = "webdav export import json cadangkan sinkronisasi",
             testTag = "setting_sync_backup",
             onClick = ext.actions.onOpenWebDavSync,
         ),
-    ).map { it.copy(section = "Storage & privacy") }
+    )
 }
 
 /**
- * Security entries of the storage section.
+ * Cache entries of the storage section.
  */
 @Composable
-private fun storageSecurityEntries(settings: NoxSettings, actions: StorageActions): List<SettingEntry> {
+private fun storageCacheEntries(
+    settings: NoxSettings,
+    cacheSizeMb: Double,
+    actions: StorageActions,
+): List<SettingEntry> =
+    (
+        storageClearEntries(cacheSizeMb = cacheSizeMb, actions = actions) +
+            storagePrivacyEntries(settings = settings, actions = actions)
+    ).map { it.copy(section = "Storage & privacy") }
+
+/**
+ * Displayed value of the password manager entry: saved count or nothing.
+ */
+@Composable
+private fun passwordManagerValue(): String? =
+    com.onlasdan.nox.ui.state.LocalExtendedFeatures.current.state.savedPasswords.size
+        .takeIf { it > 0 }
+        ?.toString()
+
+/**
+ * Displayed value of the ad blocking entry: blocked count or off.
+ */
+@Composable
+private fun adBlockingValue(settings: NoxSettings): String {
+    val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    return if (settings.adBlockingEnabled) {
+        "${ext.state.blockedSessionCount} blocked"
+    } else {
+        "Off"
+    }
+}
+
+/**
+ * Displayed value of the scripts entry: active count or off.
+ */
+@Composable
+private fun scriptsValue(settings: NoxSettings): String {
+    val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    return if (settings.scriptsEnabled) {
+        "${ext.state.userScripts.count { it.enabled }} aktif"
+    } else {
+        "Off"
+    }
+}
+
+/**
+ * Password manager and ad blocking entries of the storage section.
+ */
+@Composable
+private fun storagePasswordEntries(settings: NoxSettings, actions: StorageActions): List<SettingEntry> {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     return listOf(
         SettingEntry(
             id = "password_manager",
             icon = Icons.Outlined.Lock,
             title = "Password manager",
-            value =
-                ext.state.savedPasswords.size
-                    .takeIf { it > 0 }
-                    ?.toString(),
+            value = passwordManagerValue(),
             keywords = "sandi kata sandi login vault",
             testTag = "setting_password_manager",
             onClick = actions.onOpenPasswordManager,
@@ -869,37 +1050,47 @@ private fun storageSecurityEntries(settings: NoxSettings, actions: StorageAction
             id = "ad_blocking",
             icon = Icons.Outlined.Block,
             title = "Ad blocking",
-            value =
-                if (settings.adBlockingEnabled) {
-                    "${ext.state.blockedSessionCount} blocked"
-                } else {
-                    "Off"
-                },
+            value = adBlockingValue(settings = settings),
             keywords = "adblock iklan filter abp",
             testTag = "setting_ad_block",
             onClick = ext.actions.onOpenAdBlocking,
         ),
+    )
+}
+
+/**
+ * Scripts entry of the storage section.
+ */
+@Composable
+private fun storageScriptsEntry(settings: NoxSettings): List<SettingEntry> {
+    val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    return listOf(
         SettingEntry(
             id = "scripts",
             icon = Icons.Outlined.Build,
             title = "Scripts",
-            value =
-                if (settings.scriptsEnabled) {
-                    "${ext.state.userScripts.count { it.enabled }} aktif"
-                } else {
-                    "Off"
-                },
+            value = scriptsValue(settings = settings),
             keywords = "userscript javascript custom js",
             testTag = "setting_scripts",
             onClick = ext.actions.onOpenScripts,
         ),
-    ).map { it.copy(section = "Storage & privacy") }
+    )
 }
 
 /**
- * Search and navigation entries of the browser section.
+ * Security entries of the storage section.
  */
-private fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
+@Composable
+private fun storageSecurityEntries(settings: NoxSettings, actions: StorageActions): List<SettingEntry> =
+    (
+        storagePasswordEntries(settings = settings, actions = actions) +
+            storageScriptsEntry(settings = settings)
+    ).map { it.copy(section = "Storage & privacy") }
+
+/**
+ * Search engine and homepage entries of the browser section.
+ */
+private fun browserSearchEngineEntries(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "search_engine",
@@ -919,6 +1110,13 @@ private fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions)
             testTag = "setting_homepage",
             onClick = actions.onOpenHomepage,
         ),
+    )
+
+/**
+ * User-agent and site configuration entries of the browser section.
+ */
+private fun browserNavigationEntries(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "user_agent",
             icon = Icons.Outlined.Devices,
@@ -935,6 +1133,13 @@ private fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions)
             testTag = "setting_site_config",
             onClick = actions.onOpenSiteConfig,
         ),
+    )
+
+/**
+ * Reader mode entry of the browser section.
+ */
+private fun browserReaderEntry(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "reader_mode",
             icon = Icons.Outlined.Book,
@@ -944,13 +1149,23 @@ private fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions)
             testTag = "setting_reader_mode",
             onClick = actions.onOpenReaderMode,
         ),
+    )
+
+/**
+ * Search and navigation entries of the browser section.
+ */
+private fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
+    (
+        browserSearchEngineEntries(settings = settings, actions = actions) +
+            browserNavigationEntries(settings = settings, actions = actions) +
+            browserReaderEntry(settings = settings, actions = actions)
     ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }
 
 /**
- * Customization entries of the browser section.
+ * Toolbar and sidebar entries of the browser section.
  */
 @Composable
-private fun browserCustomizeEntries(settings: NoxSettings, interfaceActions: InterfaceActions): List<SettingEntry> {
+private fun browserToolbarEntries(settings: NoxSettings, interfaceActions: InterfaceActions): List<SettingEntry> {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     return listOf(
         SettingEntry(
@@ -970,6 +1185,16 @@ private fun browserCustomizeEntries(settings: NoxSettings, interfaceActions: Int
             testTag = "setting_right_sidebar",
             onClick = ext.actions.onOpenRightSidebarPicker,
         ),
+    )
+}
+
+/**
+ * Address bar and tab display entries of the browser section.
+ */
+@Composable
+private fun browserDisplayEntries(settings: NoxSettings): List<SettingEntry> {
+    val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    return listOf(
         SettingEntry(
             id = "address_bar_button",
             icon = Icons.Outlined.Layers,
@@ -988,6 +1213,14 @@ private fun browserCustomizeEntries(settings: NoxSettings, interfaceActions: Int
             testTag = "setting_tab_display_form",
             onClick = ext.actions.onOpenTabDisplayFormPicker,
         ),
+    )
+}
+
+/**
+ * Customization entry of the browser section.
+ */
+private fun browserCustomizationEntry(interfaceActions: InterfaceActions): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "customization",
             icon = Icons.Outlined.Palette,
@@ -996,8 +1229,18 @@ private fun browserCustomizeEntries(settings: NoxSettings, interfaceActions: Int
             testTag = "setting_customization",
             onClick = interfaceActions.onOpenCustomization,
         ),
+    )
+
+/**
+ * Customization entries of the browser section.
+ */
+@Composable
+private fun browserCustomizeEntries(settings: NoxSettings, interfaceActions: InterfaceActions): List<SettingEntry> =
+    (
+        browserToolbarEntries(settings = settings, interfaceActions = interfaceActions) +
+            browserDisplayEntries(settings = settings) +
+            browserCustomizationEntry(interfaceActions = interfaceActions)
     ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }
-}
 
 /**
  * Menu customization entries of the browser section.
@@ -1043,9 +1286,9 @@ private fun proxyLabel(settings: NoxSettings): String =
     }
 
 /**
- * Download entries of the downloads section.
+ * Download manager and location entries of the downloads section.
  */
-private fun systemDownloadEntries(settings: NoxSettings, actions: SystemActions): List<SettingEntry> =
+private fun systemDownloadManagerEntries(settings: NoxSettings, actions: SystemActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "download_manager",
@@ -1063,6 +1306,13 @@ private fun systemDownloadEntries(settings: NoxSettings, actions: SystemActions)
             testTag = "setting_download_location",
             onClick = actions.onOpenDownloadLocation,
         ),
+    )
+
+/**
+ * Video player and DNS entries of the downloads section.
+ */
+private fun systemMediaEntries(settings: NoxSettings, actions: SystemActions): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "video_player",
             icon = Icons.Outlined.PlayCircle,
@@ -1080,6 +1330,13 @@ private fun systemDownloadEntries(settings: NoxSettings, actions: SystemActions)
             testTag = "setting_dns",
             onClick = actions.onOpenDns,
         ),
+    )
+
+/**
+ * Proxy entry of the downloads section.
+ */
+private fun systemProxyEntry(settings: NoxSettings, actions: SystemActions): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "proxy",
             icon = Icons.Outlined.Public,
@@ -1088,12 +1345,22 @@ private fun systemDownloadEntries(settings: NoxSettings, actions: SystemActions)
             testTag = "setting_proxy",
             onClick = actions.onOpenProxy,
         ),
+    )
+
+/**
+ * Download entries of the downloads section.
+ */
+private fun systemDownloadEntries(settings: NoxSettings, actions: SystemActions): List<SettingEntry> =
+    (
+        systemDownloadManagerEntries(settings = settings, actions = actions) +
+            systemMediaEntries(settings = settings, actions = actions) +
+            systemProxyEntry(settings = settings, actions = actions)
     ).map { it.copy(section = "Downloads & system") }
 
 /**
- * General entries of the downloads section.
+ * Advanced and language entries of the downloads section.
  */
-private fun systemGeneralEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
+private fun systemAdvancedEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "advanced",
@@ -1112,6 +1379,13 @@ private fun systemGeneralEntries(settings: NoxSettings, actions: SystemMoreActio
             testTag = "setting_language",
             onClick = actions.onOpenLanguage,
         ),
+    )
+
+/**
+ * Orientation and font entries of the downloads section.
+ */
+private fun systemAppearanceEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
+    listOf(
         SettingEntry(
             id = "orientation",
             icon = Icons.Outlined.ScreenRotation,
@@ -1130,6 +1404,15 @@ private fun systemGeneralEntries(settings: NoxSettings, actions: SystemMoreActio
             testTag = "setting_font",
             onClick = actions.onOpenFont,
         ),
+    )
+
+/**
+ * General entries of the downloads section.
+ */
+private fun systemGeneralEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
+    (
+        systemAdvancedEntries(settings = settings, actions = actions) +
+            systemAppearanceEntries(settings = settings, actions = actions)
     ).map { it.copy(section = "Downloads & system") }
 
 /**
@@ -1226,24 +1509,40 @@ private fun settingsSearchTrailingContent(state: SettingsSearchState): (@Composa
     }
 
 /**
+ * Border color of the settings search field: accent while filtering.
+ */
+@Composable
+private fun settingsSearchBorderColor(isFiltering: Boolean): Color {
+    val colors = LocalNoxColors.current
+    return if (isFiltering) {
+        colors.accent
+    } else {
+        colors.hairline
+    }
+}
+
+/**
+ * Icon tint of the settings search field: accent label while filtering.
+ */
+@Composable
+private fun settingsSearchIconTint(isFiltering: Boolean): Color {
+    val colors = LocalNoxColors.current
+    return if (isFiltering) {
+        colors.accentLabel
+    } else {
+        colors.muted
+    }
+}
+
+/**
  * Search field of the settings panel body.
  */
 @Composable
 private fun SettingsSearchField(state: SettingsSearchState, onQueryChange: (String) -> Unit) {
     val colors = LocalNoxColors.current
     val isFiltering = state.query.isNotBlank()
-    val borderColor =
-        if (isFiltering) {
-            colors.accent
-        } else {
-            colors.hairline
-        }
-    val iconTint =
-        if (isFiltering) {
-            colors.accentLabel
-        } else {
-            colors.muted
-        }
+    val borderColor = settingsSearchBorderColor(isFiltering = isFiltering)
+    val iconTint = settingsSearchIconTint(isFiltering = isFiltering)
     val trailingContent = settingsSearchTrailingContent(state = state)
     NoxSearchField(
         query = state.query,
@@ -1559,6 +1858,26 @@ private fun ReaderAppearanceHeader() {
 }
 
 /**
+ * Title and range labels of the reader text size header.
+ */
+@Composable
+private fun RowScope.ReaderTextSizeLabels() {
+    val colors = LocalNoxColors.current
+    Column(modifier = Modifier.weight(1f)) {
+        Text(
+            stringResource(R.string.settings_text_size),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.ink,
+        )
+        Text(
+            stringResource(R.string.settings_reader_text_size_range),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.muted,
+        )
+    }
+}
+
+/**
  * Header of the reader text size section: title, range, and current value.
  */
 @Composable
@@ -1568,18 +1887,7 @@ private fun ReaderTextSizeHeader(textSizeSp: Int) {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.settings_text_size),
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.ink,
-            )
-            Text(
-                stringResource(R.string.settings_reader_text_size_range),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.muted,
-            )
-        }
+        ReaderTextSizeLabels()
         Text(
             text = "${textSizeSp}px",
             style = MaterialTheme.typography.bodyMedium,
@@ -1826,6 +2134,20 @@ private fun fontFamilyOptionBorder(selected: Boolean): BorderStroke {
 }
 
 /**
+ * Check mark of a selected font family option.
+ */
+@Composable
+private fun FontFamilyOptionCheckIcon() {
+    val colors = LocalNoxColors.current
+    Icon(
+        imageVector = Icons.Outlined.Verified,
+        contentDescription = null,
+        tint = colors.accentLabel,
+        modifier = Modifier.size(18.dp),
+    )
+}
+
+/**
  * Label of a font family option: name plus a check mark when selected.
  */
 @Composable
@@ -1849,12 +2171,7 @@ private fun RowScope.FontFamilyOptionLabel(opt: String, selected: Boolean) {
         modifier = Modifier.weight(1f),
     )
     if (selected) {
-        Icon(
-            imageVector = Icons.Outlined.Verified,
-            contentDescription = null,
-            tint = colors.accentLabel,
-            modifier = Modifier.size(18.dp),
-        )
+        FontFamilyOptionCheckIcon()
     }
 }
 
@@ -2176,6 +2493,55 @@ public fun ReaderModeScreen(
 }
 
 /**
+ * UI mode and auto-hide rows of the toolbars screen.
+ */
+@Composable
+private fun ToolbarsTopRows(settings: NoxSettings, onToggleAutoHide: () -> Unit) {
+    SettingsValueRow(title = "Toolbar UI mode", value = settings.toolbarUiMode, showChevron = false)
+    SettingsToggleRow(
+        title = "Auto-hide toolbars",
+        checked = settings.autoHideToolbars,
+        onToggle = onToggleAutoHide,
+        subtitle = "Scroll to hide/show",
+    )
+}
+
+/**
+ * Tab bar and URL field rows of the toolbars screen.
+ */
+@Composable
+private fun ToolbarsMiddleRows(
+    settings: NoxSettings,
+    onToggleTabBar: () -> Unit,
+    onCycleUrlFieldContent: () -> Unit,
+) {
+    SettingsToggleRow(
+        title = "Enable tab bar",
+        checked = settings.enableTabBar,
+        onToggle = onToggleTabBar,
+        subtitle = tabBarSubtitle(settings.enableTabBar),
+    )
+    SettingsValueRow(
+        title = "URL field content",
+        value = settings.urlFieldContent.label,
+        onClick = onCycleUrlFieldContent,
+    )
+}
+
+/**
+ * Color mode row of the toolbars screen.
+ */
+@Composable
+private fun ToolbarsColorModeRow(settings: NoxSettings, onToggleColorMode: () -> Unit) {
+    SettingsToggleRow(
+        title = "Color mode",
+        checked = settings.colorModeAutoAdjust,
+        onToggle = onToggleColorMode,
+        subtitle = "Auto-adjust warna toolbar",
+    )
+}
+
+/**
  * Displays the toolbars screen.
  */
 @Composable
@@ -2195,30 +2561,13 @@ public fun ToolbarsScreen(
         onBack = onBack,
         onCloseSheet = onCloseSheet,
     ) {
-        SettingsValueRow(title = "Toolbar UI mode", value = settings.toolbarUiMode, showChevron = false)
-        SettingsToggleRow(
-            title = "Auto-hide toolbars",
-            checked = settings.autoHideToolbars,
-            onToggle = onToggleAutoHide,
-            subtitle = "Scroll to hide/show",
+        ToolbarsTopRows(settings = settings, onToggleAutoHide = onToggleAutoHide)
+        ToolbarsMiddleRows(
+            settings = settings,
+            onToggleTabBar = onToggleTabBar,
+            onCycleUrlFieldContent = onCycleUrlFieldContent,
         )
-        SettingsToggleRow(
-            title = "Enable tab bar",
-            checked = settings.enableTabBar,
-            onToggle = onToggleTabBar,
-            subtitle = tabBarSubtitle(settings.enableTabBar),
-        )
-        SettingsValueRow(
-            title = "URL field content",
-            value = settings.urlFieldContent.label,
-            onClick = onCycleUrlFieldContent,
-        )
-        SettingsToggleRow(
-            title = "Color mode",
-            checked = settings.colorModeAutoAdjust,
-            onToggle = onToggleColorMode,
-            subtitle = "Auto-adjust warna toolbar",
-        )
+        ToolbarsColorModeRow(settings = settings, onToggleColorMode = onToggleColorMode)
     }
 }
 
@@ -2253,6 +2602,31 @@ public fun PrivacyScreen(
 }
 
 /**
+ * Toggle rows of the advanced screen.
+ */
+@Composable
+private fun AdvancedToggleRows(settings: NoxSettings, onToggle: (String) -> Unit) {
+    val adv = settings.advanced
+    val rows =
+        listOf(
+            Triple("saveData", "Save data", adv.saveData),
+            Triple("webdebug", "Enable webpage debugging", adv.enableWebpageDebugging),
+            Triple("predBack", "Disable predictive back gesture", adv.disablePredictiveBackGesture),
+            Triple("customTabs", "Disable Custom Tabs", adv.disableCustomTabs),
+            Triple("safeBrowsing", "Disable safe browsing", adv.disableSafeBrowsing),
+            Triple("sslWarn", "Ignore SSL certificate warnings", adv.ignoreSslWarnings),
+        )
+    rows.forEach { (key, title, checked) ->
+        SettingsToggleRow(
+            title = title,
+            checked = checked,
+            onToggle = { onToggle(key) },
+            testTag = "advanced_toggle_$key",
+        )
+    }
+}
+
+/**
  * Displays the advanced screen.
  */
 @Composable
@@ -2263,30 +2637,13 @@ public fun AdvancedScreen(
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,
 ) {
-    val adv = settings.advanced
     SettingsScreenScaffold(
         inSheet = inSheet,
         title = stringResource(R.string.advanced_title),
         onBack = onBack,
         onCloseSheet = onCloseSheet,
     ) {
-        val rows =
-            listOf(
-                Triple("saveData", "Save data", adv.saveData),
-                Triple("webdebug", "Enable webpage debugging", adv.enableWebpageDebugging),
-                Triple("predBack", "Disable predictive back gesture", adv.disablePredictiveBackGesture),
-                Triple("customTabs", "Disable Custom Tabs", adv.disableCustomTabs),
-                Triple("safeBrowsing", "Disable safe browsing", adv.disableSafeBrowsing),
-                Triple("sslWarn", "Ignore SSL certificate warnings", adv.ignoreSslWarnings),
-            )
-        rows.forEach { (key, title, checked) ->
-            SettingsToggleRow(
-                title = title,
-                checked = checked,
-                onToggle = { onToggle(key) },
-                testTag = "advanced_toggle_$key",
-            )
-        }
+        AdvancedToggleRows(settings = settings, onToggle = onToggle)
     }
 }
 
@@ -2357,6 +2714,46 @@ public fun FontSettingsScreen(
 }
 
 /**
+ * Dark mode and dynamic color rows of the theme settings screen.
+ */
+@Composable
+private fun ThemeModeRows(
+    settings: NoxSettings,
+    onToggleNightMode: () -> Unit,
+    onToggleDynamicColor: () -> Unit,
+) {
+    SettingsToggleRow(
+        title = "Dark mode",
+        checked = settings.nightMode,
+        onToggle = onToggleNightMode,
+        icon = Icons.Outlined.DarkMode,
+        testTag = "theme_dark_mode_toggle",
+    )
+    SettingsToggleRow(
+        title = "Dynamic color",
+        checked = settings.dynamicColorEnabled,
+        onToggle = onToggleDynamicColor,
+        icon = Icons.Outlined.Palette,
+        testTag = "theme_dynamic_color_toggle",
+    )
+}
+
+/**
+ * Blur effect row of the theme settings screen.
+ */
+@Composable
+private fun ThemeBlurRow(settings: NoxSettings, onToggleBlurEffect: () -> Unit) {
+    SettingsToggleRow(
+        title = "Efek blur",
+        checked = settings.customization.backdropStyle == "Blur",
+        onToggle = onToggleBlurEffect,
+        icon = Icons.Outlined.BlurOn,
+        testTag = "theme_blur_effect_toggle",
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+}
+
+/**
  * Displays the theme settings screen.
  */
 @Composable
@@ -2375,27 +2772,11 @@ public fun ThemeSettingsScreen(
         onBack = onBack,
         onCloseSheet = onCloseSheet,
     ) {
-        SettingsToggleRow(
-            title = "Dark mode",
-            checked = settings.nightMode,
-            onToggle = onToggleNightMode,
-            icon = Icons.Outlined.DarkMode,
-            testTag = "theme_dark_mode_toggle",
+        ThemeModeRows(
+            settings = settings,
+            onToggleNightMode = onToggleNightMode,
+            onToggleDynamicColor = onToggleDynamicColor,
         )
-        SettingsToggleRow(
-            title = "Dynamic color",
-            checked = settings.dynamicColorEnabled,
-            onToggle = onToggleDynamicColor,
-            icon = Icons.Outlined.Palette,
-            testTag = "theme_dynamic_color_toggle",
-        )
-        SettingsToggleRow(
-            title = "Efek blur",
-            checked = settings.customization.backdropStyle == "Blur",
-            onToggle = onToggleBlurEffect,
-            icon = Icons.Outlined.BlurOn,
-            testTag = "theme_blur_effect_toggle",
-        )
-        Spacer(modifier = Modifier.height(16.dp))
+        ThemeBlurRow(settings = settings, onToggleBlurEffect = onToggleBlurEffect)
     }
 }
