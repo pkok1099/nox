@@ -36,8 +36,7 @@ public data class BookmarkEntity(
      * The created at of the bookmark.
      */
     val createdAt: Long = System.currentTimeMillis(),
-) {
-}
+)
 
 /**
  * Returns the tag list.

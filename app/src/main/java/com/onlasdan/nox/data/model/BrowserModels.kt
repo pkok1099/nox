@@ -38,14 +38,17 @@ public enum class HomepageMode(public val label: String) {
      * The default entry.
      */
     DEFAULT("Default"),
+
     /**
      * The blank entry.
      */
     BLANK("Blank page"),
+
     /**
      * The bookmarks entry.
      */
     BOOKMARKS("Bookmarks"),
+
     /**
      * The webpage entry.
      */
@@ -61,6 +64,7 @@ public enum class UrlFieldContent(public val label: String) {
      * The domain entry.
      */
     DOMAIN("Domain"),
+
     /**
      * The full url entry.
      */
@@ -166,18 +170,22 @@ public enum class ReaderTheme(
      * The terang entry.
      */
     TERANG("Terang", TERANG_BG, TERANG_FG, TERANG_MUTED),
+
     /**
      * The gelap entry.
      */
     GELAP("Gelap", GELAP_BG, GELAP_FG, GELAP_MUTED),
+
     /**
      * The sepia entry.
      */
     SEPIA("Sepia", SEPIA_BG, SEPIA_FG, SEPIA_MUTED),
+
     /**
      * The arang entry.
      */
     ARANG("Arang", ARANG_BG, ARANG_FG, ARANG_MUTED),
+
     /**
      * The kertas entry.
      */
@@ -384,8 +392,7 @@ public data class ClearDataSelection(
      * Whether it has app cache.
      */
     val appCache: Boolean = true,
-) {
-}
+)
 
 /**
  * Returns the checked count.
@@ -835,8 +842,7 @@ public data class NoxSettings(
      * The tab display form of the nox.
      */
     val tabDisplayForm: String = "List",
-) {
-}
+)
 
 /**
  * Returns the effective site config for.
