@@ -70,42 +70,38 @@ internal data class DrawerSheetState(
     val callbacks: DrawerSheetCallbacks,
 )
 
+/** Inputs for creating the shared drawer sheet state. */
+internal data class DrawerSheetStateInput(
+    val tabs: List<BrowserTab>,
+    val tabGroups: List<TabGroup>,
+    val isIncognitoMode: Boolean,
+)
+
+/** Arguments shared by the drawer tab-list sections. */
+internal data class DrawerTabListArgs(
+    val state: DrawerSheetState,
+    val tabDisplayForm: String,
+    val activeTabId: Long?,
+    val isIncognitoMode: Boolean,
+)
+
 /** Creates the shared state for the drawer sheet. */
 @Composable
 internal fun rememberDrawerSheetState(
-    tabs: List<BrowserTab>,
-    tabGroups: List<TabGroup>,
-    isIncognitoMode: Boolean,
-    onSelectTab: (Long) -> Unit,
-    onCloseTab: (Long) -> Unit,
-    onNewTab: () -> Unit,
-    onToggleIncognitoMode: () -> Unit,
-    onOpenHistoryUrl: (String, String) -> Unit,
-    onDeleteHistoryItem: (Long) -> Unit,
-    onClearAllHistory: () -> Unit,
-    onCloseDrawer: () -> Unit,
+    input: DrawerSheetStateInput,
+    callbacks: DrawerSheetCallbacks,
 ): DrawerSheetState {
     val searchQueryState = remember { mutableStateOf("") }
     val dialogs = remember { DrawerDialogState() }
-    val lists =
-        remember(tabs, tabGroups, isIncognitoMode, searchQueryState.value) {
-            computeDrawerTabLists(tabs, tabGroups, isIncognitoMode, searchQueryState.value)
-        }
-    val callbacks =
-        DrawerSheetCallbacks(
-            onSelectTab = onSelectTab,
-            onCloseTab = onCloseTab,
-            onNewTab = onNewTab,
-            onToggleIncognitoMode = onToggleIncognitoMode,
-            onOpenHistoryUrl = onOpenHistoryUrl,
-            onDeleteHistoryItem = onDeleteHistoryItem,
-            onClearAllHistory = onClearAllHistory,
-            onCloseDrawer = onCloseDrawer,
+    val lists = remember(input.tabs, input.tabGroups, input.isIncognitoMode, searchQueryState.value) {
+        computeDrawerTabLists(
+            DrawerTabListsInput(input.tabs, input.tabGroups, input.isIncognitoMode, searchQueryState.value),
         )
+    }
     return DrawerSheetState(
         searchQuery = searchQueryState,
         lists = lists,
-        dragState = rememberDrawerDragState(lists, dialogs, isIncognitoMode),
+        dragState = rememberDrawerDragState(lists, dialogs, input.isIncognitoMode),
         dialogs = dialogs,
         callbacks = callbacks,
     )

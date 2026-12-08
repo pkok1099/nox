@@ -17,6 +17,22 @@ internal data class DrawerTabLists(
     val orderedTabIndexMap: Map<Long, Int>,
 )
 
+/** Inputs for deriving the drawer tab lists. */
+internal data class DrawerTabListsInput(
+    val tabs: List<BrowserTab>,
+    val tabGroups: List<TabGroup>,
+    val isIncognitoMode: Boolean,
+    val searchQuery: String,
+)
+
+/** Request for thumbnails of visible grid rows lacking one. */
+internal data class GridThumbnailRequest(
+    val visibleKeys: List<Any?>,
+    val tabMap: Map<Long, BrowserTab>,
+    val thumbs: Map<Long, Bitmap>,
+    val onRequestThumbnail: (Long) -> Unit,
+)
+
 /** Filters tabs to the current incognito mode. */
 private fun filterModeTabs(tabs: List<BrowserTab>, isIncognitoMode: Boolean): List<BrowserTab> =
     tabs.filter { it.isIncognito == isIncognitoMode }
@@ -36,17 +52,15 @@ private fun filterDisplayedTabs(modeTabs: List<BrowserTab>, searchQuery: String)
 
 /** Groups with their visible members for the drawer sheet. */
 private fun computeActiveGroups(
-    tabGroups: List<TabGroup>,
+    input: DrawerTabListsInput,
     displayedTabMap: Map<Long, BrowserTab>,
-    isIncognitoMode: Boolean,
-    searchQuery: String,
 ): List<Pair<TabGroup, List<BrowserTab>>> {
-    if (isIncognitoMode) {
+    if (input.isIncognitoMode) {
         return emptyList()
     }
-    return tabGroups.mapNotNull { group ->
+    return input.tabGroups.mapNotNull { group ->
         val members = group.memberTabIds.mapNotNull { displayedTabMap[it] }
-        if (members.isEmpty() && searchQuery.isNotBlank()) {
+        if (members.isEmpty() && input.searchQuery.isNotBlank()) {
             null
         } else {
             group to members
@@ -91,17 +105,12 @@ private fun computeOrderedListTabIds(
     }
 
 /** Computes all derived tab lists for the drawer sheet. */
-internal fun computeDrawerTabLists(
-    tabs: List<BrowserTab>,
-    tabGroups: List<TabGroup>,
-    isIncognitoMode: Boolean,
-    searchQuery: String,
-): DrawerTabLists {
-    val modeTabs = filterModeTabs(tabs, isIncognitoMode)
-    val displayedTabs = filterDisplayedTabs(modeTabs, searchQuery)
+internal fun computeDrawerTabLists(input: DrawerTabListsInput): DrawerTabLists {
+    val modeTabs = filterModeTabs(input.tabs, input.isIncognitoMode)
+    val displayedTabs = filterDisplayedTabs(modeTabs, input.searchQuery)
     val displayedTabMap = displayedTabs.associateBy { it.id }
-    val activeGroups = computeActiveGroups(tabGroups, displayedTabMap, isIncognitoMode, searchQuery)
-    val groupedTabIds = computeGroupedTabIds(tabGroups, isIncognitoMode)
+    val activeGroups = computeActiveGroups(input, displayedTabMap)
+    val groupedTabIds = computeGroupedTabIds(input.tabGroups, input.isIncognitoMode)
     val ungroupedTabs = displayedTabs.filterNot { it.id in groupedTabIds }
     val rowGroupIds = computeRowGroupIds(activeGroups, ungroupedTabs)
     val orderedListTabIds = computeOrderedListTabIds(activeGroups, ungroupedTabs)
@@ -120,24 +129,19 @@ internal fun computeDrawerTabLists(
 }
 
 /** Requests thumbnails for visible grid rows lacking one. */
-internal fun requestVisibleGridThumbnails(
-    visibleKeys: List<Any?>,
-    tabMap: Map<Long, BrowserTab>,
-    thumbs: Map<Long, Bitmap>,
-    onRequestThumbnail: (Long) -> Unit,
-) {
+internal fun requestVisibleGridThumbnails(request: GridThumbnailRequest) {
     val tabIds =
-        visibleKeys
+        request.visibleKeys
             .mapNotNull { it as? String }
             .map { it.substringAfter("grid_", "") }
             .filter { it.isNotEmpty() }
             .flatMap { it.split('+') }
             .mapNotNull { it.toLongOrNull() }
     for (tabId in tabIds) {
-        val tab = tabMap[tabId]
-        val needsThumbnail = tab != null && !tab.isHomepage && thumbs[tabId] == null
+        val tab = request.tabMap[tabId]
+        val needsThumbnail = tab != null && !tab.isHomepage && request.thumbs[tabId] == null
         if (needsThumbnail) {
-            onRequestThumbnail(tabId)
+            request.onRequestThumbnail(tabId)
         }
     }
 }

@@ -72,7 +72,12 @@ internal fun Modifier.slimTabBoundsReporter(onBoundsChanged: (Float, Float) -> U
     }
 
 /** Reorder-shift target for a tab row animation. */
-private fun slimTabShiftTarget(isDragging: Boolean, reorderShiftY: Float): Float = if (isDragging) 0f else reorderShiftY
+private fun slimTabShiftTarget(isDragging: Boolean, reorderShiftY: Float): Float =
+    if (isDragging) {
+        0f
+    } else {
+        reorderShiftY
+    }
 
 /** Drag scale target for a tab row animation. */
 private fun slimTabScaleTarget(isDragging: Boolean, isDropTargetForGroup: Boolean): Float =
@@ -122,7 +127,11 @@ internal fun slimTabAnimatedModifier(
     return base.graphicsLayer {
         slimTabDragTransform(
             isDragging = isDragging,
-            offsetY = if (isDragging) dragOffsetYProvider() else shift.value,
+            offsetY = if (isDragging) {
+                dragOffsetYProvider()
+            } else {
+                shift.value
+            },
             scale = scale.value,
         )
     }

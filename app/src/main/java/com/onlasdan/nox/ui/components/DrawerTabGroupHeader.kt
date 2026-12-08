@@ -72,7 +72,11 @@ private fun TabGroupHeaderCount(tabCount: Int, colors: NoxColors) {
 /** Chevron showing whether a group is collapsed. */
 @Composable
 private fun TabGroupHeaderCollapseIcon(isCollapsed: Boolean, colors: NoxColors) {
-    val icon = if (isCollapsed) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.KeyboardArrowDown
+    val icon = if (isCollapsed) {
+        Icons.AutoMirrored.Filled.KeyboardArrowRight
+    } else {
+        Icons.Default.KeyboardArrowDown
+    }
     val description =
         if (isCollapsed) {
             stringResource(R.string.sidebar_expand)

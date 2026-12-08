@@ -83,7 +83,11 @@ private fun RowScope.SlimTabRowTitle(
     Text(
         text = titleText,
         style = MaterialTheme.typography.bodyMedium,
-        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+        fontWeight = if (isActive) {
+            FontWeight.Bold
+        } else {
+            FontWeight.Medium
+        },
         color = colors.ink,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -118,11 +122,22 @@ private fun SlimTabRowContent(
 }
 
 /** Dragging elevation order for a slim tab row. */
-private fun slimTabDraggingZIndex(isDragging: Boolean): Float = if (isDragging) DRAGGING_Z_INDEX else 0f
+private fun slimTabDraggingZIndex(isDragging: Boolean): Float =
+    if (isDragging) {
+        DRAGGING_Z_INDEX
+    } else {
+        0f
+    }
 
 /** Start indent for slim rows that belong to a group. */
 private fun Modifier.slimTabGroupIndent(groupColorHex: Long?): Modifier =
-    then(if (groupColorHex != null) Modifier.padding(start = 12.dp) else Modifier)
+    then(
+        if (groupColorHex != null) {
+            Modifier.padding(start = 12.dp)
+        } else {
+            Modifier
+        },
+    )
 
 /** Surface and content of a slim tab row. */
 @Composable

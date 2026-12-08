@@ -16,7 +16,11 @@ import com.onlasdan.nox.ui.theme.NoxColors
 
 /** Start indent for grouped grid rows. */
 private fun gridPairRowIndent(groupColorHex: Long?): Modifier =
-    if (groupColorHex != null) Modifier.padding(start = 8.dp) else Modifier
+    if (groupColorHex != null) {
+        Modifier.padding(start = 8.dp)
+    } else {
+        Modifier
+    }
 
 /** One grid card in a pair row. */
 @Composable
