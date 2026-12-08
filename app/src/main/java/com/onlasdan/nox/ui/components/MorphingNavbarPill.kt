@@ -47,6 +47,7 @@ import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -139,6 +140,8 @@ import com.onlasdan.nox.data.model.ReaderTheme
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.ui.screens.AboutScreen
 import com.onlasdan.nox.ui.screens.AdBlockingScreen
+import com.onlasdan.nox.ui.screens.AdBlockingScreenActions
+import com.onlasdan.nox.ui.screens.AdBlockingScreenState
 import com.onlasdan.nox.ui.screens.AdvancedScreen
 import com.onlasdan.nox.ui.screens.BookmarksScreen
 import com.onlasdan.nox.ui.screens.ClearDataScreen
@@ -1117,7 +1120,7 @@ private fun pillDockBarExit(motionScheme: MotionScheme): ExitTransition =
  * Content column of the expanded pill: sheet content plus the dock bar.
  */
 @Composable
-private fun ExpandedPillContentColumn(
+private fun ColumnScope.ExpandedPillContentColumn(
     scope: AnimatedVisibilityScope,
     state: PillContentState,
     content: @Composable ColumnScope.() -> Unit,
@@ -1125,21 +1128,23 @@ private fun ExpandedPillContentColumn(
     NoxPillGlassTheme {
         Column(
             modifier =
-                with(scope) {
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .then(
-                            if (state.isMenuSheet) {
-                                Modifier.nestedScroll(state.menuNestedScrollConnection)
-                            } else {
-                                Modifier
-                            },
-                        ).animateEnterExit(
-                            enter = fadeIn(state.motionScheme.fastEffectsSpec()),
-                            exit = fadeOut(state.motionScheme.fastEffectsSpec()),
-                        )
-                },
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .then(
+                        if (state.isMenuSheet) {
+                            Modifier.nestedScroll(state.menuNestedScrollConnection)
+                        } else {
+                            Modifier
+                        },
+                    ).then(
+                        with(scope) {
+                            Modifier.animateEnterExit(
+                                enter = fadeIn(state.motionScheme.fastEffectsSpec()),
+                                exit = fadeOut(state.motionScheme.fastEffectsSpec()),
+                            )
+                        },
+                    ),
         ) {
             content()
         }
@@ -1448,7 +1453,7 @@ private fun collapsedPillSurfaceColor(): Color =
  * Frosted backdrop of the collapsed morph pill.
  */
 @Composable
-private fun CollapsedPillBackdrop(morphRunning: Boolean) {
+private fun BoxScope.CollapsedPillBackdrop(morphRunning: Boolean) {
     FrostedGlassBackdrop(
         tintColor = NoxPalette.GlassMenu.copy(alpha = 0.55f),
         blurRadius = 26.dp,
@@ -1668,13 +1673,13 @@ private data class MorphSheetContentActions(
     val onSaveCustomSearchEngine: (String, String, String) -> Unit = { _, _, _ -> },
     val onPickHomepage: (String) -> Unit = {},
     val onSaveCustomHomepageUrl: (String) -> Unit = {},
-    val onPickDownloadManager: () -> Unit = {},
-    val onPickDownloadLocation: () -> Unit = {},
-    val onPickVideoPlayer: () -> Unit = {},
+    val onPickDownloadManager: (String) -> Unit = {},
+    val onPickDownloadLocation: (String) -> Unit = {},
+    val onPickVideoPlayer: (String) -> Unit = {},
     val onPickAdBlock: (String) -> Unit = {},
     val onPickTextSize: (Int) -> Unit = {},
     val onPickOrientation: (String) -> Unit = {},
-    val onPickLanguage: () -> Unit = {},
+    val onPickLanguage: (String) -> Unit = {},
     val onPickFont: (String) -> Unit = {},
     val onToggleAutoHide: () -> Unit = {},
     val onToggleTabBar: () -> Unit = {},
@@ -1894,26 +1899,32 @@ private fun MorphSheetNetworkLogContent(state: MorphSheetContentState, actions: 
 private fun MorphSheetAdBlockingContent(state: MorphSheetContentState, actions: MorphSheetContentActions) {
     val ext = LocalExtendedFeatures.current
     AdBlockingScreen(
-        settings = state.settings,
-        subscriptions = ext.state.adFilterSubscriptions,
-        blockedSessionCount = ext.state.blockedSessionCount,
-        activeTabBlockedCount = ext.state.activeTabBlockedCount,
-        totalAdsBlocked = ext.state.totalAdsBlocked,
-        activeRuleCount = ext.state.activeAdRuleCount,
-        isUpdatingFilters = ext.state.isUpdatingFilters,
-        onBack = actions.onPopMorph,
-        onToggleEnabled = ext.actions.onToggleAdBlocking,
-        onToggleBuiltin = ext.actions.onToggleBuiltinAdFilters,
-        onAddCustomFilter = ext.actions.onAddCustomAdFilter,
-        onRemoveCustomFilter = ext.actions.onRemoveCustomFilter,
-        onRemoveCosmeticSelector = ext.actions.onRemoveCosmeticSelector,
-        onAddSubscription = ext.actions.onAddAdSubscription,
-        onToggleSubscription = ext.actions.onToggleAdSubscription,
-        onDeleteSubscription = ext.actions.onDeleteAdSubscription,
-        onUpdateAllSubscriptions = ext.actions.onUpdateAllAdSubscriptions,
-        onStartMarkAsAd = ext.actions.onStartMarkAsAd,
-        inSheet = true,
-        onCloseSheet = actions.onCollapseAll,
+        state =
+            AdBlockingScreenState(
+                settings = state.settings,
+                subscriptions = ext.state.adFilterSubscriptions,
+                blockedSessionCount = ext.state.blockedSessionCount,
+                activeTabBlockedCount = ext.state.activeTabBlockedCount,
+                totalAdsBlocked = ext.state.totalAdsBlocked,
+                activeRuleCount = ext.state.activeAdRuleCount,
+                isUpdatingFilters = ext.state.isUpdatingFilters,
+                inSheet = true,
+            ),
+        actions =
+            AdBlockingScreenActions(
+                onBack = actions.onPopMorph,
+                onToggleEnabled = ext.actions.onToggleAdBlocking,
+                onToggleBuiltin = ext.actions.onToggleBuiltinAdFilters,
+                onAddCustomFilter = ext.actions.onAddCustomAdFilter,
+                onRemoveCustomFilter = ext.actions.onRemoveCustomFilter,
+                onRemoveCosmeticSelector = ext.actions.onRemoveCosmeticSelector,
+                onAddSubscription = ext.actions.onAddAdSubscription,
+                onToggleSubscription = ext.actions.onToggleAdSubscription,
+                onDeleteSubscription = ext.actions.onDeleteAdSubscription,
+                onUpdateAllSubscriptions = ext.actions.onUpdateAllAdSubscriptions,
+                onStartMarkAsAd = ext.actions.onStartMarkAsAd,
+                onCloseSheet = actions.onCollapseAll,
+            ),
     )
 }
 

@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -731,7 +733,7 @@ private fun MenuPanelGrid(state: MenuPanelState, status: MenuGridStatus) {
 
 /** Renders the menu icon grid and its drag tooltip. */
 @Composable
-private fun MenuGridLazyGrid(
+private fun RowScope.MenuGridLazyGrid(
     state: MenuPanelState,
     status: MenuGridStatus,
     motion: MenuTileMotion,
@@ -987,7 +989,7 @@ private fun MenuTileBox(
 
 /** Renders the status dot of a toggle menu tile. */
 @Composable
-private fun MenuTileStatusDot(isStatusActive: Boolean) {
+private fun BoxScope.MenuTileStatusDot(isStatusActive: Boolean) {
     val colors = LocalNoxColors.current
     Box(
         modifier =

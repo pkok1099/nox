@@ -46,6 +46,7 @@ import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.SiteConfig
+import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.network.AdBlockerEngine
 import com.onlasdan.nox.network.DnsOverHttpsResolver

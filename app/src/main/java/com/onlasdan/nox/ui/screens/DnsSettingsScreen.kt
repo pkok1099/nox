@@ -580,7 +580,7 @@ private fun DnsTestRow(state: DnsSettingsState) {
  * Displays the DNS test domain input field.
  */
 @Composable
-private fun DnsTestDomainField(state: DnsSettingsState) {
+private fun RowScope.DnsTestDomainField(state: DnsSettingsState) {
     val colors = LocalNoxColors.current
     OutlinedTextField(
         value = state.testDomain.value,

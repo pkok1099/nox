@@ -8,9 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1182,7 +1185,7 @@ private fun SettingsToggleEntryRow(
  * Navigation row of the settings entries list.
  */
 @Composable
-private fun SettingsNavEntryRow(entry: SettingEntry) {
+private fun ColumnScope.SettingsNavEntryRow(entry: SettingEntry) {
     val focusManager = LocalFocusManager.current
     NoxRowItem(
         title = entry.title,
@@ -1380,7 +1383,7 @@ private data class ReaderThemeButtonConfig(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReaderThemeButton(
+private fun RowScope.ReaderThemeButton(
     config: ReaderThemeButtonConfig,
     selected: Boolean,
     onSelectTheme: (ReaderTheme) -> Unit,
@@ -1715,7 +1718,7 @@ private fun fontFamilyOptionBorder(selected: Boolean): BorderStroke {
  * Label of a font family option: name plus a check mark when selected.
  */
 @Composable
-private fun FontFamilyOptionLabel(opt: String, selected: Boolean) {
+private fun RowScope.FontFamilyOptionLabel(opt: String, selected: Boolean) {
     val colors = LocalNoxColors.current
     Text(
         text = opt,
@@ -1930,7 +1933,7 @@ private data class SettingEntry(
     /**
      * The section of the setting entry.
      */
-    val section: String,
+    val section: String = "",
     /**
      * The icon of the setting entry.
      */

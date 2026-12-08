@@ -168,7 +168,7 @@ private fun ReadAloudBarIcon() {
 
 /** Displays the read aloud bar title and progress. */
 @Composable
-private fun ReadAloudBarTitle(state: ReadAloudState) {
+private fun RowScope.ReadAloudBarTitle(state: ReadAloudState) {
     Column(modifier = Modifier.weight(1f)) {
         Text(
             text = state.title.ifBlank { "Read aloud" },
@@ -668,7 +668,7 @@ private fun ContextMenuHeaderBadge(icon: ImageVector, label: String) {
 
 /** Displays the web context menu dialog header texts. */
 @Composable
-private fun ContextMenuHeaderTexts(data: ContextMenuData) {
+private fun RowScope.ContextMenuHeaderTexts(data: ContextMenuData) {
     val colors = LocalNoxColors.current
     Column(
         modifier = Modifier.weight(1f),

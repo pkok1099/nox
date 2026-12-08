@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -1576,7 +1577,7 @@ private fun GridTabCardHeader(
 
 /** Thumbnail area of a grid tab card. */
 @Composable
-private fun GridTabCardThumbnail(
+private fun ColumnScope.GridTabCardThumbnail(
     thumbnail: Bitmap?,
     titleText: String,
     favicon: Bitmap?,

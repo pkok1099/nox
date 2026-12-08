@@ -19,6 +19,7 @@ import com.onlasdan.nox.data.local.TabDao
 import com.onlasdan.nox.data.local.TabEntity
 import com.onlasdan.nox.data.local.UserScriptDao
 import com.onlasdan.nox.data.local.UserScriptEntity
+import com.onlasdan.nox.data.local.tagList
 import com.onlasdan.nox.data.model.NoxSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow

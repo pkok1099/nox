@@ -834,7 +834,7 @@ private fun TabCardMainRow(
 
 /** Renders the favicon and title column of a tab card. */
 @Composable
-private fun TabCardContentRow(
+private fun RowScope.TabCardContentRow(
     tab: BrowserTab,
     isActive: Boolean,
     colors: NoxColors = LocalNoxColors.current,
@@ -854,7 +854,7 @@ private fun TabCardContentRow(
 
 /** Renders the title row and subtitle of a tab card. */
 @Composable
-private fun TabCardTitleColumn(
+private fun RowScope.TabCardTitleColumn(
     tab: BrowserTab,
     isActive: Boolean,
     colors: NoxColors = LocalNoxColors.current,
@@ -1073,7 +1073,7 @@ private fun IncognitoToggleIcon(isIncognitoMode: Boolean) {
 
 /** Renders the title and subtitle of the incognito toggle card. */
 @Composable
-private fun IncognitoToggleTexts(isIncognitoMode: Boolean, incognitoCount: Int) {
+private fun RowScope.IncognitoToggleTexts(isIncognitoMode: Boolean, incognitoCount: Int) {
     Column(
         modifier = Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(2.dp),
