@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.components.NoxSearchField
 import com.onlasdan.nox.ui.theme.LocalNoxColors
