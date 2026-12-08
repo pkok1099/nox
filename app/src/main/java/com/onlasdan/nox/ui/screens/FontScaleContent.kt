@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
 /**
  * Configuration of a font scale slider section.
  */
-private data class FontScaleConfig(
+internal data class FontScaleConfig(
     val title: String,
     val subtitle: String,
     val minPercent: Int,

@@ -70,7 +70,7 @@ internal data class SystemMoreActions(
 /**
  * Grouped actions of the settings panel body.
  */
-private data class SettingsPanelActions(
+internal data class SettingsPanelActions(
     val preference: PreferenceActions = PreferenceActions(),
     val storage: StorageActions = StorageActions(),
     val browser: BrowserActions = BrowserActions(),
