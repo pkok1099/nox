@@ -1,7 +1,6 @@
 package com.onlasdan.nox.ui.components
 
 import android.graphics.Bitmap
-import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -193,7 +192,7 @@ public fun rememberHardwareBlurRenderEffect(blurRadius: Dp): RenderEffect? {
             with(density) { blurRadius.toPx().coerceAtLeast(0f) }
         }
     return remember(blurPx) {
-        if (blurPx > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (blurPx > 0f) {
             AndroidRenderEffect
                 .createBlurEffect(
                     blurPx,
