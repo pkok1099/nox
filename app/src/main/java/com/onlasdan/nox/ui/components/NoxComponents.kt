@@ -1256,7 +1256,7 @@ private fun AnimatedVisibilityScope.SheetStackPanel(
         shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
         color = sheetBaseColor,
         contentColor = colors.ink,
-        border = if (colors.isNight) BorderStroke(1.dp, NoxPalette.GlassBorder) else null,
+        border = if (colors.isNight) { BorderStroke(1.dp, NoxPalette.GlassBorder) } else { null },
         tonalElevation = 0.dp,
     ) {
         MaterialExpressiveTheme(
@@ -1608,7 +1608,7 @@ private fun SheetPrimaryButton(
             } else {
                 modifier
                     .height(48.dp)
-                    .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+                    .then(if (testTag != null) { Modifier.testTag(testTag) } else { Modifier })
             },
     ) {
         Text(label, fontWeight = FontWeight.Bold)
@@ -1633,7 +1633,7 @@ private fun RowScope.SheetCancelButton(
             Modifier
                 .weight(1f)
                 .height(48.dp)
-                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+                .then(if (testTag != null) { Modifier.testTag(testTag) } else { Modifier }),
     ) {
         Text(label, fontWeight = FontWeight.Bold)
     }
@@ -2213,8 +2213,8 @@ private fun CheckboxBox(checked: Boolean, colors: NoxColors = LocalNoxColors.cur
     Surface(
         modifier = Modifier.size(22.dp),
         shape = RoundedCornerShape(4.dp),
-        color = if (checked) colors.accentDeep else Color.Transparent,
-        border = BorderStroke(2.dp, if (checked) colors.accentDeep else colors.hairline),
+        color = if (checked) { colors.accentDeep } else { Color.Transparent },
+        border = BorderStroke(2.dp, if (checked) { colors.accentDeep } else { colors.hairline }),
     ) {
         if (checked) {
             Box(contentAlignment = Alignment.Center) {
@@ -2459,7 +2459,7 @@ private fun RowScope.SearchFieldInput(
         modifier =
             Modifier
                 .weight(1f)
-                .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier),
+                .then(if (inputTestTag != null) { Modifier.testTag(inputTestTag) } else { Modifier }),
     )
 }
 
@@ -2529,7 +2529,7 @@ private fun SearchFieldClearButton(
             modifier =
                 Modifier
                     .size(44.dp)
-                    .then(if (clearTestTag != null) Modifier.testTag(clearTestTag) else Modifier),
+                    .then(if (clearTestTag != null) { Modifier.testTag(clearTestTag) } else { Modifier }),
         ) {
             Icon(
                 imageVector = Icons.Default.Close,

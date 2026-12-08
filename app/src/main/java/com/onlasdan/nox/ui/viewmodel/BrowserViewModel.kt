@@ -951,150 +951,147 @@ public class BrowserViewModel(
             @Suppress("UNCHECKED_CAST")
             val remoteCompletions = values[REMOTE_COMPLETIONS_INDEX] as List<String>
 
-            if (!cfg.searchSuggestionsEnabled) {
-                return@combine emptyList()
-            }
-
             val result = mutableListOf<SuggestionItem>()
-            val seenUrls = mutableSetOf<String>()
-            val seenQueries = mutableSetOf<String>()
+            if (cfg.searchSuggestionsEnabled) {
+                val seenUrls = mutableSetOf<String>()
+                val seenQueries = mutableSetOf<String>()
 
-            fun matches(vararg fields: String): Boolean =
-                query.isEmpty() || fields.any { it.contains(query, ignoreCase = true) }
+                fun matches(vararg fields: String): Boolean =
+                    query.isEmpty() || fields.any { it.contains(query, ignoreCase = true) }
 
-            openTabs
-                .filter { !it.isHomepage && matches(it.title, it.url, it.domain) }
-                .take(2)
-                .forEach { tab ->
-                    if (seenUrls.add(tab.url)) {
-                        result.add(
-                            SuggestionItem(
-                                id = "tab_${tab.id}",
-                                title = tab.title,
-                                url = tab.url,
-                                domain = tab.domain,
-                                sourceLabel = "Tab terbuka",
-                                existingTabId = tab.id,
-                            ),
-                        )
-                    }
-                }
-
-            favs
-                .filter { matches(it.title, it.url, it.domain) }
-                .take(2)
-                .forEach { fav ->
-                    if (seenUrls.add(fav.url)) {
-                        result.add(
-                            SuggestionItem(
-                                id = "fav_${fav.id}",
-                                title = fav.title,
-                                url = fav.url,
-                                domain = fav.domain,
-                                sourceLabel = "Favorit",
-                            ),
-                        )
-                    }
-                }
-
-            bkms
-                .filter { matches(it.title, it.url, it.domain) }
-                .take(2)
-                .forEach { b ->
-                    if (seenUrls.add(b.url)) {
-                        result.add(
-                            SuggestionItem(
-                                id = "bkm_${b.id}",
-                                title = b.title,
-                                url = b.url,
-                                domain = b.domain,
-                                sourceLabel = "Bookmark",
-                            ),
-                        )
-                    }
-                }
-
-            hist
-                .filter { matches(it.title, it.url, it.domain) }
-                .take(2)
-                .forEach { h ->
-                    if (seenUrls.add(h.url)) {
-                        result.add(
-                            SuggestionItem(
-                                id = "hist_${h.id}",
-                                title = h.title,
-                                url = h.url,
-                                domain = h.domain,
-                                sourceLabel = "Riwayat",
-                            ),
-                        )
-                    }
-                }
-
-            if (query.isNotEmpty()) {
-                val target = UrlHelper.extractSuggestionQuery(query, cfg)
-                val activeEngine = target?.engine ?: UrlHelper.activeSearchEngine(cfg)
-                val shortcutPrefix = target?.shortcutPrefix.orEmpty()
-                val effectiveQuery = target?.query ?: query
-
-                sHist
-                    .filter { it.query.contains(effectiveQuery, ignoreCase = true) }
+                openTabs
+                    .filter { !it.isHomepage && matches(it.title, it.url, it.domain) }
                     .take(2)
-                    .forEach { sh ->
-                        val searchUrl = UrlHelper.buildSearchUrl(activeEngine, sh.query)
-                        if (seenUrls.add(searchUrl)) {
-                            seenQueries.add(sh.query.lowercase(Locale.ROOT))
+                    .forEach { tab ->
+                        if (seenUrls.add(tab.url)) {
                             result.add(
                                 SuggestionItem(
-                                    id = "sh_${sh.id}",
-                                    title = sh.query,
-                                    url = searchUrl,
-                                    domain = activeEngine.name,
-                                    sourceLabel = "Riwayat cari",
-                                    isSearchQuery = true,
-                                    queryText = "$shortcutPrefix${sh.query}",
+                                    id = "tab_${tab.id}",
+                                    title = tab.title,
+                                    url = tab.url,
+                                    domain = tab.domain,
+                                    sourceLabel = "Tab terbuka",
+                                    existingTabId = tab.id,
                                 ),
                             )
                         }
                     }
 
-                remoteCompletions.take(MAX_REMOTE_COMPLETIONS).forEachIndexed { idx, completion ->
-                    val normalized = completion.trim()
-                    if (normalized.isNotEmpty() && seenQueries.add(normalized.lowercase(Locale.ROOT))) {
-                        val searchUrl = UrlHelper.buildSearchUrl(activeEngine, normalized)
-                        if (seenUrls.add(searchUrl)) {
+                favs
+                    .filter { matches(it.title, it.url, it.domain) }
+                    .take(2)
+                    .forEach { fav ->
+                        if (seenUrls.add(fav.url)) {
                             result.add(
                                 SuggestionItem(
-                                    id = "api_${idx}_${normalized.hashCode()}",
-                                    title = normalized,
-                                    url = searchUrl,
-                                    domain = activeEngine.name,
-                                    sourceLabel = "Saran ${activeEngine.name}",
-                                    isSearchQuery = true,
-                                    queryText = "$shortcutPrefix$normalized",
-                                    isRemoteSuggestion = true,
+                                    id = "fav_${fav.id}",
+                                    title = fav.title,
+                                    url = fav.url,
+                                    domain = fav.domain,
+                                    sourceLabel = "Favorit",
                                 ),
                             )
                         }
                     }
-                }
 
-                val directSearchUrl = UrlHelper.buildSearchUrl(activeEngine, effectiveQuery)
-                if (seenUrls.add(directSearchUrl)) {
-                    result.add(
-                        SuggestionItem(
-                            id = "search_now",
-                            title = "Cari \"$effectiveQuery\" di ${activeEngine.name}",
-                            url = directSearchUrl,
-                            domain = activeEngine.name,
-                            sourceLabel = "Mesin pencari",
-                            isSearchQuery = true,
-                            queryText = "$shortcutPrefix$effectiveQuery",
-                        ),
-                    )
+                bkms
+                    .filter { matches(it.title, it.url, it.domain) }
+                    .take(2)
+                    .forEach { b ->
+                        if (seenUrls.add(b.url)) {
+                            result.add(
+                                SuggestionItem(
+                                    id = "bkm_${b.id}",
+                                    title = b.title,
+                                    url = b.url,
+                                    domain = b.domain,
+                                    sourceLabel = "Bookmark",
+                                ),
+                            )
+                        }
+                    }
+
+                hist
+                    .filter { matches(it.title, it.url, it.domain) }
+                    .take(2)
+                    .forEach { h ->
+                        if (seenUrls.add(h.url)) {
+                            result.add(
+                                SuggestionItem(
+                                    id = "hist_${h.id}",
+                                    title = h.title,
+                                    url = h.url,
+                                    domain = h.domain,
+                                    sourceLabel = "Riwayat",
+                                ),
+                            )
+                        }
+                    }
+
+                if (query.isNotEmpty()) {
+                    val target = UrlHelper.extractSuggestionQuery(query, cfg)
+                    val activeEngine = target?.engine ?: UrlHelper.activeSearchEngine(cfg)
+                    val shortcutPrefix = target?.shortcutPrefix.orEmpty()
+                    val effectiveQuery = target?.query ?: query
+
+                    sHist
+                        .filter { it.query.contains(effectiveQuery, ignoreCase = true) }
+                        .take(2)
+                        .forEach { sh ->
+                            val searchUrl = UrlHelper.buildSearchUrl(activeEngine, sh.query)
+                            if (seenUrls.add(searchUrl)) {
+                                seenQueries.add(sh.query.lowercase(Locale.ROOT))
+                                result.add(
+                                    SuggestionItem(
+                                        id = "sh_${sh.id}",
+                                        title = sh.query,
+                                        url = searchUrl,
+                                        domain = activeEngine.name,
+                                        sourceLabel = "Riwayat cari",
+                                        isSearchQuery = true,
+                                        queryText = "$shortcutPrefix${sh.query}",
+                                    ),
+                                )
+                            }
+                        }
+
+                    remoteCompletions.take(MAX_REMOTE_COMPLETIONS).forEachIndexed { idx, completion ->
+                        val normalized = completion.trim()
+                        if (normalized.isNotEmpty() && seenQueries.add(normalized.lowercase(Locale.ROOT))) {
+                            val searchUrl = UrlHelper.buildSearchUrl(activeEngine, normalized)
+                            if (seenUrls.add(searchUrl)) {
+                                result.add(
+                                    SuggestionItem(
+                                        id = "api_${idx}_${normalized.hashCode()}",
+                                        title = normalized,
+                                        url = searchUrl,
+                                        domain = activeEngine.name,
+                                        sourceLabel = "Saran ${activeEngine.name}",
+                                        isSearchQuery = true,
+                                        queryText = "$shortcutPrefix$normalized",
+                                        isRemoteSuggestion = true,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    val directSearchUrl = UrlHelper.buildSearchUrl(activeEngine, effectiveQuery)
+                    if (seenUrls.add(directSearchUrl)) {
+                        result.add(
+                            SuggestionItem(
+                                id = "search_now",
+                                title = "Cari \"$effectiveQuery\" di ${activeEngine.name}",
+                                url = directSearchUrl,
+                                domain = activeEngine.name,
+                                sourceLabel = "Mesin pencari",
+                                isSearchQuery = true,
+                                queryText = "$shortcutPrefix$effectiveQuery",
+                            ),
+                        )
+                    }
                 }
             }
-
             result.take(MAX_SUGGESTIONS)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STATE_IN_TIMEOUT_MS), emptyList())
 
@@ -1641,7 +1638,11 @@ public class BrowserViewModel(
             return currentTabs.size
         }
         val idx = currentTabs.indexOfFirst { it.id == targetTabId }
-        return if (idx >= 0) idx else currentTabs.size
+        return if (idx >= 0) {
+            idx
+        } else {
+            currentTabs.size
+        }
     }
 
     /**
@@ -1654,7 +1655,11 @@ public class BrowserViewModel(
             return ids.size
         }
         val idx = ids.indexOf(targetTabId)
-        return if (idx >= 0) idx else ids.size
+        return if (idx >= 0) {
+            idx
+        } else {
+            ids.size
+        }
     }
 
     /**
@@ -2671,7 +2676,11 @@ public class BrowserViewModel(
      */
     private fun removeTabFromGroupsOnClose(cfg: NoxSettings, tabId: Long): NoxSettings {
         val updatedGroups = cfg.tabGroups.mapNotNull { g -> removeTabFromGroupEntry(g, tabId) }
-        return if (updatedGroups == cfg.tabGroups) cfg else cfg.copy(tabGroups = updatedGroups)
+        return if (updatedGroups == cfg.tabGroups) {
+            cfg
+        } else {
+            cfg.copy(tabGroups = updatedGroups)
+        }
     }
 
     /**
@@ -3598,10 +3607,9 @@ public class BrowserViewModel(
             return
         }
         dir.listFiles()?.forEach { child ->
-            if (skipWebViewFolder && child.name.equals("WebView", ignoreCase = true)) {
-                return@forEach
+            if (!skipWebViewFolder || !child.name.equals("WebView", ignoreCase = true)) {
+                runCatching { child.deleteRecursively() }
             }
-            runCatching { child.deleteRecursively() }
         }
     }
 
@@ -3895,10 +3903,15 @@ public class BrowserViewModel(
                         .listFiles()
                         ?.filter { it.name.startsWith("home_background_") && it != dest }
                         ?.forEach { it.delete() }
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        dest.outputStream().use { output -> input.copyTo(output) }
-                    } ?: return@runCatching null
-                    dest.absolutePath
+                    val copied =
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            dest.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    if (copied == null) {
+                        null
+                    } else {
+                        dest.absolutePath
+                    }
                 }.getOrNull()
             if (savedPath != null) {
                 repository.updateSettings { cfg ->
@@ -4934,10 +4947,25 @@ public class BrowserViewModel(
      */
     private fun downloadStatusLabel(status: Int, totalBytes: Long): String? =
         when (status) {
-            DownloadManager.STATUS_SUCCESSFUL -> "Selesai"
-            DownloadManager.STATUS_FAILED -> "Gagal"
-            DownloadManager.STATUS_PAUSED -> "Dijeda"
-            else -> if (totalBytes > 0L) "Mengunduh" else null
+            DownloadManager.STATUS_SUCCESSFUL -> {
+                "Selesai"
+            }
+
+            DownloadManager.STATUS_FAILED -> {
+                "Gagal"
+            }
+
+            DownloadManager.STATUS_PAUSED -> {
+                "Dijeda"
+            }
+
+            else -> {
+                if (totalBytes > 0L) {
+                    "Mengunduh"
+                } else {
+                    null
+                }
+            }
         }
 
     private suspend fun updateDownloadStatusFromCursor(
@@ -6402,15 +6430,15 @@ public class BrowserViewModel(
      */
     public fun saveWebDavConfig(draft: WebDavSyncSettings, plainPassword: String) {
         viewModelScope.launch {
-            val encrypted =
-                PasswordCrypto.encrypt(plainPassword).getOrElse {
-                    showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
-                    return@launch
+            val encrypted = PasswordCrypto.encrypt(plainPassword).getOrNull()
+            if (encrypted == null) {
+                showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
+            } else {
+                repository.updateSettings { cfg ->
+                    cfg.copy(webDavSync = draft.copy(encryptedPassword = encrypted))
                 }
-            repository.updateSettings { cfg ->
-                cfg.copy(webDavSync = draft.copy(encryptedPassword = encrypted))
+                showToast("Pengaturan WebDAV disimpan.")
             }
-            showToast("Pengaturan WebDAV disimpan.")
         }
     }
 

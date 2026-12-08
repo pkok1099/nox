@@ -357,8 +357,8 @@ private class MenuPanelState(
         val center = (pointerPos - offsetInItem) + Offset(itemSize.width / 2f, itemSize.height / 2f)
         val targetInfo =
             dependencies.gridState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                val targetKey = info.key as? String ?: return@firstOrNull false
-                targetKey != itemKey && isInsideCenter(center, info)
+                val targetKey = info.key as? String
+                targetKey != null && targetKey != itemKey && isInsideCenter(center, info)
             } ?: return
         val targetKey = targetInfo.key as? String ?: return
         val currentList = orderedItems
@@ -570,21 +570,21 @@ private fun MenuAutoScrollEffect(state: MenuPanelState) {
         val activeKey = state.draggedItemKey
         if (activeKey == null) {
             state.autoScrollVelocity = 0f
-            return@LaunchedEffect
-        }
-        while (isActive) {
-            if (state.autoScrollVelocity != 0f) {
-                val scrolled = state.dependencies.gridState.scrollBy(state.autoScrollVelocity)
-                if (scrolled != 0f) {
-                    state.trySwapAtPosition(
-                        state.fingerPosition,
-                        activeKey,
-                        state.fingerOffsetInItem,
-                        state.draggedItemSize,
-                    )
+        } else {
+            while (isActive) {
+                if (state.autoScrollVelocity != 0f) {
+                    val scrolled = state.dependencies.gridState.scrollBy(state.autoScrollVelocity)
+                    if (scrolled != 0f) {
+                        state.trySwapAtPosition(
+                            state.fingerPosition,
+                            activeKey,
+                            state.fingerOffsetInItem,
+                            state.draggedItemSize,
+                        )
+                    }
                 }
+                delay(FRAME_DELAY_MS)
             }
-            delay(FRAME_DELAY_MS)
         }
     }
 }
@@ -1165,9 +1165,9 @@ public fun ToolsScreen(
         Column(modifier = toolsContentModifier()) {
             ToolsRowsA(settings, onFindInPage, onViewSource)
             ToolsRowsB(settings, onReaderMode, onToggleShowImages)
-            ToolsRowsC(settings)
+            ToolsRowsC()
             ToolsRowsD(settings)
-            ToolsRowsE(settings)
+            ToolsRowsE()
             ToolsRowsF(settings, onOpenUserAgent, onOpenSiteConfig)
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -1274,7 +1274,7 @@ private fun ShowImagesToggle(checked: Boolean, onToggle: () -> Unit) {
 
 /** Renders the resource-sniffer and network-log rows of the tools screen. */
 @Composable
-private fun ToolsRowsC(settings: NoxSettings) {
+private fun ToolsRowsC() {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxRowItem(
         title = "Resource sniffer",
@@ -1344,7 +1344,7 @@ private fun adBlockingValue(adBlockingEnabled: Boolean): String = "ON".takeIf { 
 
 /** Renders the save and saved-pages rows of the tools screen. */
 @Composable
-private fun ToolsRowsE(settings: NoxSettings) {
+private fun ToolsRowsE() {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxRowItem(
         title = "Save",

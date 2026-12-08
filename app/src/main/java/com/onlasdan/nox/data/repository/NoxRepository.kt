@@ -650,10 +650,10 @@ public class NoxRepository(
         var added = 0
         var updatedTags = 0
         var skipped = 0
-        parsed.forEach { item ->
+        for (item in parsed) {
             val cleanUrl = item.url.trim()
             if (cleanUrl.isBlank()) {
-                return@forEach
+                continue
             }
             val existing = bookmarkDao.findByUrl(cleanUrl)
             if (existing == null) {

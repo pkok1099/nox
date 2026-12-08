@@ -359,7 +359,12 @@ private data class CustomizationScreenState(
      * Returns the colors for the live homepage preview.
      */
     val previewColors: NoxColors
-        get() = if (previewIsDark) NightNoxColors else LightNoxColors
+        get() =
+            if (previewIsDark) {
+                NightNoxColors
+            } else {
+                LightNoxColors
+            }
 }
 
 /**

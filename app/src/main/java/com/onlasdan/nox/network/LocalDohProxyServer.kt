@@ -1,6 +1,7 @@
 package com.onlasdan.nox.network
 
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
@@ -58,13 +59,15 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
             val existing = serverSocket
             if (existing != null && !existing.isClosed && running.get()) {
                 onReady(existing.localPort)
-                return@execute
+            } else {
+                val bound = bindLoopbackServer()
+                if (bound != null) {
+                    serverSocket = bound
+                    running.set(true)
+                    startAcceptLoop(bound, running) { client -> clientExecutor.execute { handleClient(client) } }
+                    onReady(bound.localPort)
+                }
             }
-            val bound = bindLoopbackServer() ?: return@execute
-            serverSocket = bound
-            running.set(true)
-            startAcceptLoop(bound, running) { client -> clientExecutor.execute { handleClient(client) } }
-            onReady(bound.localPort)
         }
     }
 
@@ -124,22 +127,18 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
 
             else -> {
                 val method = parts[0].uppercase()
-                when (method) {
-                    "CONNECT" -> {
-                        serveConnect(client, clientOut, parts[1], parts[2], activeDohEndpoint)
-                    }
-
-                    else -> {
-                        servePlainRequest(
-                            client,
-                            clientOut,
-                            method,
-                            parts[1],
-                            parts[2],
-                            request.second,
-                            activeDohEndpoint,
-                        )
-                    }
+                if (method == "CONNECT") {
+                    serveConnect(client, clientOut, parts[1], parts[2], activeDohEndpoint)
+                } else {
+                    servePlainRequest(
+                        client,
+                        clientOut,
+                        method,
+                        parts[1],
+                        parts[2],
+                        request.second,
+                        activeDohEndpoint,
+                    )
                 }
             }
         }
@@ -190,7 +189,12 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         val uriHost = uri?.host.orEmpty()
         val rawHostPort =
             if (uriHost.isNotBlank()) {
-                val port = if (uri != null && uri.port > 0) uri.port else DEFAULT_HTTP_PORT
+                val port =
+                    if (uri != null && uri.port > 0) {
+                        uri.port
+                    } else {
+                        DEFAULT_HTTP_PORT
+                    }
                 "$uriHost:$port"
             } else {
                 hostHeader
@@ -227,7 +231,7 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
                 sock.soTimeout = SOCKET_TIMEOUT_MS
                 sock.connect(InetSocketAddress(addr, port), CONNECT_TIMEOUT_MS)
                 return sock
-            } catch (e: Exception) {
+            } catch (e: IOException) {
                 lastError = e
                 runCatching { sock.close() }
             }
@@ -284,12 +288,10 @@ private fun readHttpRequest(client: Socket): Pair<String, List<String>>? {
     val input = client.getInputStream()
     val requestLine = readLineRaw(input) ?: return null.also { client.close() }
     val headers = mutableListOf<String>()
-    while (true) {
-        val line = readLineRaw(input) ?: break
-        if (line.isEmpty()) {
-            break
-        }
+    var line = readLineRaw(input)
+    while (line != null && line.isNotEmpty()) {
         headers.add(line)
+        line = readLineRaw(input)
     }
     return requestLine to headers
 }

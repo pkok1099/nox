@@ -524,23 +524,25 @@ public class WebViewPool(
         /** Creates the long-click listener for the tab's WebView. */
         fun createListener(): View.OnLongClickListener =
             View.OnLongClickListener { view ->
-                val wv = view as? WebView ?: return@OnLongClickListener false
-                if (allowNextNativeLongPress) {
+                val wv = view as? WebView
+                if (wv == null) {
+                    false
+                } else if (allowNextNativeLongPress) {
                     allowNextNativeLongPress = false
-                    return@OnLongClickListener false
+                    false
+                } else if (wv.hitTestResult.type == WebView.HitTestResult.EDIT_TEXT_TYPE) {
+                    false
+                } else {
+                    wv.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    val baseTarget = buildLongPressTarget(wv.hitTestResult, wv.url, wv.title)
+                    if (isContactHitType(wv.hitTestResult.type)) {
+                        callbacks.onWebLongPress(tab.id, baseTarget)
+                        true
+                    } else {
+                        dispatchLongPressInspection(wv, baseTarget, wv.hitTestResult.type)
+                        true
+                    }
                 }
-                val hit = wv.hitTestResult
-                if (hit.type == WebView.HitTestResult.EDIT_TEXT_TYPE) {
-                    return@OnLongClickListener false
-                }
-                wv.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                val baseTarget = buildLongPressTarget(hit, wv.url, wv.title)
-                if (isContactHitType(hit.type)) {
-                    callbacks.onWebLongPress(tab.id, baseTarget)
-                    return@OnLongClickListener true
-                }
-                dispatchLongPressInspection(wv, baseTarget, hit.type)
-                true
             }
 
         /** Builds the context-menu target for a long-pressed element. */
@@ -2089,7 +2091,12 @@ public class WebViewPool(
         if (view == null) {
             return
         }
-        val script = if (!enable) NIGHT_MODE_OFF_JS else NIGHT_MODE_ON_JS
+        val script =
+            if (!enable) {
+                NIGHT_MODE_OFF_JS
+            } else {
+                NIGHT_MODE_ON_JS
+            }
         view.evaluateJavascript(script, null)
     }
 

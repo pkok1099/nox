@@ -36,7 +36,14 @@ private const val DRAWER_WIDTH_FRACTION = 0.86f
  * The class options.
  */
 public enum class NoxDrawerSide {
+    /**
+     * The left of the noxdrawerside.
+     */
     Left,
+
+    /**
+     * The right of the noxdrawerside.
+     */
     Right,
 }
 

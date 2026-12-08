@@ -33,8 +33,19 @@ public enum class PillPanelMode {
  * The class options.
  */
 public enum class MenuSheetAnchor {
+    /**
+     * The expanded of the menusheetanchor.
+     */
     Expanded,
+
+    /**
+     * The half of the menusheetanchor.
+     */
     Half,
+
+    /**
+     * The dismissed of the menusheetanchor.
+     */
     Dismissed,
 }
 
@@ -283,6 +294,7 @@ public sealed interface MorphSheet {
 
     /**
      * The picker.
+     * @param sheet The sheet.
      */
     public data class Picker(val sheet: NoxSheet) : MorphSheet {
         override val stackKey: String = "picker_${sheet::class.simpleName}"
@@ -515,6 +527,7 @@ public data class ClosedTabSnapshot(
 
 /**
  * The class options.
+ * @param label The label.
  */
 public enum class SniffedCategory(public val label: String) {
     /**

@@ -520,6 +520,9 @@ public class SettingsRepository private constructor(
         editSerialized { it[key] = value }
     }
 
+    /**
+     * The remove key of the keys.
+     */
     public suspend fun <T> removeKey(key: Preferences.Key<T>) {
         editSerialized { it.remove(key) }
     }

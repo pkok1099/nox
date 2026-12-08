@@ -520,8 +520,8 @@ private fun RowScope.DrawerToggleActionButton(data: DrawerToggleActionData) {
     val colors = LocalNoxColors.current
     Surface(
         shape = RoundedCornerShape(4.dp),
-        color = if (data.selected) colors.accentSoft else colors.softSurface,
-        border = BorderStroke(1.dp, if (data.selected) colors.accentLabel else colors.hairline),
+        color = if (data.selected) { colors.accentSoft } else { colors.softSurface },
+        border = BorderStroke(1.dp, if (data.selected) { colors.accentLabel } else { colors.hairline }),
         modifier =
             Modifier
                 .weight(1f)
@@ -548,7 +548,7 @@ private fun DrawerToggleActionContent(data: DrawerToggleActionData) {
             text = data.label,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (data.selected) LocalNoxColors.current.accentLabel else LocalNoxColors.current.ink,
+            color = if (data.selected) { LocalNoxColors.current.accentLabel } else { LocalNoxColors.current.ink },
             maxLines = 1,
         )
     }
@@ -559,9 +559,9 @@ private fun DrawerToggleActionContent(data: DrawerToggleActionData) {
 private fun DrawerToggleActionIcon(data: DrawerToggleActionData) {
     val colors = LocalNoxColors.current
     Icon(
-        imageVector = if (data.selected) data.selectedIcon else data.unselectedIcon,
+        imageVector = if (data.selected) { data.selectedIcon } else { data.unselectedIcon },
         contentDescription = null,
-        tint = if (data.selected) colors.accentLabel else colors.ink,
+        tint = if (data.selected) { colors.accentLabel } else { colors.ink },
         modifier = Modifier.size(16.dp),
     )
 }
@@ -818,8 +818,8 @@ private fun RowScope.DrawerSheetFooterContent() {
 private fun DrawerSheetAddDialog(state: DrawerSheetState) {
     val ext = LocalExtendedFeatures.current
     NoxAddBookmarkDialog(
-        initialUrl = if (state.derived.hasWebPage) state.derived.activeUrl else "",
-        initialTitle = if (state.derived.hasWebPage) state.activeTab?.title.orEmpty() else "",
+        initialUrl = if (state.derived.hasWebPage) { state.derived.activeUrl } else { "" },
+        initialTitle = if (state.derived.hasWebPage) { state.activeTab?.title.orEmpty() } else { "" },
         defaultFavorite = true,
         onDismiss = state.onDismissAddDialog,
         onSave = { title, url, isFav ->
@@ -832,8 +832,8 @@ private fun DrawerSheetAddDialog(state: DrawerSheetState) {
 @Composable
 private fun DrawerFilterChip(data: DrawerFilterChipData, modifier: Modifier = Modifier) {
     val colors = LocalNoxColors.current
-    val containerColor = if (data.selected) colors.accentSoft else colors.softSurface
-    val borderColor = if (data.selected) colors.accentLabel else colors.hairline
+    val containerColor = if (data.selected) { colors.accentSoft } else { colors.softSurface }
+    val borderColor = if (data.selected) { colors.accentLabel } else { colors.hairline }
     Surface(
         shape = RoundedCornerShape(4.dp),
         color = containerColor,
@@ -848,7 +848,7 @@ private fun DrawerFilterChip(data: DrawerFilterChipData, modifier: Modifier = Mo
 @Composable
 private fun DrawerFilterChipContent(data: DrawerFilterChipData) {
     val colors = LocalNoxColors.current
-    val iconTint = if (data.selected) colors.accentLabel else colors.muted
+    val iconTint = if (data.selected) { colors.accentLabel } else { colors.muted }
     Row(
         modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -872,8 +872,8 @@ private fun DrawerFilterChipLabel(data: DrawerFilterChipData) {
     Text(
         text = data.label,
         fontSize = 12.sp,
-        fontWeight = if (data.selected) FontWeight.Bold else FontWeight.Medium,
-        color = if (data.selected) colors.accentLabel else colors.ink,
+        fontWeight = if (data.selected) { FontWeight.Bold } else { FontWeight.Medium },
+        color = if (data.selected) { colors.accentLabel } else { colors.ink },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
@@ -974,14 +974,14 @@ private fun DrawerBookmarkRowFavoriteButton(data: DrawerBookmarkRowData) {
         modifier = Modifier.size(44.dp).testTag("drawer_favorite_toggle_${data.bookmark.id}"),
     ) {
         Icon(
-            imageVector = if (data.bookmark.isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+            imageVector = if (data.bookmark.isFavorite) { Icons.Filled.Star } else { Icons.Outlined.StarOutline },
             contentDescription =
                 if (data.bookmark.isFavorite) {
                     stringResource(R.string.bookmarks_remove_favorite)
                 } else {
                     stringResource(R.string.bookmarks_make_favorite)
                 },
-            tint = if (data.bookmark.isFavorite) colors.accent else colors.muted,
+            tint = if (data.bookmark.isFavorite) { colors.accent } else { colors.muted },
             modifier = Modifier.size(20.dp),
         )
     }
@@ -1152,9 +1152,9 @@ private fun AddBookmarkFavoriteLabel(isFavorite: Boolean) {
 @Composable
 private fun AddBookmarkFavoriteIcon(isFavorite: Boolean) {
     Icon(
-        imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+        imageVector = if (isFavorite) { Icons.Filled.Star } else { Icons.Outlined.StarOutline },
         contentDescription = null,
-        tint = if (isFavorite) LocalNoxColors.current.accent else LocalNoxColors.current.muted,
+        tint = if (isFavorite) { LocalNoxColors.current.accent } else { LocalNoxColors.current.muted },
         modifier = Modifier.size(20.dp),
     )
 }

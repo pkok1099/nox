@@ -272,6 +272,9 @@ private val readerExtractionScript: String =
     })()
     """.trimIndent()
 
+/**
+ * The reader extractor of the readerextractor.
+ */
 public object ReaderExtractor {
     /**
      * The extraction script.

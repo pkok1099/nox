@@ -96,13 +96,37 @@ import java.util.Locale
  * Grouped parameters for [AdBlockingScreen].
  */
 public data class AdBlockingScreenState(
+    /**
+     * The settings of the adblockingscreenstate.
+     */
     public val settings: NoxSettings = NoxSettings(),
+    /**
+     * The subscriptions of the adblockingscreenstate.
+     */
     public val subscriptions: List<AdFilterSubscriptionEntity> = emptyList(),
+    /**
+     * The blocked session count of the adblockingscreenstate.
+     */
     public val blockedSessionCount: Int = 0,
+    /**
+     * The active rule count of the adblockingscreenstate.
+     */
     public val activeRuleCount: Int = 0,
+    /**
+     * Whether it is updating filters.
+     */
     public val isUpdatingFilters: Boolean = false,
+    /**
+     * The active tab blocked count of the adblockingscreenstate.
+     */
     public val activeTabBlockedCount: Int = 0,
+    /**
+     * The total ads blocked of the adblockingscreenstate.
+     */
     public val totalAdsBlocked: Long = 0L,
+    /**
+     * The in sheet of the adblockingscreenstate.
+     */
     public val inSheet: Boolean = false,
 )
 
@@ -110,17 +134,53 @@ public data class AdBlockingScreenState(
  * Grouped parameters for [AdBlockingScreen].
  */
 public data class AdBlockingScreenActions(
+    /**
+     * Callback invoked when back.
+     */
     public val onBack: () -> Unit = {},
+    /**
+     * Callback invoked when toggle enabled.
+     */
     public val onToggleEnabled: () -> Unit = {},
+    /**
+     * Callback invoked when toggle builtin.
+     */
     public val onToggleBuiltin: () -> Unit = {},
+    /**
+     * Callback invoked when add custom filter.
+     */
     public val onAddCustomFilter: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when remove custom filter.
+     */
     public val onRemoveCustomFilter: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when remove cosmetic selector.
+     */
     public val onRemoveCosmeticSelector: (String, String) -> Unit = { _, _ -> },
+    /**
+     * Callback invoked when add subscription.
+     */
     public val onAddSubscription: (String, String) -> Unit = { _, _ -> },
+    /**
+     * Callback invoked when toggle subscription.
+     */
     public val onToggleSubscription: (Long, Boolean) -> Unit = { _, _ -> },
+    /**
+     * Callback invoked when delete subscription.
+     */
     public val onDeleteSubscription: (Long) -> Unit = { _ -> },
+    /**
+     * Callback invoked when update all subscriptions.
+     */
     public val onUpdateAllSubscriptions: () -> Unit = {},
+    /**
+     * Callback invoked when start mark as ad.
+     */
     public val onStartMarkAsAd: () -> Unit = {},
+    /**
+     * Callback invoked when close sheet.
+     */
     public val onCloseSheet: (() -> Unit)? = null,
 )
 
@@ -665,17 +725,13 @@ private fun DeleteIconButton(description: String, onClick: () -> Unit) {
 @Composable
 private fun AdBlockingSubscriptionsHeader(state: AdBlockingScreenState, onShowAddSubDialog: () -> Unit) {
     val colors = LocalNoxColors.current
-    AdBlockingSubscriptionsHeaderRow(state, onShowAddSubDialog, colors)
+    AdBlockingSubscriptionsHeaderRow(onShowAddSubDialog, colors)
     AdBlockingUpdatingText(state, colors)
 }
 
 /** Renders the title and add button of the subscriptions header. */
 @Composable
-private fun AdBlockingSubscriptionsHeaderRow(
-    state: AdBlockingScreenState,
-    onShowAddSubDialog: () -> Unit,
-    colors: NoxColors,
-) {
+private fun AdBlockingSubscriptionsHeaderRow(onShowAddSubDialog: () -> Unit, colors: NoxColors) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

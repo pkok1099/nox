@@ -842,7 +842,7 @@ private fun BookmarksItemTrailing(
     state: BookmarksScreenState,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        BookmarksFavoriteToggle(bookmark, state)
+        BookmarksFavoriteToggle(bookmark)
         BookmarksTagEditButton(bookmark, itemTags, state)
         BookmarksDeleteButton(bookmark, state)
     }
@@ -852,7 +852,7 @@ private fun BookmarksItemTrailing(
  * Displays the favorite toggle of one bookmark list item.
  */
 @Composable
-private fun BookmarksFavoriteToggle(bookmark: BookmarkEntity, state: BookmarksScreenState) {
+private fun BookmarksFavoriteToggle(bookmark: BookmarkEntity) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
     val starIcon =

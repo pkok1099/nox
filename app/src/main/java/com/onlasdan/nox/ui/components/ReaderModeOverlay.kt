@@ -233,8 +233,18 @@ private fun readerThemeColors(settings: NoxSettings): ReaderThemeColors {
         fg = fg,
         muted = Color(rTheme.mutedHex),
         isDarkReader = isDarkReader,
-        cardSurface = if (isDarkReader) NoxPalette.NightElevated else fg.copy(alpha = 0.05f),
-        articleFont = if (settings.readerUseSerif) FontFamily.Serif else FontFamily.SansSerif,
+        cardSurface =
+            if (isDarkReader) {
+                NoxPalette.NightElevated
+            } else {
+                fg.copy(alpha = 0.05f)
+            },
+        articleFont =
+            if (settings.readerUseSerif) {
+                FontFamily.Serif
+            } else {
+                FontFamily.SansSerif
+            },
     )
 }
 
@@ -1303,9 +1313,24 @@ private fun RowScope.ReaderPopoverFontPill(
 ) {
     ReaderFontChoicePill(
         ReaderFontChoicePillArgs(
-            label = if (useSerif) "Serif" else "Sans",
-            fontFamily = if (useSerif) FontFamily.Serif else FontFamily.SansSerif,
-            selected = if (useSerif) state.settings.readerUseSerif else !state.settings.readerUseSerif,
+            label =
+                if (useSerif) {
+                    "Serif"
+                } else {
+                    "Sans"
+                },
+            fontFamily =
+                if (useSerif) {
+                    FontFamily.Serif
+                } else {
+                    FontFamily.SansSerif
+                },
+            selected =
+                if (useSerif) {
+                    state.settings.readerUseSerif
+                } else {
+                    !state.settings.readerUseSerif
+                },
             onClick = {
                 if (useSerif != state.settings.readerUseSerif) {
                     state.ext.actions.onToggleReaderSerif()
@@ -1316,7 +1341,13 @@ private fun RowScope.ReaderPopoverFontPill(
             modifier =
                 Modifier
                     .weight(1f)
-                    .testTag(if (useSerif) "reader_font_serif" else "reader_font_sans"),
+                    .testTag(
+                        if (useSerif) {
+                            "reader_font_serif"
+                        } else {
+                            "reader_font_sans"
+                        },
+                    ),
         ),
     )
 }
@@ -1401,9 +1432,24 @@ private fun ReaderPopoverTextSizeButton(
         modifier =
             Modifier
                 .height(44.dp)
-                .testTag(if (increase) "reader_text_larger" else "reader_text_smaller"),
+                .testTag(
+                    if (increase) {
+                        "reader_text_larger"
+                    } else {
+                        "reader_text_smaller"
+                    },
+                ),
     ) {
-        Text(if (increase) "A+" else "A-", color = panel.fg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(
+            if (increase) {
+                "A+"
+            } else {
+                "A-"
+            },
+            color = panel.fg,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
