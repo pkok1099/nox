@@ -205,7 +205,10 @@ internal data class WebDavSyncContentArgs(
 /** Renders the body of the WebDAV sync screen. */
 @Composable
 private fun WebDavSyncContent(args: WebDavSyncContentArgs) {
-    val (cfg, isSyncing, actions, chrome) = args
+    val cfg = args.cfg
+    val isSyncing = args.isSyncing
+    val actions = args.actions
+    val chrome = args.chrome
     if (!chrome.inSheet) {
         BackHandler { chrome.onBack() }
     }
