@@ -1,0 +1,300 @@
+package com.onlasdan.nox.ui.screens
+
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+
+/**
+ * Fixed-size [SwipeRefreshLayout] that translates smoothly 1:1 with the user's finger for the top
+ * floating address-bar clearance without ever resizing the [WebView] (preventing Chromium viewport
+ * re-layout flicker and Compose-vs-RenderThread desync during slow scroll).
+ */
+internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) : SwipeRefreshLayout(context) {
+    /**
+     * The target web view of the nox top offset swipe refresh layout.
+     */
+    var targetWebView: android.webkit.WebView? = null
+
+    /**
+     * The min top offset px of the nox top offset swipe refresh layout.
+     */
+    var minTopOffsetPx: Float = 0f
+        private set
+
+    /**
+     * The max top offset px of the nox top offset swipe refresh layout.
+     */
+    var maxTopOffsetPx: Float = 0f
+        private set
+
+    /**
+     * The current top offset px of the nox top offset swipe refresh layout.
+     */
+    var currentTopOffsetPx: Float = 0f
+        private set
+
+    private var hasInitializedOffset = false
+    private var isFullScreenMode = false
+    private val touchSlop =
+        android.view.ViewConfiguration
+            .get(context)
+            .scaledTouchSlop
+            .toFloat()
+    private var downRawX = 0f
+    private var downRawY = 0f
+    private var lastRawY = 0f
+    private var isDraggingTopOffset = false
+    private var isHorizontalGesture = false
+
+    /**
+     * Resolves the safe top-offset bounds: zero minimum in fullscreen,
+     * otherwise the requested minimum clamped at zero, with the maximum
+     * clamped to at least the minimum.
+     */
+    private fun resolveSafeTopOffsetBounds(
+        minOffsetPx: Float,
+        maxOffsetPx: Float,
+        fullScreen: Boolean,
+    ): Pair<Float, Float> {
+        val safeMin =
+            if (fullScreen) {
+                0f
+            } else {
+                minOffsetPx.coerceAtLeast(0f)
+            }
+        return safeMin to maxOffsetPx.coerceAtLeast(safeMin)
+    }
+
+    /**
+     * Resets the top offset for fullscreen: offset and translation to zero.
+     * Returns whether fullscreen was active.
+     */
+    private fun resetTopOffsetForFullscreen(fullScreen: Boolean): Boolean {
+        if (fullScreen) {
+            currentTopOffsetPx = 0f
+            translationY = 0f
+            return true
+        }
+        return false
+    }
+
+    /**
+     * Syncs the translation with the current top offset.
+     */
+    private fun syncTranslationY() {
+        if (translationY != currentTopOffsetPx) {
+            translationY = currentTopOffsetPx
+        }
+    }
+
+    fun syncTopOffsetBounds(
+        minOffsetPx: Float,
+        maxOffsetPx: Float,
+        fullScreen: Boolean,
+        webScrollY: Int,
+    ) {
+        val (safeMin, safeMax) = resolveSafeTopOffsetBounds(minOffsetPx, maxOffsetPx, fullScreen)
+        minTopOffsetPx = safeMin
+        maxTopOffsetPx = safeMax
+        isFullScreenMode = fullScreen
+        if (resetTopOffsetForFullscreen(fullScreen)) {
+            return
+        }
+        if (webScrollY > 0) {
+            currentTopOffsetPx = safeMin
+            hasInitializedOffset = true
+        } else if (!hasInitializedOffset && safeMax > safeMin) {
+            currentTopOffsetPx = safeMax
+            hasInitializedOffset = true
+        } else {
+            currentTopOffsetPx = currentTopOffsetPx.coerceIn(safeMin, safeMax)
+        }
+        syncTranslationY()
+    }
+
+    /**
+     * Reports whether a touch should pass through untouched: no offset to
+     * drag in fullscreen, with a zero range, or without a WebView; a
+     * multi-touch also passes through and cancels any offset drag.
+     */
+    private fun isTouchPassthrough(ev: android.view.MotionEvent, wv: android.webkit.WebView?): Boolean {
+        val noOffsetToDrag = isFullScreenMode || maxTopOffsetPx <= 0f || wv == null
+        if (noOffsetToDrag) {
+            return true
+        }
+        val multiTouch = ev.pointerCount > 1
+        if (multiTouch) {
+            isDraggingTopOffset = false
+        }
+        return multiTouch
+    }
+
+    /**
+     * Records a touch down: the gesture start and a reset drag state.
+     */
+    private fun onTouchDown(ev: android.view.MotionEvent): Boolean {
+        downRawX = ev.rawX
+        downRawY = ev.rawY
+        lastRawY = ev.rawY
+        isDraggingTopOffset = false
+        isHorizontalGesture = false
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /**
+     * Records a touch end or cancel: a reset drag state.
+     */
+    private fun onTouchEnd(ev: android.view.MotionEvent): Boolean {
+        isDraggingTopOffset = false
+        isHorizontalGesture = false
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /**
+     * Updates the horizontal-gesture latch from the total drag distance, and
+     * reports whether the gesture is horizontal.
+     */
+    private fun updateHorizontalGestureState(totalDx: Float, totalDy: Float): Boolean {
+        val isHorizontalSwipe = !isDraggingTopOffset && !isHorizontalGesture && totalDx > touchSlop && totalDx > totalDy
+        if (isHorizontalSwipe) {
+            isHorizontalGesture = true
+        }
+        return isHorizontalGesture
+    }
+
+    /**
+     * Hides the top offset while scrolling up, taking at most the remaining
+     * offset. Returns how much was consumed.
+     */
+    private fun hideTopOffsetTake(dy: Float): Float {
+        val take = (-dy).coerceAtMost(currentTopOffsetPx - minTopOffsetPx)
+        currentTopOffsetPx = (currentTopOffsetPx - take).coerceAtLeast(minTopOffsetPx)
+        return take
+    }
+
+    /**
+     * Pulls the top offset down while the page is at the top, taking at most
+     * the remaining offset. Returns how much was consumed.
+     */
+    private fun pullDownTopOffsetTake(dy: Float): Float {
+        val take = dy.coerceAtMost(maxTopOffsetPx - currentTopOffsetPx)
+        currentTopOffsetPx = (currentTopOffsetPx + take).coerceAtMost(maxTopOffsetPx)
+        return take
+    }
+
+    /**
+     * Reports whether a downward move may pull the top offset down: the page
+     * is at the top and offset remains.
+     */
+    private fun canPullDownTopOffset(wv: android.webkit.WebView, dy: Float): Boolean =
+        dy > 0f &&
+            wv.scrollY <= 0 &&
+            !wv.canScrollVertically(-1) &&
+            currentTopOffsetPx < maxTopOffsetPx
+
+    /**
+     * Applies a scroll move to the top offset. Returns how much of the move
+     * was consumed by the offset.
+     */
+    private fun handleTopOffsetMove(
+        wv: android.webkit.WebView,
+        dy: Float,
+        totalDy: Float,
+    ): Float {
+        val pastSlop = isDraggingTopOffset || totalDy > touchSlop
+        if (!pastSlop) {
+            return 0f
+        }
+        return if (dy < 0f && currentTopOffsetPx > minTopOffsetPx) {
+            hideTopOffsetTake(dy)
+        } else if (canPullDownTopOffset(wv, dy)) {
+            pullDownTopOffsetTake(dy)
+        } else {
+            0f
+        }
+    }
+
+    /**
+     * Starts an offset drag: cancels the touch stream so the WebView stops
+     * scrolling, then re-dispatches it as a fresh down on release.
+     */
+    private fun startTopOffsetDrag(ev: android.view.MotionEvent) {
+        if (!isDraggingTopOffset) {
+            isDraggingTopOffset = true
+            val cancel =
+                android.view.MotionEvent.obtain(ev).apply {
+                    action = android.view.MotionEvent.ACTION_CANCEL
+                }
+            super.dispatchTouchEvent(cancel)
+            cancel.recycle()
+        }
+    }
+
+    /**
+     * Ends an offset drag: re-dispatches a fresh down so the WebView resumes
+     * the touch stream.
+     */
+    private fun restartTouchAfterDrag(ev: android.view.MotionEvent) {
+        if (isDraggingTopOffset) {
+            isDraggingTopOffset = false
+            val down =
+                android.view.MotionEvent.obtain(ev).apply {
+                    action = android.view.MotionEvent.ACTION_DOWN
+                }
+            super.dispatchTouchEvent(down)
+            down.recycle()
+        }
+    }
+
+    /**
+     * Consumes a scroll move through the top offset, starting or ending the
+     * drag as needed. Returns whether the touch was consumed.
+     */
+    private fun consumeTopOffsetDrag(
+        ev: android.view.MotionEvent,
+        wv: android.webkit.WebView,
+        dy: Float,
+    ): Boolean {
+        val totalDy = kotlin.math.abs(ev.rawY - downRawY)
+        val consumed = handleTopOffsetMove(wv, dy, totalDy)
+        if (consumed > 0f) {
+            startTopOffsetDrag(ev)
+            translationY = currentTopOffsetPx
+            return true
+        }
+        restartTouchAfterDrag(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    /**
+     * Handles a scroll move: latches horizontal gestures, otherwise routes
+     * the move through the top offset.
+     */
+    private fun onTouchMove(ev: android.view.MotionEvent, wv: android.webkit.WebView): Boolean {
+        val totalDx = kotlin.math.abs(ev.rawX - downRawX)
+        val totalDy = kotlin.math.abs(ev.rawY - downRawY)
+        if (updateHorizontalGestureState(totalDx, totalDy)) {
+            return super.dispatchTouchEvent(ev)
+        }
+        val dy = ev.rawY - lastRawY
+        lastRawY = ev.rawY
+        return consumeTopOffsetDrag(ev, wv, dy)
+    }
+
+    /**
+     * Dispatches a touch action to its handler.
+     */
+    private fun dispatchTouchAction(ev: android.view.MotionEvent, wv: android.webkit.WebView): Boolean =
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> onTouchDown(ev)
+            android.view.MotionEvent.ACTION_MOVE -> onTouchMove(ev, wv)
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> onTouchEnd(ev)
+            else -> super.dispatchTouchEvent(ev)
+        }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        val wv = targetWebView
+        if (isTouchPassthrough(ev, wv) || wv == null) {
+            return super.dispatchTouchEvent(ev)
+        }
+        return dispatchTouchAction(ev, wv)
+    }
+}
