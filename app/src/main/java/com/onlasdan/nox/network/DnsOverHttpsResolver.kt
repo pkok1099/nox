@@ -58,27 +58,30 @@ public class DnsOverHttpsResolver {
      */
     public fun resolve(hostname: String, dohEndpoint: String): List<InetAddress> {
         val cleanHost = hostname.trim().trimEnd('.')
-        if (cleanHost.isEmpty()) {
-            return emptyList()
-        }
-
-        if (isIpLiteral(cleanHost)) {
-            return listOf(InetAddress.getByName(cleanHost))
-        }
-
         val normalizedEndpoint = dohEndpoint.trim()
-        if (normalizedEndpoint.isEmpty()) {
-            return InetAddress.getAllByName(cleanHost).toList()
+        return when {
+            cleanHost.isEmpty() -> emptyList()
+            isIpLiteral(cleanHost) -> listOf(InetAddress.getByName(cleanHost))
+            normalizedEndpoint.isEmpty() -> InetAddress.getAllByName(cleanHost).toList()
+            else -> resolveViaDohOrFallback(cleanHost, normalizedEndpoint)
         }
-
-        val cacheKey = "$normalizedEndpoint|$cleanHost"
-        val now = System.currentTimeMillis()
-        cachedAddresses(cacheKey, now)?.let { return it }
-        queryDohAddresses(cleanHost, normalizedEndpoint, cacheKey, now)?.let { return it }
-
-        // Graceful fallback to platform resolver if DoH endpoint is unreachable
-        return InetAddress.getAllByName(cleanHost).toList()
     }
+
+    /** Resolves through DoH, falling back to the platform resolver when DoH yields nothing. */
+    private fun resolveViaDohOrFallback(cleanHost: String, endpoint: String): List<InetAddress> {
+        val query = DohQuery(cleanHost, endpoint, "$endpoint|$cleanHost", System.currentTimeMillis())
+        return cachedAddresses(query.cacheKey, query.now)
+            ?: queryDohAddresses(query)
+            ?: InetAddress.getAllByName(cleanHost).toList()
+    }
+
+    /** The inputs needed for one DoH query round. */
+    private data class DohQuery(
+        val cleanHost: String,
+        val endpoint: String,
+        val cacheKey: String,
+        val now: Long,
+    )
 
     /**
      * Returns the lookup for diagnostics.
@@ -176,32 +179,24 @@ public class DnsOverHttpsResolver {
 
     /**
      * Queries DoH for the host and caches a non-empty answer.
-     * @param cleanHost the clean host.
-     * @param endpoint the endpoint.
-     * @param cacheKey the cache key.
-     * @param now the now.
+     * @param query the query.
      * @return the doh addresses, or null if none.
      */
-    private fun queryDohAddresses(
-        cleanHost: String,
-        endpoint: String,
-        cacheKey: String,
-        now: Long,
-    ): List<InetAddress>? {
+    private fun queryDohAddresses(query: DohQuery): List<InetAddress>? {
         val dohResult =
             runCatching {
-                val v4 = queryRecord(cleanHost, endpoint, RECORD_TYPE_A)
+                val v4 = queryRecord(query.cleanHost, query.endpoint, RECORD_TYPE_A)
                 if (v4.first.isNotEmpty()) {
                     v4
                 } else {
-                    queryRecord(cleanHost, endpoint, RECORD_TYPE_AAAA)
+                    queryRecord(query.cleanHost, query.endpoint, RECORD_TYPE_AAAA)
                 }
             }.getOrNull()
         if (dohResult == null || dohResult.first.isEmpty()) {
             return null
         }
         val ttlMs = dohResult.second.coerceIn(MIN_TTL_SECONDS, MAX_TTL_SECONDS) * MILLIS_PER_SECOND
-        cache[cacheKey] = CacheEntry(addresses = dohResult.first, expiresAtMs = now + ttlMs)
+        cache[query.cacheKey] = CacheEntry(addresses = dohResult.first, expiresAtMs = query.now + ttlMs)
         return dohResult.first
     }
 
@@ -227,12 +222,6 @@ public class DnsOverHttpsResolver {
         return out.toByteArray()
     }
 
-    private fun isIpLiteral(host: String): Boolean {
-        val clean = host.removePrefix("[").removeSuffix("]")
-        val ipv4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
-        return ipv4.matches(clean) || clean.contains(':')
-    }
-
     /**
      * Parses DNS wire-format responses into addresses and a TTL.
      */
@@ -253,6 +242,8 @@ public class DnsOverHttpsResolver {
 
         private var pos: Int = DNS_HEADER_SIZE
 
+        private val wire = DnsWireReader(data)
+
         /**
          * Parses the response into addresses and the effective TTL.
          * @return the parsed addresses and TTL.
@@ -261,8 +252,8 @@ public class DnsOverHttpsResolver {
             if (data.size < DNS_HEADER_SIZE) {
                 return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS
             }
-            val qdCount = u16(DNS_QDCOUNT_OFFSET)
-            val anCount = u16(DNS_ANCOUNT_OFFSET)
+            val qdCount = wire.u16(DNS_QDCOUNT_OFFSET)
+            val anCount = wire.u16(DNS_ANCOUNT_OFFSET)
             val answersPos =
                 skipQuestions(qdCount)
                     ?: return emptyList<InetAddress>() to DEFAULT_TTL_SECONDS
@@ -276,7 +267,7 @@ public class DnsOverHttpsResolver {
          */
         private fun skipQuestions(qdCount: Int): Int? {
             repeat(qdCount) {
-                pos = skipName(pos)
+                pos = wire.skipName(pos)
                 if (pos + DNS_TYPE_CLASS_SIZE > data.size) {
                     return null
                 }
@@ -322,7 +313,11 @@ public class DnsOverHttpsResolver {
         ): Long {
             val address = read?.address ?: return minTtl
             addresses.add(address)
-            return if (read.ttl in 1 until minTtl) read.ttl else minTtl
+            return if (read.ttl in 1 until minTtl) {
+                read.ttl
+            } else {
+                minTtl
+            }
         }
 
         /**
@@ -333,21 +328,28 @@ public class DnsOverHttpsResolver {
             if (pos >= data.size) {
                 return null
             }
-            pos = skipName(pos)
-            if (pos + DNS_RECORD_HEADER_SIZE > data.size) {
-                return null
+            pos = wire.skipName(pos)
+            return if (pos + DNS_RECORD_HEADER_SIZE > data.size) {
+                null
+            } else {
+                readAnswerRecord()
             }
-            val type = u16(pos)
-            val rrClass = u16(pos + 2)
-            val ttl = u32(pos + DNS_TYPE_CLASS_SIZE)
-            val rdLength = u16(pos + DNS_RDLENGTH_OFFSET)
+        }
+
+        /** Reads the header and body of one answer record at the current position. */
+        private fun readAnswerRecord(): AnswerRead? {
+            val type = wire.u16(pos)
+            val rrClass = wire.u16(pos + 2)
+            val ttl = wire.u32(pos + DNS_TYPE_CLASS_SIZE)
+            val rdLength = wire.u16(pos + DNS_RDLENGTH_OFFSET)
             pos += DNS_RECORD_HEADER_SIZE
-            if (pos + rdLength > data.size) {
-                return null
+            return if (pos + rdLength > data.size) {
+                null
+            } else {
+                val address = readAddress(type, rrClass, rdLength)
+                pos += rdLength
+                AnswerRead(address = address, ttl = ttl)
             }
-            val address = readAddress(type, rrClass, rdLength)
-            pos += rdLength
-            return AnswerRead(address = address, ttl = ttl)
         }
 
         /**
@@ -388,35 +390,16 @@ public class DnsOverHttpsResolver {
             val isIpv6Record = type == RECORD_TYPE_AAAA && rdLength == IPV6_ADDRESS_LENGTH
             return isIpv4Record || isIpv6Record
         }
+    }
 
-        /**
-         * Skips a domain name starting at [start].
-         * @param start the start.
-         * @return the position after the name.
-         */
-        private fun skipName(start: Int): Int {
-            var current = start
-            var steps = 0
-            while (current < data.size && steps < MAX_COMPRESSION_STEPS) {
-                steps++
-                val len = data[current].toInt() and BYTE_MASK
-                if (len == 0) {
-                    return current + 1
-                }
-                if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) {
-                    return (current + 2).coerceAtMost(data.size)
-                }
-                current += 1 + len
-            }
-            return data.size
-        }
-
+    /** Reads big-endian values and domain names from a DNS wire-format buffer. */
+    private class DnsWireReader(private val data: ByteArray) {
         /**
          * Reads a big-endian unsigned 16-bit value at [offset].
          * @param offset the offset.
          * @return the value.
          */
-        private fun u16(offset: Int): Int =
+        fun u16(offset: Int): Int =
             ((data[offset].toInt() and BYTE_MASK) shl BYTE_SHIFT) or (data[offset + 1].toInt() and BYTE_MASK)
 
         /**
@@ -424,11 +407,36 @@ public class DnsOverHttpsResolver {
          * @param offset the offset.
          * @return the value.
          */
-        private fun u32(offset: Int): Long =
+        fun u32(offset: Int): Long =
             ((data[offset].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT_24) or
                 ((data[offset + 1].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT_16) or
                 ((data[offset + 2].toLong() and BYTE_MASK.toLong()) shl BYTE_SHIFT) or
                 (data[offset + LAST_BYTE_OFFSET].toLong() and BYTE_MASK.toLong())
+
+        /**
+         * Skips a domain name starting at [start].
+         * @param start the start.
+         * @return the position after the name.
+         */
+        fun skipName(start: Int): Int {
+            var current = start
+            var steps = 0
+            var result = data.size
+            while (current < data.size && steps < MAX_COMPRESSION_STEPS) {
+                steps++
+                val len = data[current].toInt() and BYTE_MASK
+                if (len == 0) {
+                    result = current + 1
+                    break
+                }
+                if ((len and DNS_COMPRESSION_MASK) == DNS_COMPRESSION_MASK) {
+                    result = (current + 2).coerceAtMost(data.size)
+                    break
+                }
+                current += 1 + len
+            }
+            return result
+        }
     }
 
     /**
@@ -464,4 +472,11 @@ public class DnsOverHttpsResolver {
         private const val DNS_COMPRESSION_MASK = 0xC0
         private const val LAST_BYTE_OFFSET = 3
     }
+}
+
+/** Returns whether [host] is an IP literal (IPv4 or IPv6). */
+private fun isIpLiteral(host: String): Boolean {
+    val clean = host.removePrefix("[").removeSuffix("]")
+    val ipv4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
+    return ipv4.matches(clean) || clean.contains(':')
 }
