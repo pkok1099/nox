@@ -161,7 +161,7 @@ public fun NoxBookmarksDrawerSheet(
             onOpenAllBookmarks = onOpenAllBookmarks,
             onCloseDrawer = onCloseDrawer,
         )
-    val state = rememberDrawerSheetState(inputs)
+    val state = rememberBookmarksDrawerSheetState(inputs)
     DrawerSheetContent(state)
     if (state.showAddDialog) {
         DrawerSheetAddDialog(state)
