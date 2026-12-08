@@ -121,7 +121,7 @@ private data class DrawerSheetDerived(
 )
 
 /** The bookmarks drawer sheet state. */
-private data class DrawerSheetState(
+private data class BookmarksDrawerSheetState(
     /** The active tab. */
     val activeTab: BrowserTab?,
     /** The favorites count. */
@@ -238,12 +238,12 @@ public fun NoxBookmarksDrawerSheet(
 
 /** Remembers the bookmarks drawer sheet state. */
 @Composable
-private fun rememberDrawerSheetState(inputs: DrawerSheetInputs): DrawerSheetState {
+private fun rememberDrawerSheetState(inputs: DrawerSheetInputs): BookmarksDrawerSheetState {
     var selectedFilter by remember { mutableStateOf(DrawerBookmarkFilter.FAVORITES) }
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
     val derived = rememberDrawerSheetDerived(inputs, selectedFilter, searchQuery)
-    return DrawerSheetState(
+    return BookmarksDrawerSheetState(
         activeTab = inputs.activeTab,
         favoritesCount = inputs.favorites.size,
         bookmarksCount = inputs.bookmarks.size,
@@ -332,7 +332,7 @@ private fun rememberDisplayedBookmarks(sourceList: List<BookmarkEntity>, searchQ
 
 /** Displays the bookmarks drawer sheet content. */
 @Composable
-private fun DrawerSheetContent(state: DrawerSheetState) {
+private fun DrawerSheetContent(state: BookmarksDrawerSheetState) {
     val colors = LocalNoxColors.current
     Column(
         modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
@@ -385,7 +385,7 @@ private fun DrawerCloseButton(onCloseDrawer: () -> Unit) {
 
 /** Displays the bookmarks drawer quick save section. */
 @Composable
-private fun DrawerQuickSaveSection(state: DrawerSheetState) {
+private fun DrawerQuickSaveSection(state: BookmarksDrawerSheetState) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -402,7 +402,7 @@ private fun DrawerQuickSaveSection(state: DrawerSheetState) {
 
 /** Displays the active page card. */
 @Composable
-private fun DrawerActivePageCard(tab: BrowserTab, state: DrawerSheetState) {
+private fun DrawerActivePageCard(tab: BrowserTab, state: BookmarksDrawerSheetState) {
     val colors = LocalNoxColors.current
     Surface(
         shape = RoundedCornerShape(4.dp),
@@ -462,7 +462,7 @@ private fun RowScope.DrawerActivePageTitles(tab: BrowserTab) {
 
 /** Displays the active page card actions. */
 @Composable
-private fun DrawerActivePageActions(state: DrawerSheetState) {
+private fun DrawerActivePageActions(state: BookmarksDrawerSheetState) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -474,7 +474,7 @@ private fun DrawerActivePageActions(state: DrawerSheetState) {
 
 /** Builds the favorite toggle action data for the active page. */
 @Composable
-private fun favoriteToggleActionData(state: DrawerSheetState): DrawerToggleActionData {
+private fun favoriteToggleActionData(state: BookmarksDrawerSheetState): DrawerToggleActionData {
     val ext = LocalExtendedFeatures.current
     return DrawerToggleActionData(
         selected = state.derived.isActiveFavorited,
@@ -495,7 +495,7 @@ private fun favoriteToggleActionData(state: DrawerSheetState): DrawerToggleActio
 
 /** Builds the bookmark toggle action data for the active page. */
 @Composable
-private fun bookmarkToggleActionData(state: DrawerSheetState): DrawerToggleActionData {
+private fun bookmarkToggleActionData(state: BookmarksDrawerSheetState): DrawerToggleActionData {
     val ext = LocalExtendedFeatures.current
     return DrawerToggleActionData(
         selected = state.derived.isActiveBookmarked,
@@ -614,7 +614,7 @@ private fun DrawerAddUrlButton(onClick: () -> Unit) {
 
 /** Displays the drawer search field. */
 @Composable
-private fun DrawerSearchField(state: DrawerSheetState) {
+private fun DrawerSearchField(state: BookmarksDrawerSheetState) {
     val colors = LocalNoxColors.current
     NoxSearchField(
         query = state.searchQuery,
@@ -634,7 +634,7 @@ private fun DrawerSearchField(state: DrawerSheetState) {
 
 /** Displays the drawer filter row. */
 @Composable
-private fun DrawerFilterRow(state: DrawerSheetState) {
+private fun DrawerFilterRow(state: BookmarksDrawerSheetState) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -652,7 +652,7 @@ private fun DrawerFilterRow(state: DrawerSheetState) {
 
 /** Builds the favorites filter chip data. */
 @Composable
-private fun favoritesFilterChipData(state: DrawerSheetState): DrawerFilterChipData =
+private fun favoritesFilterChipData(state: BookmarksDrawerSheetState): DrawerFilterChipData =
     DrawerFilterChipData(
         label = stringResource(R.string.bookmarks_filter_favorites, state.favoritesCount),
         selected = state.selectedFilter == DrawerBookmarkFilter.FAVORITES,
@@ -662,7 +662,7 @@ private fun favoritesFilterChipData(state: DrawerSheetState): DrawerFilterChipDa
 
 /** Builds the all filter chip data. */
 @Composable
-private fun allFilterChipData(state: DrawerSheetState): DrawerFilterChipData =
+private fun allFilterChipData(state: BookmarksDrawerSheetState): DrawerFilterChipData =
     DrawerFilterChipData(
         label = stringResource(R.string.bookmarks_filter_all, state.bookmarksCount),
         selected = state.selectedFilter == DrawerBookmarkFilter.ALL,
@@ -672,7 +672,7 @@ private fun allFilterChipData(state: DrawerSheetState): DrawerFilterChipData =
 
 /** Displays the drawer bookmark list. */
 @Composable
-private fun ColumnScope.DrawerBookmarkList(state: DrawerSheetState) {
+private fun ColumnScope.DrawerBookmarkList(state: BookmarksDrawerSheetState) {
     LazyColumn(
         modifier = Modifier.weight(1f).fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -695,7 +695,7 @@ private fun ColumnScope.DrawerBookmarkList(state: DrawerSheetState) {
 
 /** Builds the drawer bookmark row data for an item. */
 @Composable
-private fun drawerBookmarkRowData(item: BookmarkEntity, state: DrawerSheetState): DrawerBookmarkRowData {
+private fun drawerBookmarkRowData(item: BookmarkEntity, state: BookmarksDrawerSheetState): DrawerBookmarkRowData {
     val ext = LocalExtendedFeatures.current
     return DrawerBookmarkRowData(
         bookmark = item,
@@ -710,7 +710,7 @@ private fun drawerBookmarkRowData(item: BookmarkEntity, state: DrawerSheetState)
 
 /** Displays the drawer bookmark empty state. */
 @Composable
-private fun DrawerBookmarkEmptyState(state: DrawerSheetState) {
+private fun DrawerBookmarkEmptyState(state: BookmarksDrawerSheetState) {
     val colors = LocalNoxColors.current
     Column(
         modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp, horizontal = 12.dp),
@@ -759,7 +759,7 @@ private fun DrawerBookmarkEmptyIcon(selectedFilter: DrawerBookmarkFilter) {
 
 /** Returns the drawer bookmark empty state title. */
 @Composable
-private fun drawerEmptyStateTitle(state: DrawerSheetState): String =
+private fun drawerEmptyStateTitle(state: BookmarksDrawerSheetState): String =
     when {
         state.searchQuery.isNotBlank() -> stringResource(R.string.bookmarks_no_results)
         state.selectedFilter == DrawerBookmarkFilter.FAVORITES -> stringResource(R.string.bookmarks_empty_favorites)
@@ -768,7 +768,7 @@ private fun drawerEmptyStateTitle(state: DrawerSheetState): String =
 
 /** Displays the drawer bookmark empty state hint. */
 @Composable
-private fun DrawerBookmarkEmptyHint(state: DrawerSheetState) {
+private fun DrawerBookmarkEmptyHint(state: BookmarksDrawerSheetState) {
     val colors = LocalNoxColors.current
     Text(
         text =
@@ -797,7 +797,7 @@ private fun DrawerBookmarkEmptyAddButton(onAddUrlClick: () -> Unit) {
 
 /** Displays the bookmarks drawer sheet footer. */
 @Composable
-private fun DrawerSheetFooter(state: DrawerSheetState) {
+private fun DrawerSheetFooter(state: BookmarksDrawerSheetState) {
     Row(
         modifier =
             Modifier
@@ -840,7 +840,7 @@ private fun RowScope.DrawerSheetFooterContent() {
 
 /** Displays the add bookmark dialog for the drawer sheet. */
 @Composable
-private fun DrawerSheetAddDialog(state: DrawerSheetState) {
+private fun DrawerSheetAddDialog(state: BookmarksDrawerSheetState) {
     val ext = LocalExtendedFeatures.current
     NoxAddBookmarkDialog(
         initialUrl =
