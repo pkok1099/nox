@@ -65,8 +65,8 @@ internal class WebViewTabManager(
      */
     override fun destroyTab(
         tabId: Long,
-        clearPrivacyData: Boolean = false,
-        clearSharedStorageAndCookies: Boolean = false,
+        clearPrivacyData: Boolean,
+        clearSharedStorageAndCookies: Boolean,
     ) {
         callbacks.onHideCustomView(tabId)
         state.tabDomains.remove(tabId)

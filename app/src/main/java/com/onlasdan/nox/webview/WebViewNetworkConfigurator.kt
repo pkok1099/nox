@@ -1,8 +1,8 @@
 package com.onlasdan.nox.webview
 
-import android.webkit.WebViewFeature
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
+import androidx.webkit.WebViewFeature
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 

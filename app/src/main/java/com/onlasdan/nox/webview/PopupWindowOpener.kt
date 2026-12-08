@@ -7,6 +7,8 @@ import android.os.Message
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.onlasdan.nox.data.model.SiteConfig
+import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.ui.state.BrowserTab
 
 /** Opens popup windows for a tab, either directly or through a temporary WebView. */

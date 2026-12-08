@@ -51,7 +51,7 @@ internal class WebViewNavigationController(
      * @param withoutReloading the without reloading.
      * @return the back.
      */
-    override fun goBack(tabId: Long, withoutReloading: Boolean = true): Boolean {
+    override fun goBack(tabId: Long, withoutReloading: Boolean): Boolean {
         val wv = state.views[tabId] ?: return false
         val isIncognito = !wv.settings.domStorageEnabled
         return if (wv.canGoBack()) {
@@ -81,7 +81,7 @@ internal class WebViewNavigationController(
      * @param withoutReloading the without reloading.
      * @return the forward.
      */
-    override fun goForward(tabId: Long, withoutReloading: Boolean = true): Boolean {
+    override fun goForward(tabId: Long, withoutReloading: Boolean): Boolean {
         val wv = state.views[tabId] ?: return false
         val isIncognito = !wv.settings.domStorageEnabled
         return if (wv.canGoForward()) {
