@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebResourceRequest
+import android.webkit.WebView
 import com.onlasdan.nox.data.model.SiteConfig
+import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.ui.state.BrowserTab
 
 /** Decides whether a URL loading should be overridden by the browser. */
