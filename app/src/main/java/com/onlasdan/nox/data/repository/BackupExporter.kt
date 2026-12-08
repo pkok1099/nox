@@ -6,7 +6,6 @@ import com.onlasdan.nox.data.local.UserScriptDao
 import com.onlasdan.nox.data.local.tagList
 import com.onlasdan.nox.data.model.NoxSettings
 import kotlinx.coroutines.flow.first
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** The full-backup export operations of [NoxRepository]. */
