@@ -38,6 +38,15 @@ import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /**
+ * Bounds of the favorite icon width on the homepage. These differ from the
+ * customization preview bounds (28–42px): the homepage historically clamps
+ * the width to 32–44px.
+ */
+private const val HOME_FAVORITE_WIDTH_MIN_PX = 32
+
+private const val HOME_FAVORITE_WIDTH_MAX_PX = 44
+
+/**
  * Displays the delete button for one homepage recent search row.
  */
 @Composable
@@ -191,8 +200,8 @@ private fun HomeFavoriteFavicon(fav: BookmarkEntity, custom: CustomizationSettin
                 ?: "N",
         sizeDp =
             custom.favoriteWidthPx.coerceIn(
-                MIN_FAVORITE_WIDTH_PX,
-                MAX_FAVORITE_WIDTH_PX,
+                HOME_FAVORITE_WIDTH_MIN_PX,
+                HOME_FAVORITE_WIDTH_MAX_PX,
             ),
     )
 }
