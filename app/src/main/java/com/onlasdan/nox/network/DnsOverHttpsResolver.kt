@@ -159,7 +159,7 @@ public class DnsOverHttpsResolver {
             }
             val code = conn.responseCode
             if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                throw IllegalStateException("DoH HTTP $code")
+                error("DoH HTTP $code")
             }
             val responseBytes = conn.inputStream.use { it.readBytes() }
             parseDnsResponse(hostname, responseBytes)

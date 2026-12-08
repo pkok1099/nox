@@ -505,7 +505,6 @@ public fun MorphingNavbarPillOverlay(
                                         .padding(bottom = 16.dp),
                                 contentAlignment = Alignment.BottomCenter,
                             ) {
-                                val colors = LocalNoxColors.current
                                 with(this@SharedTransitionLayout) {
                                     Surface(
                                         modifier =
@@ -539,14 +538,6 @@ public fun MorphingNavbarPillOverlay(
                                         border = BorderStroke(1.dp, NoxPalette.GlassBorder),
                                         shadowElevation = 10.dp,
                                     ) {
-                                        val pillBackdropBase =
-                                            if (LocalFrostedBackdropState.current?.backdropStyle ==
-                                                "Transparan"
-                                            ) {
-                                                Color.Transparent
-                                            } else {
-                                                NoxPalette.GlassMenu
-                                            }
                                         Box(contentAlignment = Alignment.Center) {
                                             FrostedGlassBackdrop(
                                                 tintColor = NoxPalette.GlassMenu.copy(alpha = 0.55f),
@@ -1356,7 +1347,6 @@ private fun CollapsedNavbarPillRow(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalNoxColors.current
     Row(
         modifier = modifier.padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1884,13 +1874,6 @@ private fun ExpandedPillContainer(
                         0.dp
                     },
             ) {
-                val sheetBackdropBase =
-                    if (LocalFrostedBackdropState.current?.backdropStyle == "Transparan") {
-                        Color.Transparent
-                    } else {
-                        NoxPalette.Glass
-                    }
-                Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.TopCenter,
                 ) {

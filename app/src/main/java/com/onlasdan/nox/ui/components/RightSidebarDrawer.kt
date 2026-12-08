@@ -144,7 +144,6 @@ public fun NoxRightSidebarDrawerSheet(
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
-    val focusManager = LocalFocusManager.current
     var searchQuery by remember { mutableStateOf("") }
 
     // Dialog states for tab groups
