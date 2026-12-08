@@ -22,22 +22,42 @@ private const val DRAWER_SHADOW_ELEVATION_DP = 12f
 
 private const val DRAG_SCALE = 1.03f
 
+/** Arguments for resolving a slim tab row border color. */
+internal data class SlimTabBorderArgs(
+    val isDragging: Boolean,
+    val isDropTargetForGroup: Boolean,
+    val isDropTargetForReorder: Boolean,
+    val isActive: Boolean,
+    val groupColorHex: Long?,
+    val colors: NoxColors,
+)
+
+/** Arguments for the drag scale and reorder-shift animation of a tab row. */
+internal data class SlimTabAnimatedArgs(
+    val base: Modifier,
+    val isDragging: Boolean,
+    val dragOffsetYProvider: () -> Float,
+    val reorderShiftY: Float,
+    val isDropTargetForGroup: Boolean,
+)
+
+/** Arguments for the long-press drag gesture handling of a tab row. */
+internal data class SlimTabDragPointerArgs(
+    val tabId: Long,
+    val onDragStart: () -> Unit,
+    val onDragDelta: (Float) -> Unit,
+    val onDragEnd: (Boolean) -> Unit,
+)
+
 /** Border color for a slim tab row. */
-internal fun slimTabBorderColor(
-    isDragging: Boolean,
-    isDropTargetForGroup: Boolean,
-    isDropTargetForReorder: Boolean,
-    isActive: Boolean,
-    groupColorHex: Long?,
-    colors: NoxColors,
-): Color =
+internal fun slimTabBorderColor(args: SlimTabBorderArgs): Color =
     when {
-        isDragging -> colors.accent
-        isDropTargetForGroup -> colors.accent
-        isDropTargetForReorder -> colors.accentLabel
-        isActive -> colors.accent
-        groupColorHex != null -> Color(groupColorHex).copy(alpha = 0.5f)
-        else -> colors.divider
+        args.isDragging -> args.colors.accent
+        args.isDropTargetForGroup -> args.colors.accent
+        args.isDropTargetForReorder -> args.colors.accentLabel
+        args.isActive -> args.colors.accent
+        args.groupColorHex != null -> Color(args.groupColorHex).copy(alpha = 0.5f)
+        else -> args.colors.divider
     }
 
 /** Background color for a slim tab row. */
@@ -103,32 +123,26 @@ private fun GraphicsLayerScope.slimTabDragTransform(
 
 /** Applies drag scale and reorder-shift animation to a tab row. */
 @Composable
-internal fun slimTabAnimatedModifier(
-    base: Modifier,
-    isDragging: Boolean,
-    dragOffsetYProvider: () -> Float,
-    reorderShiftY: Float,
-    isDropTargetForGroup: Boolean,
-): Modifier {
+internal fun slimTabAnimatedModifier(args: SlimTabAnimatedArgs): Modifier {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val shift =
         animateFloatAsState(
-            targetValue = slimTabShiftTarget(isDragging, reorderShiftY),
+            targetValue = slimTabShiftTarget(args.isDragging, args.reorderShiftY),
             animationSpec = fastSpatial,
             label = "tab_reorder_shift",
         )
     val scale =
         animateFloatAsState(
-            targetValue = slimTabScaleTarget(isDragging, isDropTargetForGroup),
+            targetValue = slimTabScaleTarget(args.isDragging, args.isDropTargetForGroup),
             animationSpec = fastSpatial,
             label = "tab_drag_scale",
         )
-    return base.graphicsLayer {
+    return args.base.graphicsLayer {
         slimTabDragTransform(
-            isDragging = isDragging,
-            offsetY = if (isDragging) {
-                dragOffsetYProvider()
+            isDragging = args.isDragging,
+            offsetY = if (args.isDragging) {
+                args.dragOffsetYProvider()
             } else {
                 shift.value
             },
@@ -139,25 +153,20 @@ internal fun slimTabAnimatedModifier(
 
 /** Long-press drag gesture handling for a tab row. */
 @OptIn(ExperimentalFoundationApi::class)
-internal fun Modifier.slimTabDragPointer(
-    tabId: Long,
-    onDragStart: () -> Unit,
-    onDragDelta: (Float) -> Unit,
-    onDragEnd: (Boolean) -> Unit,
-): Modifier =
-    pointerInput(tabId) {
+internal fun Modifier.slimTabDragPointer(args: SlimTabDragPointerArgs): Modifier =
+    pointerInput(args.tabId) {
         var totalMoved = 0f
         detectDragGesturesAfterLongPress(
             onDragStart = {
                 totalMoved = 0f
-                onDragStart()
+                args.onDragStart()
             },
             onDrag = { change, dragAmount ->
                 change.consume()
                 totalMoved += abs(dragAmount.y)
-                onDragDelta(dragAmount.y)
+                args.onDragDelta(dragAmount.y)
             },
-            onDragEnd = { onDragEnd(totalMoved > DRAG_ACTIVATION_THRESHOLD_PX) },
-            onDragCancel = { onDragEnd(false) },
+            onDragEnd = { args.onDragEnd(totalMoved > DRAG_ACTIVATION_THRESHOLD_PX) },
+            onDragCancel = { args.onDragEnd(false) },
         )
     }

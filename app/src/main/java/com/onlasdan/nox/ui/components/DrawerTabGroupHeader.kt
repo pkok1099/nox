@@ -110,28 +110,33 @@ private fun TabGroupHeaderContentRow(
     }
 }
 
+/** Arguments for a group header row. */
+internal data class TabGroupHeaderRowArgs(
+    val group: TabGroup,
+    val tabCount: Int,
+    val onToggleCollapse: () -> Unit,
+    val onLongPress: () -> Unit,
+)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun TabGroupHeaderRow(
-    group: TabGroup,
-    tabCount: Int,
-    onToggleCollapse: () -> Unit,
-    onLongPress: () -> Unit,
+    args: TabGroupHeaderRowArgs,
     colors: NoxColors = LocalNoxColors.current,
 ) {
     Surface(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .testTag("tab_group_header_${group.id}")
+                .testTag("tab_group_header_${args.group.id}")
                 .combinedClickable(
-                    onClick = onToggleCollapse,
-                    onLongClick = onLongPress,
+                    onClick = args.onToggleCollapse,
+                    onLongClick = args.onLongPress,
                 ),
         shape = RoundedCornerShape(8.dp),
         color = colors.softSurface,
-        border = BorderStroke(1.dp, Color(group.colorHex).copy(alpha = 0.45f)),
+        border = BorderStroke(1.dp, Color(args.group.colorHex).copy(alpha = 0.45f)),
     ) {
-        TabGroupHeaderContentRow(group = group, tabCount = tabCount, colors = colors)
+        TabGroupHeaderContentRow(group = args.group, tabCount = args.tabCount, colors = colors)
     }
 }

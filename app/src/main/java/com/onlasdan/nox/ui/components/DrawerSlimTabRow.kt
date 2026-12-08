@@ -95,29 +95,51 @@ private fun RowScope.SlimTabRowTitle(
     )
 }
 
+/** Arguments for the content row of a slim tab row. */
+internal data class SlimTabRowContentArgs(
+    val titleText: String,
+    val favicon: Bitmap?,
+    val isActive: Boolean,
+    val tabId: Long,
+    val colors: NoxColors,
+    val onClose: () -> Unit,
+)
+
+/** Arguments for a slim tab row. */
+internal data class SlimTabRowArgs(
+    val tab: BrowserTab,
+    val isActive: Boolean,
+    val groupColorHex: Long?,
+    val onSelect: () -> Unit,
+    val onClose: () -> Unit,
+    val favicon: Bitmap? = null,
+    val isDragging: Boolean = false,
+    val dragOffsetYProvider: () -> Float = { 0f },
+    val reorderShiftY: Float = 0f,
+    val isDropTargetForGroup: Boolean = false,
+    val isDropTargetForReorder: Boolean = false,
+    val onBoundsChanged: (Float, Float) -> Unit = { _, _ -> },
+    val onDragStart: () -> Unit = {},
+    val onDragDelta: (Float) -> Unit = {},
+    val onDragEnd: (Boolean) -> Unit = {},
+)
+
 /** Content row of a slim tab row. */
 @Composable
-private fun SlimTabRowContent(
-    titleText: String,
-    favicon: Bitmap?,
-    isActive: Boolean,
-    tabId: Long,
-    colors: NoxColors,
-    onClose: () -> Unit,
-) {
+private fun SlimTabRowContent(args: SlimTabRowContentArgs) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         NoxTabFavicon(
-            letter = titleText.firstOrNull()?.toString() ?: "N",
-            favicon = favicon,
-            highlighted = isActive,
+            letter = args.titleText.firstOrNull()?.toString() ?: "N",
+            favicon = args.favicon,
+            highlighted = args.isActive,
             sizeDp = 28,
         )
-        SlimTabRowTitle(titleText = titleText, isActive = isActive, colors = colors)
-        TabCloseButton(tabId = tabId, onClose = onClose, colors = colors)
+        SlimTabRowTitle(titleText = args.titleText, isActive = args.isActive, colors = args.colors)
+        TabCloseButton(tabId = args.tabId, onClose = args.onClose, colors = args.colors)
     }
 }
 
@@ -154,7 +176,9 @@ private fun SlimTabRowSurface(
     colors: NoxColors = LocalNoxColors.current,
 ) {
     val borderColor =
-        slimTabBorderColor(isDragging, isDropTargetForGroup, isDropTargetForReorder, isActive, groupColorHex, colors)
+        slimTabBorderColor(
+            SlimTabBorderArgs(isDragging, isDropTargetForGroup, isDropTargetForReorder, isActive, groupColorHex, colors),
+        )
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(8.dp),
@@ -163,12 +187,14 @@ private fun SlimTabRowSurface(
             BorderStroke(width = slimTabBorderWidth(isDropTargetForGroup, isActive, isDragging), color = borderColor),
     ) {
         SlimTabRowContent(
-            titleText = resolveTabTitle(tab),
-            favicon = favicon,
-            isActive = isActive,
-            tabId = tab.id,
-            colors = colors,
-            onClose = onClose,
+            SlimTabRowContentArgs(
+                titleText = resolveTabTitle(tab),
+                favicon = favicon,
+                isActive = isActive,
+                tabId = tab.id,
+                colors = colors,
+                onClose = onClose,
+            ),
         )
     }
 }
@@ -176,43 +202,41 @@ private fun SlimTabRowSurface(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SlimTabRow(
-    tab: BrowserTab,
-    favicon: Bitmap? = null,
-    isActive: Boolean,
-    groupColorHex: Long?,
-    isDragging: Boolean = false,
-    dragOffsetYProvider: () -> Float = { 0f },
-    reorderShiftY: Float = 0f,
-    isDropTargetForGroup: Boolean = false,
-    isDropTargetForReorder: Boolean = false,
-    onBoundsChanged: (Float, Float) -> Unit = { _, _ -> },
-    onDragStart: () -> Unit = {},
-    onDragDelta: (Float) -> Unit = {},
-    onDragEnd: (Boolean) -> Unit = {},
-    onSelect: () -> Unit,
-    onClose: () -> Unit,
+    args: SlimTabRowArgs,
     colors: NoxColors = LocalNoxColors.current,
 ) {
     val rowModifier =
         Modifier
             .fillMaxWidth()
-            .zIndex(slimTabDraggingZIndex(isDragging))
-            .slimTabBoundsReporter(onBoundsChanged)
-            .let { slimTabAnimatedModifier(it, isDragging, dragOffsetYProvider, reorderShiftY, isDropTargetForGroup) }
-            .slimTabGroupIndent(groupColorHex)
-            .testTag("tab_row_${tab.id}")
-            .slimTabDragPointer(tab.id, onDragStart, onDragDelta, onDragEnd)
-            .clickable(onClick = onSelect)
+            .zIndex(slimTabDraggingZIndex(args.isDragging))
+            .slimTabBoundsReporter(args.onBoundsChanged)
+            .let {
+                slimTabAnimatedModifier(
+                    SlimTabAnimatedArgs(
+                        it,
+                        args.isDragging,
+                        args.dragOffsetYProvider,
+                        args.reorderShiftY,
+                        args.isDropTargetForGroup,
+                    ),
+                )
+            }
+            .slimTabGroupIndent(args.groupColorHex)
+            .testTag("tab_row_${args.tab.id}")
+            .slimTabDragPointer(
+                SlimTabDragPointerArgs(args.tab.id, args.onDragStart, args.onDragDelta, args.onDragEnd),
+            )
+            .clickable(onClick = args.onSelect)
     SlimTabRowSurface(
         modifier = rowModifier,
-        tab = tab,
-        favicon = favicon,
-        isActive = isActive,
-        isDragging = isDragging,
-        isDropTargetForGroup = isDropTargetForGroup,
-        isDropTargetForReorder = isDropTargetForReorder,
-        groupColorHex = groupColorHex,
+        tab = args.tab,
+        favicon = args.favicon,
+        isActive = args.isActive,
+        isDragging = args.isDragging,
+        isDropTargetForGroup = args.isDropTargetForGroup,
+        isDropTargetForReorder = args.isDropTargetForReorder,
+        groupColorHex = args.groupColorHex,
         colors = colors,
-        onClose = onClose,
+        onClose = args.onClose,
     )
 }

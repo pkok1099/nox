@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 
@@ -60,8 +61,8 @@ internal fun DrawerEmptyState(
     isIncognitoMode: Boolean,
     searchQuery: String,
     onNewTab: () -> Unit,
-    colors: NoxColors,
 ) {
+    val colors = LocalNoxColors.current
     Column(
         modifier =
             Modifier

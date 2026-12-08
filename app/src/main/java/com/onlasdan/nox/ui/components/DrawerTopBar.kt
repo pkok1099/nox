@@ -60,28 +60,31 @@ private fun DrawerTopBarTrailingButtons(
     DrawerCloseButton(onCloseDrawer = actions.onCloseDrawer, colors = colors)
 }
 
+/** Arguments for the drawer top bar. */
+internal data class DrawerTopBarArgs(
+    val tabCount: Int,
+    val tabDisplayForm: String,
+    val isIncognitoMode: Boolean,
+    val colors: NoxColors,
+    val actions: DrawerTopBarActions,
+)
+
 /** Top bar of the drawer with tab actions. */
 @Composable
-internal fun DrawerTopBar(
-    tabCount: Int,
-    tabDisplayForm: String,
-    isIncognitoMode: Boolean,
-    colors: NoxColors,
-    actions: DrawerTopBarActions,
-) {
+internal fun DrawerTopBar(args: DrawerTopBarArgs) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        DrawerNewTabButton(onNewTab = actions.onNewTab, colors = colors)
-        DrawerTabCountText(tabCount = tabCount, colors = colors)
+        DrawerNewTabButton(onNewTab = args.actions.onNewTab, colors = args.colors)
+        DrawerTabCountText(tabCount = args.tabCount, colors = args.colors)
         Spacer(modifier = Modifier.weight(1f))
         DrawerTopBarTrailingButtons(
-            tabDisplayForm = tabDisplayForm,
-            isIncognitoMode = isIncognitoMode,
-            actions = actions,
-            colors = colors,
+            tabDisplayForm = args.tabDisplayForm,
+            isIncognitoMode = args.isIncognitoMode,
+            actions = args.actions,
+            colors = args.colors,
         )
     }
 }
