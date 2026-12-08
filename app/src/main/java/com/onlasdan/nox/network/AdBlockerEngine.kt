@@ -559,7 +559,7 @@ public class AdBlockerEngine {
             }
         }
 
-        public val PRESET_SUBSCRIPTIONS: List<String> =
+        public val PRESET_SUBSCRIPTIONS: List<Pair<String, String>> =
             listOf(
                 "EasyList (Adblock Plus)" to "https://easylist.to/easylist/easylist.txt",
                 "EasyPrivacy (Trackers)" to "https://easylist.to/easylist/easyprivacy.txt",
