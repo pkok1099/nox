@@ -37,7 +37,6 @@ import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.WebViewDatabase
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebSettingsCompat
@@ -1484,7 +1483,6 @@ public class WebViewPool(
         // DOM storage, Web SQL/IndexedDB database storage, and offline-aware HTTP/ServiceWorker
         // caching for offline reading (note: legacy WebSettings.setAppCacheEnabled was removed in API 33).
         ws.domStorageEnabled = !tab.isIncognito
-        ws.databaseEnabled = !tab.isIncognito
         ws.loadsImagesAutomatically = settings.showImages && site.imagesAllowed
         ws.blockNetworkImage = !(settings.showImages && site.imagesAllowed)
         ws.textZoom = site.textSizePercent
@@ -1899,9 +1897,6 @@ public class WebViewPool(
         }
         if (clearPrivacyData) {
             dohResolver.clearCache()
-            runCatching {
-                WebViewDatabase.getInstance(context).clearFormData()
-            }
             runCatching {
                 val cm = CookieManager.getInstance()
                 if (clearSharedStorageAndCookies) {

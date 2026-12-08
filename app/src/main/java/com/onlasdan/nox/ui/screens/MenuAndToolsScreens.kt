@@ -36,7 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Book
@@ -58,7 +58,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Save
@@ -73,7 +73,7 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -846,7 +846,7 @@ private fun iconForMenuItem(label: String): ImageVector =
         "User-agent" -> Icons.Outlined.Devices
         "Network log" -> Icons.Outlined.Terminal
         "Site configuration" -> Icons.Outlined.Tune
-        "Read aloud" -> Icons.Outlined.VolumeUp
+        "Read aloud" -> Icons.AutoMirrored.Outlined.VolumeUp
         "Reload" -> Icons.Outlined.Refresh
         "Reader mode" -> Icons.Outlined.Book
         "AI" -> Icons.Outlined.AutoAwesome
@@ -854,9 +854,9 @@ private fun iconForMenuItem(label: String): ImageVector =
         "Saved pages" -> Icons.Outlined.Bookmarks
         "Text size" -> Icons.Outlined.FormatSize
         "Print/PDF" -> Icons.Outlined.Print
-        "Add to home screen" -> Icons.Outlined.AddToHomeScreen
+        "Add to home screen" -> Icons.AutoMirrored.Outlined.AddToHomeScreen
         "Customize menu" -> Icons.Outlined.DashboardCustomize
-        "Open with" -> Icons.Outlined.OpenInNew
+        "Open with" -> Icons.AutoMirrored.Outlined.OpenInNew
         "Report abuse" -> Icons.Outlined.Flag
         "Full-screen" -> Icons.Outlined.Fullscreen
         "Mark as ad" -> Icons.Outlined.Block
@@ -936,7 +936,7 @@ public fun ToolsScreen(
             NoxRowItem(
                 title = "Read aloud",
                 subtitle = if (ext.state.readAloudState.isActive) "Sedang membacakan…" else "Bacakan artikel dengan TTS perangkat",
-                leadingIcon = Icons.Outlined.VolumeUp,
+                leadingIcon = Icons.AutoMirrored.Outlined.VolumeUp,
                 onClick = ext.actions.onStartReadAloud,
                 modifier = Modifier.testTag("tool_read_aloud"),
             )

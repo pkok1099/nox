@@ -38,7 +38,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Label
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Upload
@@ -402,7 +402,7 @@ public fun BookmarksScreen(
                                                     .testTag("bookmark_edit_tags_button"),
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Label,
+                                                imageVector = Icons.AutoMirrored.Outlined.Label,
                                                 contentDescription = "Edit tag bookmark",
                                                 tint = if (itemTags.isNotEmpty()) colors.accentLabel else colors.muted,
                                                 modifier = Modifier.size(20.dp),
