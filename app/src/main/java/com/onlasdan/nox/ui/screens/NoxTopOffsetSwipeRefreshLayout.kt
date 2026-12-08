@@ -3,6 +3,18 @@ package com.onlasdan.nox.ui.screens
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 /**
+ * Top-offset bounds synced into [NoxTopOffsetSwipeRefreshLayout]: the
+ * requested minimum and maximum offsets, whether fullscreen, and the
+ * WebView scroll position used to seed the offset.
+ */
+internal data class TopOffsetBounds(
+    val minOffsetPx: Float,
+    val maxOffsetPx: Float,
+    val fullScreen: Boolean,
+    val webScrollY: Int,
+)
+
+/**
  * Fixed-size [SwipeRefreshLayout] that translates smoothly 1:1 with the user's finger for the top
  * floating address-bar clearance without ever resizing the [WebView] (preventing Chromium viewport
  * re-layout flicker and Compose-vs-RenderThread desync during slow scroll).
@@ -28,12 +40,11 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
     /**
      * The current top offset px of the nox top offset swipe refresh layout.
      */
-    var currentTopOffsetPx: Float = 0f
-        private set
+    internal var currentTopOffsetPx: Float = 0f
 
     private var hasInitializedOffset = false
-    private var isFullScreenMode = false
-    private val touchSlop =
+    internal var isFullScreenMode = false
+    internal val touchSlop =
         android.view.ViewConfiguration
             .get(context)
             .scaledTouchSlop
@@ -41,64 +52,23 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
     private var downRawX = 0f
     private var downRawY = 0f
     private var lastRawY = 0f
-    private var isDraggingTopOffset = false
-    private var isHorizontalGesture = false
+    internal var isDraggingTopOffset = false
+    internal var isHorizontalGesture = false
 
     /**
-     * Resolves the safe top-offset bounds: zero minimum in fullscreen,
-     * otherwise the requested minimum clamped at zero, with the maximum
-     * clamped to at least the minimum.
+     * Syncs the top-offset bounds from [bounds]: the safe minimum and
+     * maximum, the fullscreen flag and the WebView scroll position.
      */
-    private fun resolveSafeTopOffsetBounds(
-        minOffsetPx: Float,
-        maxOffsetPx: Float,
-        fullScreen: Boolean,
-    ): Pair<Float, Float> {
-        val safeMin =
-            if (fullScreen) {
-                0f
-            } else {
-                minOffsetPx.coerceAtLeast(0f)
-            }
-        return safeMin to maxOffsetPx.coerceAtLeast(safeMin)
-    }
-
-    /**
-     * Resets the top offset for fullscreen: offset and translation to zero.
-     * Returns whether fullscreen was active.
-     */
-    private fun resetTopOffsetForFullscreen(fullScreen: Boolean): Boolean {
-        if (fullScreen) {
-            currentTopOffsetPx = 0f
-            translationY = 0f
-            return true
-        }
-        return false
-    }
-
-    /**
-     * Syncs the translation with the current top offset.
-     */
-    private fun syncTranslationY() {
-        if (translationY != currentTopOffsetPx) {
-            translationY = currentTopOffsetPx
-        }
-    }
-
-    fun syncTopOffsetBounds(
-        minOffsetPx: Float,
-        maxOffsetPx: Float,
-        fullScreen: Boolean,
-        webScrollY: Int,
-    ) {
-        val (safeMin, safeMax) = resolveSafeTopOffsetBounds(minOffsetPx, maxOffsetPx, fullScreen)
+    fun syncTopOffsetBounds(bounds: TopOffsetBounds) {
+        val (safeMin, safeMax) =
+            resolveSafeTopOffsetBounds(bounds.minOffsetPx, bounds.maxOffsetPx, bounds.fullScreen)
         minTopOffsetPx = safeMin
         maxTopOffsetPx = safeMax
-        isFullScreenMode = fullScreen
-        if (resetTopOffsetForFullscreen(fullScreen)) {
+        isFullScreenMode = bounds.fullScreen
+        if (resetTopOffsetForFullscreen(bounds.fullScreen)) {
             return
         }
-        if (webScrollY > 0) {
+        if (bounds.webScrollY > 0) {
             currentTopOffsetPx = safeMin
             hasInitializedOffset = true
         } else if (!hasInitializedOffset && safeMax > safeMin) {
@@ -108,23 +78,6 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
             currentTopOffsetPx = currentTopOffsetPx.coerceIn(safeMin, safeMax)
         }
         syncTranslationY()
-    }
-
-    /**
-     * Reports whether a touch should pass through untouched: no offset to
-     * drag in fullscreen, with a zero range, or without a WebView; a
-     * multi-touch also passes through and cancels any offset drag.
-     */
-    private fun isTouchPassthrough(ev: android.view.MotionEvent, wv: android.webkit.WebView?): Boolean {
-        val noOffsetToDrag = isFullScreenMode || maxTopOffsetPx <= 0f || wv == null
-        if (noOffsetToDrag) {
-            return true
-        }
-        val multiTouch = ev.pointerCount > 1
-        if (multiTouch) {
-            isDraggingTopOffset = false
-        }
-        return multiTouch
     }
 
     /**
@@ -146,70 +99,6 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
         isDraggingTopOffset = false
         isHorizontalGesture = false
         return super.dispatchTouchEvent(ev)
-    }
-
-    /**
-     * Updates the horizontal-gesture latch from the total drag distance, and
-     * reports whether the gesture is horizontal.
-     */
-    private fun updateHorizontalGestureState(totalDx: Float, totalDy: Float): Boolean {
-        val isHorizontalSwipe = !isDraggingTopOffset && !isHorizontalGesture && totalDx > touchSlop && totalDx > totalDy
-        if (isHorizontalSwipe) {
-            isHorizontalGesture = true
-        }
-        return isHorizontalGesture
-    }
-
-    /**
-     * Hides the top offset while scrolling up, taking at most the remaining
-     * offset. Returns how much was consumed.
-     */
-    private fun hideTopOffsetTake(dy: Float): Float {
-        val take = (-dy).coerceAtMost(currentTopOffsetPx - minTopOffsetPx)
-        currentTopOffsetPx = (currentTopOffsetPx - take).coerceAtLeast(minTopOffsetPx)
-        return take
-    }
-
-    /**
-     * Pulls the top offset down while the page is at the top, taking at most
-     * the remaining offset. Returns how much was consumed.
-     */
-    private fun pullDownTopOffsetTake(dy: Float): Float {
-        val take = dy.coerceAtMost(maxTopOffsetPx - currentTopOffsetPx)
-        currentTopOffsetPx = (currentTopOffsetPx + take).coerceAtMost(maxTopOffsetPx)
-        return take
-    }
-
-    /**
-     * Reports whether a downward move may pull the top offset down: the page
-     * is at the top and offset remains.
-     */
-    private fun canPullDownTopOffset(wv: android.webkit.WebView, dy: Float): Boolean =
-        dy > 0f &&
-            wv.scrollY <= 0 &&
-            !wv.canScrollVertically(-1) &&
-            currentTopOffsetPx < maxTopOffsetPx
-
-    /**
-     * Applies a scroll move to the top offset. Returns how much of the move
-     * was consumed by the offset.
-     */
-    private fun handleTopOffsetMove(
-        wv: android.webkit.WebView,
-        dy: Float,
-        totalDy: Float,
-    ): Float {
-        val pastSlop = isDraggingTopOffset || totalDy > touchSlop
-        if (!pastSlop) {
-            return 0f
-        }
-        return if (dy < 0f && currentTopOffsetPx > minTopOffsetPx) {
-            hideTopOffsetTake(dy)
-        } else if (canPullDownTopOffset(wv, dy)) {
-            pullDownTopOffsetTake(dy)
-        } else {
-            0f
-        }
     }
 
     /**
@@ -296,5 +185,130 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
             return super.dispatchTouchEvent(ev)
         }
         return dispatchTouchAction(ev, wv)
+    }
+}
+
+/**
+ * Resolves the safe top-offset bounds: zero minimum in fullscreen,
+ * otherwise the requested minimum clamped at zero, with the maximum
+ * clamped to at least the minimum.
+ */
+private fun resolveSafeTopOffsetBounds(
+    minOffsetPx: Float,
+    maxOffsetPx: Float,
+    fullScreen: Boolean,
+): Pair<Float, Float> {
+    val safeMin =
+        if (fullScreen) {
+            0f
+        } else {
+            minOffsetPx.coerceAtLeast(0f)
+        }
+    return safeMin to maxOffsetPx.coerceAtLeast(safeMin)
+}
+
+/**
+ * Resets the top offset for fullscreen: offset and translation to zero.
+ * Returns whether fullscreen was active.
+ */
+internal fun NoxTopOffsetSwipeRefreshLayout.resetTopOffsetForFullscreen(fullScreen: Boolean): Boolean {
+    if (fullScreen) {
+        currentTopOffsetPx = 0f
+        translationY = 0f
+        return true
+    }
+    return false
+}
+
+/**
+ * Syncs the translation with the current top offset.
+ */
+internal fun NoxTopOffsetSwipeRefreshLayout.syncTranslationY() {
+    if (translationY != currentTopOffsetPx) {
+        translationY = currentTopOffsetPx
+    }
+}
+
+/**
+ * Reports whether a touch should pass through untouched: no offset to
+ * drag in fullscreen, with a zero range, or without a WebView; a
+ * multi-touch also passes through and cancels any offset drag.
+ */
+internal fun NoxTopOffsetSwipeRefreshLayout.isTouchPassthrough(
+    ev: android.view.MotionEvent,
+    wv: android.webkit.WebView?,
+): Boolean {
+    val noOffsetToDrag = isFullScreenMode || maxTopOffsetPx <= 0f || wv == null
+    if (noOffsetToDrag) {
+        return true
+    }
+    val multiTouch = ev.pointerCount > 1
+    if (multiTouch) {
+        isDraggingTopOffset = false
+    }
+    return multiTouch
+}
+
+/**
+ * Updates the horizontal-gesture latch from the total drag distance, and
+ * reports whether the gesture is horizontal.
+ */
+internal fun NoxTopOffsetSwipeRefreshLayout.updateHorizontalGestureState(totalDx: Float, totalDy: Float): Boolean {
+    val isHorizontalSwipe = !isDraggingTopOffset && !isHorizontalGesture && totalDx > touchSlop && totalDx > totalDy
+    if (isHorizontalSwipe) {
+        isHorizontalGesture = true
+    }
+    return isHorizontalGesture
+}
+
+/**
+ * Hides the top offset while scrolling up, taking at most the remaining
+ * offset. Returns how much was consumed.
+ */
+internal fun NoxTopOffsetSwipeRefreshLayout.hideTopOffsetTake(dy: Float): Float {
+    val take = (-dy).coerceAtMost(currentTopOffsetPx - minTopOffsetPx)
+    currentTopOffsetPx = (currentTopOffsetPx - take).coerceAtLeast(minTopOffsetPx)
+    return take
+}
+
+/**
+ * Pulls the top offset down while the page is at the top, taking at most
+ * the remaining offset. Returns how much was consumed.
+ */
+internal fun NoxTopOffsetSwipeRefreshLayout.pullDownTopOffsetTake(dy: Float): Float {
+    val take = dy.coerceAtMost(maxTopOffsetPx - currentTopOffsetPx)
+    currentTopOffsetPx = (currentTopOffsetPx + take).coerceAtMost(maxTopOffsetPx)
+    return take
+}
+
+/**
+ * Reports whether a downward move may pull the top offset down: the page
+ * is at the top and offset remains.
+ */
+internal fun NoxTopOffsetSwipeRefreshLayout.canPullDownTopOffset(wv: android.webkit.WebView, dy: Float): Boolean =
+    dy > 0f &&
+        wv.scrollY <= 0 &&
+        !wv.canScrollVertically(-1) &&
+        currentTopOffsetPx < maxTopOffsetPx
+
+/**
+ * Applies a scroll move to the top offset. Returns how much of the move
+ * was consumed by the offset.
+ */
+internal fun NoxTopOffsetSwipeRefreshLayout.handleTopOffsetMove(
+    wv: android.webkit.WebView,
+    dy: Float,
+    totalDy: Float,
+): Float {
+    val pastSlop = isDraggingTopOffset || totalDy > touchSlop
+    if (!pastSlop) {
+        return 0f
+    }
+    return if (dy < 0f && currentTopOffsetPx > minTopOffsetPx) {
+        hideTopOffsetTake(dy)
+    } else if (canPullDownTopOffset(wv, dy)) {
+        pullDownTopOffsetTake(dy)
+    } else {
+        0f
     }
 }
