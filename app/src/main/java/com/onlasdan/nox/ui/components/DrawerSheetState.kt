@@ -8,7 +8,7 @@ import com.onlasdan.nox.data.local.BookmarkEntity
 
 /** Remembers the bookmarks drawer sheet state. */
 @Composable
-internal fun rememberDrawerSheetState(inputs: DrawerSheetInputs): BookmarksDrawerSheetState {
+internal fun rememberBookmarksDrawerSheetState(inputs: DrawerSheetInputs): BookmarksDrawerSheetState {
     var selectedFilter by remember { mutableStateOf(DrawerBookmarkFilter.FAVORITES) }
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
