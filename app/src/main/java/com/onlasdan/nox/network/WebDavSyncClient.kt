@@ -39,7 +39,7 @@ public object WebDavSyncClient {
     public fun uploadBackup(
         serverUrl: String,
         username: String,
-        password: String,
+        password: String = "",
         jsonBody: String,
     ): Int {
         val target = resolveTargetUrl(serverUrl)

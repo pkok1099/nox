@@ -82,13 +82,9 @@ public object SearchSuggestionService {
 
         val cacheKey = "${engine.name.lowercase(Locale.ROOT)}|${cleanQuery.lowercase(Locale.ROOT)}"
         val now = System.currentTimeMillis()
-        cache[cacheKey]?.takeIf { now - it.savedAtMs <= CACHE_TTL_MS }?.let { return it.items.take(limit) }
-
-        val endpoint = buildSuggestUrl(engine, cleanQuery)
-        val proxy = resolveProxy(settings)
-        val fetched = fetchFromNetwork(endpoint, proxy, limit)
-
-        if (fetched.isNotEmpty()) {
+        val cached = cache[cacheKey]?.takeIf { now - it.savedAtMs <= CACHE_TTL_MS }?.items?.take(limit)
+        val fetched = cached ?: fetchFromNetwork(buildSuggestUrl(engine, cleanQuery), resolveProxy(settings), limit)
+        if (cached == null && fetched.isNotEmpty()) {
             cache[cacheKey] = CacheEntry(items = fetched, savedAtMs = now)
         }
         return fetched
@@ -158,40 +154,36 @@ public object SearchSuggestionService {
         limit: Int,
         collected: LinkedHashSet<String>,
     ) {
+        val collector = SuggestionCollector(limit, collected)
         if (root.length() >= 2 && root.optJSONArray(1) != null) {
             // Standard OpenSearch array: ["query", ["suggestion1", "suggestion2", ...]]
             val suggestionsArray = root.getJSONArray(1)
-            collectSuggestions(suggestionsArray.length(), limit, collected) { index ->
+            collector.collect(suggestionsArray.length()) { index ->
                 suggestionsArray.optString(index)
             }
         } else {
             // Object list fallback (e.g. [{"phrase": "..."}])
-            collectSuggestions(root.length(), limit, collected) { index ->
+            collector.collect(root.length()) { index ->
                 extractSuggestionValue(root.opt(index))
             }
         }
     }
 
-    /**
-     * Collects suggestion values until [limit] is reached.
-     * @param count the count.
-     * @param limit the limit.
-     * @param collected the collected.
-     * @param valueAt the value at.
-     */
-    private fun collectSuggestions(
-        count: Int,
-        limit: Int,
-        collected: LinkedHashSet<String>,
-        valueAt: (Int) -> String,
+    /** Collects suggestion values into [collected] until [limit] is reached. */
+    private class SuggestionCollector(
+        private val limit: Int,
+        private val collected: LinkedHashSet<String>,
     ) {
-        for (i in 0 until count) {
-            val value = valueAt(i).trim()
-            if (value.isNotEmpty()) {
-                collected.add(value)
-            }
-            if (collected.size >= limit) {
-                break
+        /** Collects suggestion values from [count] items read through [valueAt]. */
+        fun collect(count: Int, valueAt: (Int) -> String) {
+            for (i in 0 until count) {
+                val value = valueAt(i).trim()
+                if (value.isNotEmpty()) {
+                    collected.add(value)
+                }
+                if (collected.size >= limit) {
+                    break
+                }
             }
         }
     }

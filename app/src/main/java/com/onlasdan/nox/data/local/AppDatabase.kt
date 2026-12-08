@@ -209,32 +209,34 @@ public abstract class AppDatabase : RoomDatabase() {
          */
         private fun defaultBookmarks(now: Long): List<BookmarkEntity> =
             listOf(
-                seedBookmark("Wikipedia", "https://id.wikipedia.org", "id.wikipedia.org", now),
-                seedBookmark("GitHub", "https://github.com", "github.com", now + 1),
-                seedBookmark("MDN", "https://developer.mozilla.org", "developer.mozilla.org", now + 2),
-                seedBookmark("Kompas", "https://www.kompas.com", "kompas.com", now + SEED_KOMPAS_CREATED_AT_OFFSET),
+                seedBookmark(SeedBookmark("Wikipedia", "https://id.wikipedia.org", "id.wikipedia.org", now)),
+                seedBookmark(SeedBookmark("GitHub", "https://github.com", "github.com", now + 1)),
+                seedBookmark(SeedBookmark("MDN", "https://developer.mozilla.org", "developer.mozilla.org", now + 2)),
+                seedBookmark(
+                    SeedBookmark("Kompas", "https://www.kompas.com", "kompas.com", now + SEED_KOMPAS_CREATED_AT_OFFSET),
+                ),
             )
+
+        /** The inputs needed to build a favorite seed bookmark. */
+        private data class SeedBookmark(
+            val title: String,
+            val url: String,
+            val domain: String,
+            val createdAt: Long,
+        )
 
         /**
          * Returns a favorite seed bookmark.
-         * @param title the title.
-         * @param url the url.
-         * @param domain the domain.
-         * @param createdAt the created at.
+         * @param seed the seed.
          * @return the seed bookmark.
          */
-        private fun seedBookmark(
-            title: String,
-            url: String,
-            domain: String,
-            createdAt: Long,
-        ): BookmarkEntity =
+        private fun seedBookmark(seed: SeedBookmark): BookmarkEntity =
             BookmarkEntity(
-                title = title,
-                url = url,
-                domain = domain,
+                title = seed.title,
+                url = seed.url,
+                domain = seed.domain,
                 isFavorite = true,
-                createdAt = createdAt,
+                createdAt = seed.createdAt,
             )
 
         /**

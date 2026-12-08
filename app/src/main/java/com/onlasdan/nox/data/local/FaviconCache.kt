@@ -51,16 +51,24 @@ public object FaviconCache {
      */
     public fun loadOrNull(context: Context, domain: String): Bitmap? {
         val key = normalizeDomain(domain)
-        if (key.isEmpty()) {
-            return null
+        return if (key.isEmpty()) {
+            null
+        } else {
+            memoryCache.get(key) ?: loadFromDisk(context, key)
         }
-        memoryCache.get(key)?.let { return it }
+    }
+
+    private fun loadFromDisk(context: Context, key: String): Bitmap? {
         val file = cacheFile(context, key)
-        if (!file.exists()) {
-            return null
+        val bmp =
+            if (file.exists()) {
+                runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+            } else {
+                null
+            }
+        if (bmp != null) {
+            memoryCache.put(key, bmp)
         }
-        val bmp = runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull() ?: return null
-        memoryCache.put(key, bmp)
         return bmp
     }
 
@@ -71,7 +79,7 @@ public object FaviconCache {
         context: Context,
         domain: String,
         bitmap: Bitmap,
-        persistToDisk: Boolean,
+        persistToDisk: Boolean = true,
     ) {
         val key = normalizeDomain(domain)
         if (key.isEmpty() || bitmap.isRecycled) {
