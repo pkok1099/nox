@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -165,19 +166,29 @@ private fun PasswordManagerColumn(
         }
     Column(modifier = Modifier.fillMaxSize().then(sheetModifier)) {
         PasswordManagerHeader(chrome, showers)
-        val ext = LocalExtendedFeatures.current
-        PullToRefreshBox(
-            isRefreshing = ext.state.isRefreshingLocalData,
-            onRefresh = { ext.actions.onRefreshLocalData("Kata sandi") },
-            modifier = Modifier
-                .weight(1f)
-                .widthIn(max = 600.dp)
-                .align(Alignment.CenterHorizontally)
-                .fillMaxWidth()
-                .testTag("passwords_pull_refresh"),
-        ) {
-            PasswordManagerSections(model, launchers.importLauncher, showers)
-        }
+        PasswordManagerRefreshBox(model, launchers, showers)
+    }
+}
+
+/** Renders the pull-to-refresh box of the password manager screen. */
+@Composable
+private fun ColumnScope.PasswordManagerRefreshBox(
+    model: PasswordManagerModel,
+    launchers: PasswordCsvLaunchers,
+    showers: PasswordDialogShowers,
+) {
+    val ext = LocalExtendedFeatures.current
+    PullToRefreshBox(
+        isRefreshing = ext.state.isRefreshingLocalData,
+        onRefresh = { ext.actions.onRefreshLocalData("Kata sandi") },
+        modifier = Modifier
+            .weight(1f)
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxWidth()
+            .testTag("passwords_pull_refresh"),
+    ) {
+        PasswordManagerSections(model, launchers.importLauncher, showers)
     }
 }
 

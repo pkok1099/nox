@@ -4,6 +4,7 @@ package com.onlasdan.nox.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -55,18 +56,26 @@ internal fun AboutContent(state: AboutScreenState) {
             onBack = state.onBack,
             onCloseSheet = state.onCloseSheet,
         )
-        Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .align(Alignment.CenterHorizontally)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            AboutHeader(state)
-            AboutInfoRows()
-        }
+        AboutBodyColumn(state)
+    }
+}
+
+/**
+ * Displays the scrollable body column of the about screen.
+ */
+@Composable
+private fun ColumnScope.AboutBodyColumn(state: AboutScreenState) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        AboutHeader(state)
+        AboutInfoRows()
     }
 }
 
