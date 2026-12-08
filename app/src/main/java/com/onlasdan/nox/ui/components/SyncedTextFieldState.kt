@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -28,9 +29,11 @@ internal fun rememberSyncedTextFieldState(text: String, onTextChange: (String) -
     }
     LaunchedEffect(text) {
         if (state.text.toString() != text) {
+            // Inline body of TextFieldState.setTextAndPlaceCursorAtEnd: that helper
+            // (and TextFieldBuffer.placeCursorAtEnd) does not exist in compose 1.13.1.
             state.edit {
                 replace(0, length, text)
-                placeCursorAtEnd()
+                selection = TextRange(text.length)
             }
         }
     }
