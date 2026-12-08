@@ -4,7 +4,7 @@ import androidx.compose.ui.util.unpackFloat1
 import androidx.compose.ui.util.unpackFloat2
 
 /** A row hit by the dragged tab center. */
-private data class DropTargetHit(
+internal data class DropTargetHit(
     val id: Long,
     val top: Float,
     val bottom: Float,

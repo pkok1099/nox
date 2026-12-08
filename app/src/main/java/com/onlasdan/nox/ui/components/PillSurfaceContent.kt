@@ -34,7 +34,7 @@ import com.onlasdan.nox.ui.theme.NoxPalette
 /**
  * Content column state of an expanded pill sheet: content state and free-drag state.
  */
-private data class PillSurfaceColumnState(
+internal data class PillSurfaceColumnState(
     val pillContentState: PillContentState,
     val freeDraggableState: DraggableState,
 )
@@ -75,7 +75,7 @@ internal fun rememberPillContentColumnState(
 /**
  * Drag handle state and actions of an expanded pill sheet.
  */
-private data class PillDragHandleBundle(
+internal data class PillDragHandleBundle(
     val state: DragHandleState,
     val actions: DragHandleActions,
 )
