@@ -694,7 +694,12 @@ private fun MenuPanelSearchField(state: MenuPanelState) {
         iconTint = colors.accentTextOnDark.takeIf { state.isFiltering } ?: NoxPalette.GlassMutedText,
         cursorColor = colors.accent,
         modifier = Modifier.padding(bottom = 12.dp),
-        trailingContent = { MenuSearchCountText(state.matchCount) }.takeIf { state.isFiltering },
+        trailingContent =
+            if (state.isFiltering) {
+                { MenuSearchCountText(state.matchCount) }
+            } else {
+                null
+            },
     )
 }
 
@@ -779,8 +784,8 @@ private fun DrawScope.menuFadeBrush(fadeHeightPx: Float): Brush? =
     if (fadeHeightPx > 0f) {
         Brush.verticalGradient(
             colors = listOf(Color.Transparent, Color.Black),
-            startY = size.height - fadeHeightPx,
-            endY = size.height,
+            startY = this.size.height - fadeHeightPx,
+            endY = this.size.height,
         )
     } else {
         null
@@ -873,7 +878,7 @@ private fun menuTileScale(isDragging: Boolean, spec: AnimationSpec<Float>): Stat
 
 /** Renders one menu grid tile. */
 @Composable
-private fun MenuGridTileItem(
+private fun LazyGridItemScope.MenuGridTileItem(
     label: String,
     state: MenuPanelState,
     status: MenuGridStatus,
@@ -885,7 +890,7 @@ private fun MenuGridTileItem(
 
 /** Renders a menu grid tile with drag offset, scale and dim animations. */
 @Composable
-private fun MenuGridTile(
+private fun LazyGridItemScope.MenuGridTile(
     label: String,
     tileState: MenuTileState,
     state: MenuPanelState,
@@ -1185,6 +1190,7 @@ private fun toolsOuterModifier(inSheet: Boolean): Modifier {
 }
 
 /** Builds the centered scrollable content modifier of the tools screen. */
+@Composable
 private fun ColumnScope.toolsContentModifier(): Modifier =
     Modifier
         .widthIn(max = 600.dp)

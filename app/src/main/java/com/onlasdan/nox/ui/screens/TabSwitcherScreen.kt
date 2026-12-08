@@ -43,6 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.FloatingActionButtonMenuScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -747,7 +748,7 @@ private fun FabMenuToggleIcon(checkedProgress: Float) {
 
 /** Renders the new-tab entries of the floating new-tab menu. */
 @Composable
-private fun TabsFabMenuItems(onCollapse: () -> Unit, onNewTab: () -> Unit) {
+private fun FloatingActionButtonMenuScope.TabsFabMenuItems(onCollapse: () -> Unit, onNewTab: () -> Unit) {
     val ext = LocalExtendedFeatures.current
     FloatingActionButtonMenuItem(
         onClick = {

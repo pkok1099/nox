@@ -2,8 +2,8 @@ package com.onlasdan.nox.ui.screens
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ManagedActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -580,7 +580,11 @@ private fun SniffedResourceCardActions(item: SniffedResource, actions: SnifferRe
         if (item.category == SniffedCategory.VIDEO || item.category == SniffedCategory.AUDIO) {
             SniffedAccentActionButton(Icons.Outlined.PlayCircle, "Putar eksternal") { actions.onPlayExternal(item) }
         }
-        SniffedPlainActionButton(Icons.Outlined.ContentCopy, "Salin URL", 18.dp) { actions.onCopyUrl(item.url) }
+        SniffedPlainActionButton(
+            Icons.Outlined.ContentCopy,
+            "Salin URL",
+            iconSize = 18.dp,
+        ) { actions.onCopyUrl(item.url) }
         SniffedPlainActionButton(Icons.Outlined.Download, "Unduh") { actions.onDownloadResource(item) }
     }
 }

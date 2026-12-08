@@ -427,7 +427,8 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
         }
     }
 
-    val isOnHomepage = activeTab == null || state.activeTab.isHomepage
+    val activeTab = state.activeTab
+    val isOnHomepage = activeTab == null || activeTab.isHomepage
     val backdropState = LocalFrostedBackdropState.current ?: rememberFrostedBackdropState()
     backdropState.useGraphicsLayer = isOnHomepage
     val rootWindowTopY = remember { floatArrayOf(0f) }
@@ -473,13 +474,13 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
             !state.isEditingAddress &&
                 !postEditCooldown &&
                 !isPillExpanded &&
-                viewSourceHtml == null &&
-                readerContent == null &&
+                state.viewSourceHtml == null &&
+                state.readerContent == null &&
                 !isLeftDrawerOpen &&
                 !isRightDrawerOpen
 
         // 1. Main Page Content (stays 100% sharp outside the blurred navbar pill / bottom sheet)
-        if (isOnHomepage) {
+        if (activeTab == null || activeTab.isHomepage) {
             Box(
                 modifier =
                     Modifier
@@ -510,8 +511,8 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
             }
         } else {
             val webView =
-                remember(state.activeTab.id) {
-                    state.webViewPool.getOrCreateWebView(state.activeTab, state.settings)
+                remember(activeTab.id) {
+                    state.webViewPool.getOrCreateWebView(activeTab, state.settings)
                 }
             val density = androidx.compose.ui.platform.LocalDensity.current
             val stripHeightPx = remember(density) { with(density) { 128.dp.roundToPx() } }
@@ -523,12 +524,12 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                     !isLeftDrawerOpen &&
                     !isRightDrawerOpen &&
                     !state.isFullScreen &&
-                    viewSourceHtml == null &&
-                    readerContent == null
+                    state.viewSourceHtml == null &&
+                    state.readerContent == null
             val currentWebViewExposed by rememberUpdatedState(webViewExposed)
 
             // Fallback software snapshot when a bottom sheet opens if PixelCopy hasn't populated yet
-            LaunchedEffect(isPillExpanded, state.activeTab.id, backdropState.isBlurEnabled) {
+            LaunchedEffect(isPillExpanded, activeTab.id, backdropState.isBlurEnabled) {
                 if (isPillExpanded && backdropState.isBlurEnabled && backdropState.webViewViewportBitmap == null) {
                     captureWebViewSnapshot(webView, backdropState, rootWindowTopY[0], bottomStripOnlyPx = null)
                 }
@@ -536,13 +537,13 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
 
             // Refresh snapshot once after page load finishes / theme / tab changes (never per progress tick)
             LaunchedEffect(
-                state.activeTab.id,
-                state.activeTab.url,
-                state.activeTab.isLoading,
+                activeTab.id,
+                activeTab.url,
+                activeTab.isLoading,
                 state.settings.nightMode,
                 backdropState.isBlurEnabled,
             ) {
-                if (!backdropState.isBlurEnabled || state.activeTab.isLoading) {
+                if (!backdropState.isBlurEnabled || activeTab.isLoading) {
                     return@LaunchedEffect
                 }
                 kotlinx.coroutines.delay(BACKDROP_CAPTURE_DELAY_MS)
@@ -563,7 +564,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
             val scrollRefreshScope = androidx.compose.runtime.rememberCoroutineScope()
             androidx.compose.runtime.DisposableEffect(
                 webView,
-                state.activeTab.id,
+                activeTab.id,
                 backdropState,
                 stripHeightPx,
                 backdropState.isBlurEnabled,
@@ -575,7 +576,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                 var pendingJob: kotlinx.coroutines.Job? = null
                 var lastScrollX = webView.scrollX
                 var lastScrollY = webView.scrollY
-                state.webViewPool.setScrollObserver(state.activeTab.id) { sx, sy ->
+                state.webViewPool.setScrollObserver(activeTab.id) { sx, sy ->
                     if (sx == lastScrollX && sy == lastScrollY) {
                         return@setScrollObserver
                     }
@@ -596,12 +597,12 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                 }
                 onDispose {
                     pendingJob?.cancel()
-                    state.webViewPool.setScrollObserver(state.activeTab.id, null)
+                    state.webViewPool.setScrollObserver(activeTab.id, null)
                 }
             }
 
-            key(state.activeTab.id) {
-                var isPullRefreshing by remember(state.activeTab.id) { mutableStateOf(false) }
+            key(activeTab.id) {
+                var isPullRefreshing by remember(activeTab.id) { mutableStateOf(false) }
                 val currentOnReload by rememberUpdatedState(actions.onReload)
                 val refreshIndicatorArgb = colors.accent.toArgb()
                 val refreshBgArgb = colors.surface.toArgb()
@@ -611,11 +612,11 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                         !state.isEditingAddress &&
                         !state.isFindOpen &&
                         !isPillExpanded &&
-                        viewSourceHtml == null &&
-                        readerContent == null
+                        state.viewSourceHtml == null &&
+                        state.readerContent == null
 
-                LaunchedEffect(state.activeTab.isLoading, isPullRefreshing) {
-                    if (isPullRefreshing && !state.activeTab.isLoading) {
+                LaunchedEffect(activeTab.isLoading, isPullRefreshing) {
+                    if (isPullRefreshing && !activeTab.isLoading) {
                         delay(PULL_REFRESH_DELAY_MS)
                         isPullRefreshing = false
                     }
@@ -723,7 +724,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
             }
 
             // Page load error card
-            if (state.activeTab.errorMessage != null) {
+            if (activeTab.errorMessage != null) {
                 Box(
                     modifier =
                         Modifier
@@ -752,7 +753,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                 color = colors.ink,
                             )
                             Text(
-                                text = state.activeTab.errorMessage,
+                                text = activeTab.errorMessage,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.muted,
                             )
@@ -802,14 +803,14 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                 }.statusBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
-                        if (state.activeTab != null && !state.activeTab.isHomepage) {
+                        if (activeTab != null && !activeTab.isHomepage) {
                             val displayText =
                                 if (state.settings.urlFieldContent == UrlFieldContent.FULL_URL) {
-                                    state.activeTab.url.ifBlank { state.activeTab.domain }
+                                    activeTab.url.ifBlank { activeTab.domain }
                                 } else {
-                                    state.activeTab.domain.ifBlank {
+                                    activeTab.domain.ifBlank {
                                         com.onlasdan.nox.data.repository.UrlHelper
-                                            .extractDomain(state.activeTab.url)
+                                            .extractDomain(activeTab.url)
                                     }
                                 }
                             Row(
@@ -872,10 +873,10 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                     shadowElevation = 8.dp,
                                 ) {
                                     val isPageLoading =
-                                        state.activeTab.isLoading && state.activeTab.progress < PROGRESS_COMPLETE
+                                        activeTab.isLoading && activeTab.progress < PROGRESS_COMPLETE
                                     val animatedProgress by animateFloatAsState(
                                         targetValue = (
-                                            state.activeTab.progress.coerceIn(0, PROGRESS_COMPLETE) /
+                                            activeTab.progress.coerceIn(0, PROGRESS_COMPLETE) /
                                                 PERCENT_MAX_FLOAT
                                         ),
                                         animationSpec = motionScheme.fastEffectsSpec(),
@@ -890,9 +891,9 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                             modifier = Modifier.matchParentSize(),
                                         )
                                         val addressExt = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-                                        val tabBlockedCount = addressExt.state.activeTabBlockedCount
+                                        val tabBlockedCount = addressExt.activeTabBlockedCount
                                         val showShieldBadge =
-                                            !state.activeTab.isHomepage &&
+                                            !activeTab.isHomepage &&
                                                 state.settings.adBlockingEnabled &&
                                                 tabBlockedCount > 0
                                         Row(
@@ -940,7 +941,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                                     Icon(
                                                         imageVector =
                                                             when {
-                                                                state.activeTab.isIncognito -> {
+                                                                activeTab.isIncognito -> {
                                                                     Icons.Default.VisibilityOff
                                                                 }
 
@@ -953,7 +954,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                                                 }
                                                             },
                                                         contentDescription =
-                                                            if (state.activeTab.isIncognito) {
+                                                            if (activeTab.isIncognito) {
                                                                 "Incognito"
                                                             } else {
                                                                 stringResource(
@@ -963,7 +964,7 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                                                             },
                                                         tint =
                                                             when {
-                                                                state.activeTab.isIncognito -> colors.accentTextOnDark
+                                                                activeTab.isIncognito -> colors.accentTextOnDark
                                                                 showShieldBadge -> colors.accent
                                                                 else -> Color.White
                                                             },
@@ -1496,8 +1497,8 @@ public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenAction
                 visible =
                     !state.isFullScreen &&
                         !state.isEditingAddress &&
-                        viewSourceHtml == null &&
-                        readerContent == null &&
+                        state.viewSourceHtml == null &&
+                        state.readerContent == null &&
                         (!state.toolbarsHidden || isPillExpanded),
                 morphStack = state.morphStack,
                 activeTab = state.activeTab,

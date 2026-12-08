@@ -74,6 +74,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -833,14 +834,6 @@ private fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions)
             testTag = "setting_reader_mode",
             onClick = actions.onOpenReaderMode,
         ),
-        SettingEntry(
-            id = "toolbars",
-            icon = Icons.Outlined.ViewAgenda,
-            title = "Toolbars",
-            keywords = "navbar dock bilah alamat",
-            testTag = "setting_toolbars",
-            onClick = actions.onOpenToolbars,
-        ),
     ).map { it.copy(section = "Browser & interface") }
 
 /**
@@ -850,6 +843,14 @@ private fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions)
 private fun browserCustomizeEntries(settings: NoxSettings, interfaceActions: InterfaceActions): List<SettingEntry> {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     return listOf(
+        SettingEntry(
+            id = "toolbars",
+            icon = Icons.Outlined.ViewAgenda,
+            title = "Toolbars",
+            keywords = "navbar dock bilah alamat",
+            testTag = "setting_toolbars",
+            onClick = interfaceActions.onOpenToolbars,
+        ),
         SettingEntry(
             id = "right_sidebar",
             icon = Icons.Outlined.Layers,
@@ -1344,7 +1345,7 @@ private fun SettingsPanelHeader(showBackButton: Boolean, onBack: () -> Unit) {
  * Shapes of a reader theme button by its position in the group.
  */
 @Composable
-private fun readerThemeButtonShapes(index: Int, lastIndex: Int): ButtonShapes =
+private fun readerThemeButtonShapes(index: Int, lastIndex: Int): ToggleButtonShapes =
     when (index) {
         0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
         lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

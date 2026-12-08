@@ -2,8 +2,8 @@ package com.onlasdan.nox.ui.screens
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ManagedActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -313,6 +313,7 @@ private fun adBlockingOuterModifier(inSheet: Boolean): Modifier {
 }
 
 /** Builds the centered scrollable content modifier of the ad blocking screen. */
+@Composable
 private fun ColumnScope.adBlockingContentModifier(): Modifier =
     Modifier
         .widthIn(max = 600.dp)
@@ -934,6 +935,7 @@ private fun scriptsOuterModifier(inSheet: Boolean): Modifier {
 }
 
 /** Builds the centered scrollable content modifier of the scripts screen. */
+@Composable
 private fun ColumnScope.scriptsContentModifier(): Modifier =
     Modifier
         .widthIn(max = 600.dp)
@@ -1409,6 +1411,7 @@ private fun webDavOuterModifier(inSheet: Boolean): Modifier {
 }
 
 /** Builds the centered scrollable content modifier of the WebDAV sync screen. */
+@Composable
 private fun ColumnScope.webDavContentModifier(): Modifier =
     Modifier
         .widthIn(max = 600.dp)
