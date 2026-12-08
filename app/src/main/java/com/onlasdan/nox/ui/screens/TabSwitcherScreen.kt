@@ -73,7 +73,7 @@ internal fun TabSwitcherScreenHeader(
 ) {
     NoxScreenHeader(
         title = stringResource(R.string.tabs_title),
-        trailing = {
+        content = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),

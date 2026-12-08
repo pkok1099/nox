@@ -52,7 +52,7 @@ internal fun Modifier.findBarSurfaceModifier(): Modifier =
  * Placeholder of the find bar text field, shown while the query is empty.
  */
 @Composable
-internal fun BrowserFindBarDecoration(scope: BrowserTopZoneScope, inner: @Composable () -> Unit) {
+internal fun BrowserFindBarDecoration(scope: BrowserTopZoneScope, content: @Composable () -> Unit) {
     val colors = LocalNoxColors.current
     if (scope.state.findQuery.isEmpty()) {
         Text(
@@ -61,7 +61,7 @@ internal fun BrowserFindBarDecoration(scope: BrowserTopZoneScope, inner: @Compos
             fontSize = 14.sp,
         )
     }
-    inner()
+    content()
 }
 
 /**

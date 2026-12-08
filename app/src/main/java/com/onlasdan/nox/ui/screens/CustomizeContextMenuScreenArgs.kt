@@ -85,7 +85,7 @@ private fun CustomizeContextMenuContent(state: CustomizeContextMenuScreenState) 
             title = stringResource(R.string.customize_context_title),
             onBack = state.onBack,
             onCloseSheet = state.onCloseSheet,
-            trailing = { CustomizeContextMenuResetButton(state.onReset) },
+            content = { CustomizeContextMenuResetButton(state.onReset) },
         )
         CustomizeContextMenuList(state)
     }
@@ -139,7 +139,7 @@ private fun CustomizeContextMenuItem(item: ContextMenuItem, state: CustomizeCont
         colors = state.colors,
         showChevron = false,
         onClick = { state.onToggleItem(item.id) },
-        trailing = {
+        content = {
             NoxToggleSwitch(
                 checked = item.enabled,
                 onCheckedChange = { state.onToggleItem(item.id) },

@@ -153,7 +153,7 @@ internal fun AddressEditOverlay(state: BrowserScreenState, actions: BrowserScree
  * Placeholder of the address edit field, shown while the query is empty.
  */
 @Composable
-internal fun AddressEditTextFieldDecoration(editState: AddressEditState, inner: @Composable () -> Unit) {
+internal fun AddressEditTextFieldDecoration(editState: AddressEditState, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.CenterStart,
@@ -170,7 +170,7 @@ internal fun AddressEditTextFieldDecoration(editState: AddressEditState, inner: 
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        inner()
+        content()
     }
 }
 

@@ -185,7 +185,7 @@ private fun ScriptsColumn(args: ScriptsColumnArgs) {
             title = "Scripts",
             onBack = chrome.onBack,
             onCloseSheet = chrome.onCloseSheet,
-            trailing = {
+            content = {
                 ScriptsHeaderTrailing(data, actions) { editor.openEditor(null) }
             },
         )
@@ -241,7 +241,7 @@ private fun ScriptsTopRows(data: ScriptsScreenData, actions: ScriptsScreenAction
         subtitle = "Jalankan userscript JavaScript yang cocok di setiap halaman",
         leadingIcon = Icons.Outlined.Code,
         showChevron = false,
-        trailing = {
+        content = {
             NoxToggleSwitch(
                 checked = data.settings.scriptsEnabled,
                 onCheckedChange = { actions.onToggleScriptsEnabled() },

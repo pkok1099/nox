@@ -94,7 +94,7 @@ internal fun ToolsRowsB(
         subtitle = showImagesSubtitle(settings.showImages),
         leadingIcon = Icons.Outlined.Image,
         showChevron = false,
-        trailing = { ShowImagesToggle(settings.showImages, onToggleShowImages) },
+        content = { ShowImagesToggle(settings.showImages, onToggleShowImages) },
         modifier = Modifier.testTag("tool_show_images"),
     )
 }

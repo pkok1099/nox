@@ -62,7 +62,7 @@ public fun NoxScreenHeader(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
+    content: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -77,8 +77,8 @@ public fun NoxScreenHeader(
             Spacer(modifier = Modifier.width(4.dp))
         }
         HeaderTitleColumn(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
-        if (trailing != null) {
-            trailing()
+        if (content != null) {
+            content()
         }
     }
 }
@@ -147,7 +147,7 @@ public fun NoxSheetPanelHeader(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     onClose: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
+    content: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier =
@@ -160,8 +160,8 @@ public fun NoxSheetPanelHeader(
             HeaderBackButton(onBack = onBack, testTag = "sheet_back_button")
         }
         HeaderTitleColumn(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
-        if (trailing != null) {
-            trailing()
+        if (content != null) {
+            content()
         }
         if (onClose != null) {
             HeaderCloseButton(onClose = onClose, testTag = "sheet_close_button_header")

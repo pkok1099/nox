@@ -205,7 +205,7 @@ private fun CustomizeMenuAvailableItem(item: String, state: CustomizeMenuScreenS
         title = item,
         colors = state.colors,
         onClick = { state.onToggleItem(item) },
-        trailing = {
+        content = {
             Icon(Icons.Default.Add, contentDescription = "Tambah", tint = state.colors.accentLabel)
         },
     )

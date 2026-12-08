@@ -94,7 +94,7 @@ private fun PageInfoSiteAdBlockRow(sheet: NoxSheet.PageInfoSheet) {
         subtitle = pageInfoSiteToggleSubtitle(siteBlockActive = siteBlockActive, blockedCount = sheet.blockedCount),
         leadingIcon = Icons.Outlined.Shield,
         showChevron = false,
-        trailing = {
+        content = {
             NoxToggleSwitch(
                 checked = siteBlockActive,
                 onCheckedChange = { next ->
@@ -179,7 +179,7 @@ internal fun PickerRow(
     NoxRowItem(
         title = label,
         onClick = onClick,
-        trailing = {
+        content = {
             if (selected) {
                 Icon(
                     imageVector = Icons.Default.Check,

@@ -154,7 +154,7 @@ private fun WebDavAutoSyncRow(form: WebDavForm) {
         title = "Auto sync",
         subtitle = "Sinkronkan otomatis saat konfigurasi WebDAV terisi",
         showChevron = false,
-        trailing = {
+        content = {
             NoxToggleSwitch(checked = form.flags.autoSync.value, onCheckedChange = { form.flags.autoSync.value = it })
         },
     )

@@ -68,7 +68,7 @@ internal fun HistoryListItem(item: HistoryEntity, state: HistoryScreenState) {
         onClick = { state.onOpenHistory(item.url, item.title) },
         colors = colors,
         modifier = Modifier.testTag("history_item_${item.id}"),
-        trailing = {
+        content = {
             HistoryListItemTrailing(item, state)
         },
     )

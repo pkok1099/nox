@@ -75,7 +75,7 @@ private fun PasswordOfferRow(model: PasswordManagerModel) {
         title = "Offer to save passwords",
         subtitle = "Terenkripsi lokal dengan Android Keystore (AES-GCM)",
         showChevron = false,
-        trailing = {
+        content = {
             NoxToggleSwitch(checked = model.offerToSave, onCheckedChange = { model.actions.onToggleOfferToSave() })
         },
     )

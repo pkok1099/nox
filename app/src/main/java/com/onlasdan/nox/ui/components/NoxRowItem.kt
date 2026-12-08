@@ -37,9 +37,9 @@ public fun NoxRowItem(
     leadingLetter: String? = null,
     showChevron: Boolean = true,
     onClick: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     colors: NoxColors = LocalNoxColors.current,
+    content: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -57,7 +57,7 @@ public fun NoxRowItem(
             RowItemTrailing(
                 value = value,
                 showChevron = showChevron,
-                trailing = trailing,
+                content = content,
                 colors = colors,
             )
         }
@@ -133,11 +133,11 @@ private fun RowItemTitle(
 private fun RowItemTrailing(
     value: String?,
     showChevron: Boolean,
-    trailing: (@Composable () -> Unit)?,
     colors: NoxColors = LocalNoxColors.current,
+    content: (@Composable () -> Unit)?,
 ) {
-    if (trailing != null) {
-        trailing()
+    if (content != null) {
+        content()
     } else {
         if (!value.isNullOrBlank()) {
             Text(

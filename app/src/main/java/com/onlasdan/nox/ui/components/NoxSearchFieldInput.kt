@@ -78,7 +78,7 @@ private fun RowScope.SearchFieldInput(
                 query = query,
                 placeholder = placeholder,
                 mutedColor = mutedColor,
-                innerTextField = innerTextField,
+                content = innerTextField,
             )
         },
         modifier = Modifier
@@ -102,7 +102,7 @@ private fun SearchFieldDecoration(
     query: String,
     placeholder: String,
     mutedColor: Color = LocalNoxColors.current.muted,
-    innerTextField: @Composable () -> Unit,
+    content: @Composable () -> Unit,
 ) {
     Box(
         modifier = Modifier.fillMaxWidth(),
@@ -117,7 +117,7 @@ private fun SearchFieldDecoration(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        innerTextField()
+        content()
     }
 }
 
@@ -128,11 +128,11 @@ private fun SearchFieldDecoration(
 internal fun SearchFieldActions(
     query: String,
     onQueryChange: (String) -> Unit,
-    trailingContent: (@Composable () -> Unit)? = null,
     clearStyle: SearchFieldClearStyle,
+    content: (@Composable () -> Unit)? = null,
 ) {
-    if (trailingContent != null) {
-        trailingContent()
+    if (content != null) {
+        content()
     }
     SearchFieldClearButton(
         query = query,

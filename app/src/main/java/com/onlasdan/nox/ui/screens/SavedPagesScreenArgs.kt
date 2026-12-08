@@ -130,7 +130,7 @@ private fun SavedPageRow(
         showChevron = false,
         onClick = { actions.onOpenSavedPage(page) },
         colors = colors,
-        trailing = {
+        content = {
             IconButton(onClick = { actions.onDeleteSavedPage(page) }) {
                 Icon(
                     Icons.Outlined.DeleteOutline,

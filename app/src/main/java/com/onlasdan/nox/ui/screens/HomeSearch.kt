@@ -215,7 +215,7 @@ private fun HomeRecentSearchItem(item: SearchHistoryEntity, interactionsEnabled:
         showChevron = false,
         enabled = interactionsEnabled,
         onClick = { ext.actions.onSubmitSearchQuery(item.query) },
-        trailing = {
+        content = {
             HomeDeleteSearchHistoryButton(item, interactionsEnabled)
         },
     )

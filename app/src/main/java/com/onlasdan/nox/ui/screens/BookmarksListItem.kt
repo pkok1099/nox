@@ -36,7 +36,7 @@ internal fun BookmarksListItem(bookmark: BookmarkEntity, state: BookmarksScreenS
         leadingLetter = bookmark.title.firstOrNull()?.toString() ?: "B",
         onClick = { state.onOpenBookmark(bookmark.url, bookmark.title) },
         colors = colors,
-        trailing = {
+        content = {
             BookmarksItemTrailing(bookmark, itemTags, state)
         },
     )

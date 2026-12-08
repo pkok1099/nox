@@ -94,7 +94,7 @@ private fun DownloadsContent(state: DownloadsScreenState) {
             title = stringResource(R.string.downloads_title),
             onBack = state.onBack,
             onCloseSheet = state.onCloseSheet,
-            trailing = { DownloadsSysAction() },
+            content = { DownloadsSysAction() },
         )
         DownloadsList(state)
     }
