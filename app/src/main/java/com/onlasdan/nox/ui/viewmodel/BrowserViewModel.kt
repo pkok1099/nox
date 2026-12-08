@@ -597,6 +597,27 @@ public class BrowserViewModel(
                 ::persistTabs,
             ),
         )
+    private val tabNavigationState =
+        TabNavigationState(_tabs, _activeTabId, activeTab, ::nextTabId, ::persistTabs)
+    private val tabNavigationWeb =
+        TabNavigationWeb(settings, _pendingIncognito, { webViewPool }, ::effectiveSettings)
+    private val tabNavigationUi =
+        TabNavigationUi(
+            { _isEditingAddress.value = it },
+            { _toolbarsHidden.value = it },
+            { _navigateEvent.value = it },
+            { _isExpandedUrl.value = it },
+            ::collapsePillPanel,
+        )
+    private val tabAddressHandler =
+        TabAddressHandler(tabNavigationState, tabNavigationWeb, tabNavigationUi, repository, viewModelScope)
+    private val tabOpenHandler =
+        TabOpenHandler(
+            tabNavigationState,
+            tabNavigationWeb,
+            tabNavigationUi,
+            { id, url, title -> tabAddressHandler.loadUrlInTab(id, url, title) },
+        )
     private val tabGroupHandler =
         TabGroupHandler(
             repository,
@@ -1166,7 +1187,7 @@ public class BrowserViewModel(
         }
         if (item.isSearchQuery) {
             val queryToRecord = item.queryText?.trim()?.takeIf { it.isNotEmpty() }
-            recordSearchQueryIfNeeded(true, queryToRecord)
+            tabAddressHandler.recordSearchQueryIfNeeded(true, queryToRecord)
         }
         openOrSwitchToUrl(
             url = item.url,
@@ -1663,106 +1684,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Adds an https scheme to a url that has none.
-     * @param url the raw url.
-     */
-    private fun ensureHttpScheme(url: String): String =
-        if (url.startsWith(HTTP_SCHEME_PREFIX) || url.startsWith(HTTPS_SCHEME_PREFIX)) {
-            url
-        } else {
-            "https://$url"
-        }
-
-    /**
-     * Resets the shared tab switch state after switching tabs.
-     */
-    private fun finishTabSwitch() {
-        _isEditingAddress.value = false
-        _toolbarsHidden.value = false
-        collapsePillPanel()
-        persistTabs()
-        _navigateEvent.value = NoxRoute.Browser
-    }
-
-    /**
-     * Finds an existing tab that can serve a url, exact url first, then same domain.
-     * @param cleanUrl the normalized url.
-     * @param dom the url domain.
-     * @param incognitoMode the incognito mode to match.
-     */
-    private fun findSwitchableTab(
-        cleanUrl: String,
-        dom: String,
-        incognitoMode: Boolean,
-    ): BrowserTab? =
-        _tabs.value.firstOrNull {
-            !it.isHomepage && it.url == cleanUrl && it.isIncognito == incognitoMode
-        } ?: _tabs.value.firstOrNull {
-            !it.isHomepage && it.domain == dom && it.isIncognito == incognitoMode
-        }
-
-    /**
-     * Switches to an existing tab for a url, true when a tab was switched to.
-     * @param cleanUrl the normalized url.
-     * @param dom the url domain.
-     * @param title the fallback title.
-     * @param incognitoMode the incognito mode to match.
-     */
-    private fun switchToExistingTab(
-        cleanUrl: String,
-        dom: String,
-        title: String? = null,
-        incognitoMode: Boolean,
-    ): Boolean {
-        val match = findSwitchableTab(cleanUrl, dom, incognitoMode) ?: return false
-        _activeTabId.value = match.id
-        if (match.url != cleanUrl) {
-            loadUrlInTab(match.id, cleanUrl, title ?: dom)
-        }
-        finishTabSwitch()
-        return true
-    }
-
-    /**
-     * Finds the reusable homepage tab for a url, or null when there is none.
-     * @param forceNewTab whether a new tab is forced.
-     * @param incognitoMode the incognito mode to match.
-     */
-    private fun reusableHomepageTab(forceNewTab: Boolean, incognitoMode: Boolean): BrowserTab? {
-        if (forceNewTab) {
-            return null
-        }
-        return activeTab.value?.takeIf { it.isHomepage && it.isIncognito == incognitoMode }
-    }
-
-    /**
-     * Resets the shared state after reusing the homepage tab for a url.
-     */
-    private fun finishHomepageReuse() {
-        _isEditingAddress.value = false
-        _toolbarsHidden.value = false
-        collapsePillPanel()
-        _navigateEvent.value = NoxRoute.Browser
-    }
-
-    private fun openNewTabForUrl(
-        cleanUrl: String,
-        title: String? = null,
-        dom: String,
-        incognitoMode: Boolean,
-    ) {
-        val newTab = newLoadingTab(NewLoadingTabSpec(cleanUrl, title ?: dom, dom, incognitoMode))
-        _tabs.value = _tabs.value + newTab
-        _activeTabId.value = newTab.id
-        _isEditingAddress.value = false
-        _toolbarsHidden.value = false
-        collapsePillPanel()
-        persistTabs()
-        webViewPool?.loadUrl(newTab, cleanUrl, effectiveSettings())
-        _navigateEvent.value = NoxRoute.Browser
-    }
-
-    /**
      * Opens the or switch to url.
      */
     public fun openOrSwitchToUrl(
@@ -1770,59 +1691,7 @@ public class BrowserViewModel(
         title: String? = null,
         forceNewTab: Boolean = false,
     ) {
-        val cleanUrl = ensureHttpScheme(url)
-        val dom = UrlHelper.extractDomain(cleanUrl)
-        val incognitoMode = _pendingIncognito.value
-        if (!forceNewTab && switchToExistingTab(cleanUrl, dom, title, incognitoMode)) {
-            return
-        }
-        val reusedHomepage = reusableHomepageTab(forceNewTab, incognitoMode)
-        if (reusedHomepage != null) {
-            loadUrlInTab(reusedHomepage.id, cleanUrl, title ?: dom)
-            finishHomepageReuse()
-            return
-        }
-        openNewTabForUrl(cleanUrl, title, dom, incognitoMode)
-    }
-
-    /**
-     * Records a search query from the address bar unless it is incognito.
-     * @param isSearch whether the input resolved to a search.
-     * @param searchQuery the search query, may be null.
-     */
-    private fun recordSearchQueryIfNeeded(isSearch: Boolean, searchQuery: String?) {
-        val queryToRecord = searchQuery?.takeIf { isSearch && it.isNotBlank() } ?: return
-        val active = activeTab.value
-        val willBeIncognito = active?.isIncognito ?: _pendingIncognito.value
-        if (!willBeIncognito) {
-            viewModelScope.launch { repository.recordSearchQuery(queryToRecord) }
-        }
-    }
-
-    /**
-     * Returns the tab id the address bar input loads into, creating one when needed.
-     * @param resolvedUrl the resolved url.
-     * @param cfg the effective settings.
-     */
-    private fun ensureAddressTargetTab(resolvedUrl: String, cfg: NoxSettings): Long {
-        val current = activeTab.value
-        if (current != null) {
-            return current.id
-        }
-        val id = nextTabId()
-        val tab =
-            BrowserTab(
-                id = id,
-                title = UrlHelper.extractDomain(resolvedUrl),
-                url = resolvedUrl,
-                domain = UrlHelper.extractDomain(resolvedUrl),
-                isHomepage = false,
-                isIncognito = _pendingIncognito.value,
-                isDesktopSite = cfg.desktopSiteGlobal,
-            )
-        _tabs.value = listOf(tab)
-        _activeTabId.value = id
-        return id
+        tabOpenHandler.openOrSwitchToUrl(url, title, forceNewTab)
     }
 
     /**
@@ -1830,71 +1699,7 @@ public class BrowserViewModel(
      * @param raw the raw.
      */
     public fun submitAddressBarInput(raw: String = _addressInput.value) {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) {
-            return
-        }
-        val cfg = effectiveSettings()
-        val resolved = UrlHelper.resolveAddressInput(trimmed, cfg)
-        if (resolved.url.isBlank()) {
-            return
-        }
-        recordSearchQueryIfNeeded(resolved.isSearch, resolved.searchQuery)
-        val targetId = ensureAddressTargetTab(resolved.url, cfg)
-        loadUrlInTab(targetId, resolved.url, UrlHelper.extractDomain(resolved.url))
-        _isEditingAddress.value = false
-        _isExpandedUrl.value = false
-        _toolbarsHidden.value = false
-        collapsePillPanel()
-        _navigateEvent.value = NoxRoute.Browser
-    }
-
-    /**
-     * Parameters for building a tab copy with a new url being loaded.
-     * @param tab the tab to update.
-     * @param url the url being loaded.
-     * @param dom the url domain.
-     * @param fallbackTitle the title while loading.
-     */
-    private data class TabLoadSpec(
-        val tab: BrowserTab,
-        val url: String,
-        val dom: String,
-        val fallbackTitle: String,
-    )
-
-    /**
-     * Copies a tab with a new url being loaded.
-     * @param spec the tab load parameters.
-     */
-    private fun tabWithLoadedUrl(spec: TabLoadSpec): BrowserTab =
-        spec.tab.copy(
-            url = spec.url,
-            domain = spec.dom,
-            title = spec.fallbackTitle,
-            isHomepage = false,
-            isLoading = true,
-            progress = 15,
-            errorMessage = null,
-        )
-
-    private fun loadUrlInTab(
-        tabId: Long,
-        url: String,
-        fallbackTitle: String,
-    ) {
-        val dom = UrlHelper.extractDomain(url)
-        var targetTab: BrowserTab? = null
-        _tabs.value =
-            _tabs.value.map { tab ->
-                if (tab.id == tabId) {
-                    tabWithLoadedUrl(TabLoadSpec(tab, url, dom, fallbackTitle)).also { targetTab = it }
-                } else {
-                    tab
-                }
-            }
-        persistTabs()
-        targetTab?.let { webViewPool?.loadUrl(it, url, effectiveSettings()) }
+        tabAddressHandler.submitAddressBarInput(raw)
     }
 
     /**
@@ -1961,29 +1766,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Resets a tab to the homepage when there is no page to go back to.
-     * @param tab the tab to reset.
-     */
-    private fun resetTabToHomepage(tab: BrowserTab) {
-        _tabs.value =
-            _tabs.value.map {
-                if (it.id == tab.id) {
-                    it.copy(
-                        isHomepage = true,
-                        errorMessage = null,
-                        isLoading = false,
-                        progress = 100,
-                        canGoBack = false,
-                        canGoForward = it.url.isNotBlank(),
-                    )
-                } else {
-                    it
-                }
-            }
-        persistTabs()
-    }
-
-    /**
      * Performs the navigate back in tab operation.
      */
     public fun navigateBackInTab() {
@@ -1995,48 +1777,7 @@ public class BrowserViewModel(
         val wentBack = webViewPool?.goBack(tab.id, withoutReloading = withoutReload) == true
         if (!wentBack) {
             // Return to homepage instead of closing the app on the first visited page
-            resetTabToHomepage(tab)
-        }
-    }
-
-    /**
-     * Marks a homepage tab as a restored page for a forward navigation.
-     * @param tab the homepage tab.
-     */
-    private fun restoreHomepageTabForForward(tab: BrowserTab): BrowserTab? {
-        var updatedTab: BrowserTab? = null
-        _tabs.value =
-            _tabs.value.map {
-                if (it.id == tab.id) {
-                    it
-                        .copy(
-                            isHomepage = false,
-                            canGoBack = webViewPool?.canGoBack(tab.id) == true,
-                            canGoForward = false,
-                        ).also { next -> updatedTab = next }
-                } else {
-                    it
-                }
-            }
-        return updatedTab
-    }
-
-    /**
-     * Goes forward from a homepage tab that still holds a url.
-     * @param tab the homepage tab.
-     */
-    private fun goForwardFromHomepage(tab: BrowserTab) {
-        if (tab.url.isBlank()) {
-            return
-        }
-        val withoutReload = settings.value.effectiveSiteConfigFor(tab.domain).goBackWithoutReloading
-        val hasExistingWebView = webViewPool?.hasWebView(tab.id) == true
-        val updatedTab = restoreHomepageTabForForward(tab)
-        persistTabs()
-        if (!hasExistingWebView) {
-            updatedTab?.let { webViewPool?.loadUrl(it, tab.url, effectiveSettings()) }
-        } else if (!withoutReload) {
-            webViewPool?.reload(tab.id)
+            tabAddressHandler.resetTabToHomepage(tab)
         }
     }
 
@@ -2046,7 +1787,7 @@ public class BrowserViewModel(
     public fun navigateForwardInTab() {
         val tab = activeTab.value ?: return
         if (tab.isHomepage) {
-            goForwardFromHomepage(tab)
+            tabAddressHandler.goForwardFromHomepage(tab)
             return
         }
         val withoutReload = settings.value.effectiveSiteConfigFor(tab.domain).goBackWithoutReloading
@@ -2061,23 +1802,6 @@ public class BrowserViewModel(
         if (!tab.isHomepage && tab.url.isNotBlank()) {
             webViewPool?.reload(tab.id)
         }
-    }
-
-    /**
-     * Parks the active tab at the homepage.
-     */
-    private fun parkActiveTabAtHomepage() {
-        val tab = activeTab.value ?: return
-        webViewPool?.parkAtHomepage(tab.id)
-        _tabs.value =
-            _tabs.value.map {
-                if (it.id == tab.id) {
-                    it.copy(isHomepage = true, errorMessage = null)
-                } else {
-                    it
-                }
-            }
-        persistTabs()
     }
 
     /**
@@ -2097,7 +1821,7 @@ public class BrowserViewModel(
             }
 
             else -> {
-                parkActiveTabAtHomepage()
+                tabAddressHandler.parkActiveTabAtHomepage()
                 _navigateEvent.value = NoxRoute.Browser
             }
         }
@@ -4147,37 +3871,6 @@ public class BrowserViewModel(
     }
 
     /**
-     * Parameters for creating a new loading tab for a url.
-     * @param cleanUrl the normalized url.
-     * @param title the tab title.
-     * @param dom the url domain.
-     * @param incognitoMode whether the tab is incognito.
-     */
-    private data class NewLoadingTabSpec(
-        val cleanUrl: String,
-        val title: String,
-        val dom: String,
-        val incognitoMode: Boolean,
-    )
-
-    /**
-     * Creates a new loading tab for a url.
-     * @param spec the new loading tab parameters.
-     */
-    private fun newLoadingTab(spec: NewLoadingTabSpec): BrowserTab =
-        BrowserTab(
-            id = nextTabId(),
-            title = spec.title,
-            url = spec.cleanUrl,
-            domain = spec.dom,
-            isHomepage = false,
-            isIncognito = spec.incognitoMode,
-            isDesktopSite = settings.value.desktopSiteGlobal,
-            isLoading = true,
-            progress = 10,
-        )
-
-    /**
      * Opens the url in new tab.
      * @param url the url.
      * @param isIncognito the is incognito.
@@ -4192,7 +3885,10 @@ public class BrowserViewModel(
                 "https://$url"
             }
         val dom = UrlHelper.extractDomain(cleanUrl)
-        val newTab = newLoadingTab(NewLoadingTabSpec(cleanUrl, dom.ifBlank { "Tab baru" }, dom, isIncognito))
+        val newTab =
+            tabOpenHandler.newLoadingTab(
+                NewLoadingTabSpec(cleanUrl, dom.ifBlank { "Tab baru" }, dom, isIncognito),
+            )
         _tabs.value = _tabs.value + newTab
         _activeTabId.value = newTab.id
         _isEditingAddress.value = false
@@ -4465,7 +4161,7 @@ public class BrowserViewModel(
         }
         val encoded = URLEncoder.encode(tab.url, CHARSET_UTF_8)
         val translateUrl = "https://translate.google.com/translate?sl=auto&tl=$targetLang&u=$encoded"
-        loadUrlInTab(tab.id, translateUrl, "Translate: ${tab.title}")
+        tabAddressHandler.loadUrlInTab(tab.id, translateUrl, "Translate: ${tab.title}")
         collapsePillPanel()
         _navigateEvent.value = NoxRoute.Browser
     }
@@ -4625,7 +4321,7 @@ public class BrowserViewModel(
         val fileUri = Uri.fromFile(file).toString()
         val current = activeTab.value
         if (current != null) {
-            loadUrlInTab(current.id, fileUri, page.title)
+            tabAddressHandler.loadUrlInTab(current.id, fileUri, page.title)
         } else {
             openOrSwitchToUrl(fileUri, title = page.title, forceNewTab = true)
         }
