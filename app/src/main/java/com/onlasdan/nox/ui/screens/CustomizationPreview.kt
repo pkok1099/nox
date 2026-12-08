@@ -3,10 +3,6 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,8 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,7 +33,6 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.CustomizationSettings
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxWordmark
-import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
@@ -82,39 +75,6 @@ private fun ColumnScope.CustomizationBodyColumn(state: CustomizationScreenState)
         CustomizationTabRow(state)
         CustomizationTabContent(state)
     }
-}
-
-/**
- * Remembers the gallery picker for the homepage background image.
- */
-@Composable
-internal fun rememberCustomizationGalleryPicker(
-    ext: ExtendedFeaturesBundle,
-): ActivityResultLauncher<PickVisualMediaRequest> =
-    rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-    ) { uri ->
-        if (uri != null) {
-            ext.actions.onImportHomepageBackground(uri)
-        }
-    }
-
-/**
- * Remembers the sampled preview bitmap for the background image path.
- */
-@Composable
-internal fun rememberCustomizationPreviewBitmap(backgroundImagePath: String?): ImageBitmap? {
-    val previewBitmap by produceState<ImageBitmap?>(initialValue = null, backgroundImagePath) {
-        value =
-            backgroundImagePath?.let {
-                decodeSampledImageBitmap(
-                    path = it,
-                    reqWidth = 1080,
-                    reqHeight = 720,
-                )
-            }
-    }
-    return previewBitmap
 }
 
 /**

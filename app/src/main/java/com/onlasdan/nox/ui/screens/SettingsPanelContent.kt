@@ -66,17 +66,23 @@ internal fun SettingsScreenScaffold(
             onBack = onBack,
             onCloseSheet = onCloseSheet,
         )
-        Column(
-            modifier =
-                Modifier
-                    .widthIn(max = 600.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-        ) {
-            content()
-        }
+        SettingsScreenScaffoldContent(content)
+    }
+}
+
+/** Renders the scrollable content column of the settings scaffold. */
+@Composable
+private fun ColumnScope.SettingsScreenScaffoldContent(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier =
+            Modifier
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+    ) {
+        content()
     }
 }
 

@@ -43,10 +43,15 @@ internal fun ColumnScope.BookmarksTagFilterBar(state: BookmarksScreenState) {
     ) {
         bookmarksFilterAllChip(state)
         bookmarksFilterFavoritesChip(favoriteCount, state)
-        items(state.tagCounts, key = { it.key.lowercase() }, contentType = { "tag_chip" }) { (tag, count) ->
-            BookmarksFilterTagChip(tag, count, state)
-        }
+        bookmarksFilterTagChips(state)
         bookmarksFilterUntaggedChip(untaggedCount, state)
+    }
+}
+
+/** Displays the bookmark filter tag chips. */
+private fun LazyListScope.bookmarksFilterTagChips(state: BookmarksScreenState) {
+    items(state.tagCounts, key = { it.key.lowercase() }, contentType = { "tag_chip" }) { (tag, count) ->
+        BookmarksFilterTagChip(tag, count, state)
     }
 }
 
