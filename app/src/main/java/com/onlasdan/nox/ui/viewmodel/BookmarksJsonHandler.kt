@@ -36,11 +36,11 @@ internal class BookmarksJsonHandler(
         }
 
     /**
-     * Reads bookmark json text from a uri, or null when it cannot be read.
+     * Reads plain text from a uri, or null when it cannot be read.
      * @param context the context for the content resolver.
      * @param uri the source uri.
      */
-    public suspend fun readBookmarksJson(context: Context, uri: Uri): String? =
+    public suspend fun readTextFromUri(context: Context, uri: Uri): String? =
         withContext(Dispatchers.IO) {
             runCatching {
                 context.contentResolver
