@@ -2,6 +2,7 @@ package com.onlasdan.nox.ui.state
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.local.HistoryEntity
