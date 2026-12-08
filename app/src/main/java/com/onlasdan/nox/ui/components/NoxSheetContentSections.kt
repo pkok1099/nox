@@ -33,10 +33,11 @@ internal fun SheetConfirmContent(
  */
 @Composable
 internal fun SheetPickerInputContent(sheet: NoxSheet, callbacks: SheetContentCallbacks) {
+    val searchEngine = callbacks.searchEngine
     when (sheet) {
-        is NoxSheet.UserAgentPicker -> UserAgentPickerContent(sheet = sheet, pickers = callbacks.pickers)
-        is NoxSheet.CustomUserAgentInput -> CustomUserAgentInputContent(pickers = callbacks.pickers)
-        is NoxSheet.SearchEnginePicker -> SearchEnginePickerContent(sheet = sheet, pickers = callbacks.pickers)
+        is NoxSheet.UserAgentPicker -> UserAgentPickerContent(sheet = sheet, userAgent = callbacks.userAgent)
+        is NoxSheet.CustomUserAgentInput -> CustomUserAgentInputContent(userAgent = callbacks.userAgent)
+        is NoxSheet.SearchEnginePicker -> SearchEnginePickerContent(sheet = sheet, searchEngine = searchEngine)
         is NoxSheet.CustomSearchEngineInput -> CustomSearchEngineInputContent(inputs = callbacks.inputs)
         else -> SheetHomepageInputContent(sheet, callbacks)
     }

@@ -27,16 +27,16 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
  * Content of the user agent picker sheet.
  */
 @Composable
-internal fun UserAgentPickerContent(sheet: NoxSheet.UserAgentPicker, pickers: SheetPickerCallbacks) {
-    OptionPickerRows(options = sheet.options, current = sheet.current, onPick = pickers.onPickUserAgent)
-    NoxRowItem(title = "Tambah user-agent kustom…", onClick = pickers.onOpenCustomUserAgent)
+internal fun UserAgentPickerContent(sheet: NoxSheet.UserAgentPicker, userAgent: SheetUserAgentCallbacks) {
+    OptionPickerRows(options = sheet.options, current = sheet.current, onPick = userAgent.onPickUserAgent)
+    NoxRowItem(title = "Tambah user-agent kustom…", onClick = userAgent.onOpenCustomUserAgent)
 }
 
 /**
  * Content of the custom user agent input sheet.
  */
 @Composable
-internal fun CustomUserAgentInputContent(pickers: SheetPickerCallbacks) {
+internal fun CustomUserAgentInputContent(userAgent: SheetUserAgentCallbacks) {
     var input by remember { mutableStateOf("") }
     OutlinedTextField(
         value = input,
@@ -51,7 +51,7 @@ internal fun CustomUserAgentInputContent(pickers: SheetPickerCallbacks) {
     )
     Spacer(modifier = Modifier.height(12.dp))
     SheetPrimaryButton(
-        onClick = { pickers.onSaveCustomUserAgent(input) },
+        onClick = { userAgent.onSaveCustomUserAgent(input) },
         label = stringResource(R.string.action_save),
         fillWidth = true,
     )
@@ -61,9 +61,12 @@ internal fun CustomUserAgentInputContent(pickers: SheetPickerCallbacks) {
  * Content of the search engine picker sheet.
  */
 @Composable
-internal fun SearchEnginePickerContent(sheet: NoxSheet.SearchEnginePicker, pickers: SheetPickerCallbacks) {
-    OptionPickerRows(options = sheet.options, current = sheet.current, onPick = pickers.onPickSearchEngine)
-    NoxRowItem(title = stringResource(R.string.search_engine_add_custom), onClick = pickers.onOpenCustomSearchEngine)
+internal fun SearchEnginePickerContent(sheet: NoxSheet.SearchEnginePicker, searchEngine: SheetSearchEngineCallbacks) {
+    OptionPickerRows(options = sheet.options, current = sheet.current, onPick = searchEngine.onPickSearchEngine)
+    NoxRowItem(
+        title = stringResource(R.string.search_engine_add_custom),
+        onClick = searchEngine.onOpenCustomSearchEngine,
+    )
 }
 
 /**
