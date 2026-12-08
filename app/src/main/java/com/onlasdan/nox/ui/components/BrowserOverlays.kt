@@ -324,8 +324,17 @@ public fun SavePasswordBanner(
 }
 
 private data class ContextActionRow(
+    /**
+     * The id of the context action row.
+     */
     val id: String,
+    /**
+     * The label of the context action row.
+     */
     val label: String,
+    /**
+     * The icon of the context action row.
+     */
     val icon: ImageVector,
 )
 

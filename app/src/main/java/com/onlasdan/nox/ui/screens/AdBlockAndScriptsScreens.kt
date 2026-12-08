@@ -655,6 +655,9 @@ public fun ScriptsScreen(
                     },
                 ),
     ) {
+        /**
+         * The header trailing of the .
+         */
         val headerTrailing: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(

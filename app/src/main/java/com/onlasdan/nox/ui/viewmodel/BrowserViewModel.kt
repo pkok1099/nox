@@ -764,9 +764,21 @@ public class BrowserViewModel(
     }
 
     private fun flushNetworkBuffers() {
+        /**
+         * The logs snapshot of the browser view model.
+         */
         val logsSnapshot: List<NetworkLogEntry>?
+        /**
+         * The sniffed snapshot of the browser view model.
+         */
         val sniffedSnapshot: List<SniffedResource>?
+        /**
+         * The blocked delta of the browser view model.
+         */
         val blockedDelta: Long
+        /**
+         * The tab deltas of the browser view model.
+         */
         val tabDeltas: Map<Long, Int>
         synchronized(networkLock) {
             logsSnapshot =
@@ -2038,6 +2050,9 @@ public class BrowserViewModel(
         fallbackTitle: String,
     ) {
         val dom = UrlHelper.extractDomain(url)
+        /**
+         * The target tab of the browser view model.
+         */
         var targetTab: BrowserTab? = null
         _tabs.value =
             _tabs.value.map { tab ->
@@ -2164,6 +2179,9 @@ public class BrowserViewModel(
             if (tab.url.isNotBlank()) {
                 val withoutReload = settings.value.effectiveSiteConfigFor(tab.domain).goBackWithoutReloading
                 val hasExistingWebView = webViewPool?.hasWebView(tab.id) == true
+                /**
+                 * The updated tab of the browser view model.
+                 */
                 var updatedTab: BrowserTab? = null
                 _tabs.value =
                     _tabs.value.map {

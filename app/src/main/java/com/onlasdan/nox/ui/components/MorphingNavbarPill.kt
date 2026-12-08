@@ -1701,6 +1701,9 @@ private fun ExpandedPillContainer(
     // its keys change (sheet/anchors), so handing it over in SideEffect writes the
     // parent exactly once per sheet — zero coroutines and zero parent writes per
     // drag pixel. (The old LaunchedEffect(dismissFraction) restarted per pixel.)
+    /**
+     * The dismiss progress provider of the pill shared element key.
+     */
     val dismissProgressProvider: () -> Float =
         remember(topOffsetAnim, isMenuSheet, availHeightPx, halfTopOffsetPx) {
             {

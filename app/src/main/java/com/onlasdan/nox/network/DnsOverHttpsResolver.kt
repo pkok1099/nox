@@ -31,7 +31,13 @@ public data class DnsDiagnosticsResult(
  */
 public class DnsOverHttpsResolver {
     private data class CacheEntry(
+        /**
+         * The addresses of the cache entry.
+         */
         val addresses: List<InetAddress>,
+        /**
+         * The expires at ms of the cache entry.
+         */
         val expiresAtMs: Long,
     )
 
@@ -294,6 +300,9 @@ public class DnsOverHttpsResolver {
         return ipv4.matches(clean) || clean.contains(':')
     }
 
+    /**
+     * The companion object.
+     */
     public companion object {
         private const val RECORD_TYPE_A = 1
         private const val RECORD_TYPE_AAAA = 28

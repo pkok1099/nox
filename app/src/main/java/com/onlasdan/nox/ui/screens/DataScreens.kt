@@ -165,6 +165,9 @@ public fun BookmarksScreen(
         }
 
     var splitMenuExpanded by remember { mutableStateOf(false) }
+    /**
+     * The launch export of the .
+     */
     val launchExport: () -> Unit = {
         val stamp =
             java.text
@@ -172,6 +175,9 @@ public fun BookmarksScreen(
                 .format(java.util.Date())
         exportLauncher.launch("nox-bookmarks-$stamp.json")
     }
+    /**
+     * The trailing actions of the .
+     */
     val trailingActions: @Composable () -> Unit = {
         Box {
             SplitButtonLayout(
@@ -664,6 +670,9 @@ public fun HistoryScreen(
             buckets.entries.map { it.key to it.value.toList() }
         }
 
+    /**
+     * The clear action of the .
+     */
     val clearAction: @Composable () -> Unit = {
         TextButton(
             onClick = onClearAllHistory,
@@ -901,6 +910,9 @@ public fun DownloadsScreen(
         BackHandler { onBack() }
     }
 
+    /**
+     * The sys action of the .
+     */
     val sysAction: @Composable () -> Unit = {
         TextButton(
             onClick = {

@@ -356,16 +356,49 @@ public fun SettingsPanelContent(
 }
 
 private data class SettingEntry(
+    /**
+     * The id of the setting entry.
+     */
     val id: String,
+    /**
+     * The section of the setting entry.
+     */
     val section: String,
+    /**
+     * The icon of the setting entry.
+     */
     val icon: ImageVector,
+    /**
+     * The title of the setting entry.
+     */
     val title: String,
+    /**
+     * The value of the setting entry.
+     */
     val value: String? = null,
+    /**
+     * The subtitle of the setting entry.
+     */
     val subtitle: String? = null,
+    /**
+     * The keywords of the setting entry.
+     */
     val keywords: String = "",
+    /**
+     * The test tag of the setting entry.
+     */
     val testTag: String,
+    /**
+     * The on click of the setting entry.
+     */
     val onClick: (() -> Unit)? = null,
+    /**
+     * The toggle checked of the setting entry.
+     */
     val toggleChecked: Boolean? = null,
+    /**
+     * The on toggle of the setting entry.
+     */
     val onToggle: (() -> Unit)? = null,
 )
 

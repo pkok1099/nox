@@ -121,6 +121,9 @@ public fun ResourceSnifferScreen(
             }
         }
 
+    /**
+     * The header trailing of the .
+     */
     val headerTrailing: @Composable () -> Unit = {
         Row {
             IconButton(onClick = onRescan) {
@@ -342,6 +345,9 @@ public fun NetworkLogScreen(
             }
         }
 
+    /**
+     * The header trailing of the .
+     */
     val headerTrailing: @Composable () -> Unit = {
         if (entries.isNotEmpty()) {
             IconButton(onClick = onClear) {
@@ -660,6 +666,9 @@ public fun FullPasswordManagerScreen(
             }
         }
 
+    /**
+     * The header trailing of the .
+     */
     val headerTrailing: @Composable () -> Unit = {
         IconButton(onClick = { showAddDialog = true }, modifier = Modifier.testTag("password_add_button")) {
             Icon(

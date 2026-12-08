@@ -8,9 +8,21 @@ private const val DEFAULT_PROGRESS = 100
  * The class options.
  */
 public enum class PillPanelMode {
+    /**
+     * The collapsed entry.
+     */
     COLLAPSED,
+    /**
+     * The tabs entry.
+     */
     TABS,
+    /**
+     * The menu entry.
+     */
     MENU,
+    /**
+     * The settings entry.
+     */
     SETTINGS,
 }
 
@@ -279,64 +291,154 @@ public sealed interface MorphSheet {
  */
 @Serializable
 public sealed interface NoxRoute {
+    /**
+     * The browser route.
+     */
     @Serializable public data object Browser : NoxRoute
 
+    /**
+     * The home route.
+     */
     @Serializable public data object Home : NoxRoute
 
+    /**
+     * The tabs route.
+     */
     @Serializable public data object Tabs : NoxRoute
 
+    /**
+     * The menu route.
+     */
     @Serializable public data object Menu : NoxRoute
 
+    /**
+     * The tools route.
+     */
     @Serializable public data object Tools : NoxRoute
 
+    /**
+     * The bookmarks route.
+     */
     @Serializable public data object Bookmarks : NoxRoute
 
+    /**
+     * The history route.
+     */
     @Serializable public data object History : NoxRoute
 
+    /**
+     * The downloads route.
+     */
     @Serializable public data object Downloads : NoxRoute
 
+    /**
+     * The saved pages route.
+     */
     @Serializable public data object SavedPages : NoxRoute
 
+    /**
+     * The resource sniffer route.
+     */
     @Serializable public data object ResourceSniffer : NoxRoute
 
+    /**
+     * The network log route.
+     */
     @Serializable public data object NetworkLog : NoxRoute
 
+    /**
+     * The ad blocking route.
+     */
     @Serializable public data object AdBlocking : NoxRoute
 
+    /**
+     * The scripts route.
+     */
     @Serializable public data object Scripts : NoxRoute
 
+    /**
+     * The web dav sync route.
+     */
     @Serializable public data object WebDavSync : NoxRoute
 
+    /**
+     * The settings route.
+     */
     @Serializable public data object Settings : NoxRoute
 
+    /**
+     * The clear data route.
+     */
     @Serializable public data object ClearData : NoxRoute
 
+    /**
+     * The site config route.
+     */
     @Serializable public data object SiteConfig : NoxRoute
 
+    /**
+     * The reader mode route.
+     */
     @Serializable public data object ReaderMode : NoxRoute
 
+    /**
+     * The toolbars route.
+     */
     @Serializable public data object Toolbars : NoxRoute
 
+    /**
+     * The privacy route.
+     */
     @Serializable public data object Privacy : NoxRoute
 
+    /**
+     * The advanced route.
+     */
     @Serializable public data object Advanced : NoxRoute
 
+    /**
+     * The password manager route.
+     */
     @Serializable public data object PasswordManager : NoxRoute
 
+    /**
+     * The customization route.
+     */
     @Serializable public data object Customization : NoxRoute
 
+    /**
+     * The customize menu route.
+     */
     @Serializable public data object CustomizeMenu : NoxRoute
 
+    /**
+     * The customize context menu route.
+     */
     @Serializable public data object CustomizeContextMenu : NoxRoute
 
+    /**
+     * The proxy settings route.
+     */
     @Serializable public data object ProxySettings : NoxRoute
 
+    /**
+     * The dns settings route.
+     */
     @Serializable public data object DnsSettings : NoxRoute
 
+    /**
+     * The font settings route.
+     */
     @Serializable public data object FontSettings : NoxRoute
 
+    /**
+     * The theme settings route.
+     */
     @Serializable public data object ThemeSettings : NoxRoute
 
+    /**
+     * The about route.
+     */
     @Serializable public data object About : NoxRoute
 }
 
@@ -412,9 +514,21 @@ public data class ClosedTabSnapshot(
  * The class options.
  */
 public enum class SniffedCategory(public val label: String) {
+    /**
+     * The video entry.
+     */
     VIDEO("Video"),
+    /**
+     * The audio entry.
+     */
     AUDIO("Audio"),
+    /**
+     * The image entry.
+     */
     IMAGE("Gambar"),
+    /**
+     * The other entry.
+     */
     OTHER("Lainnya"),
 }
 
@@ -901,11 +1015,29 @@ public data class NoxToastState(
  * The class options.
  */
 public enum class ReaderBlockType {
+    /**
+     * The heading entry.
+     */
     HEADING,
+    /**
+     * The subheading entry.
+     */
     SUBHEADING,
+    /**
+     * The paragraph entry.
+     */
     PARAGRAPH,
+    /**
+     * The quote entry.
+     */
     QUOTE,
+    /**
+     * The list item entry.
+     */
     LIST_ITEM,
+    /**
+     * The code entry.
+     */
     CODE,
 }
 

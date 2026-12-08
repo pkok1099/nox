@@ -12,6 +12,9 @@ public data class BookmarkEntity(
      * The unique id.
      */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /**
+     * The title of the bookmark entity.
+     */
     val title: String,
     /**
      * The URL of the bookmark.
@@ -74,6 +77,9 @@ public data class HistoryEntity(
      * The unique id.
      */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /**
+     * The title of the history entity.
+     */
     val title: String,
     /**
      * The URL of the history.
@@ -98,6 +104,9 @@ public data class DownloadEntity(
      * The unique id.
      */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /**
+     * The file name of the download entity.
+     */
     val fileName: String,
     /**
      * The URL of the download.
@@ -134,6 +143,9 @@ public data class TabEntity(
      * The unique id.
      */
     @PrimaryKey val id: Long,
+    /**
+     * The title of the tab entity.
+     */
     val title: String,
     /**
      * The URL of the tab.
@@ -174,6 +186,9 @@ public data class SearchHistoryEntity(
      * The unique id.
      */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /**
+     * The query of the search history entity.
+     */
     val query: String,
     /**
      * The searched at of the search history.
@@ -190,6 +205,9 @@ public data class SavedPasswordEntity(
      * The unique id.
      */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /**
+     * The title of the saved password entity.
+     */
     val title: String,
     /**
      * The domain of the saved password.
@@ -226,6 +244,9 @@ public data class UserScriptEntity(
      * The unique id.
      */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /**
+     * The name of the user script entity.
+     */
     val name: String,
     /**
      * The match pattern of the user script.
@@ -258,6 +279,9 @@ public data class SavedPageEntity(
      * The unique id.
      */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /**
+     * The title of the saved page entity.
+     */
     val title: String,
     /**
      * The URL of the saved page.
@@ -290,6 +314,9 @@ public data class AdFilterSubscriptionEntity(
      * The unique id.
      */
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /**
+     * The name of the ad filter subscription entity.
+     */
     val name: String,
     /**
      * The URL of the ad filter subscription.
