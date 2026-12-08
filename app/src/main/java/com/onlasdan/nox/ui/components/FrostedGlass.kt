@@ -1,9 +1,6 @@
 package com.onlasdan.nox.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.Canvas as AndroidCanvas
-import android.graphics.RenderEffect as AndroidRenderEffect
-import android.graphics.Shader as AndroidShader
 import android.os.Build
 import android.webkit.WebView
 import androidx.compose.foundation.Canvas
@@ -30,22 +27,20 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -53,11 +48,12 @@ import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.RenderEffect as AndroidRenderEffect
+import android.graphics.Shader as AndroidShader
 
 @Stable
-class FrostedBackdropState(
-    val graphicsLayer: GraphicsLayer
-) {
+class FrostedBackdropState(val graphicsLayer: GraphicsLayer) {
     var sourceOriginInRoot by mutableStateOf(Offset.Zero)
     var captureTick by mutableLongStateOf(0L)
 
@@ -112,11 +108,12 @@ val LocalFrostedBackdropState = staticCompositionLocalOf<FrostedBackdropState?> 
  * preventing half-screen flicker while strictly scoping frosted blur inside the sheet/pill
  * container only (leaving the rest of the screen unblurred and sharp).
  */
-private tailrec fun findActivityWindow(context: android.content.Context?): android.view.Window? = when (context) {
-    is android.app.Activity -> context.window
-    is android.content.ContextWrapper -> findActivityWindow(context.baseContext)
-    else -> null
-}
+private tailrec fun findActivityWindow(context: android.content.Context?): android.view.Window? =
+    when (context) {
+        is android.app.Activity -> context.window
+        is android.content.ContextWrapper -> findActivityWindow(context.baseContext)
+        else -> null
+    }
 
 private val pixelCopyMainHandler by lazy {
     android.os.Handler(android.os.Looper.getMainLooper())
@@ -130,7 +127,7 @@ private val pixelCopyMainHandler by lazy {
 fun captureWebViewPixelCopy(
     webView: WebView,
     state: FrostedBackdropState,
-    rootTopY: Float = 0f
+    rootTopY: Float = 0f,
 ) {
     if (!webView.isAttachedToWindow) return
     val w = webView.width
@@ -153,14 +150,15 @@ fun captureWebViewPixelCopy(
     val bmpH = ((bottom - top) * scale).roundToInt().coerceAtLeast(8)
 
     val existing = if (state.viewportUseB) state.viewportBmpA else state.viewportBmpB
-    val bmp = if (existing != null && !existing.isRecycled && existing.width == bmpW && existing.height == bmpH) {
-        existing
-    } else {
-        if (existing != null && !existing.isRecycled) existing.recycle()
-        Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888).also { created ->
-            if (state.viewportUseB) state.viewportBmpA = created else state.viewportBmpB = created
+    val bmp =
+        if (existing != null && !existing.isRecycled && existing.width == bmpW && existing.height == bmpH) {
+            existing
+        } else {
+            if (existing != null && !existing.isRecycled) existing.recycle()
+            Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888).also { created ->
+                if (state.viewportUseB) state.viewportBmpA = created else state.viewportBmpB = created
+            }
         }
-    }
     state.viewportUseB = !state.viewportUseB
 
     val srcRect = android.graphics.Rect(left, top, right, bottom)
@@ -185,7 +183,7 @@ fun captureWebViewPixelCopy(
                     state.webViewStripBitmap = null
                 }
             },
-            pixelCopyMainHandler
+            pixelCopyMainHandler,
         )
     }
 }
@@ -194,7 +192,7 @@ fun captureWebViewSnapshot(
     webView: WebView,
     state: FrostedBackdropState,
     rootTopY: Float = 0f,
-    bottomStripOnlyPx: Int? = null
+    bottomStripOnlyPx: Int? = null,
 ) {
     val w = webView.width
     val h = webView.height
@@ -209,31 +207,33 @@ fun captureWebViewSnapshot(
 
     runCatching {
         // Double-buffer ping-pong so we never mutate/erase a Bitmap while Compose RenderThread is drawing it
-        val existing = if (isStrip) {
-            if (state.stripUseB) state.stripBmpA else state.stripBmpB
-        } else {
-            if (state.viewportUseB) state.viewportBmpA else state.viewportBmpB
-        }
-        val bmp = if (existing != null && !existing.isRecycled && existing.width == bmpW && existing.height == bmpH) {
-            existing.eraseColor(android.graphics.Color.TRANSPARENT)
-            existing
-        } else {
-            if (existing != null && !existing.isRecycled) existing.recycle()
-            Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888).also { created ->
-                if (isStrip) {
-                    if (state.stripUseB) state.stripBmpA = created else state.stripBmpB = created
-                } else {
-                    if (state.viewportUseB) state.viewportBmpA = created else state.viewportBmpB = created
+        val existing =
+            if (isStrip) {
+                if (state.stripUseB) state.stripBmpA else state.stripBmpB
+            } else {
+                if (state.viewportUseB) state.viewportBmpA else state.viewportBmpB
+            }
+        val bmp =
+            if (existing != null && !existing.isRecycled && existing.width == bmpW && existing.height == bmpH) {
+                existing.eraseColor(android.graphics.Color.TRANSPARENT)
+                existing
+            } else {
+                if (existing != null && !existing.isRecycled) existing.recycle()
+                Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888).also { created ->
+                    if (isStrip) {
+                        if (state.stripUseB) state.stripBmpA = created else state.stripBmpB = created
+                    } else {
+                        if (state.viewportUseB) state.viewportBmpA = created else state.viewportBmpB = created
+                    }
                 }
             }
-        }
         if (isStrip) state.stripUseB = !state.stripUseB else state.viewportUseB = !state.viewportUseB
         val canvas = AndroidCanvas(bmp)
         // Use exact ratio matching dstSize (w x captureH) so 1/8 rounding never shifts/jitters blur
         canvas.scale(bmpW.toFloat() / w.toFloat(), bmpH.toFloat() / captureH.toFloat())
         canvas.translate(
             -webView.scrollX.toFloat(),
-            -(webView.scrollY + topOffsetInWebView).toFloat()
+            -(webView.scrollY + topOffsetInWebView).toFloat(),
         )
         webView.draw(canvas)
 
@@ -270,8 +270,7 @@ fun Modifier.frostedBackdropSource(state: FrostedBackdropState): Modifier =
     this
         .onPlaced { coords ->
             state.sourceOriginInRoot = coords.positionInRoot()
-        }
-        .drawWithContent {
+        }.drawWithContent {
             if (!state.isBlurEnabled) {
                 drawContent()
                 return@drawWithContent
@@ -307,16 +306,18 @@ private val cachedFrostNoiseBitmap: ImageBitmap by lazy {
 @Composable
 fun rememberHardwareBlurRenderEffect(blurRadius: Dp): RenderEffect? {
     val density = LocalDensity.current
-    val blurPx = remember(blurRadius, density) {
-        with(density) { blurRadius.toPx().coerceAtLeast(0f) }
-    }
+    val blurPx =
+        remember(blurRadius, density) {
+            with(density) { blurRadius.toPx().coerceAtLeast(0f) }
+        }
     return remember(blurPx) {
         if (blurPx > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            AndroidRenderEffect.createBlurEffect(
-                blurPx,
-                blurPx,
-                AndroidShader.TileMode.CLAMP
-            ).asComposeRenderEffect()
+            AndroidRenderEffect
+                .createBlurEffect(
+                    blurPx,
+                    blurPx,
+                    AndroidShader.TileMode.CLAMP,
+                ).asComposeRenderEffect()
         } else {
             null
         }
@@ -344,30 +345,32 @@ fun FrostedGlassBackdrop(
     // fallbackTintColor is shown instead (e.g. while the hosting panel's size
     // animates every frame during a morph/drag). The blurRadius default is
     // untouched — only the timing of when blur runs changes.
-    blurEnabled: Boolean = true
+    blurEnabled: Boolean = true,
 ) {
     val backdrop = LocalFrostedBackdropState.current
     val style = backdrop?.backdropStyle ?: "Solid"
-    val opaqueBackingColor = remember(tintColor) {
-        Color(0xFF0A0B0D)
-    }
+    val opaqueBackingColor =
+        remember(tintColor) {
+            Color(0xFF0A0B0D)
+        }
 
     if (style != "Blur" || !blurEnabled) {
         // Blur disabled: render flat Solid (#20242A opaque) or Transparan (flat translucent tint),
         // or the solid fallbackTintColor while blur is temporarily gated (K-01) —
         // all with zero GPU RenderEffect or offscreen buffer overhead.
         Box(
-            modifier = modifier
-                .fillMaxSize()
-                .drawBehind {
-                    drawRect(
-                        when {
-                            style == "Transparan" -> tintColor
-                            style != "Blur" -> opaqueBackingColor
-                            else -> fallbackTintColor
-                        }
-                    )
-                }
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        drawRect(
+                            when {
+                                style == "Transparan" -> tintColor
+                                style != "Blur" -> opaqueBackingColor
+                                else -> fallbackTintColor
+                            },
+                        )
+                    },
         )
         return
     }
@@ -375,63 +378,72 @@ fun FrostedGlassBackdrop(
     // Stored as a State object read ONLY in draw scope so position updates during
     // sheet expansion/drag never recompose this composable.
     val targetOriginState = remember { mutableStateOf(Offset.Zero) }
-    val noiseBrush = remember {
-        ShaderBrush(ImageShader(cachedFrostNoiseBitmap, TileMode.Repeated, TileMode.Repeated))
-    }
+    val noiseBrush =
+        remember {
+            ShaderBrush(ImageShader(cachedFrostNoiseBitmap, TileMode.Repeated, TileMode.Repeated))
+        }
     val cachedBlurEffect = rememberHardwareBlurRenderEffect(blurRadius * 0.25f)
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .clipToBounds()
-            .onPlaced { coords ->
-                val next = coords.positionInRoot()
-                if (targetOriginState.value != next) {
-                    targetOriginState.value = next
-                }
-            }
-            .drawWithContent {
-                drawContent()
-                val hasBlurSource = backdrop != null && (
-                    backdrop.useGraphicsLayer ||
-                        (backdrop.webViewViewportBitmap != null && backdrop.webViewViewportWidthPx > 0f) ||
-                        (!preferFullViewport && backdrop.webViewStripBitmap != null && backdrop.webViewStripWidthPx > 0f)
-                    )
-                drawRect(if (hasBlurSource) tintColor else fallbackTintColor)
-                if (noiseAlpha > 0f) {
-                    drawRect(brush = noiseBrush, alpha = noiseAlpha)
-                }
-            }
+        modifier =
+            modifier
+                .fillMaxSize()
+                .clipToBounds()
+                .onPlaced { coords ->
+                    val next = coords.positionInRoot()
+                    if (targetOriginState.value != next) {
+                        targetOriginState.value = next
+                    }
+                }.drawWithContent {
+                    drawContent()
+                    val hasBlurSource =
+                        backdrop != null &&
+                            (
+                                backdrop.useGraphicsLayer ||
+                                    (backdrop.webViewViewportBitmap != null && backdrop.webViewViewportWidthPx > 0f) ||
+                                    (
+                                        !preferFullViewport &&
+                                            backdrop.webViewStripBitmap != null &&
+                                            backdrop.webViewStripWidthPx > 0f
+                                    )
+                            )
+                    drawRect(if (hasBlurSource) tintColor else fallbackTintColor)
+                    if (noiseAlpha > 0f) {
+                        drawRect(brush = noiseBrush, alpha = noiseAlpha)
+                    }
+                },
     ) {
         // Single persistent hardware-accelerated blur layer so the GPU RenderNode and its
         // RenderEffect are never recreated when snapshots update mid-animation.
         Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .layout { measurable, constraints ->
-                    val fullW = constraints.maxWidth.coerceAtLeast(1)
-                    val fullH = constraints.maxHeight.coerceAtLeast(1)
-                    val downW = ((fullW + 3) / 4).coerceAtLeast(1)
-                    val downH = ((fullH + 3) / 4).coerceAtLeast(1)
-                    val placeable = measurable.measure(Constraints.fixed(downW, downH))
-                    layout(fullW, fullH) {
-                        placeable.placeRelative(0, 0)
-                    }
-                }
-                .graphicsLayer {
-                    compositingStrategy = CompositingStrategy.Offscreen
-                    renderEffect = cachedBlurEffect
-                    scaleX = 4f
-                    scaleY = 4f
-                    transformOrigin = TransformOrigin(0f, 0f)
-                }
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .layout { measurable, constraints ->
+                        val fullW = constraints.maxWidth.coerceAtLeast(1)
+                        val fullH = constraints.maxHeight.coerceAtLeast(1)
+                        val downW = ((fullW + 3) / 4).coerceAtLeast(1)
+                        val downH = ((fullH + 3) / 4).coerceAtLeast(1)
+                        val placeable = measurable.measure(Constraints.fixed(downW, downH))
+                        layout(fullW, fullH) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    }.graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                        renderEffect = cachedBlurEffect
+                        scaleX = 4f
+                        scaleY = 4f
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    },
         ) {
             scale(scaleX = 0.25f, scaleY = 0.25f, pivot = Offset.Zero) {
                 // Solid backing prevents transparent top seams when the sheet extends above
                 // WebView's top padding during open/expand/close animations.
                 drawRect(
                     color = opaqueBackingColor,
-                    size = androidx.compose.ui.geometry.Size(size.width * 4f, size.height * 4f)
+                    size =
+                        androidx.compose.ui.geometry
+                            .Size(size.width * 4f, size.height * 4f),
                 )
 
                 if (backdrop == null) return@scale
@@ -443,15 +455,16 @@ fun FrostedGlassBackdrop(
                     if (layer.size.width > 0 && layer.size.height > 0) {
                         translate(
                             left = backdrop.sourceOriginInRoot.x - targetOrigin.x,
-                            top = backdrop.sourceOriginInRoot.y - targetOrigin.y
+                            top = backdrop.sourceOriginInRoot.y - targetOrigin.y,
                         ) {
                             drawLayer(layer)
                         }
                     }
                 } else {
-                    val useStrip = !preferFullViewport &&
-                        backdrop.webViewStripBitmap != null &&
-                        backdrop.webViewStripWidthPx > 0f
+                    val useStrip =
+                        !preferFullViewport &&
+                            backdrop.webViewStripBitmap != null &&
+                            backdrop.webViewStripWidthPx > 0f
                     val snapBmp = if (useStrip) backdrop.webViewStripBitmap else backdrop.webViewViewportBitmap
                     val snapLeft = if (useStrip) backdrop.webViewStripLeftInRoot else backdrop.webViewViewportLeftInRoot
                     val snapTop = if (useStrip) backdrop.webViewStripTopInRoot else backdrop.webViewViewportTopInRoot
@@ -461,15 +474,17 @@ fun FrostedGlassBackdrop(
                     if (snapBmp != null && snapW > 0f && snapH > 0f) {
                         drawImage(
                             image = snapBmp,
-                            dstOffset = IntOffset(
-                                x = (snapLeft - targetOrigin.x).roundToInt(),
-                                y = (snapTop - targetOrigin.y).roundToInt()
-                            ),
-                            dstSize = IntSize(
-                                width = snapW.roundToInt().coerceAtLeast(1),
-                                height = snapH.roundToInt().coerceAtLeast(1)
-                            ),
-                            filterQuality = FilterQuality.Medium
+                            dstOffset =
+                                IntOffset(
+                                    x = (snapLeft - targetOrigin.x).roundToInt(),
+                                    y = (snapTop - targetOrigin.y).roundToInt(),
+                                ),
+                            dstSize =
+                                IntSize(
+                                    width = snapW.roundToInt().coerceAtLeast(1),
+                                    height = snapH.roundToInt().coerceAtLeast(1),
+                                ),
+                            filterQuality = FilterQuality.Medium,
                         )
                     }
                 }

@@ -12,9 +12,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-class LocalDohProxyServer(
-    private val resolver: DnsOverHttpsResolver = DnsOverHttpsResolver()
-) {
+class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = DnsOverHttpsResolver()) {
     private val controlExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private val clientExecutor: ExecutorService = Executors.newCachedThreadPool()
     private val running = AtomicBoolean(false)
@@ -42,10 +40,11 @@ class LocalDohProxyServer(
                 return@execute
             }
 
-            val bound = runCatching {
-                val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
-                ServerSocket(0, 64, loopback)
-            }.getOrNull() ?: return@execute
+            val bound =
+                runCatching {
+                    val loopback = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
+                    ServerSocket(0, 64, loopback)
+                }.getOrNull() ?: return@execute
 
             serverSocket = bound
             running.set(true)
@@ -90,10 +89,11 @@ class LocalDohProxyServer(
             val clientIn = client.getInputStream()
             val clientOut = client.getOutputStream()
 
-            val requestLine = readLineRaw(clientIn) ?: run {
-                client.close()
-                return
-            }
+            val requestLine =
+                readLineRaw(clientIn) ?: run {
+                    client.close()
+                    return
+                }
             val headers = mutableListOf<String>()
             while (true) {
                 val line = readLineRaw(clientIn) ?: break
@@ -121,20 +121,29 @@ class LocalDohProxyServer(
                     return
                 }
                 remote = connectResolved(host, port, endpoint)
-                clientOut.write("$version 200 Connection Established\r\nProxy-Agent: NoxDoH/1.0\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                clientOut.write(
+                    "$version 200 Connection Established\r\nProxy-Agent: NoxDoH/1.0\r\n\r\n".toByteArray(
+                        Charsets.US_ASCII,
+                    ),
+                )
                 clientOut.flush()
                 relayFullDuplex(client, remote)
             } else {
                 val uri = runCatching { URI(target) }.getOrNull()
-                val hostHeader = headers.firstOrNull { it.startsWith("Host:", ignoreCase = true) }
-                    ?.substringAfter(':')?.trim().orEmpty()
-                val rawHostPort = if (!uri?.host.isNullOrBlank()) {
-                    val h = uri!!.host
-                    val p = if (uri.port > 0) uri.port else 80
-                    "$h:$p"
-                } else {
-                    hostHeader
-                }
+                val hostHeader =
+                    headers
+                        .firstOrNull { it.startsWith("Host:", ignoreCase = true) }
+                        ?.substringAfter(':')
+                        ?.trim()
+                        .orEmpty()
+                val rawHostPort =
+                    if (!uri?.host.isNullOrBlank()) {
+                        val h = uri!!.host
+                        val p = if (uri.port > 0) uri.port else 80
+                        "$h:$p"
+                    } else {
+                        hostHeader
+                    }
                 val (host, port) = parseHostPort(rawHostPort, defaultPort = 80)
                 if (host.isEmpty()) {
                     writeError(clientOut, 400, "Bad Request")
@@ -145,31 +154,33 @@ class LocalDohProxyServer(
                 remote = connectResolved(host, port, endpoint)
                 val remoteOut = remote.getOutputStream()
 
-                val originPath = if (uri != null && !uri.rawPath.isNullOrEmpty()) {
-                    buildString {
-                        append(uri.rawPath)
-                        if (!uri.rawQuery.isNullOrEmpty()) {
-                            append('?')
-                            append(uri.rawQuery)
+                val originPath =
+                    if (uri != null && !uri.rawPath.isNullOrEmpty()) {
+                        buildString {
+                            append(uri.rawPath)
+                            if (!uri.rawQuery.isNullOrEmpty()) {
+                                append('?')
+                                append(uri.rawQuery)
+                            }
                         }
+                    } else if (uri != null) {
+                        if (!uri.rawQuery.isNullOrEmpty()) "/?${uri.rawQuery}" else "/"
+                    } else {
+                        target
                     }
-                } else if (uri != null) {
-                    if (!uri.rawQuery.isNullOrEmpty()) "/?${uri.rawQuery}" else "/"
-                } else {
-                    target
-                }
 
-                val headerBlock = buildString {
-                    append("$method $originPath $version\r\n")
-                    headers.forEach { h ->
-                        if (!h.startsWith("Proxy-Connection:", ignoreCase = true) &&
-                            !h.startsWith("Proxy-Authorization:", ignoreCase = true)
-                        ) {
-                            append(h).append("\r\n")
+                val headerBlock =
+                    buildString {
+                        append("$method $originPath $version\r\n")
+                        headers.forEach { h ->
+                            if (!h.startsWith("Proxy-Connection:", ignoreCase = true) &&
+                                !h.startsWith("Proxy-Authorization:", ignoreCase = true)
+                            ) {
+                                append(h).append("\r\n")
+                            }
                         }
+                        append("\r\n")
                     }
-                    append("\r\n")
-                }
                 remoteOut.write(headerBlock.toByteArray(Charsets.ISO_8859_1))
                 remoteOut.flush()
                 relayFullDuplex(client, remote)
@@ -180,7 +191,11 @@ class LocalDohProxyServer(
         }
     }
 
-    private fun connectResolved(host: String, port: Int, dohEndpoint: String): Socket {
+    private fun connectResolved(
+        host: String,
+        port: Int,
+        dohEndpoint: String,
+    ): Socket {
         val addresses = resolver.resolve(host, dohEndpoint)
         var lastError: Exception? = null
         for (addr in addresses) {
@@ -198,10 +213,11 @@ class LocalDohProxyServer(
     }
 
     private fun relayFullDuplex(client: Socket, remote: Socket) {
-        val clientToRemote = clientExecutor.submit {
-            pumpStream(client.getInputStream(), remote.getOutputStream())
-            runCatching { remote.shutdownOutput() }
-        }
+        val clientToRemote =
+            clientExecutor.submit {
+                pumpStream(client.getInputStream(), remote.getOutputStream())
+                runCatching { remote.shutdownOutput() }
+            }
         try {
             pumpStream(remote.getInputStream(), client.getOutputStream())
             runCatching { client.shutdownOutput() }
@@ -270,7 +286,11 @@ class LocalDohProxyServer(
         }
     }
 
-    private fun writeError(out: OutputStream, code: Int, message: String) {
+    private fun writeError(
+        out: OutputStream,
+        code: Int,
+        message: String,
+    ) {
         runCatching {
             out.write("HTTP/1.1 $code $message\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
             out.flush()

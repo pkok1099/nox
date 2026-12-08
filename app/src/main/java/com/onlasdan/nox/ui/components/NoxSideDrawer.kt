@@ -1,8 +1,6 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -18,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -31,7 +31,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 enum class NoxDrawerSide {
     Left,
-    Right
+    Right,
 }
 
 /**
@@ -46,7 +46,7 @@ fun BoxScope.NoxSideDrawer(
     side: NoxDrawerSide,
     onDismiss: () -> Unit,
     drawerTestTag: String,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val colors = LocalNoxColors.current
     val isLeft = side == NoxDrawerSide.Left
@@ -55,17 +55,18 @@ fun BoxScope.NoxSideDrawer(
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(motionScheme.fastEffectsSpec()),
-        exit = fadeOut(motionScheme.fastEffectsSpec())
+        exit = fadeOut(motionScheme.fastEffectsSpec()),
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                )
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismiss,
+                    ),
         )
     }
 
@@ -73,47 +74,50 @@ fun BoxScope.NoxSideDrawer(
         visible = visible,
         enter = slideInHorizontally(motionScheme.fastSpatialSpec()) { if (isLeft) -it else it },
         exit = slideOutHorizontally(motionScheme.fastSpatialSpec()) { if (isLeft) -it else it },
-        modifier = Modifier.align(if (isLeft) Alignment.CenterStart else Alignment.CenterEnd)
+        modifier = Modifier.align(if (isLeft) Alignment.CenterStart else Alignment.CenterEnd),
     ) {
         Box(
-            modifier = Modifier.pointerInput(side, onDismiss) {
-                var totalDrag = 0f
-                var dismissed = false
-                detectHorizontalDragGestures(
-                    onDragStart = {
-                        totalDrag = 0f
-                        dismissed = false
-                    },
-                    onHorizontalDrag = { _, dragAmount ->
-                        totalDrag += dragAmount
-                        val shouldDismiss = if (isLeft) totalDrag < -48f else totalDrag > 48f
-                        if (!dismissed && shouldDismiss) {
-                            dismissed = true
-                            onDismiss()
-                        }
-                    }
-                )
-            }
+            modifier =
+                Modifier.pointerInput(side, onDismiss) {
+                    var totalDrag = 0f
+                    var dismissed = false
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            totalDrag = 0f
+                            dismissed = false
+                        },
+                        onHorizontalDrag = { _, dragAmount ->
+                            totalDrag += dragAmount
+                            val shouldDismiss = if (isLeft) totalDrag < -48f else totalDrag > 48f
+                            if (!dismissed && shouldDismiss) {
+                                dismissed = true
+                                onDismiss()
+                            }
+                        },
+                    )
+                },
         ) {
             Surface(
                 color = colors.background,
                 contentColor = colors.ink,
-                shape = if (isLeft) {
-                    RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)
-                } else {
-                    RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp)
-                },
+                shape =
+                    if (isLeft) {
+                        RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)
+                    } else {
+                        RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp)
+                    },
                 shadowElevation = 16.dp,
-                modifier = Modifier
-                    .widthIn(max = 344.dp)
-                    .fillMaxWidth(0.86f)
-                    .fillMaxHeight()
-                    .testTag(drawerTestTag)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { /* consume taps inside drawer so they don't hit scrim */ }
-                    )
+                modifier =
+                    Modifier
+                        .widthIn(max = 344.dp)
+                        .fillMaxWidth(0.86f)
+                        .fillMaxHeight()
+                        .testTag(drawerTestTag)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { /* consume taps inside drawer so they don't hit scrim */ },
+                        ),
             ) {
                 content()
             }

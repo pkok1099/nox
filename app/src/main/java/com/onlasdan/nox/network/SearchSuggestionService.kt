@@ -2,6 +2,8 @@ package com.onlasdan.nox.network
 
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.SearchEngine
+import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -10,8 +12,6 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.Locale
-import org.json.JSONArray
-import org.json.JSONObject
 
 object SearchSuggestionService {
     private const val MAX_CACHE_ENTRIES = 64
@@ -19,15 +19,16 @@ object SearchSuggestionService {
 
     private data class CacheEntry(
         val items: List<String>,
-        val savedAtMs: Long
+        val savedAtMs: Long,
     )
 
-    private val cache: MutableMap<String, CacheEntry> = Collections.synchronizedMap(
-        object : LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry>?): Boolean =
-                size > MAX_CACHE_ENTRIES
-        }
-    )
+    private val cache: MutableMap<String, CacheEntry> =
+        Collections.synchronizedMap(
+            object : LinkedHashMap<String, CacheEntry>(MAX_CACHE_ENTRIES, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry>?): Boolean =
+                    size > MAX_CACHE_ENTRIES
+            },
+        )
 
     fun clearCache() {
         cache.clear()
@@ -37,7 +38,7 @@ object SearchSuggestionService {
         query: String,
         engine: SearchEngine,
         settings: NoxSettings,
-        limit: Int = 6
+        limit: Int = 6,
     ): List<String> {
         val cleanQuery = query.trim()
         if (cleanQuery.isEmpty()) return emptyList()
@@ -53,25 +54,27 @@ object SearchSuggestionService {
         val endpoint = buildSuggestUrl(engine, cleanQuery)
         val proxy = resolveProxy(settings)
 
-        val fetched = runCatching {
-            val conn = (URL(endpoint).openConnection(proxy) as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 2500
-                readTimeout = 2500
-                useCaches = false
-                setRequestProperty("Accept", "application/json, text/plain, */*")
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) NoxBrowser/1.0")
-            }
-            try {
-                if (conn.responseCode !in 200..299) {
-                    return@runCatching emptyList()
+        val fetched =
+            runCatching {
+                val conn =
+                    (URL(endpoint).openConnection(proxy) as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 2500
+                        readTimeout = 2500
+                        useCaches = false
+                        setRequestProperty("Accept", "application/json, text/plain, */*")
+                        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) NoxBrowser/1.0")
+                    }
+                try {
+                    if (conn.responseCode !in 200..299) {
+                        return@runCatching emptyList()
+                    }
+                    val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                    parseOpenSearchResponse(body, limit = limit)
+                } finally {
+                    conn.disconnect()
                 }
-                val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
-                parseOpenSearchResponse(body, limit = limit)
-            } finally {
-                conn.disconnect()
-            }
-        }.getOrDefault(emptyList())
+            }.getOrDefault(emptyList())
 
         if (fetched.isNotEmpty()) {
             cache[cacheKey] = CacheEntry(items = fetched, savedAtMs = now)
@@ -113,11 +116,12 @@ object SearchSuggestionService {
                 // Object list fallback (e.g. [{"phrase": "..."}])
                 for (i in 0 until root.length()) {
                     val item = root.opt(i)
-                    val value = when (item) {
-                        is JSONObject -> item.optString("phrase").ifBlank { item.optString("q") }
-                        is String -> item
-                        else -> ""
-                    }.trim()
+                    val value =
+                        when (item) {
+                            is JSONObject -> item.optString("phrase").ifBlank { item.optString("q") }
+                            is String -> item
+                            else -> ""
+                        }.trim()
                     if (value.isNotEmpty()) {
                         collected.add(value)
                     }
@@ -132,7 +136,7 @@ object SearchSuggestionService {
         if (settings.proxyEnabled && settings.proxyHost.isNotBlank() && settings.proxyPort in 1..65535) {
             return Proxy(
                 Proxy.Type.HTTP,
-                InetSocketAddress.createUnresolved(settings.proxyHost.trim(), settings.proxyPort)
+                InetSocketAddress.createUnresolved(settings.proxyHost.trim(), settings.proxyPort),
             )
         }
         return Proxy.NO_PROXY

@@ -11,13 +11,13 @@ import javax.net.ssl.HttpsURLConnection
 data class DnsDiagnosticsResult(
     val addresses: List<String>,
     val latencyMs: Long,
-    val usedDoh: Boolean
+    val usedDoh: Boolean,
 )
 
 class DnsOverHttpsResolver {
     private data class CacheEntry(
         val addresses: List<InetAddress>,
-        val expiresAtMs: Long
+        val expiresAtMs: Long,
     )
 
     private val cache = ConcurrentHashMap<String, CacheEntry>()
@@ -47,21 +47,23 @@ class DnsOverHttpsResolver {
             }
         }
 
-        val dohResult = runCatching {
-            val v4 = queryRecord(cleanHost, normalizedEndpoint, RECORD_TYPE_A)
-            if (v4.first.isNotEmpty()) {
-                v4
-            } else {
-                queryRecord(cleanHost, normalizedEndpoint, RECORD_TYPE_AAAA)
-            }
-        }.getOrNull()
+        val dohResult =
+            runCatching {
+                val v4 = queryRecord(cleanHost, normalizedEndpoint, RECORD_TYPE_A)
+                if (v4.first.isNotEmpty()) {
+                    v4
+                } else {
+                    queryRecord(cleanHost, normalizedEndpoint, RECORD_TYPE_AAAA)
+                }
+            }.getOrNull()
 
         if (dohResult != null && dohResult.first.isNotEmpty()) {
             val ttlMs = dohResult.second.coerceIn(30L, 1800L) * 1000L
-            cache[cacheKey] = CacheEntry(
-                addresses = dohResult.first,
-                expiresAtMs = now + ttlMs
-            )
+            cache[cacheKey] =
+                CacheEntry(
+                    addresses = dohResult.first,
+                    expiresAtMs = now + ttlMs,
+                )
             return dohResult.first
         }
 
@@ -81,11 +83,12 @@ class DnsOverHttpsResolver {
             DnsDiagnosticsResult(addresses = resolved, latencyMs = elapsedMs, usedDoh = false)
         } else {
             val v4 = queryRecord(cleanHost, endpoint, RECORD_TYPE_A).first
-            val combined = if (v4.isNotEmpty()) {
-                v4
-            } else {
-                queryRecord(cleanHost, endpoint, RECORD_TYPE_AAAA).first
-            }
+            val combined =
+                if (v4.isNotEmpty()) {
+                    v4
+                } else {
+                    queryRecord(cleanHost, endpoint, RECORD_TYPE_AAAA).first
+                }
             val ips = combined.mapNotNull { it.hostAddress }.distinct()
             check(ips.isNotEmpty()) { "Server DoH tidak mengembalikan alamat IP untuk $cleanHost." }
             val elapsedMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(1L)
@@ -96,12 +99,13 @@ class DnsOverHttpsResolver {
     private fun queryRecord(
         hostname: String,
         dohEndpoint: String,
-        recordType: Int
+        recordType: Int,
     ): Pair<List<InetAddress>, Long> {
         val wireQuery = buildDnsQuery(hostname, recordType)
         val url = URL(dohEndpoint)
-        val conn = (url.openConnection(Proxy.NO_PROXY) as? HttpsURLConnection)
-            ?: throw IllegalArgumentException("Endpoint DoH harus menggunakan HTTPS.")
+        val conn =
+            (url.openConnection(Proxy.NO_PROXY) as? HttpsURLConnection)
+                ?: throw IllegalArgumentException("Endpoint DoH harus menggunakan HTTPS.")
         return try {
             conn.requestMethod = "POST"
             conn.doOutput = true
@@ -186,7 +190,9 @@ class DnsOverHttpsResolver {
             pos += 10
 
             if (pos + rdLength > data.size) return@repeat
-            if (rrClass == 1 && ((type == RECORD_TYPE_A && rdLength == 4) || (type == RECORD_TYPE_AAAA && rdLength == 16))) {
+            if (rrClass == 1 &&
+                ((type == RECORD_TYPE_A && rdLength == 4) || (type == RECORD_TYPE_AAAA && rdLength == 16))
+            ) {
                 val rawIp = data.copyOfRange(pos, pos + rdLength)
                 runCatching {
                     InetAddress.getByAddress(hostname, rawIp)

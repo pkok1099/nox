@@ -27,7 +27,9 @@ interface BookmarkDao : BaseDao<BookmarkEntity> {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(bookmarks: List<BookmarkEntity>)
 
-    @Query("SELECT * FROM bookmarks WHERE (',' || LOWER(tags) || ',') LIKE '%,' || LOWER(:tag) || ',%' ORDER BY createdAt DESC")
+    @Query(
+        "SELECT * FROM bookmarks WHERE (',' || LOWER(tags) || ',') LIKE '%,' || LOWER(:tag) || ',%' ORDER BY createdAt DESC",
+    )
     fun observeByTag(tag: String): Flow<List<BookmarkEntity>>
 
     @Query("UPDATE bookmarks SET tags = :tags WHERE id = :id")
@@ -37,7 +39,11 @@ interface BookmarkDao : BaseDao<BookmarkEntity> {
     suspend fun setFavorite(id: Long, isFavorite: Boolean)
 
     @Query("UPDATE bookmarks SET title = :title, isFavorite = :isFavorite WHERE id = :id")
-    suspend fun updateTitleAndFavorite(id: Long, title: String, isFavorite: Boolean)
+    suspend fun updateTitleAndFavorite(
+        id: Long,
+        title: String,
+        isFavorite: Boolean,
+    )
 
     @Query("DELETE FROM bookmarks WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -56,7 +62,7 @@ interface HistoryDao : BaseDao<HistoryEntity> {
            OR url LIKE '%' || :query || '%'
         ORDER BY visitedAt DESC
         LIMIT 200
-        """
+        """,
     )
     fun search(query: String): Flow<List<HistoryEntity>>
 
@@ -68,9 +74,13 @@ interface HistoryDao : BaseDao<HistoryEntity> {
         UPDATE history
         SET title = :title, visitedAt = :visitedAt
         WHERE id = (SELECT id FROM history WHERE url = :url ORDER BY visitedAt DESC LIMIT 1)
-        """
+        """,
     )
-    suspend fun updateLatestByUrl(url: String, title: String, visitedAt: Long): Int
+    suspend fun updateLatestByUrl(
+        url: String,
+        title: String,
+        visitedAt: Long,
+    ): Int
 
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -88,7 +98,11 @@ interface DownloadDao : BaseDao<DownloadEntity> {
     suspend fun insert(download: DownloadEntity): Long
 
     @Query("UPDATE downloads SET status = :status, sizeBytes = :sizeBytes WHERE id = :id")
-    suspend fun updateStatus(id: Long, status: String, sizeBytes: Long)
+    suspend fun updateStatus(
+        id: Long,
+        status: String,
+        sizeBytes: Long,
+    )
 
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun deleteById(id: Long)

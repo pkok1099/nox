@@ -9,8 +9,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 object ReaderExtractor {
-
-    val extractionScript: String = """
+    val extractionScript: String =
+        """
         (function() {
           try {
             if (!document.body) {
@@ -265,9 +265,13 @@ object ReaderExtractor {
             });
           }
         })()
-    """.trimIndent()
+        """.trimIndent()
 
-    fun parseResult(rawEvalResult: String?, fallbackTitle: String?, fallbackUrl: String?): ReaderContent {
+    fun parseResult(
+        rawEvalResult: String?,
+        fallbackTitle: String?,
+        fallbackUrl: String?,
+    ): ReaderContent {
         val fallbackDomain = UrlHelper.extractDomain(fallbackUrl.orEmpty())
         val fallbackTitleClean = fallbackTitle?.takeIf { it.isNotBlank() } ?: "Reader mode"
         if (rawEvalResult.isNullOrBlank() || rawEvalResult == "null") {
@@ -276,7 +280,7 @@ object ReaderExtractor {
                 byline = fallbackDomain,
                 paragraphs = listOf("Konten artikel tidak ditemukan pada halaman ini."),
                 siteName = fallbackDomain,
-                isArticleExtracted = false
+                isArticleExtracted = false,
             )
         }
 
@@ -284,39 +288,43 @@ object ReaderExtractor {
             val jsonStr = JSONObject("{\"v\":$rawEvalResult}").getString("v")
             val obj = JSONObject(jsonStr)
             val arr = obj.optJSONArray("blocks")
-            val blocks = buildList {
-                if (arr != null) {
-                    for (i in 0 until arr.length()) {
-                        val bObj = arr.optJSONObject(i) ?: continue
-                        val text = bObj.optString("text").trim()
-                        if (text.isEmpty()) continue
-                        val type = when (bObj.optString("type")) {
-                            "HEADING" -> ReaderBlockType.HEADING
-                            "SUBHEADING" -> ReaderBlockType.SUBHEADING
-                            "QUOTE" -> ReaderBlockType.QUOTE
-                            "LIST_ITEM" -> ReaderBlockType.LIST_ITEM
-                            "CODE" -> ReaderBlockType.CODE
-                            else -> ReaderBlockType.PARAGRAPH
+            val blocks =
+                buildList {
+                    if (arr != null) {
+                        for (i in 0 until arr.length()) {
+                            val bObj = arr.optJSONObject(i) ?: continue
+                            val text = bObj.optString("text").trim()
+                            if (text.isEmpty()) continue
+                            val type =
+                                when (bObj.optString("type")) {
+                                    "HEADING" -> ReaderBlockType.HEADING
+                                    "SUBHEADING" -> ReaderBlockType.SUBHEADING
+                                    "QUOTE" -> ReaderBlockType.QUOTE
+                                    "LIST_ITEM" -> ReaderBlockType.LIST_ITEM
+                                    "CODE" -> ReaderBlockType.CODE
+                                    else -> ReaderBlockType.PARAGRAPH
+                                }
+                            add(ReaderBlock(type = type, text = text))
                         }
-                        add(ReaderBlock(type = type, text = text))
                     }
                 }
-            }
             val extracted = obj.optBoolean("extracted", blocks.isNotEmpty()) && blocks.isNotEmpty()
-            val finalBlocks = if (blocks.isEmpty()) {
-                listOf(
-                    ReaderBlock(
-                        type = ReaderBlockType.PARAGRAPH,
-                        text = "Konten artikel utama tidak ditemukan pada halaman ini."
+            val finalBlocks =
+                if (blocks.isEmpty()) {
+                    listOf(
+                        ReaderBlock(
+                            type = ReaderBlockType.PARAGRAPH,
+                            text = "Konten artikel utama tidak ditemukan pada halaman ini.",
+                        ),
                     )
-                )
-            } else {
-                blocks
-            }
+                } else {
+                    blocks
+                }
             val paragraphs = finalBlocks.map { it.text }
-            val wordCount = finalBlocks.sumOf { block ->
-                block.text.split(Regex("\\s+")).count { it.isNotBlank() }
-            }
+            val wordCount =
+                finalBlocks.sumOf { block ->
+                    block.text.split(Regex("\\s+")).count { it.isNotBlank() }
+                }
             val estimatedMinutes = max(1, (wordCount / 210.0).roundToInt())
             val siteName = obj.optString("siteName").ifBlank { fallbackDomain }
             val byline = obj.optString("byline").ifBlank { siteName }
@@ -330,7 +338,7 @@ object ReaderExtractor {
                 wordCount = wordCount,
                 estimatedReadMinutes = estimatedMinutes,
                 strippedClutterCount = obj.optInt("strippedCount", 0).coerceAtLeast(0),
-                isArticleExtracted = extracted
+                isArticleExtracted = extracted,
             )
         }.getOrElse {
             ReaderContent(
@@ -338,7 +346,7 @@ object ReaderExtractor {
                 byline = fallbackDomain,
                 paragraphs = listOf("Tidak dapat mengekstrak artikel dari halaman ini."),
                 siteName = fallbackDomain,
-                isArticleExtracted = false
+                isArticleExtracted = false,
             )
         }
     }

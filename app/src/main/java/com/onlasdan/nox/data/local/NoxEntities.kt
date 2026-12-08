@@ -11,7 +11,7 @@ data class BookmarkEntity(
     val domain: String,
     val isFavorite: Boolean = false,
     val tags: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
 ) {
     fun tagList(): List<String> = normalizeBookmarkTags(tags.split(','))
 }
@@ -36,7 +36,7 @@ data class HistoryEntity(
     val title: String,
     val url: String,
     val domain: String,
-    val visitedAt: Long = System.currentTimeMillis()
+    val visitedAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "downloads")
@@ -48,7 +48,7 @@ data class DownloadEntity(
     val sizeBytes: Long = 0L,
     val status: String = "Selesai",
     val systemDownloadId: Long = -1L,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "tabs")
@@ -61,14 +61,14 @@ data class TabEntity(
     val isActive: Boolean = false,
     val isIncognito: Boolean = false,
     val isDesktopSite: Boolean = false,
-    val position: Int = 0
+    val position: Int = 0,
 )
 
 @Entity(tableName = "search_history")
 data class SearchHistoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val query: String,
-    val searchedAt: Long = System.currentTimeMillis()
+    val searchedAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "saved_passwords")
@@ -80,7 +80,7 @@ data class SavedPasswordEntity(
     val username: String,
     val encryptedPassword: String,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "user_scripts")
@@ -91,7 +91,7 @@ data class UserScriptEntity(
     val code: String,
     val sourceUrl: String = "",
     val enabled: Boolean = true,
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "saved_pages")
@@ -102,7 +102,7 @@ data class SavedPageEntity(
     val domain: String,
     val filePath: String,
     val sizeBytes: Long = 0L,
-    val savedAt: Long = System.currentTimeMillis()
+    val savedAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "ad_filter_subscriptions")
@@ -113,5 +113,5 @@ data class AdFilterSubscriptionEntity(
     val enabled: Boolean = true,
     val ruleCount: Int = 0,
     val rulesText: String = "",
-    val lastUpdatedAt: Long = 0L
+    val lastUpdatedAt: Long = 0L,
 )

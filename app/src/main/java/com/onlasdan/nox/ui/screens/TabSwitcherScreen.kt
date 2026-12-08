@@ -4,7 +4,6 @@ package com.onlasdan.nox.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -85,7 +85,6 @@ import com.onlasdan.nox.ui.components.NoxScreenHeader
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
-import androidx.compose.ui.draw.drawWithCache
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
@@ -98,80 +97,83 @@ fun TabSwitcherScreen(
     onCloseTab: (Long) -> Unit,
     onNewTab: () -> Unit,
     onReloadActive: () -> Unit,
-    onDone: () -> Unit
+    onDone: () -> Unit,
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
     BackHandler { onDone() }
 
     NoxStandardMotionTheme {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .navigationBarsPadding()
-    ) {
-        NoxScreenHeader(
-            title = stringResource(R.string.tabs_title),
-            trailing = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    TabCountPill(count = tabs.size)
-                    if (tabs.isNotEmpty()) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(colors.background)
+                    .navigationBarsPadding(),
+        ) {
+            NoxScreenHeader(
+                title = stringResource(R.string.tabs_title),
+                trailing = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        TabCountPill(count = tabs.size)
+                        if (tabs.isNotEmpty()) {
+                            TextButton(
+                                onClick = ext.actions.onCloseAllTabs,
+                                modifier = Modifier.testTag("tabs_close_all_button"),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.tabs_close_all),
+                                    color = colors.muted,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
                         TextButton(
-                            onClick = ext.actions.onCloseAllTabs,
-                            modifier = Modifier.testTag("tabs_close_all_button")
+                            onClick = onDone,
+                            modifier = Modifier.testTag("tabs_done_button"),
                         ) {
                             Text(
-                                text = stringResource(R.string.tabs_close_all),
-                                color = colors.muted,
-                                fontWeight = FontWeight.Medium
+                                text = stringResource(R.string.action_done),
+                                color = colors.accentLabel,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        IconButton(
+                            onClick = onReloadActive,
+                            enabled = activeTabId != null,
+                            modifier =
+                                Modifier
+                                    .size(48.dp)
+                                    .testTag("tabs_reload_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Muat ulang tab aktif",
+                                tint = if (activeTabId != null) colors.ink else colors.muted.copy(alpha = 0.4f),
                             )
                         }
                     }
-                    TextButton(
-                        onClick = onDone,
-                        modifier = Modifier.testTag("tabs_done_button")
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_done),
-                            color = colors.accentLabel,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    IconButton(
-                        onClick = onReloadActive,
-                        enabled = activeTabId != null,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .testTag("tabs_reload_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Muat ulang tab aktif",
-                            tint = if (activeTabId != null) colors.ink else colors.muted.copy(alpha = 0.4f)
-                        )
-                    }
-                }
-            }
-        )
+                },
+            )
 
-        TabSwitcherListBody(
-            tabs = tabs,
-            activeTabId = activeTabId,
-            onSelectTab = onSelectTab,
-            onCloseTab = onCloseTab,
-            onNewTab = onNewTab,
-            modifier = Modifier
-                .weight(1f)
-                .widthIn(max = 600.dp)
-                .align(Alignment.CenterHorizontally)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        )
-    }
+            TabSwitcherListBody(
+                tabs = tabs,
+                activeTabId = activeTabId,
+                onSelectTab = onSelectTab,
+                onCloseTab = onCloseTab,
+                onNewTab = onNewTab,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .widthIn(max = 600.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+            )
+        }
     }
 }
 
@@ -184,63 +186,65 @@ fun TabSwitcherPanelContent(
     onNewTab: () -> Unit,
     onReloadActive: () -> Unit,
     onDone: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
     Column(modifier = modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = stringResource(R.string.tabs_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = colors.ink
+                    color = colors.ink,
                 )
                 TabCountPill(count = tabs.size)
             }
             if (tabs.isNotEmpty()) {
                 TextButton(
                     onClick = ext.actions.onCloseAllTabs,
-                    modifier = Modifier.testTag("tabs_close_all_button")
+                    modifier = Modifier.testTag("tabs_close_all_button"),
                 ) {
                     Text(
                         text = stringResource(R.string.tabs_close_all),
                         color = colors.muted,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
                     )
                 }
             }
             TextButton(
                 onClick = onDone,
-                modifier = Modifier.testTag("tabs_done_button")
+                modifier = Modifier.testTag("tabs_done_button"),
             ) {
                 Text(
                     text = stringResource(R.string.action_done),
                     color = colors.accentLabel,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
             IconButton(
                 onClick = onReloadActive,
                 enabled = activeTabId != null,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("tabs_reload_button")
+                modifier =
+                    Modifier
+                        .size(48.dp)
+                        .testTag("tabs_reload_button"),
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = "Muat ulang tab aktif",
-                    tint = if (activeTabId != null) colors.ink else colors.muted.copy(alpha = 0.4f)
+                    tint = if (activeTabId != null) colors.ink else colors.muted.copy(alpha = 0.4f),
                 )
             }
         }
@@ -251,10 +255,11 @@ fun TabSwitcherPanelContent(
             onSelectTab = onSelectTab,
             onCloseTab = onCloseTab,
             onNewTab = onNewTab,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
         )
     }
 }
@@ -265,18 +270,19 @@ private fun TabCountPill(count: Int) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = if (count > 0) colors.accentSoft else colors.softSurface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (count > 0) colors.accentLabel.copy(alpha = 0.4f) else colors.hairline
-        ),
-        modifier = Modifier.testTag("tabs_count_badge")
+        border =
+            BorderStroke(
+                width = 1.dp,
+                color = if (count > 0) colors.accentLabel.copy(alpha = 0.4f) else colors.hairline,
+            ),
+        modifier = Modifier.testTag("tabs_count_badge"),
     ) {
         Text(
             text = count.toString(),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = if (count > 0) colors.accentLabel else colors.muted,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
 }
@@ -288,7 +294,7 @@ private fun TabSwitcherListBody(
     onSelectTab: (Long) -> Unit,
     onCloseTab: (Long) -> Unit,
     onNewTab: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
@@ -303,223 +309,245 @@ private fun TabSwitcherListBody(
                 incognitoCount = incognitoCount,
                 onToggleIncognito = ext.actions.onToggleIncognitoMode,
                 onCloseAllIncognito = ext.actions.onCloseAllIncognitoTabs,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier.padding(bottom = 12.dp),
             )
             LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-            if (tabs.isEmpty()) {
-                item(key = "tabs_empty_state", contentType = "tabs_empty") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp, horizontal = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(colors.softSurface),
-                            contentAlignment = Alignment.Center
+                if (tabs.isEmpty()) {
+                    item(key = "tabs_empty_state", contentType = "tabs_empty") {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 32.dp, horizontal = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Layers,
-                                contentDescription = null,
-                                tint = colors.accentLabel,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.tabs_empty_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.ink,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            text = stringResource(R.string.tabs_empty_subtitle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.muted,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = onNewTab,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colors.accentDeep,
-                                    contentColor = Color.White
-                                ),
-                                shape = RoundedCornerShape(4.dp),
-                                modifier = Modifier.testTag("empty_new_tab_button")
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .size(56.dp)
+                                        .clip(CircleShape)
+                                        .background(colors.softSurface),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = if (isIncognitoMode) Icons.Outlined.VisibilityOff else Icons.Default.Add,
+                                    imageVector = Icons.Outlined.Layers,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (isIncognitoMode) stringResource(R.string.tabs_new_incognito) else "Tab baru",
-                                    fontWeight = FontWeight.SemiBold
+                                    tint = colors.accentLabel,
+                                    modifier = Modifier.size(24.dp),
                                 )
                             }
-                            if (!isIncognitoMode) {
-                                OutlinedButton(
-                                    onClick = ext.actions.onOpenIncognitoTab,
-                                    border = BorderStroke(1.dp, colors.hairline),
+                            Text(
+                                text = stringResource(R.string.tabs_empty_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.ink,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = stringResource(R.string.tabs_empty_subtitle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.muted,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Button(
+                                    onClick = onNewTab,
+                                    colors =
+                                        ButtonDefaults.buttonColors(
+                                            containerColor = colors.accentDeep,
+                                            contentColor = Color.White,
+                                        ),
                                     shape = RoundedCornerShape(4.dp),
-                                    modifier = Modifier.testTag("empty_new_incognito_button")
+                                    modifier = Modifier.testTag("empty_new_tab_button"),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.VisibilityOff,
+                                        imageVector = if (isIncognitoMode) Icons.Outlined.VisibilityOff else Icons.Default.Add,
                                         contentDescription = null,
-                                        tint = colors.ink,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(18.dp),
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Tab Incognito", color = colors.ink, fontWeight = FontWeight.Medium)
+                                    Text(
+                                        text =
+                                            if (isIncognitoMode) {
+                                                stringResource(
+                                                    R.string.tabs_new_incognito,
+                                                )
+                                            } else {
+                                                "Tab baru"
+                                            },
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
                                 }
-                            }
-                        }
-                    }
-                }
-            } else {
-                items(tabs, key = { it.id }, contentType = { "tab_card" }) { tab ->
-                    val isActive = tab.id == activeTabId
-                    val dismissState = rememberSwipeToDismissBoxState()
-                    LaunchedEffect(dismissState.currentValue) {
-                        if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
-                            onCloseTab(tab.id)
-                        }
-                    }
-
-                    SwipeToDismissBox(
-                        state = dismissState,
-                        backgroundContent = {
-                            val alignment = when (dismissState.dismissDirection) {
-                                SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
-                                else -> Alignment.CenterEnd
-                            }
-                            Surface(
-                                modifier = Modifier.fillMaxSize(),
-                                shape = RoundedCornerShape(4.dp),
-                                color = colors.accentSoft,
-                                border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.4f))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 16.dp),
-                                    contentAlignment = alignment
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                if (!isIncognitoMode) {
+                                    OutlinedButton(
+                                        onClick = ext.actions.onOpenIncognitoTab,
+                                        border = BorderStroke(1.dp, colors.hairline),
+                                        shape = RoundedCornerShape(4.dp),
+                                        modifier = Modifier.testTag("empty_new_incognito_button"),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            imageVector = Icons.Outlined.VisibilityOff,
                                             contentDescription = null,
-                                            tint = colors.accentLabel
+                                            tint = colors.ink,
+                                            modifier = Modifier.size(18.dp),
                                         )
-                                        Text(
-                                            text = "Tutup tab",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = colors.accentLabel
-                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Tab Incognito", color = colors.ink, fontWeight = FontWeight.Medium)
                                     }
                                 }
                             }
                         }
-                    ) {
-                        TabSwitcherCard(
-                            tab = tab,
-                            isActive = isActive,
-                            colors = colors,
-                            onSelect = { onSelectTab(tab.id) },
-                            onClose = { onCloseTab(tab.id) }
-                        )
                     }
-                }
-            }
-
-            item(key = "tabs_new_footer") {
-                Spacer(modifier = Modifier.height(4.dp))
-                val dashedBorderColor = if (isIncognitoMode) colors.accentLabel.copy(alpha = 0.65f) else colors.hairline
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .drawWithCache {
-                            val stroke = Stroke(
-                                width = 1.5.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
-                            )
-                            val cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                            onDrawBehind {
-                                drawRoundRect(
-                                    color = dashedBorderColor,
-                                    cornerRadius = cornerRadius,
-                                    style = stroke
-                                )
+                } else {
+                    items(tabs, key = { it.id }, contentType = { "tab_card" }) { tab ->
+                        val isActive = tab.id == activeTabId
+                        val dismissState = rememberSwipeToDismissBoxState()
+                        LaunchedEffect(dismissState.currentValue) {
+                            if (dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
+                                onCloseTab(tab.id)
                             }
                         }
-                        .testTag("new_tab_button")
-                        .clickable(onClick = onNewTab),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isIncognitoMode) Icons.Outlined.VisibilityOff else Icons.Default.Add,
-                            contentDescription = null,
-                            tint = if (isIncognitoMode) colors.accentLabel else colors.ink
-                        )
-                        Text(
-                            text = if (isIncognitoMode) stringResource(R.string.tabs_new_incognito) else "Tab baru",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isIncognitoMode) colors.accentLabel else colors.ink
-                        )
+
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            backgroundContent = {
+                                val alignment =
+                                    when (dismissState.dismissDirection) {
+                                        SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+                                        else -> Alignment.CenterEnd
+                                    }
+                                Surface(
+                                    modifier = Modifier.fillMaxSize(),
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = colors.accentSoft,
+                                    border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.4f)),
+                                ) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 16.dp),
+                                        contentAlignment = alignment,
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.DeleteOutline,
+                                                contentDescription = null,
+                                                tint = colors.accentLabel,
+                                            )
+                                            Text(
+                                                text = "Tutup tab",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = colors.accentLabel,
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                        ) {
+                            TabSwitcherCard(
+                                tab = tab,
+                                isActive = isActive,
+                                colors = colors,
+                                onSelect = { onSelectTab(tab.id) },
+                                onClose = { onCloseTab(tab.id) },
+                            )
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "${tabs.size} tab terbuka · Geser tab atau ketuk × untuk menutup.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.muted
-                )
-                Spacer(modifier = Modifier.height(84.dp))
+
+                item(key = "tabs_new_footer") {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    val dashedBorderColor =
+                        if (isIncognitoMode) {
+                            colors.accentLabel.copy(
+                                alpha = 0.65f,
+                            )
+                        } else {
+                            colors.hairline
+                        }
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .drawWithCache {
+                                    val stroke =
+                                        Stroke(
+                                            width = 1.5.dp.toPx(),
+                                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f),
+                                        )
+                                    val cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                                    onDrawBehind {
+                                        drawRoundRect(
+                                            color = dashedBorderColor,
+                                            cornerRadius = cornerRadius,
+                                            style = stroke,
+                                        )
+                                    }
+                                }.testTag("new_tab_button")
+                                .clickable(onClick = onNewTab),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (isIncognitoMode) Icons.Outlined.VisibilityOff else Icons.Default.Add,
+                                contentDescription = null,
+                                tint = if (isIncognitoMode) colors.accentLabel else colors.ink,
+                            )
+                            Text(
+                                text = if (isIncognitoMode) stringResource(R.string.tabs_new_incognito) else "Tab baru",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isIncognitoMode) colors.accentLabel else colors.ink,
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "${tabs.size} tab terbuka · Geser tab atau ketuk × untuk menutup.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.muted,
+                    )
+                    Spacer(modifier = Modifier.height(84.dp))
+                }
             }
-        }
         }
 
         FloatingActionButtonMenu(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(bottom = 8.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = 8.dp),
             expanded = fabMenuExpanded,
             button = {
                 ToggleFloatingActionButton(
                     checked = fabMenuExpanded,
                     onCheckedChange = { fabMenuExpanded = !fabMenuExpanded },
                     containerColor = { colors.accentDeep },
-                    modifier = Modifier
-                        .semantics {
-                            traversalIndex = -1f
-                            stateDescription = if (fabMenuExpanded) "Expanded" else "Collapsed"
-                            contentDescription = "Menu tab baru"
-                        }
-                        .testTag("tabs_fab_menu_toggle")
+                    modifier =
+                        Modifier
+                            .semantics {
+                                traversalIndex = -1f
+                                stateDescription = if (fabMenuExpanded) "Expanded" else "Collapsed"
+                                contentDescription = "Menu tab baru"
+                            }.testTag("tabs_fab_menu_toggle"),
                 ) {
                     val iconVector by remember {
                         derivedStateOf { if (checkedProgress > 0.5f) Icons.Default.Close else Icons.Default.Add }
@@ -528,10 +556,10 @@ private fun TabSwitcherListBody(
                         imageVector = iconVector,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.animateIcon({ checkedProgress })
+                        modifier = Modifier.animateIcon({ checkedProgress }),
                     )
                 }
-            }
+            },
         ) {
             FloatingActionButtonMenuItem(
                 onClick = {
@@ -540,7 +568,7 @@ private fun TabSwitcherListBody(
                 },
                 icon = { Icon(Icons.Outlined.AddCircleOutline, contentDescription = null) },
                 text = { Text("Tab baru") },
-                modifier = Modifier.testTag("tabs_fab_new_normal")
+                modifier = Modifier.testTag("tabs_fab_new_normal"),
             )
             FloatingActionButtonMenuItem(
                 onClick = {
@@ -549,7 +577,7 @@ private fun TabSwitcherListBody(
                 },
                 icon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
                 text = { Text("Tab Incognito") },
-                modifier = Modifier.testTag("tabs_fab_new_incognito")
+                modifier = Modifier.testTag("tabs_fab_new_incognito"),
             )
         }
     }
@@ -561,61 +589,70 @@ private fun TabSwitcherCard(
     isActive: Boolean,
     onSelect: () -> Unit,
     onClose: () -> Unit,
-    colors: NoxColors = LocalNoxColors.current
+    colors: NoxColors = LocalNoxColors.current,
 ) {
-    val subtitle = remember(tab.url, tab.domain, tab.isHomepage) {
-        if (tab.isHomepage || tab.url.isBlank()) {
-            ""
-        } else {
-            tab.url.removePrefix("https://").removePrefix("http://").trimEnd('/')
+    val subtitle =
+        remember(tab.url, tab.domain, tab.isHomepage) {
+            if (tab.isHomepage || tab.url.isBlank()) {
+                ""
+            } else {
+                tab.url
+                    .removePrefix("https://")
+                    .removePrefix("http://")
+                    .trimEnd('/')
+            }
         }
-    }
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("tab_row_${tab.id}")
-            .clickable(onClick = onSelect),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("tab_row_${tab.id}")
+                .clickable(onClick = onSelect),
         shape = RoundedCornerShape(4.dp),
         color = colors.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isActive) colors.accent else colors.divider
-        )
+        border =
+            BorderStroke(
+                width = 1.dp,
+                color = if (isActive) colors.accent else colors.divider,
+            ),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isActive) {
                     Box(
-                        modifier = Modifier
-                            .width(4.dp)
-                            .fillMaxHeight()
-                            .background(colors.accent)
+                        modifier =
+                            Modifier
+                                .width(4.dp)
+                                .fillMaxHeight()
+                                .background(colors.accent),
                     )
                 }
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     NoxFaviconLetter(
                         letter = tab.title.firstOrNull()?.toString() ?: "N",
-                        highlighted = isActive
+                        highlighted = isActive,
                     )
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
                                 text = tab.title.ifBlank { tab.domain },
@@ -624,26 +661,26 @@ private fun TabSwitcherCard(
                                 color = colors.ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             if (isActive) {
                                 TabMetaChip(
                                     label = stringResource(R.string.tabs_active_badge),
-                                    highlighted = true
+                                    highlighted = true,
                                 )
                             }
                             if (tab.isIncognito) {
                                 TabMetaChip(
                                     label = stringResource(R.string.tabs_incognito_badge),
                                     highlighted = false,
-                                    leadingIcon = Icons.Outlined.VisibilityOff
+                                    leadingIcon = Icons.Outlined.VisibilityOff,
                                 )
                             }
                             if (tab.isDesktopSite) {
                                 TabMetaChip(
                                     label = stringResource(R.string.tabs_desktop_badge),
                                     highlighted = false,
-                                    leadingIcon = Icons.Outlined.DesktopWindows
+                                    leadingIcon = Icons.Outlined.DesktopWindows,
                                 )
                             }
                         }
@@ -652,20 +689,21 @@ private fun TabSwitcherCard(
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.muted,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("tab_close_${tab.id}")
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .testTag("tab_close_${tab.id}"),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Tutup tab",
-                        tint = colors.muted
+                        tint = colors.muted,
                     )
                 }
             }
@@ -674,9 +712,10 @@ private fun TabSwitcherCard(
                     progress = { (tab.progress.coerceIn(0, 100) / 100f) },
                     color = colors.accent,
                     trackColor = colors.divider,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2.dp),
                 )
             }
         }
@@ -687,28 +726,29 @@ private fun TabSwitcherCard(
 private fun TabMetaChip(
     label: String,
     highlighted: Boolean,
-    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     val colors = LocalNoxColors.current
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = if (highlighted) colors.accentSoft else colors.softSurface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (highlighted) colors.accentLabel.copy(alpha = 0.35f) else colors.hairline
-        )
+        border =
+            BorderStroke(
+                width = 1.dp,
+                color = if (highlighted) colors.accentLabel.copy(alpha = 0.35f) else colors.hairline,
+            ),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             if (leadingIcon != null) {
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     tint = if (highlighted) colors.accentLabel else colors.muted,
-                    modifier = Modifier.size(12.dp)
+                    modifier = Modifier.size(12.dp),
                 )
             }
             Text(
@@ -716,7 +756,7 @@ private fun TabMetaChip(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (highlighted) colors.accentLabel else colors.muted,
-                maxLines = 1
+                maxLines = 1,
             )
         }
     }
@@ -728,51 +768,55 @@ private fun IncognitoModeToggleCard(
     incognitoCount: Int,
     onToggleIncognito: () -> Unit,
     onCloseAllIncognito: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("tabs_incognito_toggle_card"),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .testTag("tabs_incognito_toggle_card"),
         shape = RoundedCornerShape(4.dp),
         color = if (isIncognitoMode) colors.accentSoft else colors.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isIncognitoMode) colors.accent.copy(alpha = 0.55f) else colors.divider
-        )
+        border =
+            BorderStroke(
+                width = 1.dp,
+                color = if (isIncognitoMode) colors.accent.copy(alpha = 0.55f) else colors.divider,
+            ),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clickable(onClick = onToggleIncognito)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable(onClick = onToggleIncognito)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(if (isIncognitoMode) colors.accentDeep else colors.softSurface),
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(if (isIncognitoMode) colors.accentDeep else colors.softSurface),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.VisibilityOff,
                         contentDescription = null,
                         tint = if (isIncognitoMode) Color.White else colors.muted,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
                     )
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.tabs_incognito_toggle_title),
@@ -780,58 +824,63 @@ private fun IncognitoModeToggleCard(
                             fontWeight = FontWeight.Bold,
                             color = colors.ink,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                         if (incognitoCount > 0) {
                             TabMetaChip(
                                 label = "$incognitoCount aktif",
-                                highlighted = isIncognitoMode
+                                highlighted = isIncognitoMode,
                             )
                         }
                     }
                     Text(
-                        text = stringResource(
-                            if (isIncognitoMode) R.string.tabs_incognito_toggle_on
-                            else R.string.tabs_incognito_toggle_off
-                        ),
+                        text =
+                            stringResource(
+                                if (isIncognitoMode) {
+                                    R.string.tabs_incognito_toggle_on
+                                } else {
+                                    R.string.tabs_incognito_toggle_off
+                                },
+                            ),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (isIncognitoMode) colors.accentLabel else colors.muted,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 NoxToggleSwitch(
                     checked = isIncognitoMode,
                     onCheckedChange = { onToggleIncognito() },
-                    modifier = Modifier
-                        .semantics {
-                            contentDescription = "Mode Incognito"
-                            stateDescription = if (isIncognitoMode) "Aktif" else "Nonaktif"
-                        }
-                        .testTag("tabs_incognito_toggle")
+                    modifier =
+                        Modifier
+                            .semantics {
+                                contentDescription = "Mode Incognito"
+                                stateDescription = if (isIncognitoMode) "Aktif" else "Nonaktif"
+                            }.testTag("tabs_incognito_toggle"),
                 )
             }
 
             if (incognitoCount > 0) {
                 HorizontalDivider(
                     thickness = 1.dp,
-                    color = colors.divider.copy(alpha = 0.7f)
+                    color = colors.divider.copy(alpha = 0.7f),
                 )
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("tabs_close_incognito_button")
-                        .clickable(onClick = onCloseAllIncognito)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("tabs_close_incognito_button")
+                            .clickable(onClick = onCloseAllIncognito)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.DeleteOutline,
                         contentDescription = null,
                         tint = colors.accentLabel,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = stringResource(R.string.tabs_incognito_close_all, incognitoCount),
@@ -839,11 +888,10 @@ private fun IncognitoModeToggleCard(
                         fontWeight = FontWeight.SemiBold,
                         color = colors.accentLabel,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
     }
 }
-

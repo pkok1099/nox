@@ -35,14 +35,14 @@ data class ExportedBookmark(
     val domain: String,
     val isFavorite: Boolean = false,
     val tags: List<String> = emptyList(),
-    val createdAt: Long = 0L
+    val createdAt: Long = 0L,
 )
 
 data class BookmarkImportResult(
     val added: Int = 0,
     val updatedTags: Int = 0,
     val skippedDuplicates: Int = 0,
-    val invalidFormat: Boolean = false
+    val invalidFormat: Boolean = false,
 )
 
 @Serializable
@@ -51,7 +51,7 @@ data class BookmarkBackupPayload(
     val version: Int = 1,
     val exportedAt: Long = System.currentTimeMillis(),
     val count: Int = 0,
-    val bookmarks: List<ExportedBookmark> = emptyList()
+    val bookmarks: List<ExportedBookmark> = emptyList(),
 )
 
 @Serializable
@@ -60,14 +60,14 @@ data class ExportedUserScript(
     val matchPattern: String = "*://*/*",
     val code: String,
     val sourceUrl: String = "",
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
 )
 
 @Serializable
 data class ExportedAdSubscription(
     val name: String,
     val url: String,
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
 )
 
 @Serializable
@@ -79,7 +79,7 @@ data class FullBackupPayload(
     val scripts: List<ExportedUserScript> = emptyList(),
     val customAdFilters: List<String> = emptyList(),
     val customCosmeticAdSelectors: Map<String, List<String>> = emptyMap(),
-    val adSubscriptions: List<ExportedAdSubscription> = emptyList()
+    val adSubscriptions: List<ExportedAdSubscription> = emptyList(),
 )
 
 class NoxRepository(
@@ -92,9 +92,14 @@ class NoxRepository(
     private val savedPasswordDao: SavedPasswordDao,
     private val userScriptDao: UserScriptDao,
     private val savedPageDao: SavedPageDao,
-    private val adFilterSubscriptionDao: AdFilterSubscriptionDao
+    private val adFilterSubscriptionDao: AdFilterSubscriptionDao,
 ) {
-    private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json =
+        Json {
+            prettyPrint = true
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
 
     val settings: StateFlow<NoxSettings> = settingsRepository.settings
     val dynamicColorEnabled: StateFlow<Boolean> = settingsRepository.dynamicColorEnabled
@@ -112,8 +117,7 @@ class NoxRepository(
 
     suspend fun getSettingsSnapshot(): NoxSettings = settingsRepository.getSettingsSnapshot()
 
-    suspend fun getAppPreferencesSnapshot(): AppPreferences =
-        settingsRepository.getAppPreferencesSnapshot()
+    suspend fun getAppPreferencesSnapshot(): AppPreferences = settingsRepository.getAppPreferencesSnapshot()
 
     suspend fun updateSettings(transform: (NoxSettings) -> NoxSettings) {
         settingsRepository.updateSettings(transform)
@@ -145,7 +149,12 @@ class NoxRepository(
         tabDao.replaceAll(tabs)
     }
 
-    suspend fun addBookmark(title: String, url: String, domain: String, isFavorite: Boolean = false): Boolean {
+    suspend fun addBookmark(
+        title: String,
+        url: String,
+        domain: String,
+        isFavorite: Boolean = false,
+    ): Boolean {
         val existing = bookmarkDao.findByUrl(url)
         if (existing != null) {
             if (isFavorite && !existing.isFavorite) {
@@ -158,8 +167,8 @@ class NoxRepository(
                 title = title.ifBlank { domain },
                 url = url,
                 domain = domain,
-                isFavorite = isFavorite
-            )
+                isFavorite = isFavorite,
+            ),
         )
         return true
     }
@@ -171,7 +180,11 @@ class NoxRepository(
     /**
      * Toggles bookmark persistence for [url] in Room. Returns true if saved, false if removed.
      */
-    suspend fun toggleBookmark(title: String, url: String, domain: String): Boolean {
+    suspend fun toggleBookmark(
+        title: String,
+        url: String,
+        domain: String,
+    ): Boolean {
         val cleanUrl = url.trim()
         if (cleanUrl.isEmpty()) return false
         val existing = bookmarkDao.findByUrl(cleanUrl)
@@ -184,8 +197,8 @@ class NoxRepository(
                     title = title.trim().ifBlank { domain.ifBlank { cleanUrl } },
                     url = cleanUrl,
                     domain = domain.ifBlank { UrlHelper.extractDomain(cleanUrl) },
-                    isFavorite = false
-                )
+                    isFavorite = false,
+                ),
             )
             true
         }
@@ -199,7 +212,11 @@ class NoxRepository(
      * Toggles favorite state for [url] in Room, inserting a new favorite bookmark if absent.
      * Returns true if now favorited, false if removed from favorites.
      */
-    suspend fun toggleFavoriteByUrl(title: String, url: String, domain: String): Boolean {
+    suspend fun toggleFavoriteByUrl(
+        title: String,
+        url: String,
+        domain: String,
+    ): Boolean {
         val cleanUrl = url.trim()
         if (cleanUrl.isEmpty()) return false
         val existing = bookmarkDao.findByUrl(cleanUrl)
@@ -214,8 +231,8 @@ class NoxRepository(
                     title = title.trim().ifBlank { resolvedDomain },
                     url = cleanUrl,
                     domain = resolvedDomain,
-                    isFavorite = true
-                )
+                    isFavorite = true,
+                ),
             )
             true
         }
@@ -225,17 +242,22 @@ class NoxRepository(
      * Saves or updates a user-entered URL into the local Room bookmarks database.
      * Returns true if newly inserted, false if an existing URL was updated.
      */
-    suspend fun saveManualBookmark(title: String, rawUrl: String, isFavorite: Boolean): Boolean {
+    suspend fun saveManualBookmark(
+        title: String,
+        rawUrl: String,
+        isFavorite: Boolean,
+    ): Boolean {
         val trimmed = rawUrl.trim()
         if (trimmed.isEmpty()) return false
-        val normalizedUrl = if (
-            trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true)
-        ) {
-            trimmed
-        } else {
-            "https://$trimmed"
-        }
+        val normalizedUrl =
+            if (
+                trimmed.startsWith("http://", ignoreCase = true) ||
+                trimmed.startsWith("https://", ignoreCase = true)
+            ) {
+                trimmed
+            } else {
+                "https://$trimmed"
+            }
         val domain = UrlHelper.extractDomain(normalizedUrl)
         val resolvedTitle = title.trim().ifBlank { domain }
         val existing = bookmarkDao.findByUrl(normalizedUrl)
@@ -243,7 +265,7 @@ class NoxRepository(
             bookmarkDao.updateTitleAndFavorite(
                 id = existing.id,
                 title = resolvedTitle,
-                isFavorite = isFavorite
+                isFavorite = isFavorite,
             )
             false
         } else {
@@ -252,18 +274,21 @@ class NoxRepository(
                     title = resolvedTitle,
                     url = normalizedUrl,
                     domain = domain,
-                    isFavorite = isFavorite
-                )
+                    isFavorite = isFavorite,
+                ),
             )
             true
         }
     }
 
-    fun observeBookmarksByTag(tag: String): Flow<List<BookmarkEntity>> =
-        bookmarkDao.observeByTag(tag.trim())
+    fun observeBookmarksByTag(tag: String): Flow<List<BookmarkEntity>> = bookmarkDao.observeByTag(tag.trim())
 
     suspend fun updateBookmarkTags(id: Long, tags: List<String>) {
-        bookmarkDao.updateTags(id, com.onlasdan.nox.data.local.encodeBookmarkTags(tags))
+        bookmarkDao.updateTags(
+            id,
+            com.onlasdan.nox.data.local
+                .encodeBookmarkTags(tags),
+        )
     }
 
     suspend fun exportBookmarksSnapshotJson(): Pair<String, Int> {
@@ -272,39 +297,50 @@ class NoxRepository(
     }
 
     suspend fun exportBookmarksJson(list: List<BookmarkEntity>): String {
-        val items = list.map {
-            ExportedBookmark(
-                title = it.title,
-                url = it.url,
-                domain = it.domain,
-                isFavorite = it.isFavorite,
-                tags = it.tagList(),
-                createdAt = it.createdAt
+        val items =
+            list.map {
+                ExportedBookmark(
+                    title = it.title,
+                    url = it.url,
+                    domain = it.domain,
+                    isFavorite = it.isFavorite,
+                    tags = it.tagList(),
+                    createdAt = it.createdAt,
+                )
+            }
+        val payload =
+            BookmarkBackupPayload(
+                exportedAt = System.currentTimeMillis(),
+                count = items.size,
+                bookmarks = items,
             )
-        }
-        val payload = BookmarkBackupPayload(
-            exportedAt = System.currentTimeMillis(),
-            count = items.size,
-            bookmarks = items
-        )
         return json.encodeToString(payload)
     }
 
     suspend fun importBookmarksJson(raw: String): BookmarkImportResult {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return BookmarkImportResult(invalidFormat = true)
-        val parsed: List<ExportedBookmark> = when {
-            trimmed.startsWith("[") -> runCatching {
-                json.decodeFromString<List<ExportedBookmark>>(trimmed)
-            }.getOrNull() ?: return BookmarkImportResult(invalidFormat = true)
-            trimmed.startsWith("{") -> runCatching {
-                json.decodeFromString<BookmarkBackupPayload>(trimmed).bookmarks
-            }.getOrElse {
-                runCatching { json.decodeFromString<FullBackupPayload>(trimmed).bookmarks }
-                    .getOrNull() ?: return BookmarkImportResult(invalidFormat = true)
+        val parsed: List<ExportedBookmark> =
+            when {
+                trimmed.startsWith("[") -> {
+                    runCatching {
+                        json.decodeFromString<List<ExportedBookmark>>(trimmed)
+                    }.getOrNull() ?: return BookmarkImportResult(invalidFormat = true)
+                }
+
+                trimmed.startsWith("{") -> {
+                    runCatching {
+                        json.decodeFromString<BookmarkBackupPayload>(trimmed).bookmarks
+                    }.getOrElse {
+                        runCatching { json.decodeFromString<FullBackupPayload>(trimmed).bookmarks }
+                            .getOrNull() ?: return BookmarkImportResult(invalidFormat = true)
+                    }
+                }
+
+                else -> {
+                    return BookmarkImportResult(invalidFormat = true)
+                }
             }
-            else -> return BookmarkImportResult(invalidFormat = true)
-        }
         var added = 0
         var updatedTags = 0
         var skipped = 0
@@ -319,13 +355,17 @@ class NoxRepository(
                         url = cleanUrl,
                         domain = item.domain.ifBlank { UrlHelper.extractDomain(cleanUrl) },
                         isFavorite = item.isFavorite,
-                        tags = com.onlasdan.nox.data.local.encodeBookmarkTags(item.tags),
-                        createdAt = if (item.createdAt > 0L) item.createdAt else System.currentTimeMillis()
-                    )
+                        tags =
+                            com.onlasdan.nox.data.local
+                                .encodeBookmarkTags(item.tags),
+                        createdAt = if (item.createdAt > 0L) item.createdAt else System.currentTimeMillis(),
+                    ),
                 )
                 added++
             } else {
-                val merged = com.onlasdan.nox.data.local.normalizeBookmarkTags(existing.tagList() + item.tags)
+                val merged =
+                    com.onlasdan.nox.data.local
+                        .normalizeBookmarkTags(existing.tagList() + item.tags)
                 val encodedMerged = merged.joinToString(",")
                 if (encodedMerged != existing.tags) {
                     bookmarkDao.updateTags(existing.id, encodedMerged)
@@ -339,7 +379,7 @@ class NoxRepository(
             added = added,
             updatedTags = updatedTags,
             skippedDuplicates = skipped,
-            invalidFormat = false
+            invalidFormat = false,
         )
     }
 
@@ -349,38 +389,51 @@ class NoxRepository(
         includeBookmarks: Boolean = true,
         includeSettings: Boolean = true,
         includeScripts: Boolean = true,
-        includeAdFilters: Boolean = true
+        includeAdFilters: Boolean = true,
     ): String {
         val cfg = settings.first()
-        val allBookmarks = bookmarkDao.getAllSnapshot().filter {
-            (it.isFavorite && includeFavorites) || (!it.isFavorite && includeBookmarks)
-        }.map {
-            ExportedBookmark(it.title, it.url, it.domain, it.isFavorite, it.tagList(), it.createdAt)
-        }
-        val scripts = if (includeScripts) {
-            userScriptDao.getAllSnapshot().map {
-                ExportedUserScript(it.name, it.matchPattern, it.code, it.sourceUrl, it.enabled)
+        val allBookmarks =
+            bookmarkDao
+                .getAllSnapshot()
+                .filter {
+                    (it.isFavorite && includeFavorites) || (!it.isFavorite && includeBookmarks)
+                }.map {
+                    ExportedBookmark(it.title, it.url, it.domain, it.isFavorite, it.tagList(), it.createdAt)
+                }
+        val scripts =
+            if (includeScripts) {
+                userScriptDao.getAllSnapshot().map {
+                    ExportedUserScript(it.name, it.matchPattern, it.code, it.sourceUrl, it.enabled)
+                }
+            } else {
+                emptyList()
             }
-        } else emptyList()
-        val subs = if (includeAdFilters) {
-            adFilterSubscriptionDao.getAllSnapshot().map {
-                ExportedAdSubscription(it.name, it.url, it.enabled)
+        val subs =
+            if (includeAdFilters) {
+                adFilterSubscriptionDao.getAllSnapshot().map {
+                    ExportedAdSubscription(it.name, it.url, it.enabled)
+                }
+            } else {
+                emptyList()
             }
-        } else emptyList()
 
         // Strip encrypted WebDAV password from exported backup for safety
-        val safeSettings = if (includeSettings) {
-            cfg.copy(webDavSync = cfg.webDavSync.copy(encryptedPassword = ""))
-        } else null
+        val safeSettings =
+            if (includeSettings) {
+                cfg.copy(webDavSync = cfg.webDavSync.copy(encryptedPassword = ""))
+            } else {
+                null
+            }
 
-        val payload = FullBackupPayload(
-            bookmarks = allBookmarks,
-            settings = safeSettings,
-            scripts = scripts,
-            customAdFilters = if (includeAdFilters) cfg.customAdFilters else emptyList(),
-            customCosmeticAdSelectors = if (includeAdFilters) cfg.customCosmeticAdSelectors else emptyMap(),
-            adSubscriptions = subs
-        )
+        val payload =
+            FullBackupPayload(
+                bookmarks = allBookmarks,
+                settings = safeSettings,
+                scripts = scripts,
+                customAdFilters = if (includeAdFilters) cfg.customAdFilters else emptyList(),
+                customCosmeticAdSelectors = if (includeAdFilters) cfg.customCosmeticAdSelectors else emptyMap(),
+                adSubscriptions = subs,
+            )
         return json.encodeToString(payload)
     }
 
@@ -390,7 +443,7 @@ class NoxRepository(
         importBookmarks: Boolean = true,
         importSettings: Boolean = true,
         importScripts: Boolean = true,
-        importAdFilters: Boolean = true
+        importAdFilters: Boolean = true,
     ): String {
         val payload = json.decodeFromString<FullBackupPayload>(raw)
         var addedBookmarks = 0
@@ -403,9 +456,11 @@ class NoxRepository(
                         url = b.url,
                         domain = b.domain.ifBlank { UrlHelper.extractDomain(b.url) },
                         isFavorite = b.isFavorite,
-                        tags = com.onlasdan.nox.data.local.encodeBookmarkTags(b.tags),
-                        createdAt = if (b.createdAt > 0L) b.createdAt else System.currentTimeMillis()
-                    )
+                        tags =
+                            com.onlasdan.nox.data.local
+                                .encodeBookmarkTags(b.tags),
+                        createdAt = if (b.createdAt > 0L) b.createdAt else System.currentTimeMillis(),
+                    ),
                 )
                 addedBookmarks++
             }
@@ -421,8 +476,8 @@ class NoxRepository(
                             matchPattern = s.matchPattern.ifBlank { "*://*/*" },
                             code = s.code,
                             sourceUrl = s.sourceUrl,
-                            enabled = s.enabled
-                        )
+                            enabled = s.enabled,
+                        ),
                     )
                     addedScripts++
                 }
@@ -437,8 +492,8 @@ class NoxRepository(
                         AdFilterSubscriptionEntity(
                             name = sub.name.ifBlank { sub.url },
                             url = sub.url,
-                            enabled = sub.enabled
-                        )
+                            enabled = sub.enabled,
+                        ),
                     )
                     addedSubs++
                 }
@@ -449,22 +504,31 @@ class NoxRepository(
             settingsRepository.updateSettings { current ->
                 incoming.copy(
                     webDavSync = current.webDavSync,
-                    customAdFilters = if (importAdFilters) {
-                        (current.customAdFilters + incoming.customAdFilters + payload.customAdFilters).distinct()
-                    } else current.customAdFilters,
-                    customCosmeticAdSelectors = if (importAdFilters) {
-                        mergeCosmeticMaps(current.customCosmeticAdSelectors, payload.customCosmeticAdSelectors)
-                    } else current.customCosmeticAdSelectors
+                    customAdFilters =
+                        if (importAdFilters) {
+                            (current.customAdFilters + incoming.customAdFilters + payload.customAdFilters).distinct()
+                        } else {
+                            current.customAdFilters
+                        },
+                    customCosmeticAdSelectors =
+                        if (importAdFilters) {
+                            mergeCosmeticMaps(current.customCosmeticAdSelectors, payload.customCosmeticAdSelectors)
+                        } else {
+                            current.customCosmeticAdSelectors
+                        },
                 )
             }
-        } else if (importAdFilters && (payload.customAdFilters.isNotEmpty() || payload.customCosmeticAdSelectors.isNotEmpty())) {
+        } else if (importAdFilters &&
+            (payload.customAdFilters.isNotEmpty() || payload.customCosmeticAdSelectors.isNotEmpty())
+        ) {
             settingsRepository.updateSettings { current ->
                 current.copy(
                     customAdFilters = (current.customAdFilters + payload.customAdFilters).distinct(),
-                    customCosmeticAdSelectors = mergeCosmeticMaps(
-                        current.customCosmeticAdSelectors,
-                        payload.customCosmeticAdSelectors
-                    )
+                    customCosmeticAdSelectors =
+                        mergeCosmeticMaps(
+                            current.customCosmeticAdSelectors,
+                            payload.customCosmeticAdSelectors,
+                        ),
                 )
             }
         }
@@ -473,7 +537,7 @@ class NoxRepository(
 
     private fun mergeCosmeticMaps(
         base: Map<String, List<String>>,
-        extra: Map<String, List<String>>
+        extra: Map<String, List<String>>,
     ): Map<String, List<String>> {
         val out = base.toMutableMap()
         extra.forEach { (domain, selectors) ->
@@ -483,29 +547,33 @@ class NoxRepository(
     }
 
     // History
-    suspend fun recordHistory(title: String, url: String, domain: String) {
+    suspend fun recordHistory(
+        title: String,
+        url: String,
+        domain: String,
+    ) {
         if (url.isBlank() || url.startsWith("about:") || url.startsWith("file:")) return
         val resolvedTitle = title.trim().ifBlank { domain }
         val now = System.currentTimeMillis()
-        val updated = historyDao.updateLatestByUrl(
-            url = url,
-            title = resolvedTitle,
-            visitedAt = now
-        )
+        val updated =
+            historyDao.updateLatestByUrl(
+                url = url,
+                title = resolvedTitle,
+                visitedAt = now,
+            )
         if (updated == 0) {
             historyDao.insert(
                 HistoryEntity(
                     title = resolvedTitle,
                     url = url,
                     domain = domain,
-                    visitedAt = now
-                )
+                    visitedAt = now,
+                ),
             )
         }
     }
 
-    fun searchHistory(query: String): Flow<List<HistoryEntity>> =
-        historyDao.search(query.trim())
+    fun searchHistory(query: String): Flow<List<HistoryEntity>> = historyDao.search(query.trim())
 
     suspend fun deleteHistoryItem(id: Long) {
         historyDao.deleteById(id)
@@ -533,19 +601,27 @@ class NoxRepository(
     }
 
     // Downloads
-    suspend fun recordDownload(fileName: String, url: String, mimeType: String, systemDownloadId: Long): Long {
-        return downloadDao.insert(
+    suspend fun recordDownload(
+        fileName: String,
+        url: String,
+        mimeType: String,
+        systemDownloadId: Long,
+    ): Long =
+        downloadDao.insert(
             DownloadEntity(
                 fileName = fileName,
                 url = url,
                 mimeType = mimeType,
                 status = "Mengunduh",
-                systemDownloadId = systemDownloadId
-            )
+                systemDownloadId = systemDownloadId,
+            ),
         )
-    }
 
-    suspend fun updateDownloadStatus(id: Long, status: String, sizeBytes: Long) {
+    suspend fun updateDownloadStatus(
+        id: Long,
+        status: String,
+        sizeBytes: Long,
+    ) {
         downloadDao.updateStatus(id, status, sizeBytes)
     }
 
@@ -559,7 +635,7 @@ class NoxRepository(
         title: String,
         url: String,
         username: String,
-        plainPassword: String
+        plainPassword: String,
     ): Result<Unit> {
         val encrypted = PasswordCrypto.encrypt(plainPassword).getOrElse { return Result.failure(it) }
         val normalizedUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
@@ -575,8 +651,8 @@ class NoxRepository(
                 username = username.trim(),
                 encryptedPassword = encrypted,
                 createdAt = existing?.createdAt ?: now,
-                updatedAt = now
-            )
+                updatedAt = now,
+            ),
         )
         return Result.success(Unit)
     }
@@ -625,7 +701,13 @@ class NoxRepository(
                 val user = cols[1].trim()
                 val pass = cols[2]
                 if (url.isNotBlank()) {
-                    if (savePassword(title = UrlHelper.extractDomain(url), url = url, username = user, plainPassword = pass).isSuccess) {
+                    if (savePassword(
+                            title = UrlHelper.extractDomain(url),
+                            url = url,
+                            username = user,
+                            plainPassword = pass,
+                        ).isSuccess
+                    ) {
                         count++
                     }
                 }
@@ -638,7 +720,9 @@ class NoxRepository(
         val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')
         return if (needsQuotes) {
             "\"${value.replace("\"", "\"\"")}\""
-        } else value
+        } else {
+            value
+        }
     }
 
     private fun parseCsvLine(line: String): List<String> {
@@ -657,12 +741,19 @@ class NoxRepository(
                         inQuotes = false
                     }
                 }
-                !inQuotes && ch == '"' -> inQuotes = true
+
+                !inQuotes && ch == '"' -> {
+                    inQuotes = true
+                }
+
                 !inQuotes && ch == ',' -> {
                     result.add(cur.toString())
                     cur.clear()
                 }
-                else -> cur.append(ch)
+
+                else -> {
+                    cur.append(ch)
+                }
             }
             i++
         }
@@ -672,22 +763,30 @@ class NoxRepository(
 
     // Userscripts
     suspend fun saveUserScript(script: UserScriptEntity): Long = userScriptDao.upsert(script)
+
     suspend fun setUserScriptEnabled(id: Long, enabled: Boolean) = userScriptDao.setEnabled(id, enabled)
+
     suspend fun deleteUserScript(id: Long) = userScriptDao.deleteById(id)
+
     suspend fun getUserScriptsSnapshot(): List<UserScriptEntity> = userScriptDao.getAllSnapshot()
 
     // Saved Pages
-    suspend fun recordSavedPage(title: String, url: String, domain: String, filePath: String, sizeBytes: Long): Long {
-        return savedPageDao.insert(
+    suspend fun recordSavedPage(
+        title: String,
+        url: String,
+        domain: String,
+        filePath: String,
+        sizeBytes: Long,
+    ): Long =
+        savedPageDao.insert(
             SavedPageEntity(
                 title = title.ifBlank { domain },
                 url = url,
                 domain = domain,
                 filePath = filePath,
-                sizeBytes = sizeBytes
-            )
+                sizeBytes = sizeBytes,
+            ),
         )
-    }
 
     suspend fun deleteSavedPage(page: SavedPageEntity) {
         runCatching { File(page.filePath).delete() }
@@ -696,9 +795,13 @@ class NoxRepository(
 
     // Ad Filter Subscriptions
     suspend fun saveAdSubscription(sub: AdFilterSubscriptionEntity): Long = adFilterSubscriptionDao.upsert(sub)
+
     suspend fun setAdSubscriptionEnabled(id: Long, enabled: Boolean) = adFilterSubscriptionDao.setEnabled(id, enabled)
+
     suspend fun deleteAdSubscription(id: Long) = adFilterSubscriptionDao.deleteById(id)
-    suspend fun getAdSubscriptionsSnapshot(): List<AdFilterSubscriptionEntity> = adFilterSubscriptionDao.getAllSnapshot()
+
+    suspend fun getAdSubscriptionsSnapshot(): List<AdFilterSubscriptionEntity> =
+        adFilterSubscriptionDao.getAllSnapshot()
 
     /**
      * Triggers a fresh snapshot pass across local Room tables and prunes saved-page records
@@ -723,7 +826,7 @@ class NoxRepository(
             scripts = scriptCount,
             adSubscriptions = adSubCount,
             savedPages = (savedPages.size - prunedSavedPages).coerceAtLeast(0),
-            prunedMissingFiles = prunedSavedPages
+            prunedMissingFiles = prunedSavedPages,
         )
     }
 }
@@ -734,5 +837,5 @@ data class LocalSyncResult(
     val scripts: Int,
     val adSubscriptions: Int,
     val savedPages: Int,
-    val prunedMissingFiles: Int
+    val prunedMissingFiles: Int,
 )

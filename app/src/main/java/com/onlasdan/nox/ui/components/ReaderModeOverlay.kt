@@ -47,12 +47,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -89,8 +88,8 @@ import com.onlasdan.nox.ui.state.ReaderBlockType
 import com.onlasdan.nox.ui.state.ReaderContent
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -101,7 +100,7 @@ fun ReaderModeOverlay(
     onCloseReader: () -> Unit,
     onSelectReaderTheme: (ReaderTheme) -> Unit,
     onReaderTextSizeChange: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
@@ -116,8 +115,11 @@ fun ReaderModeOverlay(
     val scrollState = rememberScrollState()
     val readingProgress by remember {
         derivedStateOf {
-            if (scrollState.maxValue <= 0) 0f
-            else (scrollState.value.toFloat() / scrollState.maxValue.toFloat()).coerceIn(0f, 1f)
+            if (scrollState.maxValue <= 0) {
+                0f
+            } else {
+                (scrollState.value.toFloat() / scrollState.maxValue.toFloat()).coerceIn(0f, 1f)
+            }
         }
     }
 
@@ -134,58 +136,59 @@ fun ReaderModeOverlay(
     }
 
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(bg)
-            .testTag("reader_mode_overlay")
-            .then(
-                if (!readerAcceptsInput) {
-                    Modifier.pointerInput(Unit) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                event.changes.forEach { it.consume() }
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(bg)
+                .testTag("reader_mode_overlay")
+                .then(
+                    if (!readerAcceptsInput) {
+                        Modifier.pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.forEach { it.consume() }
+                                }
                             }
                         }
-                    }
-                } else {
-                    Modifier
-                }
-            )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) {
-                if (appearanceOpen) appearanceOpen = false
-            }
-            .statusBarsPadding()
-            .navigationBarsPadding()
+                    } else {
+                        Modifier
+                    },
+                ).clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) {
+                    if (appearanceOpen) appearanceOpen = false
+                }.statusBarsPadding()
+                .navigationBarsPadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Minimal, distraction-free top bar
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 54.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 IconButton(
                     onClick = onCloseReader,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("reader_close_button")
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .testTag("reader_close_button"),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.reader_exit),
-                        tint = fg
+                        tint = fg,
                     )
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.reader_mode_badge),
@@ -193,63 +196,67 @@ fun ReaderModeOverlay(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = readerContent.siteName.ifBlank { readerContent.byline },
                         color = muted,
                         fontSize = 11.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 IconButton(
                     onClick = { ext.actions.onStartReadAloud() },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("reader_read_aloud_button")
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .testTag("reader_read_aloud_button"),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.VolumeUp,
                         contentDescription = stringResource(R.string.reader_read_aloud),
-                        tint = fg
+                        tint = fg,
                     )
                 }
                 IconButton(
                     onClick = { ext.actions.onToggleActiveBookmark() },
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("reader_bookmark_button")
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .testTag("reader_bookmark_button"),
                 ) {
                     Icon(
                         imageVector = if (isBookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                         contentDescription = if (isBookmarked) "Hapus bookmark" else "Simpan bookmark",
-                        tint = if (isBookmarked) colors.accent else fg
+                        tint = if (isBookmarked) colors.accent else fg,
                     )
                 }
                 Surface(
-                    modifier = Modifier
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .testTag("reader_appearance_button")
-                        .clickable { appearanceOpen = !appearanceOpen },
+                    modifier =
+                        Modifier
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .testTag("reader_appearance_button")
+                            .clickable { appearanceOpen = !appearanceOpen },
                     shape = RoundedCornerShape(999.dp),
                     color = if (appearanceOpen) colors.accentDeep else cardSurface,
-                    border = BorderStroke(
-                        1.dp,
-                        if (appearanceOpen) colors.accent else muted.copy(alpha = 0.25f)
-                    )
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            if (appearanceOpen) colors.accent else muted.copy(alpha = 0.25f),
+                        ),
                 ) {
                     Box(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "Aa",
                             color = if (appearanceOpen) Color.White else fg,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = articleFont
+                            fontFamily = articleFont,
                         )
                     }
                 }
@@ -260,42 +267,46 @@ fun ReaderModeOverlay(
                 progress = { readingProgress },
                 color = colors.accent,
                 trackColor = muted.copy(alpha = 0.16f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .testTag("reader_scroll_progress")
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .testTag("reader_scroll_progress"),
             )
 
             // Scrollable editorial article canvas
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.TopCenter
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
             ) {
                 Column(
-                    modifier = Modifier
-                        .widthIn(max = 680.dp)
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier =
+                        Modifier
+                            .widthIn(max = 680.dp)
+                            .fillMaxSize()
+                            .verticalScroll(scrollState)
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     // Article meta pills (domain, reading time, clutter removed)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (readerContent.isArticleExtracted && readerContent.wordCount > 0) {
                             ReaderInfoChip(
-                                text = stringResource(
-                                    R.string.reader_meta_stats,
-                                    readerContent.estimatedReadMinutes,
-                                    readerContent.wordCount
-                                ),
+                                text =
+                                    stringResource(
+                                        R.string.reader_meta_stats,
+                                        readerContent.estimatedReadMinutes,
+                                        readerContent.wordCount,
+                                    ),
                                 bg = cardSurface,
                                 fg = muted,
-                                border = muted.copy(alpha = 0.22f)
+                                border = muted.copy(alpha = 0.22f),
                             )
                         }
                         if (readerContent.publishedTime.isNotBlank()) {
@@ -303,19 +314,20 @@ fun ReaderModeOverlay(
                                 text = readerContent.publishedTime,
                                 bg = cardSurface,
                                 fg = muted,
-                                border = muted.copy(alpha = 0.22f)
+                                border = muted.copy(alpha = 0.22f),
                             )
                         }
                         if (readerContent.strippedClutterCount > 0) {
                             ReaderInfoChip(
-                                text = stringResource(
-                                    R.string.reader_clutter_removed,
-                                    readerContent.strippedClutterCount
-                                ),
+                                text =
+                                    stringResource(
+                                        R.string.reader_clutter_removed,
+                                        readerContent.strippedClutterCount,
+                                    ),
                                 bg = colors.accent.copy(alpha = if (isDarkReader) 0.18f else 0.10f),
                                 fg = if (isDarkReader) colors.accentTextOnDark else colors.accentLabel,
                                 border = colors.accent.copy(alpha = 0.30f),
-                                leadingIcon = Icons.Outlined.AutoFixHigh
+                                leadingIcon = Icons.Outlined.AutoFixHigh,
                             )
                         }
                     }
@@ -329,7 +341,7 @@ fun ReaderModeOverlay(
                         letterSpacing = (-0.4).sp,
                         fontFamily = articleFont,
                         color = fg,
-                        modifier = Modifier.testTag("reader_article_title")
+                        modifier = Modifier.testTag("reader_article_title"),
                     )
 
                     if (readerContent.byline.isNotBlank()) {
@@ -338,7 +350,7 @@ fun ReaderModeOverlay(
                             fontSize = (settings.readerTextSizeSp - 3).coerceAtLeast(12).sp,
                             fontWeight = FontWeight.Medium,
                             color = muted,
-                            fontFamily = FontFamily.SansSerif
+                            fontFamily = FontFamily.SansSerif,
                         )
                     }
 
@@ -348,7 +360,7 @@ fun ReaderModeOverlay(
                     SelectionContainer {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             val baseSize = settings.readerTextSizeSp
                             readerContent.blocks.forEach { block ->
@@ -361,7 +373,7 @@ fun ReaderModeOverlay(
                                             fontWeight = FontWeight.Bold,
                                             fontFamily = articleFont,
                                             color = fg,
-                                            modifier = Modifier.padding(top = 8.dp)
+                                            modifier = Modifier.padding(top = 8.dp),
                                         )
                                     }
 
@@ -373,23 +385,25 @@ fun ReaderModeOverlay(
                                             fontWeight = FontWeight.SemiBold,
                                             fontFamily = articleFont,
                                             color = fg,
-                                            modifier = Modifier.padding(top = 4.dp)
+                                            modifier = Modifier.padding(top = 4.dp),
                                         )
                                     }
 
                                     ReaderBlockType.QUOTE -> {
                                         Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(IntrinsicSize.Min)
-                                                .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
-                                                .background(cardSurface)
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .height(IntrinsicSize.Min)
+                                                    .clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
+                                                    .background(cardSurface),
                                         ) {
                                             Box(
-                                                modifier = Modifier
-                                                    .width(3.5.dp)
-                                                    .fillMaxHeight()
-                                                    .background(colors.accent)
+                                                modifier =
+                                                    Modifier
+                                                        .width(3.5.dp)
+                                                        .fillMaxHeight()
+                                                        .background(colors.accent),
                                             )
                                             Text(
                                                 text = block.text,
@@ -398,25 +412,26 @@ fun ReaderModeOverlay(
                                                 fontStyle = FontStyle.Italic,
                                                 fontFamily = articleFont,
                                                 color = fg.copy(alpha = 0.92f),
-                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                             )
                                         }
                                     }
 
                                     ReaderBlockType.LIST_ITEM -> {
                                         Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(start = 4.dp),
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(start = 4.dp),
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            verticalAlignment = Alignment.Top
+                                            verticalAlignment = Alignment.Top,
                                         ) {
                                             Text(
                                                 text = "•",
                                                 fontSize = baseSize.sp,
                                                 lineHeight = (baseSize * 1.66f).sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = colors.accent
+                                                color = colors.accent,
                                             )
                                             Text(
                                                 text = block.text,
@@ -424,7 +439,7 @@ fun ReaderModeOverlay(
                                                 lineHeight = (baseSize * 1.66f).sp,
                                                 fontFamily = articleFont,
                                                 color = fg,
-                                                modifier = Modifier.weight(1f)
+                                                modifier = Modifier.weight(1f),
                                             )
                                         }
                                     }
@@ -434,7 +449,7 @@ fun ReaderModeOverlay(
                                             modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(4.dp),
                                             color = cardSurface,
-                                            border = BorderStroke(1.dp, muted.copy(alpha = 0.2f))
+                                            border = BorderStroke(1.dp, muted.copy(alpha = 0.2f)),
                                         ) {
                                             Text(
                                                 text = block.text,
@@ -442,7 +457,7 @@ fun ReaderModeOverlay(
                                                 lineHeight = ((baseSize - 2).coerceAtLeast(12) * 1.5f).sp,
                                                 fontFamily = FontFamily.Monospace,
                                                 color = fg,
-                                                modifier = Modifier.padding(16.dp)
+                                                modifier = Modifier.padding(16.dp),
                                             )
                                         }
                                     }
@@ -453,7 +468,7 @@ fun ReaderModeOverlay(
                                             fontSize = baseSize.sp,
                                             lineHeight = (baseSize * 1.68f).sp,
                                             fontFamily = articleFont,
-                                            color = fg
+                                            color = fg,
                                         )
                                     }
                                 }
@@ -464,30 +479,32 @@ fun ReaderModeOverlay(
                     Spacer(modifier = Modifier.height(12.dp))
                     HorizontalDivider(color = muted.copy(alpha = 0.2f))
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.reader_end_of_article),
                             fontSize = 12.sp,
                             color = muted,
-                            textAlign = TextAlign.Center
+                            textAlign = TextAlign.Center,
                         )
                         OutlinedButton(
                             onClick = onCloseReader,
                             border = BorderStroke(1.dp, muted.copy(alpha = 0.35f)),
                             shape = RoundedCornerShape(999.dp),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("reader_back_to_web_button")
+                            modifier =
+                                Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("reader_back_to_web_button"),
                         ) {
                             Text(
                                 text = stringResource(R.string.reader_back_to_page),
                                 color = fg,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
@@ -501,85 +518,90 @@ fun ReaderModeOverlay(
             visible = appearanceOpen,
             enter = fadeIn() + slideInVertically { -it / 4 },
             exit = fadeOut() + slideOutVertically { -it / 4 },
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 60.dp, start = 16.dp, end = 16.dp)
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 60.dp, start = 16.dp, end = 16.dp),
         ) {
             val panelBg = if (isDarkReader) NoxPalette.NightSurface else NoxPalette.Paper
             val panelFg = if (isDarkReader) NoxPalette.NightInk else NoxPalette.Ink
             val panelMuted = if (isDarkReader) NoxPalette.NightMuted else NoxPalette.MutedLight
 
             Surface(
-                modifier = Modifier
-                    .widthIn(max = 540.dp)
-                    .fillMaxWidth()
-                    .testTag("reader_appearance_panel")
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { /* absorb panel taps */ },
+                modifier =
+                    Modifier
+                        .widthIn(max = 540.dp)
+                        .fillMaxWidth()
+                        .testTag("reader_appearance_panel")
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { /* absorb panel taps */ },
                 shape = RoundedCornerShape(4.dp),
                 color = panelBg,
                 border = BorderStroke(1.dp, panelMuted.copy(alpha = 0.25f)),
-                shadowElevation = 12.dp
+                shadowElevation = 12.dp,
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.reader_appearance_title),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = panelFg
+                        color = panelFg,
                     )
 
                     // 5 Reader Themes
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         ReaderTheme.entries.forEach { theme ->
                             val selected = settings.readerTheme == theme
                             Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .testTag("reader_overlay_theme_${theme.name.lowercase()}")
-                                    .clickable { onSelectReaderTheme(theme) }
-                                    .padding(vertical = 4.dp),
+                                modifier =
+                                    Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .testTag("reader_overlay_theme_${theme.name.lowercase()}")
+                                        .clickable { onSelectReaderTheme(theme) }
+                                        .padding(vertical = 4.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(Color(theme.bgHex)),
-                                    contentAlignment = Alignment.Center
+                                    modifier =
+                                        Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(theme.bgHex)),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Surface(
                                         modifier = Modifier.fillMaxSize(),
                                         shape = CircleShape,
                                         color = Color.Transparent,
-                                        border = BorderStroke(
-                                            width = if (selected) 2.5.dp else 1.dp,
-                                            color = if (selected) colors.accent else panelMuted.copy(alpha = 0.4f)
-                                        )
+                                        border =
+                                            BorderStroke(
+                                                width = if (selected) 2.5.dp else 1.dp,
+                                                color = if (selected) colors.accent else panelMuted.copy(alpha = 0.4f),
+                                            ),
                                     ) {}
                                     if (selected) {
                                         Icon(
                                             imageVector = Icons.Default.Check,
                                             contentDescription = theme.displayName,
                                             tint = colors.accent,
-                                            modifier = Modifier.size(18.dp)
+                                            modifier = Modifier.size(18.dp),
                                         )
                                     } else {
                                         Text(
                                             text = "A",
                                             color = Color(theme.fgHex),
                                             fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
                                         )
                                     }
                                 }
@@ -588,7 +610,7 @@ fun ReaderModeOverlay(
                                     fontSize = 11.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (selected) colors.accentLabel else panelMuted,
-                                    maxLines = 1
+                                    maxLines = 1,
                                 )
                             }
                         }
@@ -598,7 +620,7 @@ fun ReaderModeOverlay(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ReaderFontChoicePill(
                             label = "Sans",
@@ -607,9 +629,10 @@ fun ReaderModeOverlay(
                             onClick = { if (settings.readerUseSerif) ext.actions.onToggleReaderSerif() },
                             panelFg = panelFg,
                             panelMuted = panelMuted,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("reader_font_sans")
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .testTag("reader_font_sans"),
                         )
                         ReaderFontChoicePill(
                             label = "Serif",
@@ -618,9 +641,10 @@ fun ReaderModeOverlay(
                             onClick = { if (!settings.readerUseSerif) ext.actions.onToggleReaderSerif() },
                             panelFg = panelFg,
                             panelMuted = panelMuted,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("reader_font_serif")
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .testTag("reader_font_serif"),
                         )
                     }
 
@@ -629,17 +653,17 @@ fun ReaderModeOverlay(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
                                 text = stringResource(R.string.reader_text_size_label),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = panelFg
+                                color = panelFg,
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 OutlinedButton(
                                     onClick = {
@@ -648,9 +672,10 @@ fun ReaderModeOverlay(
                                     enabled = settings.readerTextSizeSp > 12,
                                     shape = RoundedCornerShape(4.dp),
                                     border = BorderStroke(1.dp, panelMuted.copy(alpha = 0.35f)),
-                                    modifier = Modifier
-                                        .height(44.dp)
-                                        .testTag("reader_text_smaller")
+                                    modifier =
+                                        Modifier
+                                            .height(44.dp)
+                                            .testTag("reader_text_smaller"),
                                 ) {
                                     Text("A-", color = panelFg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
@@ -658,7 +683,7 @@ fun ReaderModeOverlay(
                                     text = "${settings.readerTextSizeSp}sp",
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = panelFg
+                                    color = panelFg,
                                 )
                                 OutlinedButton(
                                     onClick = {
@@ -667,9 +692,10 @@ fun ReaderModeOverlay(
                                     enabled = settings.readerTextSizeSp < 24,
                                     shape = RoundedCornerShape(4.dp),
                                     border = BorderStroke(1.dp, panelMuted.copy(alpha = 0.35f)),
-                                    modifier = Modifier
-                                        .height(44.dp)
-                                        .testTag("reader_text_larger")
+                                    modifier =
+                                        Modifier
+                                            .height(44.dp)
+                                            .testTag("reader_text_larger"),
                                 ) {
                                     Text("A+", color = panelFg, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
@@ -680,40 +706,41 @@ fun ReaderModeOverlay(
                             onValueChange = { onReaderTextSizeChange(it.roundToInt()) },
                             valueRange = 12f..24f,
                             steps = 11,
-                            colors = SliderDefaults.colors(
-                                thumbColor = colors.accent,
-                                activeTrackColor = colors.accent,
-                                inactiveTrackColor = panelMuted.copy(alpha = 0.25f)
-                            )
+                            colors =
+                                SliderDefaults.colors(
+                                    thumbColor = colors.accent,
+                                    activeTrackColor = colors.accent,
+                                    inactiveTrackColor = panelMuted.copy(alpha = 0.25f),
+                                ),
                         )
                     }
 
                     HorizontalDivider(color = panelMuted.copy(alpha = 0.2f))
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .testTag("reader_open_settings_button")
-                            .clickable {
-                                appearanceOpen = false
-                                ext.actions.onOpenReaderSettings()
-                            }
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .testTag("reader_open_settings_button")
+                                .clickable {
+                                    appearanceOpen = false
+                                    ext.actions.onOpenReaderSettings()
+                                }.padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = null,
                             tint = colors.accentLabel,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = stringResource(R.string.reader_advanced_settings),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = colors.accentLabel
+                            color = colors.accentLabel,
                         )
                     }
                 }
@@ -728,24 +755,24 @@ private fun ReaderInfoChip(
     bg: Color,
     fg: Color,
     border: Color,
-    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
     Surface(
         shape = RoundedCornerShape(999.dp),
         color = bg,
-        border = BorderStroke(1.dp, border)
+        border = BorderStroke(1.dp, border),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (leadingIcon != null) {
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     tint = fg,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(18.dp),
                 )
             }
             Text(
@@ -753,7 +780,7 @@ private fun ReaderInfoChip(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = fg,
-                maxLines = 1
+                maxLines = 1,
             )
         }
     }
@@ -767,31 +794,33 @@ private fun ReaderFontChoicePill(
     onClick: () -> Unit,
     panelFg: Color,
     panelMuted: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalNoxColors.current
     Surface(
-        modifier = modifier
-            .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .clickable(onClick = onClick),
+        modifier =
+            modifier
+                .heightIn(min = 44.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .clickable(onClick = onClick),
         shape = RoundedCornerShape(4.dp),
         color = if (selected) colors.accentDeep else panelMuted.copy(alpha = 0.12f),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) colors.accent else panelMuted.copy(alpha = 0.25f)
-        )
+        border =
+            BorderStroke(
+                width = 1.dp,
+                color = if (selected) colors.accent else panelMuted.copy(alpha = 0.25f),
+            ),
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
                 fontFamily = fontFamily,
                 fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) Color.White else panelFg
+                color = if (selected) Color.White else panelFg,
             )
         }
     }
@@ -802,32 +831,33 @@ private fun ReaderFontChoicePill(
 fun ReaderExtractionLoadingOverlay(modifier: Modifier = Modifier) {
     val colors = LocalNoxColors.current
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.28f))
-            .testTag("reader_loading_overlay"),
-        contentAlignment = Alignment.Center
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.28f))
+                .testTag("reader_loading_overlay"),
+        contentAlignment = Alignment.Center,
     ) {
         Surface(
             shape = RoundedCornerShape(4.dp),
             color = NoxPalette.Glass,
             border = BorderStroke(1.dp, NoxPalette.GlassBorder),
-            shadowElevation = 12.dp
+            shadowElevation = 12.dp,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 LoadingIndicator(
                     modifier = Modifier.size(24.dp),
-                    color = colors.accent
+                    color = colors.accent,
                 )
                 Text(
                     text = stringResource(R.string.reader_extracting_message),
                     color = Color.White,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
@@ -839,7 +869,7 @@ fun ReaderConfirmDialog(
     pageTitle: String,
     domain: String,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
 ) {
     val colors = LocalNoxColors.current
     AlertDialog(
@@ -851,31 +881,33 @@ fun ReaderConfirmDialog(
             Icon(
                 imageVector = Icons.Outlined.Book,
                 contentDescription = null,
-                tint = colors.accentLabel
+                tint = colors.accentLabel,
             )
         },
         title = {
             Text(
                 text = stringResource(R.string.reader_confirm_title),
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
         },
         text = {
             Text(
-                text = stringResource(
-                    R.string.reader_confirm_message,
-                    pageTitle.ifBlank { domain }
-                )
+                text =
+                    stringResource(
+                        R.string.reader_confirm_message,
+                        pageTitle.ifBlank { domain },
+                    ),
             )
         },
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.accentDeep,
-                    contentColor = Color.White
-                ),
-                modifier = Modifier.height(44.dp).testTag("reader_confirm_open_button")
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.accentDeep,
+                        contentColor = Color.White,
+                    ),
+                modifier = Modifier.height(44.dp).testTag("reader_confirm_open_button"),
             ) {
                 Text(stringResource(R.string.reader_confirm_action))
             }
@@ -883,10 +915,10 @@ fun ReaderConfirmDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.height(44.dp).testTag("reader_confirm_cancel_button")
+                modifier = Modifier.height(44.dp).testTag("reader_confirm_cancel_button"),
             ) {
                 Text(stringResource(R.string.action_cancel), color = colors.muted)
             }
-        }
+        },
     )
 }

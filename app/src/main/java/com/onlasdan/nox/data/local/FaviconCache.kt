@@ -10,8 +10,7 @@ import java.io.FileOutputStream
 object FaviconCache {
     private val memoryCache = LruCache<String, Bitmap>(96)
 
-    private fun normalizeDomain(domain: String): String =
-        domain.trim().lowercase().removePrefix("www.")
+    private fun normalizeDomain(domain: String): String = domain.trim().lowercase().removePrefix("www.")
 
     private fun cacheFile(context: Context, domain: String): File {
         val dir = File(context.cacheDir, "favicons").apply { if (!exists()) mkdirs() }
@@ -36,7 +35,12 @@ object FaviconCache {
         return bmp
     }
 
-    fun put(context: Context, domain: String, bitmap: Bitmap, persistToDisk: Boolean) {
+    fun put(
+        context: Context,
+        domain: String,
+        bitmap: Bitmap,
+        persistToDisk: Boolean,
+    ) {
         val key = normalizeDomain(domain)
         if (key.isEmpty() || bitmap.isRecycled) return
         val scaled = scaleForFavicon(bitmap)

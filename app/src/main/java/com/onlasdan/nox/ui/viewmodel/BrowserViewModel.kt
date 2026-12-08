@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.app.DownloadManager
@@ -7,32 +8,35 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.net.Uri
-import com.onlasdan.nox.data.local.FaviconCache
-import kotlinx.coroutines.isActive
-import android.net.NetworkCapabilities
 import android.net.ConnectivityManager
-import android.provider.DocumentsContract
-import android.webkit.CookieManager
+import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Environment
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.view.View
-import android.webkit.URLUtil
-import android.webkit.ValueCallback
-import android.Manifest
-import android.content.pm.PackageManager
+import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.onlasdan.nox.MainActivity
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.local.BookmarkEntity
 import com.onlasdan.nox.data.local.DownloadEntity
+import com.onlasdan.nox.data.local.FaviconCache
 import com.onlasdan.nox.data.local.HistoryEntity
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.local.SavedPageEntity
@@ -41,20 +45,17 @@ import com.onlasdan.nox.data.local.SearchHistoryEntity
 import com.onlasdan.nox.data.local.TabEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.ClearDataSelection
-import com.onlasdan.nox.data.model.ContextMenuItem
 import com.onlasdan.nox.data.model.CustomizationSettings
 import com.onlasdan.nox.data.model.DEFAULT_CONTEXT_MENU_ITEMS
 import com.onlasdan.nox.data.model.DEFAULT_MVP_MENU_ITEMS
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.HomepageMode
-import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.ReaderTheme
 import com.onlasdan.nox.data.model.SearchEngine
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.data.model.SuggestionItem
 import com.onlasdan.nox.data.model.TabGroup
-import com.onlasdan.nox.data.model.UrlFieldContent
 import com.onlasdan.nox.data.model.UserAgentPreset
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.NoxRepository
@@ -64,8 +65,8 @@ import com.onlasdan.nox.network.DnsOverHttpsResolver
 import com.onlasdan.nox.network.SearchSuggestionService
 import com.onlasdan.nox.network.WebDavSyncClient
 import com.onlasdan.nox.ui.state.BrowserTab
-import com.onlasdan.nox.ui.state.CustomVideoViewState
 import com.onlasdan.nox.ui.state.ClosedTabSnapshot
+import com.onlasdan.nox.ui.state.CustomVideoViewState
 import com.onlasdan.nox.ui.state.DnsTestState
 import com.onlasdan.nox.ui.state.MenuSheetAnchor
 import com.onlasdan.nox.ui.state.MorphSheet
@@ -73,9 +74,9 @@ import com.onlasdan.nox.ui.state.NetworkLogEntry
 import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.state.NoxToastState
+import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingFileChooserRequest
 import com.onlasdan.nox.ui.state.PendingPasswordSave
-import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingPopupRequest
 import com.onlasdan.nox.ui.state.PendingWebPermissionRequest
 import com.onlasdan.nox.ui.state.PillNavRoute
@@ -87,15 +88,6 @@ import com.onlasdan.nox.ui.state.WebContextMenuTarget
 import com.onlasdan.nox.webview.ReadAloudEngine
 import com.onlasdan.nox.webview.WebViewCallbacks
 import com.onlasdan.nox.webview.WebViewPool
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
-import com.onlasdan.nox.MainActivity
-import com.onlasdan.nox.R
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -110,65 +102,79 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 
 class BrowserViewModel(
     application: Application,
-    private val repository: NoxRepository
-) : AndroidViewModel(application), WebViewCallbacks {
-
+    private val repository: NoxRepository,
+) : AndroidViewModel(application),
+    WebViewCallbacks {
     val settings: StateFlow<NoxSettings> = repository.settings
 
     val dynamicColorEnabled: StateFlow<Boolean> = repository.dynamicColorEnabled
 
     val appPreferences: StateFlow<com.onlasdan.nox.data.repository.AppPreferences> = repository.appPreferences
 
-    val bookmarks: StateFlow<List<BookmarkEntity>> = repository.bookmarks
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val bookmarks: StateFlow<List<BookmarkEntity>> =
+        repository.bookmarks
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val favorites: StateFlow<List<BookmarkEntity>> = repository.favorites
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val favorites: StateFlow<List<BookmarkEntity>> =
+        repository.favorites
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val history: StateFlow<List<HistoryEntity>> = repository.history
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val history: StateFlow<List<HistoryEntity>> =
+        repository.history
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _historySearchQuery = MutableStateFlow("")
     val historySearchQuery: StateFlow<String> = _historySearchQuery.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val searchedHistory: StateFlow<List<HistoryEntity>> = _historySearchQuery
-        .flatMapLatest { query ->
-            val trimmed = query.trim()
-            if (trimmed.isEmpty()) repository.history else repository.searchHistory(trimmed)
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val searchedHistory: StateFlow<List<HistoryEntity>> =
+        _historySearchQuery
+            .flatMapLatest { query ->
+                val trimmed = query.trim()
+                if (trimmed.isEmpty()) repository.history else repository.searchHistory(trimmed)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun updateHistorySearchQuery(query: String) {
         _historySearchQuery.value = query
     }
 
-    val downloads: StateFlow<List<DownloadEntity>> = repository.downloads
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val downloads: StateFlow<List<DownloadEntity>> =
+        repository.downloads
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val savedPasswords: StateFlow<List<SavedPasswordEntity>> = repository.savedPasswords
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val savedPasswords: StateFlow<List<SavedPasswordEntity>> =
+        repository.savedPasswords
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val userScripts: StateFlow<List<UserScriptEntity>> = repository.userScripts
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val userScripts: StateFlow<List<UserScriptEntity>> =
+        repository.userScripts
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val savedPages: StateFlow<List<SavedPageEntity>> = repository.savedPages
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val savedPages: StateFlow<List<SavedPageEntity>> =
+        repository.savedPages
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val adFilterSubscriptions: StateFlow<List<AdFilterSubscriptionEntity>> = repository.adFilterSubscriptions
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val adFilterSubscriptions: StateFlow<List<AdFilterSubscriptionEntity>> =
+        repository.adFilterSubscriptions
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val searchHistory: StateFlow<List<SearchHistoryEntity>> = repository.searchHistory
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val searchHistory: StateFlow<List<SearchHistoryEntity>> =
+        repository.searchHistory
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _tabs = MutableStateFlow<List<BrowserTab>>(emptyList())
     val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
@@ -176,9 +182,10 @@ class BrowserViewModel(
     private val _activeTabId = MutableStateFlow<Long?>(null)
     val activeTabId: StateFlow<Long?> = _activeTabId.asStateFlow()
 
-    val activeTab: StateFlow<BrowserTab?> = combine(_tabs, _activeTabId) { list, id ->
-        list.firstOrNull { it.id == id } ?: list.firstOrNull()
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val activeTab: StateFlow<BrowserTab?> =
+        combine(_tabs, _activeTabId) { list, id ->
+            list.firstOrNull { it.id == id } ?: list.firstOrNull()
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _pendingIncognito = MutableStateFlow(false)
     val pendingIncognito: StateFlow<Boolean> = _pendingIncognito.asStateFlow()
@@ -288,13 +295,15 @@ class BrowserViewModel(
     val blockedSessionCount: StateFlow<Int> = _blockedSessionCount.asStateFlow()
 
     private val _tabBlockedCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
-    val activeTabBlockedCount: StateFlow<Int> = combine(_activeTabId, _tabBlockedCounts) { activeId, map ->
-        if (activeId != null) map[activeId] ?: 0 else 0
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    val activeTabBlockedCount: StateFlow<Int> =
+        combine(_activeTabId, _tabBlockedCounts) { activeId, map ->
+            if (activeId != null) map[activeId] ?: 0 else 0
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    val totalAdsBlocked: StateFlow<Long> = repository.appPreferences
-        .map { it.totalAdsBlocked }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+    val totalAdsBlocked: StateFlow<Long> =
+        repository.appPreferences
+            .map { it.totalAdsBlocked }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
     private val _activeAdRuleCount = MutableStateFlow(0)
     val activeAdRuleCount: StateFlow<Int> = _activeAdRuleCount.asStateFlow()
@@ -313,58 +322,81 @@ class BrowserViewModel(
 
     private val _manualLoadingMessage = MutableStateFlow<String?>(null)
 
-    val globalLoadingState: StateFlow<com.onlasdan.nox.ui.state.GlobalLoadingState> = combine(
-        _manualLoadingMessage,
-        _isSyncingWebDav,
-        _isUpdatingFilters,
-        _isUpdatingScripts,
-        _isRefreshingLocalData,
-        _dnsTestState
-    ) { values ->
-        val manual = values[0] as String?
-        val syncingWebDav = values[1] as Boolean
-        val updatingFilters = values[2] as Boolean
-        val updatingScripts = values[3] as Boolean
-        val refreshingLocal = values[4] as Boolean
-        val dnsTest = values[5] as DnsTestState
-        when {
-            !manual.isNullOrBlank() -> com.onlasdan.nox.ui.state.GlobalLoadingState(
-                isLoading = true,
-                message = manual,
-                blocksInput = true
-            )
-            syncingWebDav -> com.onlasdan.nox.ui.state.GlobalLoadingState(
-                isLoading = true,
-                message = "Menyinkronkan WebDAV…",
-                blocksInput = true
-            )
-            updatingFilters -> com.onlasdan.nox.ui.state.GlobalLoadingState(
-                isLoading = true,
-                message = "Memperbarui daftar filter…",
-                blocksInput = false
-            )
-            updatingScripts -> com.onlasdan.nox.ui.state.GlobalLoadingState(
-                isLoading = true,
-                message = "Memperbarui userscript…",
-                blocksInput = false
-            )
-            refreshingLocal -> com.onlasdan.nox.ui.state.GlobalLoadingState(
-                isLoading = true,
-                message = "Menyinkronkan data lokal…",
-                blocksInput = false
-            )
-            dnsTest.isLoading -> com.onlasdan.nox.ui.state.GlobalLoadingState(
-                isLoading = true,
-                message = "Menguji koneksi DNS…",
-                blocksInput = false
-            )
-            else -> com.onlasdan.nox.ui.state.GlobalLoadingState()
-        }
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5000),
-        com.onlasdan.nox.ui.state.GlobalLoadingState()
-    )
+    val globalLoadingState: StateFlow<com.onlasdan.nox.ui.state.GlobalLoadingState> =
+        combine(
+            _manualLoadingMessage,
+            _isSyncingWebDav,
+            _isUpdatingFilters,
+            _isUpdatingScripts,
+            _isRefreshingLocalData,
+            _dnsTestState,
+        ) { values ->
+            val manual = values[0] as String?
+            val syncingWebDav = values[1] as Boolean
+            val updatingFilters = values[2] as Boolean
+            val updatingScripts = values[3] as Boolean
+            val refreshingLocal = values[4] as Boolean
+            val dnsTest = values[5] as DnsTestState
+            when {
+                !manual.isNullOrBlank() -> {
+                    com.onlasdan.nox.ui.state.GlobalLoadingState(
+                        isLoading = true,
+                        message = manual,
+                        blocksInput = true,
+                    )
+                }
+
+                syncingWebDav -> {
+                    com.onlasdan.nox.ui.state.GlobalLoadingState(
+                        isLoading = true,
+                        message = "Menyinkronkan WebDAV…",
+                        blocksInput = true,
+                    )
+                }
+
+                updatingFilters -> {
+                    com.onlasdan.nox.ui.state.GlobalLoadingState(
+                        isLoading = true,
+                        message = "Memperbarui daftar filter…",
+                        blocksInput = false,
+                    )
+                }
+
+                updatingScripts -> {
+                    com.onlasdan.nox.ui.state.GlobalLoadingState(
+                        isLoading = true,
+                        message = "Memperbarui userscript…",
+                        blocksInput = false,
+                    )
+                }
+
+                refreshingLocal -> {
+                    com.onlasdan.nox.ui.state.GlobalLoadingState(
+                        isLoading = true,
+                        message = "Menyinkronkan data lokal…",
+                        blocksInput = false,
+                    )
+                }
+
+                dnsTest.isLoading -> {
+                    com.onlasdan.nox.ui.state.GlobalLoadingState(
+                        isLoading = true,
+                        message = "Menguji koneksi DNS…",
+                        blocksInput = false,
+                    )
+                }
+
+                else -> {
+                    com.onlasdan.nox.ui.state
+                        .GlobalLoadingState()
+                }
+            }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            com.onlasdan.nox.ui.state
+                .GlobalLoadingState(),
+        )
 
     private suspend inline fun <T> withGlobalLoading(message: String, block: () -> T): T {
         _manualLoadingMessage.value = message
@@ -403,10 +435,11 @@ class BrowserViewModel(
 
     private fun scheduleNetworkFlush() {
         if (networkFlushJob?.isActive == true) return
-        networkFlushJob = viewModelScope.launch {
-            kotlinx.coroutines.delay(250L)
-            flushNetworkBuffers()
-        }
+        networkFlushJob =
+            viewModelScope.launch {
+                kotlinx.coroutines.delay(250L)
+                flushNetworkBuffers()
+            }
     }
 
     private fun flushNetworkBuffers() {
@@ -415,21 +448,30 @@ class BrowserViewModel(
         val blockedDelta: Long
         val tabDeltas: Map<Long, Int>
         synchronized(networkLock) {
-            logsSnapshot = if (networkDirty) {
-                networkDirty = false
-                networkLogBuffer.toList()
-            } else null
-            sniffedSnapshot = if (sniffedDirty) {
-                sniffedDirty = false
-                sniffedBuffer.toList()
-            } else null
+            logsSnapshot =
+                if (networkDirty) {
+                    networkDirty = false
+                    networkLogBuffer.toList()
+                } else {
+                    null
+                }
+            sniffedSnapshot =
+                if (sniffedDirty) {
+                    sniffedDirty = false
+                    sniffedBuffer.toList()
+                } else {
+                    null
+                }
             blockedDelta = pendingBlockedDelta
             pendingBlockedDelta = 0L
-            tabDeltas = if (pendingTabBlockedDelta.isNotEmpty()) {
-                val copy = pendingTabBlockedDelta.toMap()
-                pendingTabBlockedDelta.clear()
-                copy
-            } else emptyMap()
+            tabDeltas =
+                if (pendingTabBlockedDelta.isNotEmpty()) {
+                    val copy = pendingTabBlockedDelta.toMap()
+                    pendingTabBlockedDelta.clear()
+                    copy
+                } else {
+                    emptyMap()
+                }
         }
         if (logsSnapshot != null) {
             _networkLogs.value = logsSnapshot
@@ -449,6 +491,7 @@ class BrowserViewModel(
             viewModelScope.launch { repository.incrementAdsBlocked(blockedDelta) }
         }
     }
+
     private val diagnosticsDohResolver = DnsOverHttpsResolver()
     private val _systemDarkMode = MutableStateFlow(false)
     private var isPillExpanded: Boolean = false
@@ -483,170 +526,182 @@ class BrowserViewModel(
     private val _isLoadingSuggestions = MutableStateFlow(false)
     val isLoadingSuggestions: StateFlow<Boolean> = _isLoadingSuggestions.asStateFlow()
 
-    val suggestions: StateFlow<List<SuggestionItem>> = combine(
-        _addressInput,
-        favorites,
-        bookmarks,
-        _tabs,
-        history,
-        searchHistory,
-        settings,
-        _remoteSuggestions
-    ) { values ->
-        val query = (values[0] as String).trim()
-        @Suppress("UNCHECKED_CAST")
-        val favs = values[1] as List<BookmarkEntity>
-        @Suppress("UNCHECKED_CAST")
-        val bkms = values[2] as List<BookmarkEntity>
-        @Suppress("UNCHECKED_CAST")
-        val openTabs = values[3] as List<BrowserTab>
-        @Suppress("UNCHECKED_CAST")
-        val hist = values[4] as List<HistoryEntity>
-        @Suppress("UNCHECKED_CAST")
-        val sHist = values[5] as List<SearchHistoryEntity>
-        val cfg = values[6] as NoxSettings
-        @Suppress("UNCHECKED_CAST")
-        val remoteCompletions = values[7] as List<String>
+    val suggestions: StateFlow<List<SuggestionItem>> =
+        combine(
+            _addressInput,
+            favorites,
+            bookmarks,
+            _tabs,
+            history,
+            searchHistory,
+            settings,
+            _remoteSuggestions,
+        ) { values ->
+            val query = (values[0] as String).trim()
 
-        if (!cfg.searchSuggestionsEnabled) return@combine emptyList()
+            @Suppress("UNCHECKED_CAST")
+            val favs = values[1] as List<BookmarkEntity>
 
-        val result = mutableListOf<SuggestionItem>()
-        val seenUrls = mutableSetOf<String>()
-        val seenQueries = mutableSetOf<String>()
+            @Suppress("UNCHECKED_CAST")
+            val bkms = values[2] as List<BookmarkEntity>
 
-        fun matches(vararg fields: String): Boolean =
-            query.isEmpty() || fields.any { it.contains(query, ignoreCase = true) }
+            @Suppress("UNCHECKED_CAST")
+            val openTabs = values[3] as List<BrowserTab>
 
-        openTabs.filter { !it.isHomepage && matches(it.title, it.url, it.domain) }
-            .take(2)
-            .forEach { tab ->
-                if (seenUrls.add(tab.url)) {
-                    result.add(
-                        SuggestionItem(
-                            id = "tab_${tab.id}",
-                            title = tab.title,
-                            url = tab.url,
-                            domain = tab.domain,
-                            sourceLabel = "Tab terbuka",
-                            existingTabId = tab.id
-                        )
-                    )
-                }
-            }
+            @Suppress("UNCHECKED_CAST")
+            val hist = values[4] as List<HistoryEntity>
 
-        favs.filter { matches(it.title, it.url, it.domain) }
-            .take(2)
-            .forEach { fav ->
-                if (seenUrls.add(fav.url)) {
-                    result.add(
-                        SuggestionItem(
-                            id = "fav_${fav.id}",
-                            title = fav.title,
-                            url = fav.url,
-                            domain = fav.domain,
-                            sourceLabel = "Favorit"
-                        )
-                    )
-                }
-            }
+            @Suppress("UNCHECKED_CAST")
+            val sHist = values[5] as List<SearchHistoryEntity>
+            val cfg = values[6] as NoxSettings
 
-        bkms.filter { matches(it.title, it.url, it.domain) }
-            .take(2)
-            .forEach { b ->
-                if (seenUrls.add(b.url)) {
-                    result.add(
-                        SuggestionItem(
-                            id = "bkm_${b.id}",
-                            title = b.title,
-                            url = b.url,
-                            domain = b.domain,
-                            sourceLabel = "Bookmark"
-                        )
-                    )
-                }
-            }
+            @Suppress("UNCHECKED_CAST")
+            val remoteCompletions = values[7] as List<String>
 
-        hist.filter { matches(it.title, it.url, it.domain) }
-            .take(2)
-            .forEach { h ->
-                if (seenUrls.add(h.url)) {
-                    result.add(
-                        SuggestionItem(
-                            id = "hist_${h.id}",
-                            title = h.title,
-                            url = h.url,
-                            domain = h.domain,
-                            sourceLabel = "Riwayat"
-                        )
-                    )
-                }
-            }
+            if (!cfg.searchSuggestionsEnabled) return@combine emptyList()
 
-        if (query.isNotEmpty()) {
-            val target = UrlHelper.extractSuggestionQuery(query, cfg)
-            val activeEngine = target?.engine ?: UrlHelper.activeSearchEngine(cfg)
-            val shortcutPrefix = target?.shortcutPrefix.orEmpty()
-            val effectiveQuery = target?.query ?: query
+            val result = mutableListOf<SuggestionItem>()
+            val seenUrls = mutableSetOf<String>()
+            val seenQueries = mutableSetOf<String>()
 
-            sHist.filter { it.query.contains(effectiveQuery, ignoreCase = true) }
+            fun matches(vararg fields: String): Boolean =
+                query.isEmpty() || fields.any { it.contains(query, ignoreCase = true) }
+
+            openTabs
+                .filter { !it.isHomepage && matches(it.title, it.url, it.domain) }
                 .take(2)
-                .forEach { sh ->
-                    val searchUrl = UrlHelper.buildSearchUrl(activeEngine, sh.query)
-                    if (seenUrls.add(searchUrl)) {
-                        seenQueries.add(sh.query.lowercase(Locale.ROOT))
+                .forEach { tab ->
+                    if (seenUrls.add(tab.url)) {
                         result.add(
                             SuggestionItem(
-                                id = "sh_${sh.id}",
-                                title = sh.query,
-                                url = searchUrl,
-                                domain = activeEngine.name,
-                                sourceLabel = "Riwayat cari",
-                                isSearchQuery = true,
-                                queryText = "$shortcutPrefix${sh.query}"
-                            )
+                                id = "tab_${tab.id}",
+                                title = tab.title,
+                                url = tab.url,
+                                domain = tab.domain,
+                                sourceLabel = "Tab terbuka",
+                                existingTabId = tab.id,
+                            ),
                         )
                     }
                 }
 
-            remoteCompletions.take(5).forEachIndexed { idx, completion ->
-                val normalized = completion.trim()
-                if (normalized.isNotEmpty() && seenQueries.add(normalized.lowercase(Locale.ROOT))) {
-                    val searchUrl = UrlHelper.buildSearchUrl(activeEngine, normalized)
-                    if (seenUrls.add(searchUrl)) {
+            favs
+                .filter { matches(it.title, it.url, it.domain) }
+                .take(2)
+                .forEach { fav ->
+                    if (seenUrls.add(fav.url)) {
                         result.add(
                             SuggestionItem(
-                                id = "api_${idx}_${normalized.hashCode()}",
-                                title = normalized,
-                                url = searchUrl,
-                                domain = activeEngine.name,
-                                sourceLabel = "Saran ${activeEngine.name}",
-                                isSearchQuery = true,
-                                queryText = "$shortcutPrefix$normalized",
-                                isRemoteSuggestion = true
-                            )
+                                id = "fav_${fav.id}",
+                                title = fav.title,
+                                url = fav.url,
+                                domain = fav.domain,
+                                sourceLabel = "Favorit",
+                            ),
                         )
                     }
                 }
-            }
 
-            val directSearchUrl = UrlHelper.buildSearchUrl(activeEngine, effectiveQuery)
-            if (seenUrls.add(directSearchUrl)) {
-                result.add(
-                    SuggestionItem(
-                        id = "search_now",
-                        title = "Cari \"$effectiveQuery\" di ${activeEngine.name}",
-                        url = directSearchUrl,
-                        domain = activeEngine.name,
-                        sourceLabel = "Mesin pencari",
-                        isSearchQuery = true,
-                        queryText = "$shortcutPrefix$effectiveQuery"
+            bkms
+                .filter { matches(it.title, it.url, it.domain) }
+                .take(2)
+                .forEach { b ->
+                    if (seenUrls.add(b.url)) {
+                        result.add(
+                            SuggestionItem(
+                                id = "bkm_${b.id}",
+                                title = b.title,
+                                url = b.url,
+                                domain = b.domain,
+                                sourceLabel = "Bookmark",
+                            ),
+                        )
+                    }
+                }
+
+            hist
+                .filter { matches(it.title, it.url, it.domain) }
+                .take(2)
+                .forEach { h ->
+                    if (seenUrls.add(h.url)) {
+                        result.add(
+                            SuggestionItem(
+                                id = "hist_${h.id}",
+                                title = h.title,
+                                url = h.url,
+                                domain = h.domain,
+                                sourceLabel = "Riwayat",
+                            ),
+                        )
+                    }
+                }
+
+            if (query.isNotEmpty()) {
+                val target = UrlHelper.extractSuggestionQuery(query, cfg)
+                val activeEngine = target?.engine ?: UrlHelper.activeSearchEngine(cfg)
+                val shortcutPrefix = target?.shortcutPrefix.orEmpty()
+                val effectiveQuery = target?.query ?: query
+
+                sHist
+                    .filter { it.query.contains(effectiveQuery, ignoreCase = true) }
+                    .take(2)
+                    .forEach { sh ->
+                        val searchUrl = UrlHelper.buildSearchUrl(activeEngine, sh.query)
+                        if (seenUrls.add(searchUrl)) {
+                            seenQueries.add(sh.query.lowercase(Locale.ROOT))
+                            result.add(
+                                SuggestionItem(
+                                    id = "sh_${sh.id}",
+                                    title = sh.query,
+                                    url = searchUrl,
+                                    domain = activeEngine.name,
+                                    sourceLabel = "Riwayat cari",
+                                    isSearchQuery = true,
+                                    queryText = "$shortcutPrefix${sh.query}",
+                                ),
+                            )
+                        }
+                    }
+
+                remoteCompletions.take(5).forEachIndexed { idx, completion ->
+                    val normalized = completion.trim()
+                    if (normalized.isNotEmpty() && seenQueries.add(normalized.lowercase(Locale.ROOT))) {
+                        val searchUrl = UrlHelper.buildSearchUrl(activeEngine, normalized)
+                        if (seenUrls.add(searchUrl)) {
+                            result.add(
+                                SuggestionItem(
+                                    id = "api_${idx}_${normalized.hashCode()}",
+                                    title = normalized,
+                                    url = searchUrl,
+                                    domain = activeEngine.name,
+                                    sourceLabel = "Saran ${activeEngine.name}",
+                                    isSearchQuery = true,
+                                    queryText = "$shortcutPrefix$normalized",
+                                    isRemoteSuggestion = true,
+                                ),
+                            )
+                        }
+                    }
+                }
+
+                val directSearchUrl = UrlHelper.buildSearchUrl(activeEngine, effectiveQuery)
+                if (seenUrls.add(directSearchUrl)) {
+                    result.add(
+                        SuggestionItem(
+                            id = "search_now",
+                            title = "Cari \"$effectiveQuery\" di ${activeEngine.name}",
+                            url = directSearchUrl,
+                            domain = activeEngine.name,
+                            sourceLabel = "Mesin pencari",
+                            isSearchQuery = true,
+                            queryText = "$shortcutPrefix$effectiveQuery",
+                        ),
                     )
-                )
+                }
             }
-        }
 
-        result.take(9)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            result.take(9)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
         restoreTabsOnStartup()
@@ -676,35 +731,35 @@ class BrowserViewModel(
         viewModelScope.launch {
             combine(_addressInput, _isEditingAddress, settings) { input, editing, cfg ->
                 Triple(input, editing, cfg)
-            }
-                .distinctUntilChanged()
+            }.distinctUntilChanged()
                 .flatMapLatest { (input, editing, cfg) ->
                     flow {
-                        val target = if (editing && cfg.searchSuggestionsEnabled) {
-                            UrlHelper.extractSuggestionQuery(input, cfg)
-                        } else {
-                            null
-                        }
+                        val target =
+                            if (editing && cfg.searchSuggestionsEnabled) {
+                                UrlHelper.extractSuggestionQuery(input, cfg)
+                            } else {
+                                null
+                            }
                         if (target == null || target.query.isBlank()) {
                             _isLoadingSuggestions.value = false
                             emit(emptyList())
                         } else {
                             _isLoadingSuggestions.value = true
                             delay(180L)
-                            val fetched = withContext(Dispatchers.IO) {
-                                SearchSuggestionService.fetchSuggestions(
-                                    query = target.query,
-                                    engine = target.engine,
-                                    settings = cfg,
-                                    limit = 6
-                                )
-                            }
+                            val fetched =
+                                withContext(Dispatchers.IO) {
+                                    SearchSuggestionService.fetchSuggestions(
+                                        query = target.query,
+                                        engine = target.engine,
+                                        settings = cfg,
+                                        limit = 6,
+                                    )
+                                }
                             _isLoadingSuggestions.value = false
                             emit(fetched)
                         }
                     }
-                }
-                .collect { list ->
+                }.collect { list ->
                     _remoteSuggestions.value = list
                 }
         }
@@ -726,7 +781,7 @@ class BrowserViewModel(
         openOrSwitchToUrl(
             url = item.url,
             title = if (item.isSearchQuery) (item.queryText ?: item.title) else item.title,
-            forceNewTab = openInNewTab
+            forceNewTab = openInNewTab,
         )
     }
 
@@ -738,7 +793,7 @@ class BrowserViewModel(
             includeBuiltin = cfg.adBlockBuiltinFilters,
             customFilters = cfg.customAdFilters,
             customCosmeticByDomain = cfg.customCosmeticAdSelectors,
-            subscriptionRulesTexts = enabledSubTexts
+            subscriptionRulesTexts = enabledSubTexts,
         )
         _activeAdRuleCount.value = pool.totalAdRules()
     }
@@ -746,16 +801,17 @@ class BrowserViewModel(
     private suspend fun rebuildAdBlockerAsync(cfg: NoxSettings, subs: List<AdFilterSubscriptionEntity>) {
         val pool = webViewPool ?: return
         val enabledSubTexts = subs.filter { it.enabled && it.rulesText.isNotBlank() }.map { it.rulesText }
-        val total = withContext(Dispatchers.Default) {
-            pool.updateAdBlocker(
-                enabled = cfg.adBlockingEnabled || cfg.siteConfig.adBlocking,
-                includeBuiltin = cfg.adBlockBuiltinFilters,
-                customFilters = cfg.customAdFilters,
-                customCosmeticByDomain = cfg.customCosmeticAdSelectors,
-                subscriptionRulesTexts = enabledSubTexts
-            )
-            pool.totalAdRules()
-        }
+        val total =
+            withContext(Dispatchers.Default) {
+                pool.updateAdBlocker(
+                    enabled = cfg.adBlockingEnabled || cfg.siteConfig.adBlocking,
+                    includeBuiltin = cfg.adBlockBuiltinFilters,
+                    customFilters = cfg.customAdFilters,
+                    customCosmeticByDomain = cfg.customCosmeticAdSelectors,
+                    subscriptionRulesTexts = enabledSubTexts,
+                )
+                pool.totalAdRules()
+            }
         _activeAdRuleCount.value = total
     }
 
@@ -825,41 +881,55 @@ class BrowserViewModel(
         popSheet()
     }
 
-    fun createTabGroup(initialTabId: Long?, name: String, colorHex: Long) {
+    fun createTabGroup(
+        initialTabId: Long?,
+        name: String,
+        colorHex: Long,
+    ) {
         val targetTab = initialTabId?.let { id -> _tabs.value.firstOrNull { it.id == id } }
         if (targetTab != null && targetTab.isIncognito) return
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 val newId = System.currentTimeMillis()
                 val resolvedName = name.trim().ifBlank { "Group ${cfg.tabGroups.size + 1}" }
-                val stripped = if (initialTabId != null) {
-                    cfg.tabGroups.mapNotNull { g ->
-                        val next = g.memberTabIds.filterNot { it == initialTabId }
-                        if (next.isEmpty()) null else g.copy(memberTabIds = next)
+                val stripped =
+                    if (initialTabId != null) {
+                        cfg.tabGroups.mapNotNull { g ->
+                            val next = g.memberTabIds.filterNot { it == initialTabId }
+                            if (next.isEmpty()) null else g.copy(memberTabIds = next)
+                        }
+                    } else {
+                        cfg.tabGroups
                     }
-                } else {
-                    cfg.tabGroups
-                }
-                val newGroup = TabGroup(
-                    id = newId,
-                    name = resolvedName,
-                    colorHex = colorHex,
-                    memberTabIds = if (initialTabId != null) listOf(initialTabId) else emptyList(),
-                    isCollapsed = false
-                )
+                val newGroup =
+                    TabGroup(
+                        id = newId,
+                        name = resolvedName,
+                        colorHex = colorHex,
+                        memberTabIds = if (initialTabId != null) listOf(initialTabId) else emptyList(),
+                        isCollapsed = false,
+                    )
                 cfg.copy(tabGroups = stripped + newGroup)
             }
         }
     }
 
-    fun updateTabGroup(groupId: Long, name: String, colorHex: Long) {
+    fun updateTabGroup(
+        groupId: Long,
+        name: String,
+        colorHex: Long,
+    ) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(
-                    tabGroups = cfg.tabGroups.map { g ->
-                        if (g.id == groupId) g.copy(name = name.trim().ifBlank { g.name }, colorHex = colorHex)
-                        else g
-                    }
+                    tabGroups =
+                        cfg.tabGroups.map { g ->
+                            if (g.id == groupId) {
+                                g.copy(name = name.trim().ifBlank { g.name }, colorHex = colorHex)
+                            } else {
+                                g
+                            }
+                        },
                 )
             }
         }
@@ -869,9 +939,10 @@ class BrowserViewModel(
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(
-                    tabGroups = cfg.tabGroups.map { g ->
-                        if (g.id == groupId) g.copy(isCollapsed = !g.isCollapsed) else g
-                    }
+                    tabGroups =
+                        cfg.tabGroups.map { g ->
+                            if (g.id == groupId) g.copy(isCollapsed = !g.isCollapsed) else g
+                        },
                 )
             }
         }
@@ -882,14 +953,15 @@ class BrowserViewModel(
         if (tab.isIncognito) return
         viewModelScope.launch {
             repository.updateSettings { cfg ->
-                val updated = cfg.tabGroups.mapNotNull { g ->
-                    val without = g.memberTabIds.filterNot { it == tabId }
-                    when {
-                        g.id == targetGroupId -> g.copy(memberTabIds = without + tabId, isCollapsed = false)
-                        without.isEmpty() -> null
-                        else -> g.copy(memberTabIds = without)
+                val updated =
+                    cfg.tabGroups.mapNotNull { g ->
+                        val without = g.memberTabIds.filterNot { it == tabId }
+                        when {
+                            g.id == targetGroupId -> g.copy(memberTabIds = without + tabId, isCollapsed = false)
+                            without.isEmpty() -> null
+                            else -> g.copy(memberTabIds = without)
+                        }
                     }
-                }
                 cfg.copy(tabGroups = updated)
             }
         }
@@ -898,13 +970,15 @@ class BrowserViewModel(
     fun removeTabFromGroup(tabId: Long) {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
-                val updated = cfg.tabGroups.mapNotNull { g ->
-                    if (tabId !in g.memberTabIds) g
-                    else {
-                        val next = g.memberTabIds.filterNot { it == tabId }
-                        if (next.isEmpty()) null else g.copy(memberTabIds = next)
+                val updated =
+                    cfg.tabGroups.mapNotNull { g ->
+                        if (tabId !in g.memberTabIds) {
+                            g
+                        } else {
+                            val next = g.memberTabIds.filterNot { it == tabId }
+                            if (next.isEmpty()) null else g.copy(memberTabIds = next)
+                        }
                     }
-                }
                 cfg.copy(tabGroups = updated)
             }
         }
@@ -933,38 +1007,53 @@ class BrowserViewModel(
                 val draggedGroup = cfg.tabGroups.firstOrNull { draggedTabId in it.memberTabIds }
                 when {
                     targetGroup != null -> {
-                        val updated = cfg.tabGroups.mapNotNull { g ->
-                            val withoutDragged = g.memberTabIds.filterNot { it == draggedTabId }
-                            when {
-                                g.id == targetGroup.id -> g.copy(
-                                    memberTabIds = withoutDragged + draggedTabId,
-                                    isCollapsed = false
-                                )
-                                withoutDragged.isEmpty() -> null
-                                else -> g.copy(memberTabIds = withoutDragged)
+                        val updated =
+                            cfg.tabGroups.mapNotNull { g ->
+                                val withoutDragged = g.memberTabIds.filterNot { it == draggedTabId }
+                                when {
+                                    g.id == targetGroup.id -> {
+                                        g.copy(
+                                            memberTabIds = withoutDragged + draggedTabId,
+                                            isCollapsed = false,
+                                        )
+                                    }
+
+                                    withoutDragged.isEmpty() -> {
+                                        null
+                                    }
+
+                                    else -> {
+                                        g.copy(memberTabIds = withoutDragged)
+                                    }
+                                }
                             }
-                        }
                         cfg.copy(tabGroups = updated)
                     }
+
                     draggedGroup != null -> {
-                        val updated = cfg.tabGroups.map { g ->
-                            if (g.id == draggedGroup.id) {
-                                g.copy(
-                                    memberTabIds = g.memberTabIds.filterNot { it == targetTabId } + targetTabId,
-                                    isCollapsed = false
-                                )
-                            } else g
-                        }
+                        val updated =
+                            cfg.tabGroups.map { g ->
+                                if (g.id == draggedGroup.id) {
+                                    g.copy(
+                                        memberTabIds = g.memberTabIds.filterNot { it == targetTabId } + targetTabId,
+                                        isCollapsed = false,
+                                    )
+                                } else {
+                                    g
+                                }
+                            }
                         cfg.copy(tabGroups = updated)
                     }
+
                     else -> {
-                        val newGroup = TabGroup(
-                            id = System.currentTimeMillis(),
-                            name = "Group ${cfg.tabGroups.size + 1}",
-                            colorHex = 0xFFE4572EL,
-                            memberTabIds = listOf(targetTabId, draggedTabId),
-                            isCollapsed = false
-                        )
+                        val newGroup =
+                            TabGroup(
+                                id = System.currentTimeMillis(),
+                                name = "Group ${cfg.tabGroups.size + 1}",
+                                colorHex = 0xFFE4572EL,
+                                memberTabIds = listOf(targetTabId, draggedTabId),
+                                isCollapsed = false,
+                            )
                         cfg.copy(tabGroups = cfg.tabGroups + newGroup)
                     }
                 }
@@ -972,17 +1061,22 @@ class BrowserViewModel(
         }
     }
 
-    fun reorderTabInList(draggedTabId: Long, targetTabId: Long?, targetGroupId: Long?) {
+    fun reorderTabInList(
+        draggedTabId: Long,
+        targetTabId: Long?,
+        targetGroupId: Long?,
+    ) {
         if (draggedTabId == targetTabId) return
         val currentTabs = _tabs.value.toMutableList()
         val fromIdx = currentTabs.indexOfFirst { it.id == draggedTabId }
         if (fromIdx < 0) return
         val draggedTab = currentTabs.removeAt(fromIdx)
-        val toIdx = if (targetTabId != null) {
-            currentTabs.indexOfFirst { it.id == targetTabId }.let { if (it >= 0) it else currentTabs.size }
-        } else {
-            currentTabs.size
-        }
+        val toIdx =
+            if (targetTabId != null) {
+                currentTabs.indexOfFirst { it.id == targetTabId }.let { if (it >= 0) it else currentTabs.size }
+            } else {
+                currentTabs.size
+            }
         currentTabs.add(toIdx.coerceIn(0, currentTabs.size), draggedTab)
         _tabs.value = currentTabs
         persistTabs()
@@ -990,22 +1084,24 @@ class BrowserViewModel(
         if (!draggedTab.isIncognito) {
             viewModelScope.launch {
                 repository.updateSettings { cfg ->
-                    val updatedGroups = cfg.tabGroups.mapNotNull { g ->
-                        val without = g.memberTabIds.filterNot { it == draggedTabId }.toMutableList()
-                        if (targetGroupId != null && g.id == targetGroupId) {
-                            val insertAt = if (targetTabId != null) {
-                                without.indexOf(targetTabId).let { if (it >= 0) it else without.size }
+                    val updatedGroups =
+                        cfg.tabGroups.mapNotNull { g ->
+                            val without = g.memberTabIds.filterNot { it == draggedTabId }.toMutableList()
+                            if (targetGroupId != null && g.id == targetGroupId) {
+                                val insertAt =
+                                    if (targetTabId != null) {
+                                        without.indexOf(targetTabId).let { if (it >= 0) it else without.size }
+                                    } else {
+                                        without.size
+                                    }
+                                without.add(insertAt, draggedTabId)
+                                g.copy(memberTabIds = without, isCollapsed = false)
+                            } else if (without.isEmpty()) {
+                                null
                             } else {
-                                without.size
+                                g.copy(memberTabIds = without)
                             }
-                            without.add(insertAt, draggedTabId)
-                            g.copy(memberTabIds = without, isCollapsed = false)
-                        } else if (without.isEmpty()) {
-                            null
-                        } else {
-                            g.copy(memberTabIds = without)
                         }
-                    }
                     cfg.copy(tabGroups = updatedGroups)
                 }
             }
@@ -1062,13 +1158,20 @@ class BrowserViewModel(
         if (target == MorphSheet.Settings || target == MorphSheet.ClearData) {
             refreshCacheSize()
         }
-        _morphStack.value = when {
-            target == MorphSheet.Settings && current.lastOrNull() == MorphSheet.Menu ->
-                listOf(MorphSheet.Menu, MorphSheet.Settings)
-            target == MorphSheet.Settings && current.contains(MorphSheet.Settings) ->
-                current.dropLastWhile { it != MorphSheet.Settings }
-            else -> listOf(target)
-        }
+        _morphStack.value =
+            when {
+                target == MorphSheet.Settings && current.lastOrNull() == MorphSheet.Menu -> {
+                    listOf(MorphSheet.Menu, MorphSheet.Settings)
+                }
+
+                target == MorphSheet.Settings && current.contains(MorphSheet.Settings) -> {
+                    current.dropLastWhile { it != MorphSheet.Settings }
+                }
+
+                else -> {
+                    listOf(target)
+                }
+            }
         if (target != MorphSheet.Menu && target != MorphSheet.Settings) {
             _menuSheetAnchor.value = MenuSheetAnchor.Half
         }
@@ -1142,29 +1245,32 @@ class BrowserViewModel(
             val saved = repository.getSavedTabsSnapshot()
             val prefs = repository.getAppPreferencesSnapshot()
             if (saved.isNotEmpty()) {
-                val restored = saved.map {
-                    BrowserTab(
-                        id = it.id,
-                        title = it.title,
-                        url = it.url,
-                        domain = it.domain,
-                        isHomepage = it.isHomepage,
-                        isIncognito = it.isIncognito,
-                        isDesktopSite = it.isDesktopSite
-                    )
-                }
+                val restored =
+                    saved.map {
+                        BrowserTab(
+                            id = it.id,
+                            title = it.title,
+                            url = it.url,
+                            domain = it.domain,
+                            isHomepage = it.isHomepage,
+                            isIncognito = it.isIncognito,
+                            isDesktopSite = it.isDesktopSite,
+                        )
+                    }
                 _tabs.value = restored
-                val preferredId = saved.firstOrNull { it.isActive }?.id
-                    ?: prefs.lastActiveTabId?.takeIf { id -> restored.any { it.id == id } }
-                    ?: restored.first().id
+                val preferredId =
+                    saved.firstOrNull { it.isActive }?.id
+                        ?: prefs.lastActiveTabId?.takeIf { id -> restored.any { it.id == id } }
+                        ?: restored.first().id
                 _activeTabId.value = preferredId
                 val validNormalIds = restored.filter { !it.isIncognito }.map { it.id }.toSet()
                 viewModelScope.launch {
                     repository.updateSettings { cfg ->
-                        val cleaned = cfg.tabGroups.mapNotNull { g ->
-                            val members = g.memberTabIds.filter { it in validNormalIds }
-                            if (members.isEmpty()) null else g.copy(memberTabIds = members)
-                        }
+                        val cleaned =
+                            cfg.tabGroups.mapNotNull { g ->
+                                val members = g.memberTabIds.filter { it in validNormalIds }
+                                if (members.isEmpty()) null else g.copy(memberTabIds = members)
+                            }
                         if (cleaned == cfg.tabGroups) cfg else cfg.copy(tabGroups = cleaned)
                     }
                 }
@@ -1193,8 +1299,12 @@ class BrowserViewModel(
         }
     }
 
-    private fun createInitialTab(id: Long, cfg: NoxSettings, incognito: Boolean = false): BrowserTab {
-        return when (cfg.homepageMode) {
+    private fun createInitialTab(
+        id: Long,
+        cfg: NoxSettings,
+        incognito: Boolean = false,
+    ): BrowserTab =
+        when (cfg.homepageMode) {
             HomepageMode.WEBPAGE -> {
                 val url = cfg.customHomepageUrl.ifBlank { "https://developer.android.com" }
                 val dom = UrlHelper.extractDomain(url)
@@ -1205,48 +1315,54 @@ class BrowserViewModel(
                     domain = dom,
                     isHomepage = false,
                     isIncognito = incognito,
-                    isDesktopSite = cfg.desktopSiteGlobal
+                    isDesktopSite = cfg.desktopSiteGlobal,
                 )
             }
-            HomepageMode.BLANK -> BrowserTab(
-                id = id,
-                title = "Blank page",
-                url = "about:blank",
-                domain = "nox.",
-                isHomepage = true,
-                isIncognito = incognito,
-                isDesktopSite = cfg.desktopSiteGlobal
-            )
-            else -> BrowserTab(
-                id = id,
-                title = if (incognito) "Tab Incognito" else "Tab baru",
-                url = "",
-                domain = "nox.",
-                isHomepage = true,
-                isIncognito = incognito,
-                isDesktopSite = cfg.desktopSiteGlobal
-            )
+
+            HomepageMode.BLANK -> {
+                BrowserTab(
+                    id = id,
+                    title = "Blank page",
+                    url = "about:blank",
+                    domain = "nox.",
+                    isHomepage = true,
+                    isIncognito = incognito,
+                    isDesktopSite = cfg.desktopSiteGlobal,
+                )
+            }
+
+            else -> {
+                BrowserTab(
+                    id = id,
+                    title = if (incognito) "Tab Incognito" else "Tab baru",
+                    url = "",
+                    domain = "nox.",
+                    isHomepage = true,
+                    isIncognito = incognito,
+                    isDesktopSite = cfg.desktopSiteGlobal,
+                )
+            }
         }
-    }
 
     private fun persistTabs() {
         viewModelScope.launch {
             tabsPersistMutex.withLock {
                 val currentList = _tabs.value
                 val activeId = _activeTabId.value
-                val entities = currentList.filter { !it.isIncognito }.mapIndexed { index, t ->
-                    TabEntity(
-                        id = t.id,
-                        title = t.title,
-                        url = t.url,
-                        domain = t.domain,
-                        isHomepage = t.isHomepage,
-                        isActive = t.id == activeId,
-                        isIncognito = false,
-                        isDesktopSite = t.isDesktopSite,
-                        position = index
-                    )
-                }
+                val entities =
+                    currentList.filter { !it.isIncognito }.mapIndexed { index, t ->
+                        TabEntity(
+                            id = t.id,
+                            title = t.title,
+                            url = t.url,
+                            domain = t.domain,
+                            isHomepage = t.isHomepage,
+                            isActive = t.id == activeId,
+                            isIncognito = false,
+                            isDesktopSite = t.isDesktopSite,
+                            position = index,
+                        )
+                    }
                 repository.saveTabs(entities)
                 val persistedActiveId = activeId?.takeIf { id -> entities.any { it.id == id } }
                 repository.setLastActiveTabId(persistedActiveId)
@@ -1258,15 +1374,20 @@ class BrowserViewModel(
         openOrSwitchToUrl(url, title = UrlHelper.extractDomain(url), forceNewTab = true)
     }
 
-    fun openOrSwitchToUrl(url: String, title: String? = null, forceNewTab: Boolean = false) {
+    fun openOrSwitchToUrl(
+        url: String,
+        title: String? = null,
+        forceNewTab: Boolean = false,
+    ) {
         val cleanUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
         val dom = UrlHelper.extractDomain(cleanUrl)
 
         val incognitoMode = _pendingIncognito.value
         if (!forceNewTab) {
-            val exactMatch = _tabs.value.firstOrNull {
-                !it.isHomepage && it.url == cleanUrl && it.isIncognito == incognitoMode
-            }
+            val exactMatch =
+                _tabs.value.firstOrNull {
+                    !it.isHomepage && it.url == cleanUrl && it.isIncognito == incognitoMode
+                }
             if (exactMatch != null) {
                 _activeTabId.value = exactMatch.id
                 _isEditingAddress.value = false
@@ -1276,9 +1397,10 @@ class BrowserViewModel(
                 _navigateEvent.value = NoxRoute.Browser
                 return
             }
-            val sameDomain = _tabs.value.firstOrNull {
-                !it.isHomepage && it.domain == dom && it.isIncognito == incognitoMode
-            }
+            val sameDomain =
+                _tabs.value.firstOrNull {
+                    !it.isHomepage && it.domain == dom && it.isIncognito == incognitoMode
+                }
             if (sameDomain != null) {
                 _activeTabId.value = sameDomain.id
                 loadUrlInTab(sameDomain.id, cleanUrl, title ?: dom)
@@ -1301,17 +1423,18 @@ class BrowserViewModel(
             return
         }
 
-        val newTab = BrowserTab(
-            id = nextTabId(),
-            title = title ?: dom,
-            url = cleanUrl,
-            domain = dom,
-            isHomepage = false,
-            isIncognito = incognitoMode,
-            isDesktopSite = settings.value.desktopSiteGlobal,
-            isLoading = true,
-            progress = 10
-        )
+        val newTab =
+            BrowserTab(
+                id = nextTabId(),
+                title = title ?: dom,
+                url = cleanUrl,
+                domain = dom,
+                isHomepage = false,
+                isIncognito = incognitoMode,
+                isDesktopSite = settings.value.desktopSiteGlobal,
+                isLoading = true,
+                progress = 10,
+            )
         _tabs.value = _tabs.value + newTab
         _activeTabId.value = newTab.id
         _isEditingAddress.value = false
@@ -1338,23 +1461,25 @@ class BrowserViewModel(
         }
 
         val current = activeTab.value
-        val targetId = if (current == null) {
-            val id = nextTabId()
-            val tab = BrowserTab(
-                id = id,
-                title = UrlHelper.extractDomain(resolved.url),
-                url = resolved.url,
-                domain = UrlHelper.extractDomain(resolved.url),
-                isHomepage = false,
-                isIncognito = _pendingIncognito.value,
-                isDesktopSite = cfg.desktopSiteGlobal
-            )
-            _tabs.value = listOf(tab)
-            _activeTabId.value = id
-            id
-        } else {
-            current.id
-        }
+        val targetId =
+            if (current == null) {
+                val id = nextTabId()
+                val tab =
+                    BrowserTab(
+                        id = id,
+                        title = UrlHelper.extractDomain(resolved.url),
+                        url = resolved.url,
+                        domain = UrlHelper.extractDomain(resolved.url),
+                        isHomepage = false,
+                        isIncognito = _pendingIncognito.value,
+                        isDesktopSite = cfg.desktopSiteGlobal,
+                    )
+                _tabs.value = listOf(tab)
+                _activeTabId.value = id
+                id
+            } else {
+                current.id
+            }
 
         loadUrlInTab(targetId, resolved.url, UrlHelper.extractDomain(resolved.url))
         _isEditingAddress.value = false
@@ -1364,24 +1489,32 @@ class BrowserViewModel(
         _navigateEvent.value = NoxRoute.Browser
     }
 
-    private fun loadUrlInTab(tabId: Long, url: String, fallbackTitle: String) {
+    private fun loadUrlInTab(
+        tabId: Long,
+        url: String,
+        fallbackTitle: String,
+    ) {
         val dom = UrlHelper.extractDomain(url)
         var targetTab: BrowserTab? = null
-        _tabs.value = _tabs.value.map { tab ->
-            if (tab.id == tabId) {
-                val updated = tab.copy(
-                    url = url,
-                    domain = dom,
-                    title = fallbackTitle,
-                    isHomepage = false,
-                    isLoading = true,
-                    progress = 15,
-                    errorMessage = null
-                )
-                targetTab = updated
-                updated
-            } else tab
-        }
+        _tabs.value =
+            _tabs.value.map { tab ->
+                if (tab.id == tabId) {
+                    val updated =
+                        tab.copy(
+                            url = url,
+                            domain = dom,
+                            title = fallbackTitle,
+                            isHomepage = false,
+                            isLoading = true,
+                            progress = 15,
+                            errorMessage = null,
+                        )
+                    targetTab = updated
+                    updated
+                } else {
+                    tab
+                }
+            }
         persistTabs()
         targetTab?.let { webViewPool?.loadUrl(it, url, effectiveSettings()) }
     }
@@ -1389,11 +1522,12 @@ class BrowserViewModel(
     fun beginEditAddress(fromHomeSearch: Boolean = false) {
         if (_isEditingAddress.value) return
         val current = activeTab.value
-        _addressInput.value = if (current != null && !current.isHomepage && current.url.isNotBlank()) {
-            current.url
-        } else {
-            ""
-        }
+        _addressInput.value =
+            if (current != null && !current.isHomepage && current.url.isNotBlank()) {
+                current.url
+            } else {
+                ""
+            }
         _isExpandedUrl.value = false
         _isEditingAddress.value = true
         collapsePillPanel()
@@ -1414,11 +1548,12 @@ class BrowserViewModel(
         val current = activeTab.value ?: return
         _isExpandedUrl.value = !_isExpandedUrl.value
         if (!current.isHomepage && current.url.isNotBlank()) {
-            _addressInput.value = if (_isExpandedUrl.value) {
-                current.url
-            } else {
-                "https://${current.domain}"
-            }
+            _addressInput.value =
+                if (_isExpandedUrl.value) {
+                    current.url
+                } else {
+                    "https://${current.domain}"
+                }
         }
     }
 
@@ -1434,20 +1569,21 @@ class BrowserViewModel(
         val wentBack = webViewPool?.goBack(tab.id, withoutReloading = withoutReload) == true
         if (!wentBack) {
             // Return to homepage instead of closing the app on the first visited page
-            _tabs.value = _tabs.value.map {
-                if (it.id == tab.id) {
-                    it.copy(
-                        isHomepage = true,
-                        errorMessage = null,
-                        isLoading = false,
-                        progress = 100,
-                        canGoBack = false,
-                        canGoForward = it.url.isNotBlank()
-                    )
-                } else {
-                    it
+            _tabs.value =
+                _tabs.value.map {
+                    if (it.id == tab.id) {
+                        it.copy(
+                            isHomepage = true,
+                            errorMessage = null,
+                            isLoading = false,
+                            progress = 100,
+                            canGoBack = false,
+                            canGoForward = it.url.isNotBlank(),
+                        )
+                    } else {
+                        it
+                    }
                 }
-            }
             persistTabs()
         }
     }
@@ -1459,17 +1595,19 @@ class BrowserViewModel(
                 val withoutReload = settings.value.effectiveSiteConfigFor(tab.domain).goBackWithoutReloading
                 val hasExistingWebView = webViewPool?.hasWebView(tab.id) == true
                 var updatedTab: BrowserTab? = null
-                _tabs.value = _tabs.value.map {
-                    if (it.id == tab.id) {
-                        it.copy(
-                            isHomepage = false,
-                            canGoBack = webViewPool?.canGoBack(tab.id) == true,
-                            canGoForward = false
-                        ).also { next -> updatedTab = next }
-                    } else {
-                        it
+                _tabs.value =
+                    _tabs.value.map {
+                        if (it.id == tab.id) {
+                            it
+                                .copy(
+                                    isHomepage = false,
+                                    canGoBack = webViewPool?.canGoBack(tab.id) == true,
+                                    canGoForward = false,
+                                ).also { next -> updatedTab = next }
+                        } else {
+                            it
+                        }
                     }
-                }
                 persistTabs()
                 if (!hasExistingWebView) {
                     updatedTab?.let { webViewPool?.loadUrl(it, tab.url, effectiveSettings()) }
@@ -1497,17 +1635,20 @@ class BrowserViewModel(
             HomepageMode.BOOKMARKS -> {
                 _navigateEvent.value = NoxRoute.Bookmarks
             }
+
             HomepageMode.WEBPAGE -> {
                 val url = cfg.customHomepageUrl.ifBlank { "https://developer.android.com" }
                 openOrSwitchToUrl(url)
             }
+
             else -> {
                 val tab = activeTab.value
                 if (tab != null) {
                     webViewPool?.parkAtHomepage(tab.id)
-                    _tabs.value = _tabs.value.map {
-                        if (it.id == tab.id) it.copy(isHomepage = true, errorMessage = null) else it
-                    }
+                    _tabs.value =
+                        _tabs.value.map {
+                            if (it.id == tab.id) it.copy(isHomepage = true, errorMessage = null) else it
+                        }
                     persistTabs()
                 }
                 _navigateEvent.value = NoxRoute.Browser
@@ -1567,13 +1708,15 @@ class BrowserViewModel(
         if (!target.isIncognito) {
             viewModelScope.launch {
                 repository.updateSettings { cfg ->
-                    val updatedGroups = cfg.tabGroups.mapNotNull { g ->
-                        if (tabId !in g.memberTabIds) g
-                        else {
-                            val nextMembers = g.memberTabIds.filterNot { it == tabId }
-                            if (nextMembers.isEmpty()) null else g.copy(memberTabIds = nextMembers)
+                    val updatedGroups =
+                        cfg.tabGroups.mapNotNull { g ->
+                            if (tabId !in g.memberTabIds) {
+                                g
+                            } else {
+                                val nextMembers = g.memberTabIds.filterNot { it == tabId }
+                                if (nextMembers.isEmpty()) null else g.copy(memberTabIds = nextMembers)
+                            }
                         }
-                    }
                     if (updatedGroups == cfg.tabGroups) cfg else cfg.copy(tabGroups = updatedGroups)
                 }
             }
@@ -1581,7 +1724,7 @@ class BrowserViewModel(
         webViewPool?.destroyTab(
             tabId = tabId,
             clearPrivacyData = target.isIncognito,
-            clearSharedStorageAndCookies = target.isIncognito && remaining.none { !it.isIncognito }
+            clearSharedStorageAndCookies = target.isIncognito && remaining.none { !it.isIncognito },
         )
         synchronized(networkLock) {
             if (_tabBlockedCounts.value.containsKey(tabId)) {
@@ -1610,7 +1753,7 @@ class BrowserViewModel(
             webViewPool?.destroyTab(
                 tabId = tab.id,
                 clearPrivacyData = tab.isIncognito,
-                clearSharedStorageAndCookies = hadIncognito && idx == current.lastIndex
+                clearSharedStorageAndCookies = hadIncognito && idx == current.lastIndex,
             )
         }
         lastClosedTab = null
@@ -1647,7 +1790,7 @@ class BrowserViewModel(
             webViewPool?.destroyTab(
                 tabId = tab.id,
                 clearPrivacyData = true,
-                clearSharedStorageAndCookies = noNormalTabsLeft && idx == incognitoTabs.lastIndex
+                clearSharedStorageAndCookies = noNormalTabsLeft && idx == incognitoTabs.lastIndex,
             )
         }
         _tabs.value = remaining
@@ -1696,8 +1839,11 @@ class BrowserViewModel(
         val next = !_pendingIncognito.value
         _pendingIncognito.value = next
         showToast(
-            if (next) "Mode Incognito aktif · Tab baru tidak menyimpan cache & riwayat."
-            else "Mode Incognito dimatikan."
+            if (next) {
+                "Mode Incognito aktif · Tab baru tidak menyimpan cache & riwayat."
+            } else {
+                "Mode Incognito dimatikan."
+            },
         )
     }
 
@@ -1726,14 +1872,16 @@ class BrowserViewModel(
         showToast("Tautan disalin ke clipboard.")
 
         runCatching {
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, tab?.title ?: "Nox")
-                putExtra(Intent.EXTRA_TEXT, urlToShare)
-            }
-            val chooser = Intent.createChooser(sendIntent, "Bagikan tautan").apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            val sendIntent =
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, tab?.title ?: "Nox")
+                    putExtra(Intent.EXTRA_TEXT, urlToShare)
+                }
+            val chooser =
+                Intent.createChooser(sendIntent, "Bagikan tautan").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
             context.startActivity(chooser)
         }
     }
@@ -1767,14 +1915,18 @@ class BrowserViewModel(
             showToast("Buka halaman web terlebih dahulu.")
             return
         }
-        val opened = runCatching {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(tab.url)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(Intent.createChooser(intent, "Buka dengan").apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            })
-        }.isSuccess
+        val opened =
+            runCatching {
+                val intent =
+                    Intent(Intent.ACTION_VIEW, Uri.parse(tab.url)).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                context.startActivity(
+                    Intent.createChooser(intent, "Buka dengan").apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
+            }.isSuccess
         if (!opened) {
             showToast("Tidak ada aplikasi eksternal untuk membuka tautan.")
         }
@@ -1787,12 +1939,13 @@ class BrowserViewModel(
             return
         }
         viewModelScope.launch {
-            val inserted = repository.addBookmark(
-                title = tab.title,
-                url = tab.url,
-                domain = tab.domain,
-                isFavorite = asFavorite
-            )
+            val inserted =
+                repository.addBookmark(
+                    title = tab.title,
+                    url = tab.url,
+                    domain = tab.domain,
+                    isFavorite = asFavorite,
+                )
             if (asFavorite) {
                 showToast(if (inserted) "Ditambahkan ke Favorit." else "Sudah ada di Favorit.")
             } else {
@@ -1808,11 +1961,12 @@ class BrowserViewModel(
             return
         }
         viewModelScope.launch {
-            val saved = repository.toggleBookmark(
-                title = tab.title,
-                url = tab.url,
-                domain = tab.domain
-            )
+            val saved =
+                repository.toggleBookmark(
+                    title = tab.title,
+                    url = tab.url,
+                    domain = tab.domain,
+                )
             showToast(if (saved) "Bookmark disimpan." else "Bookmark dihapus.")
         }
     }
@@ -1824,13 +1978,14 @@ class BrowserViewModel(
             return
         }
         viewModelScope.launch {
-            val isNowFavorite = repository.toggleFavoriteByUrl(
-                title = tab.title,
-                url = tab.url,
-                domain = tab.domain
-            )
+            val isNowFavorite =
+                repository.toggleFavoriteByUrl(
+                    title = tab.title,
+                    url = tab.url,
+                    domain = tab.domain,
+                )
             showToast(
-                if (isNowFavorite) "Ditambahkan ke Favorit." else "Dihapus dari Favorit."
+                if (isNowFavorite) "Ditambahkan ke Favorit." else "Dihapus dari Favorit.",
             )
         }
     }
@@ -1839,12 +1994,16 @@ class BrowserViewModel(
         viewModelScope.launch {
             repository.setBookmarkFavorite(id, isFavorite)
             showToast(
-                if (isFavorite) "Ditambahkan ke Favorit." else "Dihapus dari Favorit."
+                if (isFavorite) "Ditambahkan ke Favorit." else "Dihapus dari Favorit.",
             )
         }
     }
 
-    fun saveManualBookmark(title: String, rawUrl: String, isFavorite: Boolean) {
+    fun saveManualBookmark(
+        title: String,
+        rawUrl: String,
+        isFavorite: Boolean,
+    ) {
         val trimmed = rawUrl.trim()
         if (trimmed.isEmpty()) {
             showToast("Masukkan alamat URL terlebih dahulu.")
@@ -1858,7 +2017,7 @@ class BrowserViewModel(
                     inserted -> "Bookmark disimpan."
                     isFavorite -> "Bookmark diperbarui sebagai Favorit."
                     else -> "Bookmark diperbarui."
-                }
+                },
             )
         }
     }
@@ -1904,21 +2063,23 @@ class BrowserViewModel(
 
     fun exportBookmarksToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
-            val exportedCount = withGlobalLoading("Mengekspor bookmark…") {
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        val (data, count) = repository.exportBookmarksSnapshotJson()
-                        val stream = checkNotNull(context.contentResolver.openOutputStream(uri)) {
-                            "Tidak dapat membuka file tujuan."
-                        }
-                        stream.use { out ->
-                            out.write(data.toByteArray(Charsets.UTF_8))
-                            out.flush()
-                        }
-                        count
-                    }.getOrNull()
+            val exportedCount =
+                withGlobalLoading("Mengekspor bookmark…") {
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            val (data, count) = repository.exportBookmarksSnapshotJson()
+                            val stream =
+                                checkNotNull(context.contentResolver.openOutputStream(uri)) {
+                                    "Tidak dapat membuka file tujuan."
+                                }
+                            stream.use { out ->
+                                out.write(data.toByteArray(Charsets.UTF_8))
+                                out.flush()
+                            }
+                            count
+                        }.getOrNull()
+                    }
                 }
-            }
             when {
                 exportedCount == null -> showToast("Gagal mengekspor bookmark.")
                 exportedCount == 0 -> showToast("File cadangan dibuat (0 bookmark).")
@@ -1929,25 +2090,41 @@ class BrowserViewModel(
 
     fun importBookmarksFromUri(context: Context, uri: Uri) {
         viewModelScope.launch {
-            val result = withGlobalLoading("Mengimpor bookmark…") {
-                val raw = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    }.getOrNull()
-                }
-                if (raw.isNullOrBlank()) null else withContext(Dispatchers.IO) {
-                    repository.importBookmarksJson(raw)
-                }
-            }
-            when {
-                result == null -> showToast("File JSON tidak dapat dibaca.")
-                result.invalidFormat -> showToast("Format file JSON bookmark tidak valid.")
-                else -> {
-                    val parts = buildList {
-                        add("${result.added} ditambah")
-                        if (result.updatedTags > 0) add("${result.updatedTags} tag diperbarui")
-                        if (result.skippedDuplicates > 0) add("${result.skippedDuplicates} duplikat dilewati")
+            val result =
+                withGlobalLoading("Mengimpor bookmark…") {
+                    val raw =
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                context.contentResolver
+                                    .openInputStream(uri)
+                                    ?.bufferedReader()
+                                    ?.use { it.readText() }
+                            }.getOrNull()
+                        }
+                    if (raw.isNullOrBlank()) {
+                        null
+                    } else {
+                        withContext(Dispatchers.IO) {
+                            repository.importBookmarksJson(raw)
+                        }
                     }
+                }
+            when {
+                result == null -> {
+                    showToast("File JSON tidak dapat dibaca.")
+                }
+
+                result.invalidFormat -> {
+                    showToast("Format file JSON bookmark tidak valid.")
+                }
+
+                else -> {
+                    val parts =
+                        buildList {
+                            add("${result.added} ditambah")
+                            if (result.updatedTags > 0) add("${result.updatedTags} tag diperbarui")
+                            if (result.skippedDuplicates > 0) add("${result.skippedDuplicates} duplikat dilewati")
+                        }
                     showToast("Import selesai: ${parts.joinToString(", ")}.")
                 }
             }
@@ -2083,7 +2260,7 @@ class BrowserViewModel(
             cache = selection.cache || selection.appCache,
             formData = selection.formData,
             webStorage = selection.webStorage,
-            cookies = selection.cookies
+            cookies = selection.cookies,
         )
         if (selection.closedTabs) {
             lastClosedTab = null
@@ -2117,7 +2294,8 @@ class BrowserViewModel(
     private fun directorySizeBytes(dir: File?): Long {
         if (dir == null || !dir.exists()) return 0L
         return runCatching {
-            dir.walkTopDown()
+            dir
+                .walkTopDown()
                 .filter { it.isFile }
                 .sumOf { it.length() }
         }.getOrDefault(0L)
@@ -2140,7 +2318,7 @@ class BrowserViewModel(
             cache = true,
             formData = false,
             webStorage = false,
-            cookies = false
+            cookies = false,
         )
         viewModelScope.launch(Dispatchers.IO) {
             val app = getApplication<Application>()
@@ -2150,11 +2328,12 @@ class BrowserViewModel(
             delay(150L)
             _cacheSizeMb.value = calculateCacheSizeMb()
         }
-        val msg = if (previousMb >= 0.01) {
-            String.format(Locale.US, "Cache cleared (%.2f MB freed).", previousMb)
-        } else {
-            "Cache cleared."
-        }
+        val msg =
+            if (previousMb >= 0.01) {
+                String.format(Locale.US, "Cache cleared (%.2f MB freed).", previousMb)
+            } else {
+                "Cache cleared."
+            }
         showToast(msg)
     }
 
@@ -2208,15 +2387,17 @@ class BrowserViewModel(
         toastJob?.cancel()
         toastSequence += 1L
         val durationMs = if (canUndo) 4000L else 1800L
-        _toastState.value = NoxToastState(
-            id = toastSequence,
-            message = cleanMessage,
-            canUndo = canUndo
-        )
-        toastJob = viewModelScope.launch {
-            delay(durationMs)
-            _toastState.value = null
-        }
+        _toastState.value =
+            NoxToastState(
+                id = toastSequence,
+                message = cleanMessage,
+                canUndo = canUndo,
+            )
+        toastJob =
+            viewModelScope.launch {
+                delay(durationMs)
+                _toastState.value = null
+            }
     }
 
     fun dismissToast() {
@@ -2231,7 +2412,7 @@ class BrowserViewModel(
                 val currentEffectiveDark = if (it.followSystemDarkMode) _systemDarkMode.value else it.nightMode
                 it.copy(
                     followSystemDarkMode = false,
-                    nightMode = !currentEffectiveDark
+                    nightMode = !currentEffectiveDark,
                 )
             }
         }
@@ -2243,7 +2424,7 @@ class BrowserViewModel(
                 val nextFollow = !it.followSystemDarkMode
                 it.copy(
                     followSystemDarkMode = nextFollow,
-                    nightMode = _systemDarkMode.value
+                    nightMode = _systemDarkMode.value,
                 )
             }
         }
@@ -2272,7 +2453,9 @@ class BrowserViewModel(
     fun toggleGoBackWithoutReloading() {
         viewModelScope.launch {
             repository.updateSettings { cfg ->
-                cfg.copy(siteConfig = cfg.siteConfig.copy(goBackWithoutReloading = !cfg.siteConfig.goBackWithoutReloading))
+                cfg.copy(
+                    siteConfig = cfg.siteConfig.copy(goBackWithoutReloading = !cfg.siteConfig.goBackWithoutReloading),
+                )
             }
         }
     }
@@ -2290,16 +2473,18 @@ class BrowserViewModel(
 
     fun importHomepageBackgroundFromUri(context: Context, uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            val savedPath = runCatching {
-                val dest = java.io.File(context.filesDir, "home_background_${System.currentTimeMillis()}.jpg")
-                context.filesDir.listFiles()
-                    ?.filter { it.name.startsWith("home_background_") && it != dest }
-                    ?.forEach { it.delete() }
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    dest.outputStream().use { output -> input.copyTo(output) }
-                } ?: return@runCatching null
-                dest.absolutePath
-            }.getOrNull()
+            val savedPath =
+                runCatching {
+                    val dest = java.io.File(context.filesDir, "home_background_${System.currentTimeMillis()}.jpg")
+                    context.filesDir
+                        .listFiles()
+                        ?.filter { it.name.startsWith("home_background_") && it != dest }
+                        ?.forEach { it.delete() }
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        dest.outputStream().use { output -> input.copyTo(output) }
+                    } ?: return@runCatching null
+                    dest.absolutePath
+                }.getOrNull()
             if (savedPath != null) {
                 repository.updateSettings { cfg ->
                     cfg.copy(customization = cfg.customization.copy(backgroundImagePath = savedPath))
@@ -2358,8 +2543,9 @@ class BrowserViewModel(
         val label = if (trimmed.length > 24) trimmed.take(24) + "…" else trimmed
         viewModelScope.launch {
             repository.updateSettings { cfg ->
-                val list = cfg.customUserAgents.filterNot { it.name == label } +
-                    UserAgentPreset(label, trimmed, isCustom = true)
+                val list =
+                    cfg.customUserAgents.filterNot { it.name == label } +
+                        UserAgentPreset(label, trimmed, isCustom = true)
                 cfg.copy(customUserAgents = list, userAgentName = label)
             }
         }
@@ -2374,7 +2560,11 @@ class BrowserViewModel(
         popSheet()
     }
 
-    fun addCustomSearchEngine(name: String, urlTemplate: String, shortcut: String) {
+    fun addCustomSearchEngine(
+        name: String,
+        urlTemplate: String,
+        shortcut: String,
+    ) {
         val cleanName = name.trim()
         val cleanUrl = urlTemplate.trim()
         if (cleanName.isEmpty()) {
@@ -2385,8 +2575,9 @@ class BrowserViewModel(
         val key = shortcut.trim().lowercase().take(4)
         viewModelScope.launch {
             repository.updateSettings { cfg ->
-                val list = cfg.customSearchEngines.filterNot { it.name == cleanName } +
-                    SearchEngine(cleanName, key, template, isCustom = true)
+                val list =
+                    cfg.customSearchEngines.filterNot { it.name == cleanName } +
+                        SearchEngine(cleanName, key, template, isCustom = true)
                 cfg.copy(customSearchEngines = list, searchEngineName = cleanName)
             }
         }
@@ -2428,7 +2619,7 @@ class BrowserViewModel(
             repository.updateSettings {
                 it.copy(
                     downloadLocation = choice,
-                    downloadLocationTreeUri = if (choice == "Default location") "" else it.downloadLocationTreeUri
+                    downloadLocationTreeUri = if (choice == "Default location") "" else it.downloadLocationTreeUri,
                 )
             }
         }
@@ -2442,7 +2633,7 @@ class BrowserViewModel(
             repository.updateSettings {
                 it.copy(
                     downloadLocation = folderLabel,
-                    downloadLocationTreeUri = uri.toString()
+                    downloadLocationTreeUri = uri.toString(),
                 )
             }
         }
@@ -2499,13 +2690,15 @@ class BrowserViewModel(
             showToast("File ${dl.fileName} tidak ditemukan atau belum selesai.")
             return
         }
-        val opened = runCatching {
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, dl.mimeType.ifBlank { "*/*" })
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        }.isSuccess
+        val opened =
+            runCatching {
+                val intent =
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, dl.mimeType.ifBlank { "*/*" })
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                context.startActivity(intent)
+            }.isSuccess
         if (!opened) {
             showToast("Tidak ada aplikasi untuk membuka ${dl.fileName}.")
         }
@@ -2582,9 +2775,10 @@ class BrowserViewModel(
         viewModelScope.launch {
             repository.updateSettings { cfg ->
                 cfg.copy(
-                    contextMenuItems = cfg.contextMenuItems.map {
-                        if (it.id == id) it.copy(enabled = !it.enabled) else it
-                    }
+                    contextMenuItems =
+                        cfg.contextMenuItems.map {
+                            if (it.id == id) it.copy(enabled = !it.enabled) else it
+                        },
                 )
             }
         }
@@ -2596,7 +2790,11 @@ class BrowserViewModel(
         }
     }
 
-    fun applyProxySettings(enabled: Boolean, host: String, port: Int) {
+    fun applyProxySettings(
+        enabled: Boolean,
+        host: String,
+        port: Int,
+    ) {
         val trimmedHost = host.trim()
         viewModelScope.launch {
             repository.updateSettings {
@@ -2604,7 +2802,7 @@ class BrowserViewModel(
             }
         }
         webViewPool?.applyNetworkSettings(
-            settings.value.copy(proxyEnabled = enabled, proxyHost = trimmedHost, proxyPort = port)
+            settings.value.copy(proxyEnabled = enabled, proxyHost = trimmedHost, proxyPort = port),
         )
         showToast(if (enabled) "Proxy diaktifkan ($trimmedHost:$port)." else "Proxy dimatikan.")
     }
@@ -2623,56 +2821,79 @@ class BrowserViewModel(
             }
         }
         webViewPool?.applyNetworkSettings(updated)
-        val message = when {
-            provider == DnsProviderMode.SYSTEM -> "Menggunakan DNS sistem."
-            updated.proxyEnabled && updated.proxyHost.isNotBlank() ->
-                "DNS ${provider.displayName} disimpan (In-app proxy masih aktif)."
-            else -> "Private DNS (${provider.displayName}) aktif."
-        }
+        val message =
+            when {
+                provider == DnsProviderMode.SYSTEM -> {
+                    "Menggunakan DNS sistem."
+                }
+
+                updated.proxyEnabled && updated.proxyHost.isNotBlank() -> {
+                    "DNS ${provider.displayName} disimpan (In-app proxy masih aktif)."
+                }
+
+                else -> {
+                    "Private DNS (${provider.displayName}) aktif."
+                }
+            }
         showToast(message)
     }
 
-    fun testDnsResolution(domainInput: String, provider: DnsProviderMode, customUrl: String) {
-        val domain = domainInput.trim().removePrefix("https://").removePrefix("http://").substringBefore("/")
+    fun testDnsResolution(
+        domainInput: String,
+        provider: DnsProviderMode,
+        customUrl: String,
+    ) {
+        val domain =
+            domainInput
+                .trim()
+                .removePrefix("https://")
+                .removePrefix("http://")
+                .substringBefore("/")
         if (domain.isEmpty()) {
             _dnsTestState.value = DnsTestState(error = "Masukkan nama domain untuk diuji.")
             return
         }
         val endpoint = provider.resolveEndpoint(customUrl)
         if (provider == DnsProviderMode.CUSTOM && !endpoint.startsWith("https://", ignoreCase = true)) {
-            _dnsTestState.value = DnsTestState(
-                domain = domain,
-                error = "URL DoH kustom harus diawali https://"
-            )
+            _dnsTestState.value =
+                DnsTestState(
+                    domain = domain,
+                    error = "URL DoH kustom harus diawali https://",
+                )
             return
         }
-        _dnsTestState.value = DnsTestState(
-            isLoading = true,
-            domain = domain,
-            endpointLabel = provider.displayName
-        )
+        _dnsTestState.value =
+            DnsTestState(
+                isLoading = true,
+                domain = domain,
+                endpointLabel = provider.displayName,
+            )
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    diagnosticsDohResolver.lookupForDiagnostics(domain, endpoint)
+            val result =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        diagnosticsDohResolver.lookupForDiagnostics(domain, endpoint)
+                    }
                 }
-            }
-            result.onSuccess { res ->
-                _dnsTestState.value = DnsTestState(
-                    isLoading = false,
-                    domain = domain,
-                    addresses = res.addresses,
-                    latencyMs = res.latencyMs,
-                    endpointLabel = provider.displayName
-                )
-            }.onFailure { err ->
-                _dnsTestState.value = DnsTestState(
-                    isLoading = false,
-                    domain = domain,
-                    endpointLabel = provider.displayName,
-                    error = err.message ?: "Gagal melakukan resolusi DNS."
-                )
-            }
+            result
+                .onSuccess { res ->
+                    _dnsTestState.value =
+                        DnsTestState(
+                            isLoading = false,
+                            domain = domain,
+                            addresses = res.addresses,
+                            latencyMs = res.latencyMs,
+                            endpointLabel = provider.displayName,
+                        )
+                }.onFailure { err ->
+                    _dnsTestState.value =
+                        DnsTestState(
+                            isLoading = false,
+                            domain = domain,
+                            endpointLabel = provider.displayName,
+                            error = err.message ?: "Gagal melakukan resolusi DNS.",
+                        )
+                }
         }
     }
 
@@ -2698,18 +2919,21 @@ class BrowserViewModel(
             }
         }
         val dom = UrlHelper.extractDomain(url)
-        _tabs.value = _tabs.value.map { tab ->
-            if (tab.id == tabId) {
-                tab.copy(
-                    url = url,
-                    domain = dom,
-                    isHomepage = false,
-                    isLoading = true,
-                    progress = 15,
-                    errorMessage = null
-                )
-            } else tab
-        }
+        _tabs.value =
+            _tabs.value.map { tab ->
+                if (tab.id == tabId) {
+                    tab.copy(
+                        url = url,
+                        domain = dom,
+                        isHomepage = false,
+                        isLoading = true,
+                        progress = 15,
+                        errorMessage = null,
+                    )
+                } else {
+                    tab
+                }
+            }
         if (dom.isNotBlank()) {
             FaviconCache.getMemory(dom)?.let { cached ->
                 _tabFavicons.value = _tabFavicons.value + (tabId to cached)
@@ -2729,27 +2953,33 @@ class BrowserViewModel(
         url: String,
         title: String,
         canGoBack: Boolean,
-        canGoForward: Boolean
+        canGoForward: Boolean,
     ) {
         val dom = UrlHelper.extractDomain(url)
         var tabIsIncognito = false
-        _tabs.value = _tabs.value.map { tab ->
-            if (tab.id == tabId) {
-                tabIsIncognito = tab.isIncognito
-                tab.copy(
-                    url = url,
-                    domain = dom,
-                    title = title,
-                    isHomepage = false,
-                    canGoBack = canGoBack,
-                    canGoForward = canGoForward,
-                    isLoading = false,
-                    progress = 100
-                )
-            } else tab
-        }
+        _tabs.value =
+            _tabs.value.map { tab ->
+                if (tab.id == tabId) {
+                    tabIsIncognito = tab.isIncognito
+                    tab.copy(
+                        url = url,
+                        domain = dom,
+                        title = title,
+                        isHomepage = false,
+                        canGoBack = canGoBack,
+                        canGoForward = canGoForward,
+                        isLoading = false,
+                        progress = 100,
+                    )
+                } else {
+                    tab
+                }
+            }
         persistTabs()
-        if (!tabIsIncognito && url.isNotBlank() && (url != lastRecordedHistoryUrl || (title.isNotBlank() && title != dom && title != url))) {
+        if (!tabIsIncognito &&
+            url.isNotBlank() &&
+            (url != lastRecordedHistoryUrl || (title.isNotBlank() && title != dom && title != url))
+        ) {
             lastRecordedHistoryUrl = url
             viewModelScope.launch {
                 repository.recordHistory(title = title, url = url, domain = dom)
@@ -2759,14 +2989,21 @@ class BrowserViewModel(
     }
 
     override fun onProgressChanged(tabId: Long, progress: Int) {
-        _tabs.value = _tabs.value.map { tab ->
-            if (tab.id == tabId) {
-                tab.copy(progress = progress, isLoading = progress < 100)
-            } else tab
-        }
+        _tabs.value =
+            _tabs.value.map { tab ->
+                if (tab.id == tabId) {
+                    tab.copy(progress = progress, isLoading = progress < 100)
+                } else {
+                    tab
+                }
+            }
     }
 
-    override fun onFaviconReceived(tabId: Long, domain: String, icon: Bitmap) {
+    override fun onFaviconReceived(
+        tabId: Long,
+        domain: String,
+        icon: Bitmap,
+    ) {
         if (icon.isRecycled || domain.isBlank()) return
         val scaled = FaviconCache.scaleForFavicon(icon)
         _tabFavicons.value = _tabFavicons.value + (tabId to scaled)
@@ -2780,24 +3017,28 @@ class BrowserViewModel(
     }
 
     override fun onTitleChanged(tabId: Long, title: String) {
-        _tabs.value = _tabs.value.map { tab ->
-            if (tab.id == tabId) tab.copy(title = title) else tab
-        }
+        _tabs.value =
+            _tabs.value.map { tab ->
+                if (tab.id == tabId) tab.copy(title = title) else tab
+            }
     }
 
     override fun onPageError(tabId: Long, description: String) {
-        _tabs.value = _tabs.value.map { tab ->
-            if (tab.id == tabId) {
-                tab.copy(isLoading = false, progress = 100, errorMessage = description)
-            } else tab
-        }
+        _tabs.value =
+            _tabs.value.map { tab ->
+                if (tab.id == tabId) {
+                    tab.copy(isLoading = false, progress = 100, errorMessage = description)
+                } else {
+                    tab
+                }
+            }
     }
 
     override fun onDownloadRequested(
         url: String,
         userAgent: String,
         contentDisposition: String,
-        mimeType: String
+        mimeType: String,
     ) {
         val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
         val app = getApplication<Application>()
@@ -2807,49 +3048,52 @@ class BrowserViewModel(
             viewModelScope.launch {
                 val rowId = repository.recordDownload(fileName, url, mimeType, -1L)
                 showToast("Mengunduh $fileName")
-                val bytesWritten = withContext(Dispatchers.IO) {
-                    runCatching {
-                        val treeUri = Uri.parse(customTreeUriStr)
-                        val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
-                        val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
-                        val resolvedMime = mimeType.ifBlank { "application/octet-stream" }
-                        val destUri = DocumentsContract.createDocument(
-                            app.contentResolver,
-                            parentDocUri,
-                            resolvedMime,
-                            fileName
-                        ) ?: error("Could not create document in chosen folder")
+                val bytesWritten =
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            val treeUri = Uri.parse(customTreeUriStr)
+                            val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
+                            val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+                            val resolvedMime = mimeType.ifBlank { "application/octet-stream" }
+                            val destUri =
+                                DocumentsContract.createDocument(
+                                    app.contentResolver,
+                                    parentDocUri,
+                                    resolvedMime,
+                                    fileName,
+                                ) ?: error("Could not create document in chosen folder")
 
-                        val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                            instanceFollowRedirects = true
-                            connectTimeout = 20_000
-                            readTimeout = 30_000
-                            if (userAgent.isNotBlank()) setRequestProperty("User-Agent", userAgent)
-                            val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
-                            if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
-                        }
-                        try {
-                            val code = conn.responseCode
-                            if (code !in 200..299) error("HTTP $code")
-                            var total = 0L
-                            conn.inputStream.use { input ->
-                                app.contentResolver.openOutputStream(destUri)?.use { output ->
-                                    val buf = ByteArray(16 * 1024)
-                                    while (true) {
-                                        val read = input.read(buf)
-                                        if (read <= 0) break
-                                        output.write(buf, 0, read)
-                                        total += read
-                                    }
-                                    output.flush()
-                                } ?: error("Could not open output stream")
+                            val conn =
+                                (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                                    instanceFollowRedirects = true
+                                    connectTimeout = 20_000
+                                    readTimeout = 30_000
+                                    if (userAgent.isNotBlank()) setRequestProperty("User-Agent", userAgent)
+                                    val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
+                                    if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
+                                }
+                            try {
+                                val code = conn.responseCode
+                                if (code !in 200..299) error("HTTP $code")
+                                var total = 0L
+                                conn.inputStream.use { input ->
+                                    app.contentResolver.openOutputStream(destUri)?.use { output ->
+                                        val buf = ByteArray(16 * 1024)
+                                        while (true) {
+                                            val read = input.read(buf)
+                                            if (read <= 0) break
+                                            output.write(buf, 0, read)
+                                            total += read
+                                        }
+                                        output.flush()
+                                    } ?: error("Could not open output stream")
+                                }
+                                total
+                            } finally {
+                                conn.disconnect()
                             }
-                            total
-                        } finally {
-                            conn.disconnect()
-                        }
-                    }.getOrNull()
-                }
+                        }.getOrNull()
+                    }
                 if (bytesWritten != null) {
                     repository.updateDownloadStatus(rowId, "Selesai", bytesWritten)
                     showToast("Selesai: $fileName")
@@ -2862,17 +3106,19 @@ class BrowserViewModel(
         }
 
         val dm = app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val sysId = runCatching {
-            val req = DownloadManager.Request(Uri.parse(url)).apply {
-                setTitle(fileName)
-                setDescription("Nox Download")
-                setMimeType(mimeType)
-                if (userAgent.isNotBlank()) addRequestHeader("User-Agent", userAgent)
-                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-            }
-            dm.enqueue(req)
-        }.getOrDefault(-1L)
+        val sysId =
+            runCatching {
+                val req =
+                    DownloadManager.Request(Uri.parse(url)).apply {
+                        setTitle(fileName)
+                        setDescription("Nox Download")
+                        setMimeType(mimeType)
+                        if (userAgent.isNotBlank()) addRequestHeader("User-Agent", userAgent)
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                    }
+                dm.enqueue(req)
+            }.getOrDefault(-1L)
 
         viewModelScope.launch {
             val rowId = repository.recordDownload(fileName, url, mimeType, sysId)
@@ -2889,20 +3135,30 @@ class BrowserViewModel(
                             if (cursor.moveToFirst()) {
                                 val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
                                 val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-                                val status = if (statusCol >= 0) cursor.getInt(statusCol) else DownloadManager.STATUS_RUNNING
+                                val status =
+                                    if (statusCol >=
+                                        0
+                                    ) {
+                                        cursor.getInt(statusCol)
+                                    } else {
+                                        DownloadManager.STATUS_RUNNING
+                                    }
                                 val totalBytes = if (totalCol >= 0) cursor.getLong(totalCol).coerceAtLeast(0L) else 0L
                                 when (status) {
                                     DownloadManager.STATUS_SUCCESSFUL -> {
                                         repository.updateDownloadStatus(rowId, "Selesai", totalBytes)
                                         done = true
                                     }
+
                                     DownloadManager.STATUS_FAILED -> {
                                         repository.updateDownloadStatus(rowId, "Gagal", totalBytes)
                                         done = true
                                     }
+
                                     DownloadManager.STATUS_PAUSED -> {
                                         repository.updateDownloadStatus(rowId, "Dijeda", totalBytes)
                                     }
+
                                     else -> {
                                         if (totalBytes > 0L) {
                                             repository.updateDownloadStatus(rowId, "Mengunduh", totalBytes)
@@ -2923,7 +3179,11 @@ class BrowserViewModel(
         }
     }
 
-    override fun onFindResult(tabId: Long, activeIndex: Int, totalMatches: Int) {
+    override fun onFindResult(
+        tabId: Long,
+        activeIndex: Int,
+        totalMatches: Int,
+    ) {
         if (tabId == _activeTabId.value) {
             _findActiveIndex.value = activeIndex
             _findMatchCount.value = totalMatches
@@ -2931,24 +3191,36 @@ class BrowserViewModel(
     }
 
     override fun onScrollDirectionChanged(scrollingDown: Boolean) {
-        if (settings.value.autoHideToolbars && !_isEditingAddress.value && !_isFindOpen.value && !isPillExpanded && !_isGameMode.value) {
+        if (settings.value.autoHideToolbars &&
+            !_isEditingAddress.value &&
+            !_isFindOpen.value &&
+            !isPillExpanded &&
+            !_isGameMode.value
+        ) {
             _toolbarsHidden.value = scrollingDown
         } else if (!settings.value.autoHideToolbars) {
             _toolbarsHidden.value = false
         }
     }
 
-    override fun onNetworkRequest(tabId: Long, method: String, url: String, resourceType: String, blocked: Boolean) {
+    override fun onNetworkRequest(
+        tabId: Long,
+        method: String,
+        url: String,
+        resourceType: String,
+        blocked: Boolean,
+    ) {
         val dom = UrlHelper.extractDomain(url)
-        val entry = NetworkLogEntry(
-            id = logSeq.getAndIncrement(),
-            tabId = tabId,
-            method = method,
-            url = url,
-            domain = dom,
-            resourceType = resourceType,
-            blocked = blocked
-        )
+        val entry =
+            NetworkLogEntry(
+                id = logSeq.getAndIncrement(),
+                tabId = tabId,
+                method = method,
+                url = url,
+                domain = dom,
+                resourceType = resourceType,
+                blocked = blocked,
+            )
         synchronized(networkLock) {
             networkLogBuffer.addFirst(entry)
             if (networkLogBuffer.size > 250) {
@@ -2968,18 +3240,19 @@ class BrowserViewModel(
         url: String,
         title: String,
         category: SniffedCategory,
-        mimeHint: String
+        mimeHint: String,
     ) {
         synchronized(networkLock) {
             if (sniffedBuffer.any { it.url == url && it.tabId == tabId }) return
-            val item = SniffedResource(
-                id = "${tabId}_${url.hashCode()}",
-                tabId = tabId,
-                url = url,
-                title = title.ifBlank { category.label },
-                category = category,
-                mimeHint = mimeHint
-            )
+            val item =
+                SniffedResource(
+                    id = "${tabId}_${url.hashCode()}",
+                    tabId = tabId,
+                    url = url,
+                    title = title.ifBlank { category.label },
+                    category = category,
+                    mimeHint = mimeHint,
+                )
             sniffedBuffer.addFirst(item)
             if (sniffedBuffer.size > 150) {
                 sniffedBuffer.removeLast()
@@ -3002,7 +3275,12 @@ class BrowserViewModel(
         showToast("Elemen iklan disembunyikan ($cssSelector).")
     }
 
-    override fun onPasswordFormSubmitted(domain: String, url: String, username: String, password: String) {
+    override fun onPasswordFormSubmitted(
+        domain: String,
+        url: String,
+        username: String,
+        password: String,
+    ) {
         if (activeTab.value?.isIncognito == true) return
         val cfg = settings.value
         if (!cfg.offerToSavePasswords) return
@@ -3018,14 +3296,15 @@ class BrowserViewModel(
 
     override fun onShowFileChooser(
         filePathCallback: ValueCallback<Array<Uri>>,
-        fileChooserParams: WebChromeClient.FileChooserParams?
+        fileChooserParams: WebChromeClient.FileChooserParams?,
     ): Boolean {
         runCatching { pendingFilePathCallback?.onReceiveValue(null) }
         pendingFilePathCallback = filePathCallback
-        _pendingFileChooser.value = PendingFileChooserRequest(
-            id = System.nanoTime(),
-            params = fileChooserParams
-        )
+        _pendingFileChooser.value =
+            PendingFileChooserRequest(
+                id = System.nanoTime(),
+                params = fileChooserParams,
+            )
         return true
     }
 
@@ -3039,7 +3318,7 @@ class BrowserViewModel(
     override fun onShowCustomView(
         tabId: Long,
         view: View,
-        callback: WebChromeClient.CustomViewCallback
+        callback: WebChromeClient.CustomViewCallback,
     ) {
         val prev = _customVideoView.value
         if (prev != null && prev.view !== view) {
@@ -3065,7 +3344,7 @@ class BrowserViewModel(
         isIncognito: Boolean,
         url: String,
         isUserGesture: Boolean,
-        popupsMode: String
+        popupsMode: String,
     ) {
         if (popupsMode == "Blocked") {
             showToast("Pop-up diblokir oleh pengaturan situs.")
@@ -3076,11 +3355,12 @@ class BrowserViewModel(
         if (popupsMode == "Allowed" || isUserGesture) {
             openUrlInNewTab(clean, isIncognito = isIncognito)
         } else {
-            _pendingPopupRequest.value = PendingPopupRequest(
-                sourceTabId = sourceTabId,
-                isIncognito = isIncognito,
-                url = clean
-            )
+            _pendingPopupRequest.value =
+                PendingPopupRequest(
+                    sourceTabId = sourceTabId,
+                    isIncognito = isIncognito,
+                    url = clean,
+                )
         }
     }
 
@@ -3097,64 +3377,82 @@ class BrowserViewModel(
     override fun onGeolocationPermissionRequested(
         origin: String,
         isIncognito: Boolean,
-        callback: GeolocationPermissions.Callback
+        callback: GeolocationPermissions.Callback,
     ) {
         val ctx = getApplication<Application>()
-        val hasFine = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val hasCoarse = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasFine =
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        val hasCoarse =
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
         if (hasFine || hasCoarse) {
             callback.invoke(origin, true, !isIncognito)
             return
         }
         _pendingWebPermission.value?.onResult?.invoke(emptyMap())
-        _pendingWebPermission.value = PendingWebPermissionRequest(
-            id = System.nanoTime(),
-            androidPermissions = listOf(
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ),
-            onResult = { results ->
-                val granted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                    results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-                callback.invoke(origin, granted, granted && !isIncognito)
-            }
-        )
+        _pendingWebPermission.value =
+            PendingWebPermissionRequest(
+                id = System.nanoTime(),
+                androidPermissions =
+                    listOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ),
+                onResult = { results ->
+                    val granted =
+                        results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                            results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+                    callback.invoke(origin, granted, granted && !isIncognito)
+                },
+            )
     }
 
     override fun onWebPermissionRequested(
         request: PermissionRequest,
         requiredAndroidPermissions: List<String>,
-        grantedResources: List<String>
+        grantedResources: List<String>,
     ) {
         val ctx = getApplication<Application>()
-        val missing = requiredAndroidPermissions.filter { perm ->
-            ContextCompat.checkSelfPermission(ctx, perm) != PackageManager.PERMISSION_GRANTED
-        }
+        val missing =
+            requiredAndroidPermissions.filter { perm ->
+                ContextCompat.checkSelfPermission(ctx, perm) != PackageManager.PERMISSION_GRANTED
+            }
         if (missing.isEmpty()) {
             request.grant(grantedResources.toTypedArray())
             return
         }
         _pendingWebPermission.value?.onResult?.invoke(emptyMap())
-        _pendingWebPermission.value = PendingWebPermissionRequest(
-            id = System.nanoTime(),
-            androidPermissions = missing,
-            onResult = { _ ->
-                val finalGranted = grantedResources.filter { res ->
-                    when (res) {
-                        PermissionRequest.RESOURCE_VIDEO_CAPTURE ->
-                            ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                        PermissionRequest.RESOURCE_AUDIO_CAPTURE ->
-                            ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                        else -> true
+        _pendingWebPermission.value =
+            PendingWebPermissionRequest(
+                id = System.nanoTime(),
+                androidPermissions = missing,
+                onResult = { _ ->
+                    val finalGranted =
+                        grantedResources.filter { res ->
+                            when (res) {
+                                PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
+                                    ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) ==
+                                        PackageManager.PERMISSION_GRANTED
+                                }
+
+                                PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
+                                    ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
+                                        PackageManager.PERMISSION_GRANTED
+                                }
+
+                                else -> {
+                                    true
+                                }
+                            }
+                        }
+                    if (finalGranted.isNotEmpty()) {
+                        runCatching { request.grant(finalGranted.toTypedArray()) }
+                    } else {
+                        runCatching { request.deny() }
                     }
-                }
-                if (finalGranted.isNotEmpty()) {
-                    runCatching { request.grant(finalGranted.toTypedArray()) }
-                } else {
-                    runCatching { request.deny() }
-                }
-            }
-        )
+                },
+            )
     }
 
     fun completeWebPermission(results: Map<String, Boolean>) {
@@ -3174,35 +3472,43 @@ class BrowserViewModel(
     }
 
     override fun onRenderProcessGone(tabId: Long, didCrash: Boolean) {
-        val msg = if (didCrash) {
-            "Proses halaman terhenti. Ketuk Muat ulang untuk memulihkan tab."
-        } else {
-            "Halaman dibersihkan sistem untuk menghemat memori. Ketuk Muat ulang."
-        }
-        _tabs.value = _tabs.value.map { tab ->
-            if (tab.id == tabId) tab.copy(isLoading = false, errorMessage = msg) else tab
-        }
+        val msg =
+            if (didCrash) {
+                "Proses halaman terhenti. Ketuk Muat ulang untuk memulihkan tab."
+            } else {
+                "Halaman dibersihkan sistem untuk menghemat memori. Ketuk Muat ulang."
+            }
+        _tabs.value =
+            _tabs.value.map { tab ->
+                if (tab.id == tabId) tab.copy(isLoading = false, errorMessage = msg) else tab
+            }
         if (tabId == _activeTabId.value) {
             showToast(msg)
         }
     }
 
     fun openUrlInNewTab(url: String, isIncognito: Boolean) {
-        val cleanUrl = if (url.startsWith("http://", ignoreCase = true) ||
-            url.startsWith("https://", ignoreCase = true)
-        ) url else "https://$url"
+        val cleanUrl =
+            if (url.startsWith("http://", ignoreCase = true) ||
+                url.startsWith("https://", ignoreCase = true)
+            ) {
+                url
+            } else {
+                "https://$url"
+            }
         val dom = UrlHelper.extractDomain(cleanUrl)
-        val newTab = BrowserTab(
-            id = nextTabId(),
-            title = dom.ifBlank { "Tab baru" },
-            url = cleanUrl,
-            domain = dom,
-            isHomepage = false,
-            isIncognito = isIncognito,
-            isDesktopSite = settings.value.desktopSiteGlobal,
-            isLoading = true,
-            progress = 10
-        )
+        val newTab =
+            BrowserTab(
+                id = nextTabId(),
+                title = dom.ifBlank { "Tab baru" },
+                url = cleanUrl,
+                domain = dom,
+                isHomepage = false,
+                isIncognito = isIncognito,
+                isDesktopSite = settings.value.desktopSiteGlobal,
+                isLoading = true,
+                progress = 10,
+            )
         _tabs.value = _tabs.value + newTab
         _activeTabId.value = newTab.id
         _isEditingAddress.value = false
@@ -3236,8 +3542,11 @@ class BrowserViewModel(
                 cfg.copy(siteConfigOverrides = nextMap)
             }
             showToast(
-                if (enabledAfter) "Pemblokir konten aktif untuk $clean."
-                else "Pemblokir konten dijeda untuk $clean."
+                if (enabledAfter) {
+                    "Pemblokir konten aktif untuk $clean."
+                } else {
+                    "Pemblokir konten dijeda untuk $clean."
+                },
             )
             val currentTab = activeTab.value
             if (currentTab != null && !currentTab.isHomepage && currentTab.domain.equals(clean, ignoreCase = true)) {
@@ -3262,7 +3571,7 @@ class BrowserViewModel(
             repository.updateSettings { cfg ->
                 cfg.copy(
                     adBlockingEnabled = true,
-                    customAdFilters = (cfg.customAdFilters + clean).distinct()
+                    customAdFilters = (cfg.customAdFilters + clean).distinct(),
                 )
             }
         }
@@ -3292,25 +3601,27 @@ class BrowserViewModel(
         if (_isUpdatingFilters.value) return
         _isUpdatingFilters.value = true
         viewModelScope.launch {
-            val res = withContext(Dispatchers.IO) {
-                runCatching { AdBlockerEngine.downloadFilterList(url) }
-            }
-            res.onSuccess { (text, count) ->
-                repository.saveAdSubscription(
-                    AdFilterSubscriptionEntity(
-                        name = name,
-                        url = url,
-                        enabled = true,
-                        ruleCount = count,
-                        rulesText = text,
-                        lastUpdatedAt = System.currentTimeMillis()
+            val res =
+                withContext(Dispatchers.IO) {
+                    runCatching { AdBlockerEngine.downloadFilterList(url) }
+                }
+            res
+                .onSuccess { (text, count) ->
+                    repository.saveAdSubscription(
+                        AdFilterSubscriptionEntity(
+                            name = name,
+                            url = url,
+                            enabled = true,
+                            ruleCount = count,
+                            rulesText = text,
+                            lastUpdatedAt = System.currentTimeMillis(),
+                        ),
                     )
-                )
-                repository.updateSettings { it.copy(adBlockingEnabled = true) }
-                showToast("$name dimuat ($count aturan).")
-            }.onFailure { err ->
-                showToast("Gagal unduh filter: ${err.message ?: "error"}")
-            }
+                    repository.updateSettings { it.copy(adBlockingEnabled = true) }
+                    showToast("$name dimuat ($count aturan).")
+                }.onFailure { err ->
+                    showToast("Gagal unduh filter: ${err.message ?: "error"}")
+                }
             _isUpdatingFilters.value = false
         }
     }
@@ -3323,21 +3634,25 @@ class BrowserViewModel(
         viewModelScope.launch { repository.deleteAdSubscription(id) }
     }
 
-    private fun updateIntervalMillis(label: String): Long? = when (label.lowercase()) {
-        "every day" -> 24L * 60 * 60 * 1000
-        "every 3 days" -> 3L * 24 * 60 * 60 * 1000
-        "every week" -> 7L * 24 * 60 * 60 * 1000
-        else -> null
-    }
+    private fun updateIntervalMillis(label: String): Long? =
+        when (label.lowercase()) {
+            "every day" -> 24L * 60 * 60 * 1000
+            "every 3 days" -> 3L * 24 * 60 * 60 * 1000
+            "every week" -> 7L * 24 * 60 * 60 * 1000
+            else -> null
+        }
 
     private fun isOnUnmeteredWifi(): Boolean {
-        val cm = getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            ?: return false
+        val cm =
+            getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return false
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+            (
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            )
     }
 
     private fun startPeriodicFilterAutoUpdate() {
@@ -3347,7 +3662,11 @@ class BrowserViewModel(
                 runCatching {
                     val cfg = repository.getSettingsSnapshot()
                     val intervalMs = updateIntervalMillis(cfg.scriptsUpdateInterval)
-                    if (cfg.adBlockingEnabled && intervalMs != null && !_isUpdatingFilters.value && isOnUnmeteredWifi()) {
+                    if (cfg.adBlockingEnabled &&
+                        intervalMs != null &&
+                        !_isUpdatingFilters.value &&
+                        isOnUnmeteredWifi()
+                    ) {
                         val prefs = repository.getAppPreferencesSnapshot()
                         val now = System.currentTimeMillis()
                         val subs = repository.getAdSubscriptionsSnapshot().filter { it.enabled && it.url.isNotBlank() }
@@ -3361,8 +3680,8 @@ class BrowserViewModel(
                                             sub.copy(
                                                 ruleCount = count,
                                                 rulesText = rulesText,
-                                                lastUpdatedAt = System.currentTimeMillis()
-                                            )
+                                                lastUpdatedAt = System.currentTimeMillis(),
+                                            ),
                                         )
                                         updatedAny = true
                                     }
@@ -3392,8 +3711,8 @@ class BrowserViewModel(
                                 sub.copy(
                                     ruleCount = count,
                                     rulesText = text,
-                                    lastUpdatedAt = System.currentTimeMillis()
-                                )
+                                    lastUpdatedAt = System.currentTimeMillis(),
+                                ),
                             )
                             updatedCount++
                         }
@@ -3482,24 +3801,30 @@ class BrowserViewModel(
                 repository.setLastScriptUpdateAt(System.currentTimeMillis())
             }
             _isUpdatingScripts.value = false
-            showToast(if (all.isEmpty()) "Tidak ada script dengan URL sumber." else "Script diperbarui: $ok/${all.size}.")
+            showToast(
+                if (all.isEmpty()) "Tidak ada script dengan URL sumber." else "Script diperbarui: $ok/${all.size}.",
+            )
         }
     }
 
-    private fun fetchPlainText(urlStr: String): String? = runCatching {
-        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 12_000
-            setRequestProperty("User-Agent", "NoxBrowser/1.0")
-        }
-        try {
-            if (conn.responseCode in 200..299) {
-                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } else null
-        } finally {
-            conn.disconnect()
-        }
-    }.getOrNull()
+    private fun fetchPlainText(urlStr: String): String? =
+        runCatching {
+            val conn =
+                (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 12_000
+                    setRequestProperty("User-Agent", "NoxBrowser/1.0")
+                }
+            try {
+                if (conn.responseCode in 200..299) {
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } else {
+                    null
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
 
     // --- Translate & Read Aloud ---
     fun translateActivePage(targetLang: String) {
@@ -3538,12 +3863,16 @@ class BrowserViewModel(
     }
 
     fun readAloudPrev() = readAloudEngine.stepChunk(-1)
+
     fun readAloudTogglePause() = readAloudEngine.togglePauseResume()
+
     fun readAloudNext() = readAloudEngine.stepChunk(1)
+
     fun readAloudCycleRate() {
         val nextRate = readAloudEngine.cycleSpeechRate()
         viewModelScope.launch { repository.setReadAloudSpeechRate(nextRate) }
     }
+
     fun readAloudStop() = readAloudEngine.stop()
 
     // --- Resource Sniffer & Network Log ---
@@ -3574,39 +3903,50 @@ class BrowserViewModel(
     }
 
     fun playMediaExternally(context: Context, item: SniffedResource) {
-        val mime = when (item.category) {
-            SniffedCategory.VIDEO -> "video/*"
-            SniffedCategory.AUDIO -> "audio/*"
-            else -> "*/*"
-        }
-        val pref = settings.value.externalVideoPlayer
-        val pkg = when (pref) {
-            "VLC" -> "org.videolan.vlc"
-            "1DM" -> "idm.internet.download.manager"
-            "Perambaan 1DM" -> "idm.internet.download.manager.plus"
-            else -> null
-        }
-        val ok = runCatching {
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(Uri.parse(item.url), mime)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (pkg != null) setPackage(pkg)
+        val mime =
+            when (item.category) {
+                SniffedCategory.VIDEO -> "video/*"
+                SniffedCategory.AUDIO -> "audio/*"
+                else -> "*/*"
             }
-            context.startActivity(
-                if (pkg != null) intent else Intent.createChooser(intent, "Putar dengan").apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            )
-        }.isSuccess
+        val pref = settings.value.externalVideoPlayer
+        val pkg =
+            when (pref) {
+                "VLC" -> "org.videolan.vlc"
+                "1DM" -> "idm.internet.download.manager"
+                "Perambaan 1DM" -> "idm.internet.download.manager.plus"
+                else -> null
+            }
+        val ok =
+            runCatching {
+                val intent =
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(Uri.parse(item.url), mime)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        if (pkg != null) setPackage(pkg)
+                    }
+                context.startActivity(
+                    if (pkg != null) {
+                        intent
+                    } else {
+                        Intent.createChooser(intent, "Putar dengan").apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    },
+                )
+            }.isSuccess
         if (!ok && pkg != null) {
             runCatching {
-                val fallback = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(Uri.parse(item.url), mime)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(Intent.createChooser(fallback, "Putar dengan").apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
+                val fallback =
+                    Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(Uri.parse(item.url), mime)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                context.startActivity(
+                    Intent.createChooser(fallback, "Putar dengan").apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
             }.onFailure { showToast("Tidak ada pemutar media eksternal.") }
         } else if (!ok) {
             showToast("Tidak ada pemutar media eksternal.")
@@ -3632,7 +3972,7 @@ class BrowserViewModel(
                         url = tab.url,
                         domain = tab.domain,
                         filePath = savedPath,
-                        sizeBytes = file.length()
+                        sizeBytes = file.length(),
                     )
                     showToast("Halaman disimpan untuk offline.")
                 }
@@ -3667,9 +4007,22 @@ class BrowserViewModel(
     }
 
     // --- Password Manager ---
-    fun savePasswordEntry(id: Long, title: String, url: String, username: String, password: String) {
+    fun savePasswordEntry(
+        id: Long,
+        title: String,
+        url: String,
+        username: String,
+        password: String,
+    ) {
         viewModelScope.launch {
-            val res = repository.savePassword(id = id, title = title, url = url, username = username, plainPassword = password)
+            val res =
+                repository.savePassword(
+                    id = id,
+                    title = title,
+                    url = url,
+                    username = username,
+                    plainPassword = password,
+                )
             if (res.isSuccess) {
                 showToast("Kata sandi tersimpan aman.")
             } else {
@@ -3683,7 +4036,13 @@ class BrowserViewModel(
     }
 
     fun addNeverSavePasswordDomain(domain: String) {
-        val clean = domain.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore("/")
+        val clean =
+            domain
+                .trim()
+                .lowercase()
+                .removePrefix("https://")
+                .removePrefix("http://")
+                .substringBefore("/")
         if (clean.isEmpty()) return
         viewModelScope.launch {
             repository.updateSettings { cfg ->
@@ -3719,14 +4078,19 @@ class BrowserViewModel(
 
     fun importPasswordsCsvFromUri(context: Context, uri: Uri) {
         viewModelScope.launch {
-            val count = withGlobalLoading("Mengimpor kata sandi…") {
-                val raw = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    }.getOrNull()
+            val count =
+                withGlobalLoading("Mengimpor kata sandi…") {
+                    val raw =
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                context.contentResolver
+                                    .openInputStream(uri)
+                                    ?.bufferedReader()
+                                    ?.use { it.readText() }
+                            }.getOrNull()
+                        }
+                    if (raw.isNullOrBlank()) null else repository.importPasswordsCsv(raw)
                 }
-                if (raw.isNullOrBlank()) null else repository.importPasswordsCsv(raw)
-            }
             if (count == null) {
                 showToast("File CSV tidak dapat dibaca.")
             } else {
@@ -3737,14 +4101,18 @@ class BrowserViewModel(
 
     fun exportPasswordsCsvToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
-            val ok = withGlobalLoading("Mengekspor kata sandi…") {
-                val csv = repository.exportPasswordsCsv()
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
-                    }.isSuccess
+            val ok =
+                withGlobalLoading("Mengekspor kata sandi…") {
+                    val csv = repository.exportPasswordsCsv()
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.contentResolver
+                                .openOutputStream(
+                                    uri,
+                                )?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
+                        }.isSuccess
+                    }
                 }
-            }
             showToast(if (ok) "CSV diekspor. Hapus file setelah dipakai." else "Gagal mengekspor CSV.")
         }
     }
@@ -3752,10 +4120,11 @@ class BrowserViewModel(
     // --- WebDAV Sync & Full Backup ---
     fun saveWebDavConfig(draft: WebDavSyncSettings, plainPassword: String) {
         viewModelScope.launch {
-            val encrypted = PasswordCrypto.encrypt(plainPassword).getOrElse {
-                showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
-                return@launch
-            }
+            val encrypted =
+                PasswordCrypto.encrypt(plainPassword).getOrElse {
+                    showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
+                    return@launch
+                }
             repository.updateSettings { cfg ->
                 cfg.copy(webDavSync = draft.copy(encryptedPassword = encrypted))
             }
@@ -3767,33 +4136,45 @@ class BrowserViewModel(
         if (_isSyncingWebDav.value) return
         _isSyncingWebDav.value = true
         viewModelScope.launch {
-            val encrypted = PasswordCrypto.encrypt(plainPassword).getOrElse {
-                _isSyncingWebDav.value = false
-                showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
-                return@launch
-            }
-            val payload = repository.exportFullBackupJson(
-                includeFavorites = draft.syncFavorites,
-                includeBookmarks = draft.syncBookmarks,
-                includeSettings = draft.syncSettings,
-                includeScripts = true,
-                includeAdFilters = true
-            )
-            val res = withContext(Dispatchers.IO) {
-                runCatching { WebDavSyncClient.uploadBackup(draft.serverUrl, draft.username, plainPassword, payload) }
-            }
+            val encrypted =
+                PasswordCrypto.encrypt(plainPassword).getOrElse {
+                    _isSyncingWebDav.value = false
+                    showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
+                    return@launch
+                }
+            val payload =
+                repository.exportFullBackupJson(
+                    includeFavorites = draft.syncFavorites,
+                    includeBookmarks = draft.syncBookmarks,
+                    includeSettings = draft.syncSettings,
+                    includeScripts = true,
+                    includeAdFilters = true,
+                )
+            val res =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        WebDavSyncClient.uploadBackup(
+                            draft.serverUrl,
+                            draft.username,
+                            plainPassword,
+                            payload,
+                        )
+                    }
+                }
             val now = System.currentTimeMillis()
-            val status = res.fold(
-                onSuccess = { "Unggah berhasil (HTTP $it)" },
-                onFailure = { "Gagal: ${it.message ?: "error"}" }
-            )
+            val status =
+                res.fold(
+                    onSuccess = { "Unggah berhasil (HTTP $it)" },
+                    onFailure = { "Gagal: ${it.message ?: "error"}" },
+                )
             repository.updateSettings { cfg ->
                 cfg.copy(
-                    webDavSync = draft.copy(
-                        encryptedPassword = encrypted,
-                        lastSyncAt = now,
-                        lastSyncStatus = status
-                    )
+                    webDavSync =
+                        draft.copy(
+                            encryptedPassword = encrypted,
+                            lastSyncAt = now,
+                            lastSyncStatus = status,
+                        ),
                 )
             }
             _isSyncingWebDav.value = false
@@ -3805,37 +4186,41 @@ class BrowserViewModel(
         if (_isSyncingWebDav.value) return
         _isSyncingWebDav.value = true
         viewModelScope.launch {
-            val encrypted = PasswordCrypto.encrypt(plainPassword).getOrElse {
-                _isSyncingWebDav.value = false
-                showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
-                return@launch
-            }
-            val res = withContext(Dispatchers.IO) {
-                runCatching { WebDavSyncClient.downloadBackup(draft.serverUrl, draft.username, plainPassword) }
-            }
+            val encrypted =
+                PasswordCrypto.encrypt(plainPassword).getOrElse {
+                    _isSyncingWebDav.value = false
+                    showToast("Gagal mengenkripsi, kata sandi tidak disimpan.")
+                    return@launch
+                }
+            val res =
+                withContext(Dispatchers.IO) {
+                    runCatching { WebDavSyncClient.downloadBackup(draft.serverUrl, draft.username, plainPassword) }
+                }
             val now = System.currentTimeMillis()
-            val status = res.fold(
-                onSuccess = { raw ->
-                    runCatching {
-                        repository.importFullBackupJson(
-                            raw = raw,
-                            importFavorites = draft.syncFavorites,
-                            importBookmarks = draft.syncBookmarks,
-                            importSettings = draft.syncSettings,
-                            importScripts = true,
-                            importAdFilters = true
-                        )
-                    }.getOrElse { "Format backup tidak valid." }
-                },
-                onFailure = { "Gagal: ${it.message ?: "error"}" }
-            )
+            val status =
+                res.fold(
+                    onSuccess = { raw ->
+                        runCatching {
+                            repository.importFullBackupJson(
+                                raw = raw,
+                                importFavorites = draft.syncFavorites,
+                                importBookmarks = draft.syncBookmarks,
+                                importSettings = draft.syncSettings,
+                                importScripts = true,
+                                importAdFilters = true,
+                            )
+                        }.getOrElse { "Format backup tidak valid." }
+                    },
+                    onFailure = { "Gagal: ${it.message ?: "error"}" },
+                )
             repository.updateSettings { cfg ->
                 cfg.copy(
-                    webDavSync = draft.copy(
-                        encryptedPassword = encrypted,
-                        lastSyncAt = now,
-                        lastSyncStatus = status
-                    )
+                    webDavSync =
+                        draft.copy(
+                            encryptedPassword = encrypted,
+                            lastSyncAt = now,
+                            lastSyncStatus = status,
+                        ),
                 )
             }
             _isSyncingWebDav.value = false
@@ -3845,39 +4230,52 @@ class BrowserViewModel(
 
     fun exportFullBackupToUri(context: Context, uri: Uri) {
         viewModelScope.launch {
-            val ok = withGlobalLoading("Membuat backup penuh…") {
-                val json = repository.exportFullBackupJson()
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-                    }.isSuccess
+            val ok =
+                withGlobalLoading("Membuat backup penuh…") {
+                    val json = repository.exportFullBackupJson()
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.contentResolver
+                                .openOutputStream(
+                                    uri,
+                                )?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                        }.isSuccess
+                    }
                 }
-            }
             showToast(if (ok) "Backup penuh berhasil diekspor." else "Gagal mengekspor data.")
         }
     }
 
     fun importFullBackupFromUri(context: Context, uri: Uri) {
         viewModelScope.launch {
-            val summary = withGlobalLoading("Memulihkan backup penuh…") {
-                val raw = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    }.getOrNull()
+            val summary =
+                withGlobalLoading("Memulihkan backup penuh…") {
+                    val raw =
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                context.contentResolver
+                                    .openInputStream(uri)
+                                    ?.bufferedReader()
+                                    ?.use { it.readText() }
+                            }.getOrNull()
+                        }
+                    if (raw.isNullOrBlank()) {
+                        "File backup tidak dapat dibaca."
+                    } else {
+                        runCatching { repository.importFullBackupJson(raw) }
+                            .getOrElse { "File backup tidak valid." }
+                    }
                 }
-                if (raw.isNullOrBlank()) {
-                    "File backup tidak dapat dibaca."
-                } else {
-                    runCatching { repository.importFullBackupJson(raw) }
-                        .getOrElse { "File backup tidak valid." }
-                }
-            }
             showToast(summary)
         }
     }
 
     // --- Misc Core Actions ---
-    fun copyTextToClipboard(context: Context, label: String, text: String) {
+    fun copyTextToClipboard(
+        context: Context,
+        label: String,
+        text: String,
+    ) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText(label, text))
         showToast("$label disalin.")
@@ -3893,16 +4291,19 @@ class BrowserViewModel(
             showToast("Launcher tidak mendukung pin pintasan.")
             return
         }
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            data = Uri.parse(tab.url)
-        }
-        val shortcut = ShortcutInfoCompat.Builder(context, "nox_${tab.url.hashCode()}")
-            .setShortLabel(tab.title.take(24).ifBlank { tab.domain })
-            .setLongLabel(tab.title.ifBlank { tab.domain })
-            .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
-            .setIntent(launchIntent)
-            .build()
+        val launchIntent =
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = Uri.parse(tab.url)
+            }
+        val shortcut =
+            ShortcutInfoCompat
+                .Builder(context, "nox_${tab.url.hashCode()}")
+                .setShortLabel(tab.title.take(24).ifBlank { tab.domain })
+                .setLongLabel(tab.title.ifBlank { tab.domain })
+                .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
+                .setIntent(launchIntent)
+                .build()
         ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
         showToast("Permintaan pintasan dikirim ke layar utama.")
     }
@@ -3929,25 +4330,28 @@ class BrowserViewModel(
         _isRefreshingLocalData.value = true
         viewModelScope.launch {
             val startedAt = System.currentTimeMillis()
-            val result = withContext(Dispatchers.IO) {
-                runCatching { repository.syncLocalEntities() }
-            }
+            val result =
+                withContext(Dispatchers.IO) {
+                    runCatching { repository.syncLocalEntities() }
+                }
             refreshCacheSize()
             rebuildAdBlocker(settings.value, adFilterSubscriptions.value)
             webViewPool?.updateUserScripts(userScripts.value)
             val elapsed = System.currentTimeMillis() - startedAt
             if (elapsed < 300L) delay(300L - elapsed)
             _isRefreshingLocalData.value = false
-            result.onSuccess { summary ->
-                val suffix = if (summary.prunedMissingFiles > 0) {
-                    " (${summary.prunedMissingFiles} file hilang dibersihkan)"
-                } else {
-                    ""
+            result
+                .onSuccess { summary ->
+                    val suffix =
+                        if (summary.prunedMissingFiles > 0) {
+                            " (${summary.prunedMissingFiles} file hilang dibersihkan)"
+                        } else {
+                            ""
+                        }
+                    showToast("$scopeLabel tersinkron$suffix.")
+                }.onFailure { err ->
+                    showToast("Gagal menyinkronkan $scopeLabel: ${err.message ?: "kesalahan"}")
                 }
-                showToast("$scopeLabel tersinkron$suffix.")
-            }.onFailure { err ->
-                showToast("Gagal menyinkronkan $scopeLabel: ${err.message ?: "kesalahan"}")
-            }
         }
     }
 
@@ -3956,7 +4360,7 @@ class BrowserViewModel(
         openOrSwitchToUrl(
             url = "https://safebrowsing.google.com/safebrowsing/report_badware/?url=$encoded",
             title = "Report Abuse",
-            forceNewTab = true
+            forceNewTab = true,
         )
     }
 
@@ -3974,8 +4378,8 @@ class BrowserViewModel(
                 isHttps = tab.url.startsWith("https://", ignoreCase = true),
                 blockedCount = tabBlocked,
                 sessionBlockedCount = _blockedSessionCount.value,
-                isAdBlockActive = effectiveBlock
-            )
+                isAdBlockActive = effectiveBlock,
+            ),
         )
     }
 
@@ -3983,92 +4387,166 @@ class BrowserViewModel(
         _contextMenuTarget.value = null
     }
 
-    fun handleContextMenuAction(context: Context, actionId: String, target: WebContextMenuTarget) {
+    fun handleContextMenuAction(
+        context: Context,
+        actionId: String,
+        target: WebContextMenuTarget,
+    ) {
         val link = target.linkUrl
         val img = target.imageUrl
         val pageUrl = target.pageUrl ?: activeTab.value?.url
         when (actionId) {
-            "open_new" -> if (!link.isNullOrBlank()) openOrSwitchToUrl(link, forceNewTab = true)
-            "open_incognito" -> if (!link.isNullOrBlank()) {
-                val dom = UrlHelper.extractDomain(link)
-                val incTab = BrowserTab(
-                    id = nextTabId(),
-                    title = dom.ifBlank { "Tab Incognito" },
-                    url = link,
-                    domain = dom,
-                    isHomepage = false,
-                    isIncognito = true,
-                    isDesktopSite = settings.value.desktopSiteGlobal
-                )
-                _tabs.value = _tabs.value + incTab
-                _activeTabId.value = incTab.id
-                webViewPool?.loadUrl(incTab, link, effectiveSettings())
-                showToast("Dibuka di tab Incognito.")
+            "open_new" -> {
+                if (!link.isNullOrBlank()) openOrSwitchToUrl(link, forceNewTab = true)
             }
-            "open_bg" -> if (!link.isNullOrBlank()) {
-                val dom = UrlHelper.extractDomain(link)
-                val bgTab = BrowserTab(
-                    id = nextTabId(),
-                    title = dom,
-                    url = link,
-                    domain = dom,
-                    isHomepage = false,
-                    isIncognito = activeTab.value?.isIncognito == true,
-                    isDesktopSite = settings.value.desktopSiteGlobal
-                )
-                _tabs.value = _tabs.value + bgTab
-                webViewPool?.loadUrl(bgTab, link, effectiveSettings())
-                persistTabs()
-                showToast("Dibuka di tab latar belakang.")
+
+            "open_incognito" -> {
+                if (!link.isNullOrBlank()) {
+                    val dom = UrlHelper.extractDomain(link)
+                    val incTab =
+                        BrowserTab(
+                            id = nextTabId(),
+                            title = dom.ifBlank { "Tab Incognito" },
+                            url = link,
+                            domain = dom,
+                            isHomepage = false,
+                            isIncognito = true,
+                            isDesktopSite = settings.value.desktopSiteGlobal,
+                        )
+                    _tabs.value = _tabs.value + incTab
+                    _activeTabId.value = incTab.id
+                    webViewPool?.loadUrl(incTab, link, effectiveSettings())
+                    showToast("Dibuka di tab Incognito.")
+                }
             }
-            "open_external" -> if (!link.isNullOrBlank()) {
-                val opened = runCatching {
-                    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).apply {
-                        addCategory(Intent.CATEGORY_BROWSABLE)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    context.startActivity(intent)
-                }.isSuccess
-                if (!opened) showToast("Tidak ada aplikasi untuk membuka tautan ini.")
+
+            "open_bg" -> {
+                if (!link.isNullOrBlank()) {
+                    val dom = UrlHelper.extractDomain(link)
+                    val bgTab =
+                        BrowserTab(
+                            id = nextTabId(),
+                            title = dom,
+                            url = link,
+                            domain = dom,
+                            isHomepage = false,
+                            isIncognito = activeTab.value?.isIncognito == true,
+                            isDesktopSite = settings.value.desktopSiteGlobal,
+                        )
+                    _tabs.value = _tabs.value + bgTab
+                    webViewPool?.loadUrl(bgTab, link, effectiveSettings())
+                    persistTabs()
+                    showToast("Dibuka di tab latar belakang.")
+                }
             }
-            "view_img", "pic_mode" -> if (!img.isNullOrBlank()) openOrSwitchToUrl(img, title = "Gambar", forceNewTab = true)
-            "dl_img", "save_img" -> if (!img.isNullOrBlank()) onDownloadRequested(img, "", "", "image/*")
-            "copy_img" -> if (!img.isNullOrBlank()) copyTextToClipboard(context, "URL gambar", img)
-            "share_img" -> if (!img.isNullOrBlank()) shareRawText(context, img, "Bagikan gambar")
-            "search_img" -> if (!img.isNullOrBlank()) {
-                val enc = URLEncoder.encode(img, "UTF-8")
-                openOrSwitchToUrl("https://lens.google.com/uploadbyurl?url=$enc", title = "Search by image", forceNewTab = true)
+
+            "open_external" -> {
+                if (!link.isNullOrBlank()) {
+                    val opened =
+                        runCatching {
+                            val intent =
+                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).apply {
+                                    addCategory(Intent.CATEGORY_BROWSABLE)
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                            context.startActivity(intent)
+                        }.isSuccess
+                    if (!opened) showToast("Tidak ada aplikasi untuk membuka tautan ini.")
+                }
             }
-            "reload_page" -> reloadActiveTab()
-            "copy_page_url" -> if (!pageUrl.isNullOrBlank()) copyTextToClipboard(context, "URL halaman", pageUrl)
-            "copy_text" -> if (!target.extraText.isNullOrBlank()) copyTextToClipboard(context, "Teks", target.extraText)
-            "bookmark_page" -> addActiveTabToBookmarks(asFavorite = false)
-            "reader_mode" -> openReaderMode()
-            "page_info" -> openPageInfoSheet()
+
+            "view_img", "pic_mode" -> {
+                if (!img.isNullOrBlank()) openOrSwitchToUrl(img, title = "Gambar", forceNewTab = true)
+            }
+
+            "dl_img", "save_img" -> {
+                if (!img.isNullOrBlank()) onDownloadRequested(img, "", "", "image/*")
+            }
+
+            "copy_img" -> {
+                if (!img.isNullOrBlank()) copyTextToClipboard(context, "URL gambar", img)
+            }
+
+            "share_img" -> {
+                if (!img.isNullOrBlank()) shareRawText(context, img, "Bagikan gambar")
+            }
+
+            "search_img" -> {
+                if (!img.isNullOrBlank()) {
+                    val enc = URLEncoder.encode(img, "UTF-8")
+                    openOrSwitchToUrl(
+                        "https://lens.google.com/uploadbyurl?url=$enc",
+                        title = "Search by image",
+                        forceNewTab = true,
+                    )
+                }
+            }
+
+            "reload_page" -> {
+                reloadActiveTab()
+            }
+
+            "copy_page_url" -> {
+                if (!pageUrl.isNullOrBlank()) copyTextToClipboard(context, "URL halaman", pageUrl)
+            }
+
+            "copy_text" -> {
+                if (!target.extraText.isNullOrBlank()) copyTextToClipboard(context, "Teks", target.extraText)
+            }
+
+            "bookmark_page" -> {
+                addActiveTabToBookmarks(asFavorite = false)
+            }
+
+            "reader_mode" -> {
+                openReaderMode()
+            }
+
+            "page_info" -> {
+                openPageInfoSheet()
+            }
+
             "mark_ad" -> {
                 val adHost = UrlHelper.extractDomain(img ?: link ?: "")
                 if (adHost.isNotBlank()) addCustomAdFilter("||$adHost^") else startMarkAsAd()
             }
+
             "select_text" -> {
                 webViewPool?.enableNextNativeTextSelection()
                 showToast("Tahan teks pada halaman sekarang untuk memilih.")
             }
-            "copy_link" -> if (!link.isNullOrBlank()) copyTextToClipboard(context, "Tautan", link)
-            "copy_link_text" -> copyTextToClipboard(context, "Teks tautan", target.extraText ?: link.orEmpty())
-            "share" -> shareRawText(context, link ?: img ?: pageUrl.orEmpty(), "Bagikan")
+
+            "copy_link" -> {
+                if (!link.isNullOrBlank()) copyTextToClipboard(context, "Tautan", link)
+            }
+
+            "copy_link_text" -> {
+                copyTextToClipboard(context, "Teks tautan", target.extraText ?: link.orEmpty())
+            }
+
+            "share" -> {
+                shareRawText(context, link ?: img ?: pageUrl.orEmpty(), "Bagikan")
+            }
         }
     }
 
-    private fun shareRawText(context: Context, text: String, title: String) {
+    private fun shareRawText(
+        context: Context,
+        text: String,
+        title: String,
+    ) {
         if (text.isBlank()) return
         runCatching {
-            val i = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
-            }
-            context.startActivity(Intent.createChooser(i, title).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            })
+            val i =
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+            context.startActivity(
+                Intent.createChooser(i, title).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                },
+            )
         }
     }
 
@@ -4090,7 +4568,7 @@ class BrowserViewModel(
 
 class NoxViewModelFactory(
     private val application: Application,
-    private val repository: NoxRepository
+    private val repository: NoxRepository,
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {

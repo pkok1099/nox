@@ -25,50 +25,54 @@ class ReadAloudEngine(private val context: Context) {
 
     private fun ensureInitialized() {
         if (tts != null) return
-        tts = TextToSpeech(context.applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                isReady = true
-                val engine = tts
-                val preferred = Locale.getDefault()
-                val res = engine?.setLanguage(preferred)
-                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    engine?.setLanguage(Locale.US)
-                }
-                engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {
-                        mainHandler.post {
-                            _state.value = _state.value.copy(
-                                isActive = true,
-                                isSpeaking = true,
-                                isPaused = false,
-                                currentChunk = (currentIndex + 1).coerceAtMost(chunks.size)
-                            )
-                        }
+        tts =
+            TextToSpeech(context.applicationContext) { status ->
+                if (status == TextToSpeech.SUCCESS) {
+                    isReady = true
+                    val engine = tts
+                    val preferred = Locale.getDefault()
+                    val res = engine?.setLanguage(preferred)
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        engine?.setLanguage(Locale.US)
                     }
-
-                    override fun onDone(utteranceId: String?) {
-                        mainHandler.post {
-                            if (!_state.value.isActive || _state.value.isPaused) return@post
-                            if (currentIndex + 1 < chunks.size) {
-                                currentIndex++
-                                speakCurrentChunk()
-                            } else {
-                                stop()
+                    engine?.setOnUtteranceProgressListener(
+                        object : UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {
+                                mainHandler.post {
+                                    _state.value =
+                                        _state.value.copy(
+                                            isActive = true,
+                                            isSpeaking = true,
+                                            isPaused = false,
+                                            currentChunk = (currentIndex + 1).coerceAtMost(chunks.size),
+                                        )
+                                }
                             }
-                        }
-                    }
 
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        mainHandler.post { stop() }
+                            override fun onDone(utteranceId: String?) {
+                                mainHandler.post {
+                                    if (!_state.value.isActive || _state.value.isPaused) return@post
+                                    if (currentIndex + 1 < chunks.size) {
+                                        currentIndex++
+                                        speakCurrentChunk()
+                                    } else {
+                                        stop()
+                                    }
+                                }
+                            }
+
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) {
+                                mainHandler.post { stop() }
+                            }
+                        },
+                    )
+                    pendingStart?.let { (title, list) ->
+                        pendingStart = null
+                        start(title, list)
                     }
-                })
-                pendingStart?.let { (title, list) ->
-                    pendingStart = null
-                    start(title, list)
                 }
             }
-        }
     }
 
     fun start(title: String, paragraphs: List<String>) {
@@ -77,28 +81,30 @@ class ReadAloudEngine(private val context: Context) {
         ensureInitialized()
         if (!isReady) {
             pendingStart = title to cleaned
-            _state.value = ReadAloudState(
-                isActive = true,
-                isSpeaking = false,
-                isPaused = false,
-                title = title,
-                currentChunk = 0,
-                totalChunks = cleaned.size,
-                speechRate = speechRate
-            )
+            _state.value =
+                ReadAloudState(
+                    isActive = true,
+                    isSpeaking = false,
+                    isPaused = false,
+                    title = title,
+                    currentChunk = 0,
+                    totalChunks = cleaned.size,
+                    speechRate = speechRate,
+                )
             return
         }
         chunks = cleaned
         currentIndex = 0
-        _state.value = ReadAloudState(
-            isActive = true,
-            isSpeaking = true,
-            isPaused = false,
-            title = title,
-            currentChunk = 1,
-            totalChunks = cleaned.size,
-            speechRate = speechRate
-        )
+        _state.value =
+            ReadAloudState(
+                isActive = true,
+                isSpeaking = true,
+                isPaused = false,
+                title = title,
+                currentChunk = 1,
+                totalChunks = cleaned.size,
+                speechRate = speechRate,
+            )
         speakCurrentChunk()
     }
 
@@ -125,11 +131,12 @@ class ReadAloudEngine(private val context: Context) {
         if (!_state.value.isActive || chunks.isEmpty()) return
         val next = (currentIndex + delta).coerceIn(0, chunks.lastIndex)
         currentIndex = next
-        _state.value = _state.value.copy(
-            currentChunk = next + 1,
-            isPaused = false,
-            isSpeaking = true
-        )
+        _state.value =
+            _state.value.copy(
+                currentChunk = next + 1,
+                isPaused = false,
+                isSpeaking = true,
+            )
         speakCurrentChunk()
     }
 
@@ -174,8 +181,10 @@ class ReadAloudEngine(private val context: Context) {
         val out = mutableListOf<String>()
         var remaining = trimmed
         while (remaining.length > 360) {
-            val cut = remaining.lastIndexOfAny(charArrayOf('.', '!', '?', ';', ','), 360)
-                .takeIf { it > 120 } ?: 360
+            val cut =
+                remaining
+                    .lastIndexOfAny(charArrayOf('.', '!', '?', ';', ','), 360)
+                    .takeIf { it > 120 } ?: 360
             out.add(remaining.substring(0, cut + 1).trim())
             remaining = remaining.substring(cut + 1).trim()
         }
