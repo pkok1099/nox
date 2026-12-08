@@ -28,13 +28,13 @@ import kotlinx.coroutines.isActive
 @Composable
 internal fun Modifier.toolsOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
-    val sheetModifier =
-        if (inSheet) {
-            Modifier
-        } else {
-            Modifier.background(colors.background).navigationBarsPadding()
-        }
-    return Modifier.fillMaxSize().then(sheetModifier)
+    return if (inSheet) {
+        fillMaxSize()
+    } else {
+        fillMaxSize()
+            .background(colors.background)
+            .navigationBarsPadding()
+    }
 }
 
 /** Renders the find, translate and view-source rows of the tools screen. */

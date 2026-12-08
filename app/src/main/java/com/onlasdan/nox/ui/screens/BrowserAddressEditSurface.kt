@@ -87,8 +87,7 @@ internal fun rememberAddressMorphCornerRadius(hasDropdownContent: Boolean, motio
  */
 @Composable
 internal fun Modifier.addressEditSurfaceModifier(motionScheme: MotionScheme): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .imePadding()
         .animateContentSize(
             animationSpec = motionScheme.fastSpatialSpec(),

@@ -115,8 +115,7 @@ private fun HistoryEmptyList(state: HistoryScreenState) {
  * Returns the column modifier for the history empty state.
  */
 private fun Modifier.historyEmptyColumnModifier(): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .padding(vertical = 48.dp)
 
 /**

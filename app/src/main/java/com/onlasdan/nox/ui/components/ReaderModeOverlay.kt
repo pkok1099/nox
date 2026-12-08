@@ -125,7 +125,7 @@ private fun ReaderModeOverlayContent(state: ReaderModeOverlayState) {
         state.appearanceOpen.value = false
     }
     Box(
-        modifier = Modifier.readerOverlayBoxModifier(state, theme),
+        modifier = readerOverlayBoxModifier(state, theme),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             ReaderTopBar(state, theme)
@@ -208,7 +208,7 @@ private fun rememberReaderAcceptsInput(): Boolean {
  * Returns the modifier for the reader mode overlay box.
  */
 @Composable
-private fun Modifier.readerOverlayBoxModifier(state: ReaderModeOverlayState, theme: ReaderThemeColors): Modifier =
+private fun readerOverlayBoxModifier(state: ReaderModeOverlayState, theme: ReaderThemeColors): Modifier =
     state.modifier
         .fillMaxSize()
         .background(theme.bg)
@@ -229,7 +229,7 @@ private fun Modifier.readerOverlayBoxModifier(state: ReaderModeOverlayState, the
  */
 private fun Modifier.readerInputBlockModifier(acceptsInput: Boolean): Modifier =
     if (!acceptsInput) {
-        Modifier.pointerInput(Unit) {
+        pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -238,5 +238,5 @@ private fun Modifier.readerInputBlockModifier(acceptsInput: Boolean): Modifier =
             }
         }
     } else {
-        Modifier
+        this
     }

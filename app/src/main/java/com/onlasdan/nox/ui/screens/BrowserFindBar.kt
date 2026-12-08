@@ -40,8 +40,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
  */
 @Composable
 internal fun Modifier.findBarSurfaceModifier(): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .testTag("find_in_page_bar")
         .clickable(
             interactionSource = remember { MutableInteractionSource() },

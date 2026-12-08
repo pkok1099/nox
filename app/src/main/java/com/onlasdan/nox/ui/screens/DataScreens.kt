@@ -177,14 +177,10 @@ public fun ClearDataScreen(
  * Builds the data screen outer column modifier.
  */
 internal fun Modifier.dataScreenColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
-    Modifier
-        .fillMaxSize()
-        .then(
-            if (inSheet) {
-                Modifier
-            } else {
-                Modifier
-                    .background(colors.background)
-                    .navigationBarsPadding()
-            },
-        )
+    if (inSheet) {
+        fillMaxSize()
+    } else {
+        fillMaxSize()
+            .background(colors.background)
+            .navigationBarsPadding()
+    }

@@ -154,21 +154,20 @@ private fun Modifier.pillSurfaceColumnModifier(
     onDragRelease: (Float) -> Unit,
 ): Modifier =
     if (isMenuSheet) {
-        Modifier.draggable(
+        draggable(
             state = freeDraggableState,
             orientation = Orientation.Vertical,
             onDragStopped = { velocity -> onDragRelease(velocity) },
         )
     } else {
-        Modifier
+        this
     }
 
 /**
  * Modifier of the content column of an expanded pill surface: glass stack and free drag.
  */
 private fun Modifier.pillSurfaceContentColumnModifier(contentState: PillSurfaceContentState): Modifier =
-    Modifier
-        .zIndex(2f)
+    zIndex(2f)
         .fillMaxSize()
         .then(
             Modifier.pillSurfaceColumnModifier(

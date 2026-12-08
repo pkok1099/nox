@@ -29,8 +29,7 @@ internal fun Modifier.sheetStackScrimModifier(
     sheetAcceptsInput: Boolean,
     onDismissTop: () -> Unit,
 ): Modifier =
-    Modifier
-        .fillMaxSize()
+    fillMaxSize()
         .background(Color.Black.copy(alpha = 0.45f))
         .imePadding()
         .then(Modifier.sheetInputBlockModifier(sheetGuardKey = guardKey, sheetAcceptsInput = sheetAcceptsInput))
@@ -51,7 +50,7 @@ internal fun Modifier.sheetDragModifier(
     dragOffsetY: MutableFloatState,
     onDismissTop: () -> Unit,
 ): Modifier =
-    Modifier.pointerInput(guardKey) {
+    pointerInput(guardKey) {
         detectVerticalDragGestures(
             onDragEnd = {
                 if (dragOffsetY.floatValue > SHEET_DRAG_DISMISS_THRESHOLD_PX) {
@@ -70,8 +69,7 @@ internal fun Modifier.sheetDragModifier(
  * Modifier of the sheet stack sheet box, painting its base color behind the content.
  */
 internal fun Modifier.sheetStackSheetBoxModifier(sheetBaseColor: Color): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .drawBehind {
             if (sheetBaseColor != Color.Transparent) {
                 drawRect(sheetBaseColor)
@@ -82,8 +80,7 @@ internal fun Modifier.sheetStackSheetBoxModifier(sheetBaseColor: Color): Modifie
  * Modifier of the sheet stack content column.
  */
 internal fun Modifier.sheetStackContentColumnModifier(): Modifier =
-    Modifier
-        .zIndex(2f)
+    zIndex(2f)
         .fillMaxWidth()
         .navigationBarsPadding()
         .padding(horizontal = 16.dp, vertical = 12.dp)

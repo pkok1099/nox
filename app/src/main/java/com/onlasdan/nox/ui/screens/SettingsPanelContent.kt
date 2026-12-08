@@ -32,17 +32,13 @@ import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
  * Outer modifier of a settings screen: full size, with background only outside a sheet.
  */
 private fun Modifier.settingsScreenOuterModifier(inSheet: Boolean, background: Color): Modifier =
-    Modifier
-        .fillMaxSize()
-        .then(
-            if (inSheet) {
-                Modifier
-            } else {
-                Modifier
-                    .background(background)
-                    .navigationBarsPadding()
-            },
-        )
+    if (inSheet) {
+        fillMaxSize()
+    } else {
+        fillMaxSize()
+            .background(background)
+            .navigationBarsPadding()
+    }
 
 /**
  * Shared scaffold of the settings screens: back handling, header, scrollable content.

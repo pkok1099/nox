@@ -157,8 +157,7 @@ internal data class PageInfoSheetScope(
  */
 @Composable
 internal fun Modifier.pageInfoSheetSurfaceModifier(): Modifier =
-    Modifier
-        .widthIn(max = 540.dp)
+    widthIn(max = 540.dp)
         .fillMaxWidth()
         .heightIn(max = 460.dp)
         .testTag("page_info_top_morph_sheet")

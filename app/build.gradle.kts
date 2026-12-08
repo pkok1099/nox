@@ -14,6 +14,11 @@ android {
     lint {
         warningsAsErrors = true
         checkAllWarnings = true
+        // ChromeOsAbiSupport dimatikan dengan sengaja: aplikasi ini target
+        // arm64-v8a saja (lihat abiFilters di bawah) agar APK tetap di bawah
+        // 5 MB dan tanpa emulator x86; perangkat ChromeOS x86_64 memang
+        // tidak didukung oleh keputusan desain ini.
+        disable += "ChromeOsAbiSupport"
     }
 
     defaultConfig {

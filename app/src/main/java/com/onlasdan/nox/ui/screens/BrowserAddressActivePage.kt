@@ -40,8 +40,7 @@ import androidx.compose.material.icons.outlined.ContentCopy as OutlinedContentCo
  */
 @Composable
 internal fun Modifier.addressCardBoxModifier(testTag: String): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .testTag(testTag)
         .clickable(
             interactionSource = remember { MutableInteractionSource() },

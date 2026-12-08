@@ -81,8 +81,7 @@ private fun AdBlockingCosmeticFiltersList(
 @Composable
 private fun Modifier.customFilterRowModifier(): Modifier {
     val colors = LocalNoxColors.current
-    return Modifier
-        .fillMaxWidth()
+    return fillMaxWidth()
         .background(colors.softSurface, RoundedCornerShape(4.dp))
         .padding(horizontal = 12.dp, vertical = 8.dp)
 }

@@ -99,8 +99,7 @@ internal fun Modifier.suggestionRowModifier(
     item: SuggestionItem,
     idx: Int,
 ): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .heightIn(min = 52.dp)
         .testTag("suggestion_row_$idx")
         .clickable { editState.finishAndOpenSuggestion(item, false) }

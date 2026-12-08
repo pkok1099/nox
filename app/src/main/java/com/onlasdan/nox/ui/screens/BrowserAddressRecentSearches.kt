@@ -104,8 +104,7 @@ internal fun AddressRecentSearchesHeader(editState: AddressEditState, glassColor
  * Modifier of a recent search row: submits the query on tap.
  */
 internal fun Modifier.recentSearchRowModifier(editState: AddressEditState, entry: SearchHistoryEntity): Modifier =
-    Modifier
-        .fillMaxWidth()
+    fillMaxWidth()
         .clickable {
             editState.finishEditing()
             editState.ext.actions.onSubmitSearchQuery(entry.query)

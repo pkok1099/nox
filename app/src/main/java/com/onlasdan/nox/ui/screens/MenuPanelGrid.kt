@@ -83,15 +83,14 @@ private fun ColumnScope.MenuGridLazyGrid(
 
 /** Builds the modifier of the menu icon grid. */
 private fun Modifier.menuGridModifier(state: MenuPanelState, bottomFadeAlphaState: State<Float>): Modifier =
-    Modifier
-        .fillMaxSize()
+    fillMaxSize()
         .testTag("menu_icon_grid")
         .then(Modifier.menuGridDragModifier(state))
         .then(Modifier.menuGridFadeModifier(bottomFadeAlphaState))
 
 /** Builds the drag-gesture modifier of the menu grid. */
 private fun Modifier.menuGridDragModifier(state: MenuPanelState): Modifier =
-    Modifier.pointerInput(Unit) {
+    pointerInput(Unit) {
         detectDragGesturesAfterLongPress(
             onDragStart = { state.onDragStart(it) },
             onDrag = { change, dragAmount ->
@@ -116,8 +115,7 @@ private fun menuFadeBrush(fadeHeightPx: Float, containerHeight: Float): Brush? =
 
 /** Builds the bottom-fade modifier of the menu grid. */
 private fun Modifier.menuGridFadeModifier(bottomFadeAlphaState: State<Float>): Modifier =
-    Modifier
-        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
         .drawWithCache {
             val fadeHeightPx = 24.dp.toPx().coerceAtMost(size.height)
             val fadeBrush = menuFadeBrush(fadeHeightPx, size.height)
