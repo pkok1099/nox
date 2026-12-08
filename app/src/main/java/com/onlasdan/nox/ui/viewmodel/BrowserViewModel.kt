@@ -632,6 +632,12 @@ public class BrowserViewModel(
                 { lastRecordedHistoryUrl = it },
             ),
         )
+    private val webPermissionHandler =
+        WebPermissionHandler(
+            { _pendingPopupRequest.value = it },
+            { _pendingWebPermission.value },
+            { _pendingWebPermission.value = it },
+        )
 
     private val _toolbarsHidden = MutableStateFlow(false)
 
@@ -4167,25 +4173,6 @@ public class BrowserViewModel(
         runCatching { current.callback.onCustomViewHidden() }
     }
 
-    /**
-     * Defers a popup request until the user approves it.
-     * @param sourceTabId the source tab id.
-     * @param isIncognito whether the popup tab is incognito.
-     * @param url the popup url.
-     */
-    private fun deferPopupRequest(
-        sourceTabId: Long,
-        isIncognito: Boolean,
-        url: String,
-    ) {
-        _pendingPopupRequest.value =
-            PendingPopupRequest(
-                sourceTabId = sourceTabId,
-                isIncognito = isIncognito,
-                url = url,
-            )
-    }
-
     override fun onCreateWindowRequested(
         sourceTabId: Long,
         isIncognito: Boolean,
@@ -4204,7 +4191,7 @@ public class BrowserViewModel(
         if (popupsMode == "Allowed" || isUserGesture) {
             openUrlInNewTab(clean, isIncognito = isIncognito)
         } else {
-            deferPopupRequest(sourceTabId, isIncognito, clean)
+            webPermissionHandler.deferPopupRequest(sourceTabId, isIncognito, clean)
         }
     }
 
@@ -4224,35 +4211,6 @@ public class BrowserViewModel(
         _pendingPopupRequest.value = null
     }
 
-    /**
-     * Asks the user for the location permission of a web page.
-     * @param origin the requesting origin.
-     * @param isIncognito whether the tab is incognito.
-     * @param callback the geolocation callback.
-     */
-    private fun requestGeolocationPermission(
-        origin: String,
-        isIncognito: Boolean,
-        callback: GeolocationPermissions.Callback,
-    ) {
-        _pendingWebPermission.value?.onResult?.invoke(emptyMap())
-        _pendingWebPermission.value =
-            PendingWebPermissionRequest(
-                id = System.nanoTime(),
-                androidPermissions =
-                    listOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                    ),
-                onResult = { results ->
-                    val granted =
-                        results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                            results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-                    callback.invoke(origin, granted, granted && !isIncognito)
-                },
-            )
-    }
-
     override fun onGeolocationPermissionRequested(
         origin: String,
         isIncognito: Boolean,
@@ -4269,48 +4227,7 @@ public class BrowserViewModel(
             callback.invoke(origin, true, !isIncognito)
             return
         }
-        requestGeolocationPermission(origin, isIncognito, callback)
-    }
-
-    /**
-     * Reports whether a web resource permission is already granted.
-     * @param ctx the context for the permission check.
-     * @param res the web resource name.
-     */
-    private fun isWebResourceGranted(ctx: Context, res: String): Boolean =
-        when (res) {
-            PermissionRequest.RESOURCE_VIDEO_CAPTURE -> {
-                ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) ==
-                    PackageManager.PERMISSION_GRANTED
-            }
-
-            PermissionRequest.RESOURCE_AUDIO_CAPTURE -> {
-                ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
-                    PackageManager.PERMISSION_GRANTED
-            }
-
-            else -> {
-                true
-            }
-        }
-
-    /**
-     * Grants the web resources that are already permitted, or denies the request.
-     * @param request the web permission request.
-     * @param grantedResources the requested web resources.
-     * @param ctx the context for the permission check.
-     */
-    private fun grantWebResources(
-        request: PermissionRequest,
-        grantedResources: List<String>,
-        ctx: Context,
-    ) {
-        val finalGranted = grantedResources.filter { res -> isWebResourceGranted(ctx, res) }
-        if (finalGranted.isNotEmpty()) {
-            runCatching { request.grant(finalGranted.toTypedArray()) }
-        } else {
-            runCatching { request.deny() }
-        }
+        webPermissionHandler.requestGeolocationPermission(origin, isIncognito, callback)
     }
 
     override fun onWebPermissionRequested(
@@ -4332,7 +4249,7 @@ public class BrowserViewModel(
             PendingWebPermissionRequest(
                 id = System.nanoTime(),
                 androidPermissions = missing,
-                onResult = { _ -> grantWebResources(request, grantedResources, ctx) },
+                onResult = { _ -> webPermissionHandler.grantWebResources(request, grantedResources, ctx) },
             )
     }
 
