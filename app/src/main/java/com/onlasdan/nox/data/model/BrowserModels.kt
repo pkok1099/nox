@@ -34,9 +34,21 @@ private const val KERTAS_MUTED: Long = 0xFF6B655B
  */
 @Serializable
 public enum class HomepageMode(public val label: String) {
+    /**
+     * The default entry.
+     */
     DEFAULT("Default"),
+    /**
+     * The blank entry.
+     */
     BLANK("Blank page"),
+    /**
+     * The bookmarks entry.
+     */
     BOOKMARKS("Bookmarks"),
+    /**
+     * The webpage entry.
+     */
     WEBPAGE("Webpage"),
 }
 
@@ -45,7 +57,13 @@ public enum class HomepageMode(public val label: String) {
  */
 @Serializable
 public enum class UrlFieldContent(public val label: String) {
+    /**
+     * The domain entry.
+     */
     DOMAIN("Domain"),
+    /**
+     * The full url entry.
+     */
     FULL_URL("Full URL"),
 }
 
@@ -144,10 +162,25 @@ public enum class ReaderTheme(
      */
     public val mutedHex: Long,
 ) {
+    /**
+     * The terang entry.
+     */
     TERANG("Terang", TERANG_BG, TERANG_FG, TERANG_MUTED),
+    /**
+     * The gelap entry.
+     */
     GELAP("Gelap", GELAP_BG, GELAP_FG, GELAP_MUTED),
+    /**
+     * The sepia entry.
+     */
     SEPIA("Sepia", SEPIA_BG, SEPIA_FG, SEPIA_MUTED),
+    /**
+     * The arang entry.
+     */
     ARANG("Arang", ARANG_BG, ARANG_FG, ARANG_MUTED),
+    /**
+     * The kertas entry.
+     */
     KERTAS("Kertas", KERTAS_BG, KERTAS_FG, KERTAS_MUTED),
 }
 

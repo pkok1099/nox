@@ -29,7 +29,13 @@ public object SearchSuggestionService {
     private const val CACHE_TTL_MS = 5 * 60 * 1000L
 
     private data class CacheEntry(
+        /**
+         * The items of the cache entry.
+         */
         val items: List<String>,
+        /**
+         * The saved at ms of the cache entry.
+         */
         val savedAtMs: Long,
     )
 

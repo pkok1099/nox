@@ -215,7 +215,13 @@ public class AdBlockerEngine {
                     ""
                 }
             val optionsPart = rawOptionsPart.lowercase()
+            /**
+             * The redirect target of the ad blocker engine.
+             */
             var redirectTarget: String? = null
+            /**
+             * The remove param raw of the ad blocker engine.
+             */
             var removeParamRaw: String? = null
             if (optionsPart.isNotEmpty()) {
                 val opts = optionsPart.split(',').map { it.trim() }
@@ -694,6 +700,9 @@ public class AdBlockerEngine {
         return false
     }
 
+    /**
+     * The companion object.
+     */
     public companion object {
         private const val DECISION_CACHE_INITIAL_CAPACITY = 512
         private const val DECISION_CACHE_LOAD_FACTOR = 0.75f

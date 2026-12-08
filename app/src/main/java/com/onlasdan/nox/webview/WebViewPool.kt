@@ -2244,6 +2244,9 @@ public class WebViewPool(
         }.getOrNull()
     }
 
+    /**
+     * The companion object.
+     */
     public companion object {
         private const val HTTP_OK = 200
         private const val HTTP_NO_CONTENT = 204

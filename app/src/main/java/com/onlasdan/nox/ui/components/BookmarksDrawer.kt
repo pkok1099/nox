@@ -71,7 +71,13 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
 private enum class DrawerBookmarkFilter {
+    /**
+     * The favorites entry.
+     */
     FAVORITES,
+    /**
+     * The all entry.
+     */
     ALL,
 }
 

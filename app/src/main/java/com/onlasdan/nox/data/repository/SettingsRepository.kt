@@ -626,6 +626,9 @@ public class SettingsRepository private constructor(
             lastScriptUpdateAt = prefs[Keys.LAST_SCRIPT_UPDATE_AT] ?: 0L,
         )
 
+    /**
+     * The companion object.
+     */
     public companion object {
         @Volatile
         private var instance: SettingsRepository? = null

@@ -108,6 +108,9 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
     }
 
     private fun handleClient(client: Socket) {
+        /**
+         * The remote of the local doh proxy server.
+         */
         var remote: Socket? = null
         try {
             client.soTimeout = SOCKET_TIMEOUT_MS
@@ -233,6 +236,9 @@ public class LocalDohProxyServer(private val resolver: DnsOverHttpsResolver = Dn
         dohEndpoint: String,
     ): Socket {
         val addresses = resolver.resolve(host, dohEndpoint)
+        /**
+         * The last error of the local doh proxy server.
+         */
         var lastError: Exception? = null
         for (addr in addresses) {
             val sock = Socket()

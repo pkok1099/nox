@@ -244,6 +244,9 @@ public class MainActivity : ComponentActivity() {
                     val data = result.data
                     val captureUri = pendingCaptureUriState.value
                     pendingCaptureUriState.value = null
+                    /**
+                     * The uris of the main activity.
+                     */
                     val uris: Array<Uri>? =
                         if (result.resultCode == Activity.RESULT_OK) {
                             val clip = data?.clipData
@@ -435,12 +438,18 @@ public class MainActivity : ComponentActivity() {
                 }
             }
 
+            /**
+             * The navigate single top of the main activity.
+             */
             val navigateSingleTop: (NoxRoute) -> Unit = { route ->
                 navController.navigate(route) {
                     launchSingleTop = true
                 }
             }
 
+            /**
+             * The handle menu action of the main activity.
+             */
             val handleMenuAction: (String) -> Unit = { label ->
                 when (label) {
                     "Night mode" -> {

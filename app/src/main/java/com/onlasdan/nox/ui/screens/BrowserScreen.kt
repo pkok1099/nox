@@ -558,6 +558,9 @@ public fun BrowserScreen(
                 backdropState.isBlurEnabled,
             ) {
                 webViewScrollYPx.intValue = webView.scrollY.coerceAtLeast(0)
+                /**
+                 * The pending job of the .
+                 */
                 var pendingJob: kotlinx.coroutines.Job? = null
                 var lastScrollX = webView.scrollX
                 var lastScrollY = webView.scrollY
@@ -1854,11 +1857,17 @@ private fun AddressEditOverlay(
         )
     }
 
+    /**
+     * The finish and submit of the .
+     */
     val finishAndSubmit: () -> Unit = {
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
         onSubmit()
     }
+    /**
+     * The finish and open suggestion of the .
+     */
     val finishAndOpenSuggestion: (SuggestionItem, Boolean) -> Unit = { item, openInNewTab ->
         focusManager.clearFocus(force = true)
         keyboardController?.hide()
@@ -2542,11 +2551,23 @@ private fun buildHighlightedSuggestion(
  * re-layout flicker and Compose-vs-RenderThread desync during slow scroll).
  */
 private class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) : SwipeRefreshLayout(context) {
+    /**
+     * The target web view of the nox top offset swipe refresh layout.
+     */
     var targetWebView: android.webkit.WebView? = null
+    /**
+     * The min top offset px of the nox top offset swipe refresh layout.
+     */
     var minTopOffsetPx: Float = 0f
         private set
+    /**
+     * The max top offset px of the nox top offset swipe refresh layout.
+     */
     var maxTopOffsetPx: Float = 0f
         private set
+    /**
+     * The current top offset px of the nox top offset swipe refresh layout.
+     */
     var currentTopOffsetPx: Float = 0f
         private set
 

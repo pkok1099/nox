@@ -687,6 +687,9 @@ public fun CustomizeMenuScreen(
         BackHandler { onBack() }
     }
 
+    /**
+     * The reset action of the .
+     */
     val resetAction: @Composable () -> Unit = {
         TextButton(onClick = onReset, modifier = Modifier.testTag("customize_menu_reset")) {
             Text(
@@ -883,6 +886,9 @@ public fun CustomizeContextMenuScreen(
         BackHandler { onBack() }
     }
 
+    /**
+     * The reset action of the .
+     */
     val resetAction: @Composable () -> Unit = {
         TextButton(onClick = onReset) {
             Text(

@@ -629,6 +629,9 @@ public fun NoxRightSidebarDrawerSheet(
                                             if (b != null && abs(dragOffsetY) > DRAG_ACTIVATION_THRESHOLD_PX) {
                                                 val centerY =
                                                     (unpackFloat1(b) + unpackFloat2(b)) * CENTER_HALF + dragOffsetY
+                                                /**
+                                                 * The hit id of the .
+                                                 */
                                                 var hitId: Long? = null
                                                 var hitTop = 0f
                                                 var hitBottom = 0f
@@ -756,6 +759,9 @@ public fun NoxRightSidebarDrawerSheet(
                                     val b = rowBounds[tab.id]
                                     if (b != null && abs(dragOffsetY) > DRAG_ACTIVATION_THRESHOLD_PX) {
                                         val centerY = (unpackFloat1(b) + unpackFloat2(b)) * CENTER_HALF + dragOffsetY
+                                        /**
+                                         * The hit id of the .
+                                         */
                                         var hitId: Long? = null
                                         var hitTop = 0f
                                         var hitBottom = 0f

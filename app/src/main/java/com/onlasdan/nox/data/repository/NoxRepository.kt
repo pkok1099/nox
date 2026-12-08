@@ -591,6 +591,9 @@ public class NoxRepository(
         if (trimmed.isEmpty()) {
             return BookmarkImportResult(invalidFormat = true)
         }
+        /**
+         * The parsed of the nox repository.
+         */
         val parsed: List<ExportedBookmark> =
             when {
                 trimmed.startsWith("[") -> {

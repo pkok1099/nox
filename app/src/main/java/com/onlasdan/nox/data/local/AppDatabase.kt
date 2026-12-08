@@ -86,6 +86,9 @@ public abstract class AppDatabase : RoomDatabase() {
      */
     public abstract fun adFilterSubscriptionDao(): AdFilterSubscriptionDao
 
+    /**
+     * The companion object.
+     */
     public companion object {
         /**
          * The database name.
