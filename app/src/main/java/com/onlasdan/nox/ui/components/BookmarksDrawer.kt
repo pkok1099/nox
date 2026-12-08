@@ -152,15 +152,22 @@ public fun NoxBookmarksDrawerSheet(
     onOpenAllBookmarks: () -> Unit,
     onCloseDrawer: () -> Unit,
 ) {
-    val inputs =
-        DrawerSheetInputs(
-            activeTab = activeTab,
-            favorites = favorites,
-            bookmarks = bookmarks,
-            onOpenUrl = onOpenUrl,
-            onOpenAllBookmarks = onOpenAllBookmarks,
-            onCloseDrawer = onCloseDrawer,
-        )
+    NoxBookmarksDrawerSheet(
+        inputs =
+            DrawerSheetInputs(
+                activeTab = activeTab,
+                favorites = favorites,
+                bookmarks = bookmarks,
+                onOpenUrl = onOpenUrl,
+                onOpenAllBookmarks = onOpenAllBookmarks,
+                onCloseDrawer = onCloseDrawer,
+            ),
+    )
+}
+
+/** Displays the nox bookmarks drawer sheet with grouped inputs. */
+@Composable
+internal fun NoxBookmarksDrawerSheet(inputs: DrawerSheetInputs) {
     val state = rememberBookmarksDrawerSheetState(inputs)
     DrawerSheetContent(state)
     if (state.showAddDialog) {
