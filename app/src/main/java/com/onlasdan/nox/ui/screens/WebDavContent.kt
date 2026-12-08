@@ -7,20 +7,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.WebDavSyncSettings
@@ -184,15 +177,6 @@ private fun Modifier.webDavOuterModifier(inSheet: Boolean): Modifier {
     }
 }
 
-/** Builds the centered scrollable content modifier of the WebDAV sync screen. */
-@Composable
-internal fun ColumnScope.webDavContentModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp, vertical = 8.dp)
 
 /** Arguments of [WebDavSyncContent]. */
 internal data class WebDavSyncContentArgs(

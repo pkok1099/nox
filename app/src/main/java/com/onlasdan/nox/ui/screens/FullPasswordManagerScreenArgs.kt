@@ -6,7 +6,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -170,7 +169,12 @@ private fun PasswordManagerColumn(
         PullToRefreshBox(
             isRefreshing = ext.state.isRefreshingLocalData,
             onRefresh = { ext.actions.onRefreshLocalData("Kata sandi") },
-            modifier = passwordRefreshModifier(),
+            modifier = Modifier
+                .weight(1f)
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .testTag("passwords_pull_refresh"),
         ) {
             PasswordManagerSections(model, launchers.importLauncher, showers)
         }
@@ -189,14 +193,6 @@ private fun PasswordManagerHeader(chrome: ScreenChrome, showers: PasswordDialogS
     )
 }
 
-/** Builds the pull-to-refresh modifier of the password manager screen. */
-private fun ColumnScope.passwordRefreshModifier(): Modifier =
-    Modifier
-        .weight(1f)
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxWidth()
-        .testTag("passwords_pull_refresh")
 
 /** Renders the add-password button in the password manager header. */
 @Composable

@@ -159,7 +159,12 @@ private fun ColumnScope.CustomizeMenuSearchField(state: CustomizeMenuScreenState
         singleLine = true,
         shape = RoundedCornerShape(4.dp),
         colors = customizeMenuTextFieldColors(state.colors),
-        modifier = customizeMenuSearchFieldModifier(),
+        modifier = Modifier
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .testTag("customize_menu_search_input"),
     )
 }
 
@@ -191,13 +196,3 @@ private fun customizeMenuTextFieldColors(colors: NoxColors): TextFieldColors =
         cursorColor = colors.accent,
     )
 
-/**
- * Returns the modifier for the customize menu search field.
- */
-private fun ColumnScope.customizeMenuSearchFieldModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 8.dp)
-        .testTag("customize_menu_search_input")

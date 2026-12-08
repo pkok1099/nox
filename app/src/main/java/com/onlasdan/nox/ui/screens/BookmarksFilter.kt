@@ -32,7 +32,11 @@ internal fun ColumnScope.BookmarksTagFilterBar(state: BookmarksScreenState) {
         return
     }
     LazyRow(
-        modifier = bookmarkTagFilterBarModifier(),
+        modifier = Modifier
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxWidth()
+            .testTag("bookmarks_tag_filter_bar"),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -45,15 +49,6 @@ internal fun ColumnScope.BookmarksTagFilterBar(state: BookmarksScreenState) {
     }
 }
 
-/**
- * Returns the LazyRow modifier for the bookmark tag filter bar.
- */
-private fun ColumnScope.bookmarkTagFilterBarModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxWidth()
-        .testTag("bookmarks_tag_filter_bar")
 
 /**
  * Displays the bookmark filter all chip.

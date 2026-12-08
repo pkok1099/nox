@@ -5,9 +5,14 @@ package com.onlasdan.nox.ui.screens
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.animateItem
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 
 /** Checks whether a menu label is active in the current grid status. */
 private fun toggleStatusActive(status: MenuGridStatus, label: String): Boolean =
@@ -86,7 +91,18 @@ private fun LazyGridItemScope.MenuGridTile(
     state: MenuPanelState,
 ) {
     Box(
-        modifier = menuTileModifier(tileState, state, label),
+        modifier = Modifier
+            .fillMaxWidth()
+            .zIndex(1f.takeIf { tileState.isDragging } ?: 0f)
+            .then(Modifier.animateItem().takeIf { !tileState.isDragging } ?: Modifier)
+            .graphicsLayer {
+                if (tileState.isDragging) {
+                    applyTileDragOffset(state, label)
+                }
+                scaleX = tileState.animation.dragScaleState.value
+                scaleY = tileState.animation.dragScaleState.value
+                alpha = tileState.animation.tileAlphaState.value
+            },
     ) {
         if (tileState.isToggleItem) {
             MenuToggleTileContent(label, tileState, state)

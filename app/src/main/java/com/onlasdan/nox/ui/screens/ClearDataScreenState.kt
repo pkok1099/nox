@@ -76,7 +76,12 @@ internal fun ClearDataContent(state: ClearDataScreenState) {
 private fun ColumnScope.ClearDataOptions(state: ClearDataScreenState) {
     val colors = LocalNoxColors.current
     Column(
-        modifier = clearDataOptionsModifier(),
+        modifier = Modifier
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
     ) {
         Text(
             text = "Pilih data yang akan dihapus dari perangkat ini.",
@@ -94,17 +99,6 @@ private fun ColumnScope.ClearDataOptions(state: ClearDataScreenState) {
     }
 }
 
-/**
- * Returns the column modifier for the clear data options.
- */
-@Composable
-private fun ColumnScope.clearDataOptionsModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp)
 
 /**
  * Displays the clear data action buttons.

@@ -44,17 +44,6 @@ private fun Modifier.settingsScreenOuterModifier(inSheet: Boolean, background: C
             },
         )
 
-/**
- * Content modifier of a settings screen: centered, at most 600 dp wide, scrollable.
- */
-@Composable
-private fun ColumnScope.settingsScreenContentModifier(): Modifier =
-    Modifier
-        .widthIn(max = 600.dp)
-        .align(Alignment.CenterHorizontally)
-        .fillMaxSize()
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp)
 
 /**
  * Shared scaffold of the settings screens: back handling, header, scrollable content.
@@ -78,7 +67,12 @@ internal fun SettingsScreenScaffold(
             onBack = onBack,
             onCloseSheet = onCloseSheet,
         )
-        Column(modifier = settingsScreenContentModifier()) {
+        Column(modifier = Modifier
+            .widthIn(max = 600.dp)
+            .align(Alignment.CenterHorizontally)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)) {
             content()
         }
     }
