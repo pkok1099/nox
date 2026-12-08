@@ -60,7 +60,7 @@ internal fun MenuScreenImpl(args: MenuScreenArgs) {
     BackHandler { args.onClose() }
 
     Column(
-        modifier = menuOuterModifier(),
+        modifier = Modifier.menuOuterModifier(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(

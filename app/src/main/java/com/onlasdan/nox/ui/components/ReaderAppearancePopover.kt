@@ -65,7 +65,7 @@ internal fun BoxScope.ReaderAppearancePopover(state: ReaderModeOverlayState, the
 @Composable
 private fun ReaderAppearancePanel(state: ReaderModeOverlayState, panel: ReaderPanelColors) {
     Surface(
-        modifier = readerAppearancePanelModifier(),
+        modifier = Modifier.readerAppearancePanelModifier(),
         shape = RoundedCornerShape(4.dp),
         color = panel.bg,
         border = BorderStroke(1.dp, panel.muted.copy(alpha = 0.25f)),
@@ -79,7 +79,7 @@ private fun ReaderAppearancePanel(state: ReaderModeOverlayState, panel: ReaderPa
  * Returns the modifier for the reader appearance panel.
  */
 @Composable
-private fun readerAppearancePanelModifier(): Modifier =
+private fun Modifier.readerAppearancePanelModifier(): Modifier =
     Modifier
         .widthIn(max = 540.dp)
         .fillMaxWidth()
@@ -148,7 +148,7 @@ private fun ReaderPopoverThemeRow(state: ReaderModeOverlayState, panel: ReaderPa
 @Composable
 private fun ReaderPopoverSettingsRow(state: ReaderModeOverlayState) {
     Row(
-        modifier = readerPopoverSettingsRowModifier(state),
+        modifier = Modifier.readerPopoverSettingsRowModifier(state),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -171,7 +171,7 @@ private fun ReaderPopoverSettingsRow(state: ReaderModeOverlayState) {
  * Returns the modifier for the reader open settings row.
  */
 @Composable
-private fun readerPopoverSettingsRowModifier(state: ReaderModeOverlayState): Modifier =
+private fun Modifier.readerPopoverSettingsRowModifier(state: ReaderModeOverlayState): Modifier =
     Modifier
         .fillMaxWidth()
         .heightIn(min = 44.dp)

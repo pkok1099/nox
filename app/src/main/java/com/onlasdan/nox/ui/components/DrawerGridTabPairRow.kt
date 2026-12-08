@@ -15,7 +15,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
 /** Start indent for grouped grid rows. */
-private fun gridPairRowIndent(groupColorHex: Long?): Modifier =
+private fun Modifier.gridPairRowIndent(groupColorHex: Long?): Modifier =
     if (groupColorHex != null) {
         Modifier.padding(start = 8.dp)
     } else {
@@ -69,7 +69,7 @@ private fun RowScope.GridTabPairCard(args: GridTabPairCardArgs, colors: NoxColor
 @Composable
 internal fun GridTabPairRow(args: GridTabPairRowArgs) {
     Row(
-        modifier = Modifier.fillMaxWidth().then(gridPairRowIndent(args.groupColorHex)),
+        modifier = Modifier.fillMaxWidth().then(Modifier.gridPairRowIndent(args.groupColorHex)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         args.rowTabs.forEach { tab -> GridTabPairCardItem(args, tab) }

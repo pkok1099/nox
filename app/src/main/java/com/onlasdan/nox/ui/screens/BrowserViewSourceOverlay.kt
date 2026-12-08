@@ -44,7 +44,7 @@ import com.onlasdan.nox.ui.theme.NoxPalette
  * short delay after opening, so the tap that opened it cannot interact with
  * the source text.
  */
-internal fun viewSourceInputGateModifier(sourceAcceptsInput: Boolean): Modifier =
+internal fun Modifier.viewSourceInputGateModifier(sourceAcceptsInput: Boolean): Modifier =
     if (!sourceAcceptsInput) {
         Modifier.pointerInput(Unit) {
             awaitPointerEventScope {
@@ -63,11 +63,11 @@ internal fun viewSourceInputGateModifier(sourceAcceptsInput: Boolean): Modifier 
  * and touch absorption so clicks do not pass through to the WebView.
  */
 @Composable
-internal fun viewSourceBoxModifier(sourceAcceptsInput: Boolean): Modifier =
+internal fun Modifier.viewSourceBoxModifier(sourceAcceptsInput: Boolean): Modifier =
     Modifier
         .fillMaxSize()
         .background(NoxPalette.NightBg)
-        .then(viewSourceInputGateModifier(sourceAcceptsInput))
+        .then(Modifier.viewSourceInputGateModifier(sourceAcceptsInput))
         .clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
@@ -152,7 +152,7 @@ internal fun BrowserScreenViewSourceOverlay(state: BrowserScreenState, actions: 
         kotlinx.coroutines.delay(SOURCE_INPUT_DELAY_MS)
         sourceAcceptsInput = true
     }
-    Box(modifier = viewSourceBoxModifier(sourceAcceptsInput)) {
+    Box(modifier = Modifier.viewSourceBoxModifier(sourceAcceptsInput)) {
         Column(modifier = Modifier.fillMaxSize()) {
             ViewSourceHeaderRow(state, actions)
             HorizontalDivider(color = NoxPalette.NightBorder)

@@ -28,7 +28,7 @@ import com.onlasdan.nox.ui.theme.NoxColors
 /**
  * Returns the outer column modifier for a customization screen.
  */
-internal fun customizationColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
+internal fun Modifier.customizationColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
     Modifier
         .fillMaxSize()
         .then(

@@ -91,7 +91,7 @@ internal fun ResourceSnifferScreenImpl(args: ResourceSnifferScreenArgs) {
 
 /** Builds the outer modifier of an inspector screen from its sheet state. */
 @Composable
-internal fun inspectorOuterModifier(inSheet: Boolean): Modifier {
+internal fun Modifier.inspectorOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
     val sheetModifier =
         if (inSheet) {
@@ -122,7 +122,7 @@ private fun ResourceSnifferContent(
         remember(resources, selectedCategory) {
             resources.filter { selectedCategory == null || it.category == selectedCategory }
         }
-    Column(modifier = inspectorOuterModifier(chrome.inSheet)) {
+    Column(modifier = Modifier.inspectorOuterModifier(chrome.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,
             title = "Resource sniffer (${resources.size})",

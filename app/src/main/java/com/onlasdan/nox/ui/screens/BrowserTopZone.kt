@@ -73,7 +73,7 @@ internal fun topZoneExitTransition(motionScheme: MotionScheme): ExitTransition =
  * Modifier of the top zone column: full width, reports its height for the
  * WebView top offset, and sits below the status bar with padding.
  */
-internal fun browserTopZoneColumnModifier(scope: BrowserTopZoneScope): Modifier =
+internal fun Modifier.browserTopZoneColumnModifier(scope: BrowserTopZoneScope): Modifier =
     Modifier
         .fillMaxWidth()
         .onSizeChanged { size ->
@@ -104,7 +104,7 @@ internal fun BrowserScreenTopZone(
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalFrostedBackdropState provides chrome.backdropState,
             ) {
-                Column(modifier = browserTopZoneColumnModifier(scope)) {
+                Column(modifier = Modifier.browserTopZoneColumnModifier(scope)) {
                     BrowserTopZoneAddressRow(scope)
                     BrowserTabStrip(scope)
                     BrowserFindBar(scope)

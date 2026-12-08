@@ -39,7 +39,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
  * Modifier of the find bar surface: absorbs non-button taps.
  */
 @Composable
-internal fun findBarSurfaceModifier(): Modifier =
+internal fun Modifier.findBarSurfaceModifier(): Modifier =
     Modifier
         .fillMaxWidth()
         .testTag("find_in_page_bar")
@@ -171,7 +171,7 @@ internal fun BrowserFindBar(scope: BrowserTopZoneScope) {
     if (scope.state.isFindOpen) {
         Spacer(modifier = Modifier.height(8.dp))
         Surface(
-            modifier = findBarSurfaceModifier(),
+            modifier = Modifier.findBarSurfaceModifier(),
             shape = RoundedCornerShape(4.dp),
             color = colors.softSurface,
             border = BorderStroke(1.dp, colors.hairline),

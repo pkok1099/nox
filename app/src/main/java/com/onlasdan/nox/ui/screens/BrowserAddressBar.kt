@@ -171,7 +171,7 @@ internal fun RowScope.BrowserAddressBarPillText(scope: BrowserTopZoneScope, acti
 /**
  * Modifier of the address bar pill content row.
  */
-internal fun addressBarPillContentRowModifier(): Modifier =
+internal fun Modifier.addressBarPillContentRowModifier(): Modifier =
     Modifier
         .fillMaxWidth()
         .height(48.dp)
@@ -184,7 +184,7 @@ internal fun addressBarPillContentRowModifier(): Modifier =
 @Composable
 internal fun BrowserAddressBarPillContent(scope: BrowserTopZoneScope, activeTab: BrowserTab) {
     Row(
-        modifier = addressBarPillContentRowModifier(),
+        modifier = Modifier.addressBarPillContentRowModifier(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BrowserAddressShieldButton(scope, activeTab)

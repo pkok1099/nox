@@ -60,7 +60,7 @@ internal data class AdBlockingPreset(
 
 /** Builds the outer modifier of the ad blocking screen. */
 @Composable
-private fun adBlockingOuterModifier(inSheet: Boolean): Modifier {
+private fun Modifier.adBlockingOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
     return if (inSheet) {
         Modifier.fillMaxSize()
@@ -91,7 +91,7 @@ internal fun AdBlockingContent(
 ) {
     var newFilterRule by remember { mutableStateOf("") }
     val filterInput = AdBlockingFilterInput(newFilterRule, { newFilterRule = it })
-    Column(modifier = adBlockingOuterModifier(state.inSheet)) {
+    Column(modifier = Modifier.adBlockingOuterModifier(state.inSheet)) {
         AdBlockingHeader(state, actions)
         Column(modifier = adBlockingContentModifier(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AdBlockingMasterCard(state, actions)

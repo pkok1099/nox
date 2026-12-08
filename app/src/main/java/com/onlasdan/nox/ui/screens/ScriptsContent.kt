@@ -135,7 +135,7 @@ internal class ScriptEditorState {
 
 /** Builds the outer modifier of the scripts screen. */
 @Composable
-private fun scriptsOuterModifier(inSheet: Boolean): Modifier {
+private fun Modifier.scriptsOuterModifier(inSheet: Boolean): Modifier {
     val colors = LocalNoxColors.current
     return if (inSheet) {
         Modifier.fillMaxSize()
@@ -189,7 +189,7 @@ private fun ScriptsColumn(args: ScriptsColumnArgs) {
     val actions = args.actions
     val chrome = args.chrome
     val editor = args.editor
-    Column(modifier = scriptsOuterModifier(chrome.inSheet)) {
+    Column(modifier = Modifier.scriptsOuterModifier(chrome.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,
             title = "Scripts",

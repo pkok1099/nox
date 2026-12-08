@@ -69,7 +69,7 @@ private fun NetworkLogContent(
     var filterMode by remember { mutableStateOf("ALL") }
     var search by remember { mutableStateOf("") }
     val filtered = remember(entries, filterMode, search) { filterNetworkLogEntries(entries, filterMode, search) }
-    Column(modifier = inspectorOuterModifier(chrome.inSheet)) {
+    Column(modifier = Modifier.inspectorOuterModifier(chrome.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,
             title = "Network log (${entries.size})",

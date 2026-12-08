@@ -91,7 +91,7 @@ private fun LazyListScope.historyListSections(state: HistoryScreenState) {
 private fun HistoryEmptyList(state: HistoryScreenState) {
     val colors = LocalNoxColors.current
     Column(
-        modifier = historyEmptyColumnModifier(),
+        modifier = Modifier.historyEmptyColumnModifier(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -114,7 +114,7 @@ private fun HistoryEmptyList(state: HistoryScreenState) {
 /**
  * Returns the column modifier for the history empty state.
  */
-private fun historyEmptyColumnModifier(): Modifier =
+private fun Modifier.historyEmptyColumnModifier(): Modifier =
     Modifier
         .fillMaxWidth()
         .padding(vertical = 48.dp)

@@ -40,7 +40,7 @@ import com.onlasdan.nox.ui.theme.NoxColors
 internal fun AddressActivePageCard(editState: AddressEditState, glassColors: NoxColors) {
     val activeTab = editState.activeTab ?: return
     HorizontalDivider(thickness = 1.dp, color = glassColors.divider)
-    Box(modifier = addressCardBoxModifier("address_active_page_card")) {
+    Box(modifier = Modifier.addressCardBoxModifier("address_active_page_card")) {
         Row(
             modifier =
                 Modifier
@@ -103,7 +103,7 @@ internal fun AddressRecentSearchesHeader(editState: AddressEditState, glassColor
 /**
  * Modifier of a recent search row: submits the query on tap.
  */
-internal fun recentSearchRowModifier(editState: AddressEditState, entry: SearchHistoryEntity): Modifier =
+internal fun Modifier.recentSearchRowModifier(editState: AddressEditState, entry: SearchHistoryEntity): Modifier =
     Modifier
         .fillMaxWidth()
         .clickable {
@@ -150,7 +150,7 @@ internal fun AddressRecentSearchRow(
     entry: SearchHistoryEntity,
 ) {
     Row(
-        modifier = recentSearchRowModifier(editState, entry),
+        modifier = Modifier.recentSearchRowModifier(editState, entry),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -178,7 +178,7 @@ internal fun AddressRecentSearchRow(
 @Composable
 internal fun AddressRecentSearchesCard(editState: AddressEditState, glassColors: NoxColors) {
     HorizontalDivider(thickness = 1.dp, color = glassColors.divider)
-    Box(modifier = addressCardBoxModifier("recent_searches_card")) {
+    Box(modifier = Modifier.addressCardBoxModifier("recent_searches_card")) {
         Column(modifier = Modifier.fillMaxWidth()) {
             AddressRecentSearchesHeader(editState, glassColors)
             HorizontalDivider(thickness = 1.dp, color = glassColors.divider)

@@ -176,7 +176,7 @@ public fun ClearDataScreen(
 /**
  * Builds the data screen outer column modifier.
  */
-internal fun dataScreenColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
+internal fun Modifier.dataScreenColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
     Modifier
         .fillMaxSize()
         .then(

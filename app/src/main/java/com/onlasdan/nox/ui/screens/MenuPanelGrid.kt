@@ -71,7 +71,7 @@ private fun ColumnScope.MenuGridLazyGrid(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
-            modifier = menuGridModifier(state, motion.bottomFadeAlphaState),
+            modifier = Modifier.menuGridModifier(state, motion.bottomFadeAlphaState),
         ) {
             items(items = state.displayedItems, key = { it }, contentType = { menuTileContentType(it) }) { label ->
                 MenuGridTileItem(MenuTileInput(state, status, label, motion))
@@ -82,15 +82,15 @@ private fun ColumnScope.MenuGridLazyGrid(
 }
 
 /** Builds the modifier of the menu icon grid. */
-private fun menuGridModifier(state: MenuPanelState, bottomFadeAlphaState: State<Float>): Modifier =
+private fun Modifier.menuGridModifier(state: MenuPanelState, bottomFadeAlphaState: State<Float>): Modifier =
     Modifier
         .fillMaxSize()
         .testTag("menu_icon_grid")
-        .then(menuGridDragModifier(state))
-        .then(menuGridFadeModifier(bottomFadeAlphaState))
+        .then(Modifier.menuGridDragModifier(state))
+        .then(Modifier.menuGridFadeModifier(bottomFadeAlphaState))
 
 /** Builds the drag-gesture modifier of the menu grid. */
-private fun menuGridDragModifier(state: MenuPanelState): Modifier =
+private fun Modifier.menuGridDragModifier(state: MenuPanelState): Modifier =
     Modifier.pointerInput(Unit) {
         detectDragGesturesAfterLongPress(
             onDragStart = { state.onDragStart(it) },
@@ -115,7 +115,7 @@ private fun menuFadeBrush(fadeHeightPx: Float, containerHeight: Float): Brush? =
     }
 
 /** Builds the bottom-fade modifier of the menu grid. */
-private fun menuGridFadeModifier(bottomFadeAlphaState: State<Float>): Modifier =
+private fun Modifier.menuGridFadeModifier(bottomFadeAlphaState: State<Float>): Modifier =
     Modifier
         .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
         .drawWithCache {

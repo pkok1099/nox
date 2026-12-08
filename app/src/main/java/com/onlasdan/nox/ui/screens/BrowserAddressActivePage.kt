@@ -39,7 +39,7 @@ import androidx.compose.material.icons.outlined.ContentCopy as OutlinedContentCo
  * Modifier of the dropdown card boxes: absorbs taps outside the card rows.
  */
 @Composable
-internal fun addressCardBoxModifier(testTag: String): Modifier =
+internal fun Modifier.addressCardBoxModifier(testTag: String): Modifier =
     Modifier
         .fillMaxWidth()
         .testTag(testTag)

@@ -42,7 +42,7 @@ internal fun AboutContent(state: AboutScreenState) {
         BackHandler { state.onBack() }
     }
     Column(
-        modifier = customizationColumnModifier(state.inSheet, colors),
+        modifier = Modifier.customizationColumnModifier(state.inSheet, colors),
     ) {
         NoxAdaptiveHeader(
             inSheet = state.inSheet,

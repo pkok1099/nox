@@ -82,7 +82,7 @@ internal data class DnsSettingsState(
 internal fun DnsSettingsContent(state: DnsSettingsState) {
     val colors = LocalNoxColors.current
     Column(
-        modifier = dnsSettingsColumnModifier(state.inSheet, colors),
+        modifier = Modifier.dnsSettingsColumnModifier(state.inSheet, colors),
     ) {
         NoxAdaptiveHeader(
             inSheet = state.inSheet,
@@ -141,7 +141,7 @@ private fun DnsSectionLabel(text: String, modifier: Modifier = Modifier) {
 /**
  * Builds the DNS settings outer column modifier.
  */
-private fun dnsSettingsColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
+private fun Modifier.dnsSettingsColumnModifier(inSheet: Boolean, colors: NoxColors): Modifier =
     Modifier
         .fillMaxSize()
         .then(
