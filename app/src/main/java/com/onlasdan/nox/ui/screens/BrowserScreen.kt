@@ -188,170 +188,181 @@ private const val TRANSFORM_ORIGIN_CENTER_X = 0.5f
 private const val MAX_RECENT_SEARCHES = 8
 
 /**
+ * Grouped parameters for [BrowserScreen].
+ */
+public data class BrowserScreenState(
+    public val activeTab: BrowserTab? = null,
+    public val tabs: List<BrowserTab> = emptyList(),
+    public val bookmarks: List<BookmarkEntity> = emptyList(),
+    public val downloads: List<DownloadEntity> = emptyList(),
+    public val settings: NoxSettings = NoxSettings(),
+    public val dnsTestState: DnsTestState = DnsTestState(),
+    public val cacheSizeMb: Double = 0.0,
+    public val morphStack: List<MorphSheet> = emptyList(),
+    public val isIncognitoNext: Boolean = false,
+    public val favorites: List<BookmarkEntity> = emptyList(),
+    public val recentHistory: List<HistoryEntity> = emptyList(),
+    public val isEditingAddress: Boolean = false,
+    public val addressInput: String = "",
+    public val suggestions: List<SuggestionItem> = emptyList(),
+    public val isFindOpen: Boolean = false,
+    public val findQuery: String = "",
+    public val findMatchCount: Int = 0,
+    public val findActiveIndex: Int = 0,
+    public val viewSourceHtml: String? = null,
+    public val readerContent: ReaderContent? = null,
+    public val toolbarsHidden: Boolean = false,
+    public val isFullScreen: Boolean = false,
+    public val webViewPool: WebViewPool,
+    public val menuLowerToHalfTrigger: Int = 0,
+    public val menuDismissTrigger: Int = 0,
+)
+
+/**
+ * Grouped parameters for [BrowserScreen].
+ */
+public data class BrowserScreenActions(
+    public val onBeginEditAddress: () -> Unit = {},
+    public val onUpdateAddressInput: (String) -> Unit = { _ -> },
+    public val onClearAddressInput: () -> Unit = {},
+    public val onExpandAddressInput: () -> Unit = {},
+    public val onSubmitAddress: () -> Unit = {},
+    public val onCancelEditAddress: () -> Unit = {},
+    public val onOpenSuggestion: (SuggestionItem, Boolean) -> Unit = { _, _ -> },
+    public val onOpenUrl: (String, String) -> Unit = { _, _ -> },
+    public val onOpenIncognito: () -> Unit = {},
+    public val onOpenDownloads: () -> Unit = {},
+    public val onOpenSettings: () -> Unit = {},
+    public val onReload: () -> Unit = {},
+    public val onOpenReader: () -> Unit = {},
+    public val onExitFullScreen: () -> Unit = {},
+    public val onBack: () -> Unit = {},
+    public val onForward: () -> Unit = {},
+    public val onHome: () -> Unit = {},
+    public val onSelectMorphRoot: (MorphSheet) -> Unit = { _ -> },
+    public val onPushMorph: (MorphSheet) -> Unit = { _ -> },
+    public val onPopMorph: () -> Unit = {},
+    public val onCollapseAll: () -> Unit = {},
+    public val onMenuAnchorChanged: (com.onlasdan.nox.ui.state.MenuSheetAnchor) -> Unit = {},
+    public val onNewTabLongPress: () -> Unit = {},
+    public val onSelectTab: (Long) -> Unit = { _ -> },
+    public val onCloseTab: (Long) -> Unit = { _ -> },
+    public val onNewTab: () -> Unit = {},
+    public val onMenuItemClick: (String) -> Unit = { _ -> },
+    public val onReorderMenuItems: (List<String>) -> Unit = {},
+    public val onSelectTabChip: (Long) -> Unit = { _ -> },
+    public val onFindQueryChange: (String) -> Unit = { _ -> },
+    public val onFindStep: (Boolean) -> Unit = { _ -> },
+    public val onCloseFind: () -> Unit = {},
+    public val onCloseViewSource: () -> Unit = {},
+    public val onCopyViewSource: () -> Unit = {},
+    public val onCloseReader: () -> Unit = {},
+    public val onOpenUserAgent: () -> Unit = {},
+    public val onClearCache: () -> Unit = {},
+    public val onOpenAdBlock: () -> Unit = {},
+    public val onToggleNightMode: () -> Unit = {},
+    public val onToggleFollowSystemDark: () -> Unit = {},
+    public val onToggleShowImages: () -> Unit = {},
+    public val onToggleDesktopSiteGlobal: () -> Unit = {},
+    public val onToggleSearchSuggestions: () -> Unit = {},
+    public val onOpenHomepagePicker: () -> Unit = {},
+    public val onOpenSearchEngine: () -> Unit = {},
+    public val onOpenDownloadManager: () -> Unit = {},
+    public val onOpenDownloadLocation: () -> Unit = {},
+    public val onOpenVideoPlayer: () -> Unit = {},
+    public val onToggleUndoCloseTab: () -> Unit = {},
+    public val onToggleClearOnExit: () -> Unit = {},
+    public val onOpenLanguage: () -> Unit = {},
+    public val onOpenOrientation: () -> Unit = {},
+    public val onOpenFont: () -> Unit = {},
+    public val onOpenTheme: () -> Unit = {},
+    public val onDeleteBookmark: (Long) -> Unit = { _ -> },
+    public val onImportBookmarksUri: (Uri) -> Unit = { _ -> },
+    public val onExportBookmarksUri: (Uri) -> Unit = { _ -> },
+    public val onDeleteHistoryItem: (Long) -> Unit = { _ -> },
+    public val onClearAllHistory: () -> Unit = {},
+    public val onOpenDownloadFile: (DownloadEntity) -> Unit = { _ -> },
+    public val onOpenFindInPage: () -> Unit = {},
+    public val onOpenViewSource: () -> Unit = {},
+    public val onConfirmClearData: (ClearDataSelection) -> Unit = { _ -> },
+    public val onUpdateSiteConfig: ((SiteConfig) -> SiteConfig) -> Unit = { _ -> },
+    public val onToggleReaderConfirm: () -> Unit = {},
+    public val onSelectReaderTheme: (ReaderTheme) -> Unit = { _ -> },
+    public val onReaderTextSizeChange: (Int) -> Unit = { _ -> },
+    public val onUpdateSettings: ((NoxSettings) -> NoxSettings) -> Unit = { _ -> },
+    public val onToggleAdvanced: (String) -> Unit = { _ -> },
+    public val onUpdateCustomization: ((CustomizationSettings) -> CustomizationSettings) -> Unit = { _ -> },
+    public val onToggleCustomizeMenuItem: (String) -> Unit = { _ -> },
+    public val onMoveCustomizeMenuItem: (String, Boolean) -> Unit = { _, _ -> },
+    public val onResetCustomizeMenuItems: () -> Unit = {},
+    public val onToggleContextMenuItem: (String) -> Unit = { _ -> },
+    public val onResetContextMenuItems: () -> Unit = {},
+    public val onApplyProxy: (Boolean, String, Int) -> Unit = { _, _, _ -> },
+    public val onApplyDns: (DnsProviderMode, String) -> Unit = { _, _ -> },
+    public val onTestDns: (String, DnsProviderMode, String) -> Unit = { _, _, _ -> },
+    public val onToastMessage: (String) -> Unit = { _ -> },
+    public val onConfirmPadam: () -> Unit = {},
+    public val onConfirmClearOnExit: (ClearDataSelection) -> Unit = { _ -> },
+    public val onPickUserAgent: (String) -> Unit = { _ -> },
+    public val onOpenCustomUserAgent: () -> Unit = {},
+    public val onSaveCustomUserAgent: (String) -> Unit = { _ -> },
+    public val onPickSearchEngine: (String) -> Unit = { _ -> },
+    public val onOpenCustomSearchEngine: () -> Unit = {},
+    public val onSaveCustomSearchEngine: (String, String, String) -> Unit = { _, _, _ -> },
+    public val onPickHomepage: (String) -> Unit = { _ -> },
+    public val onSaveCustomHomepageUrl: (String) -> Unit = { _ -> },
+    public val onPickDownloadManager: (String) -> Unit = { _ -> },
+    public val onPickDownloadLocation: (String) -> Unit = { _ -> },
+    public val onPickVideoPlayer: (String) -> Unit = { _ -> },
+    public val onPickAdBlock: (String) -> Unit = { _ -> },
+    public val onPickTextSize: (Int) -> Unit = { _ -> },
+    public val onPickOrientation: (String) -> Unit = { _ -> },
+    public val onPickLanguage: (String) -> Unit = { _ -> },
+    public val onPickFont: (String) -> Unit = { _ -> },
+)
+
+/**
  * Displays the browser screen.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-public fun BrowserScreen(
-    activeTab: BrowserTab?,
-    tabs: List<BrowserTab>,
-    bookmarks: List<BookmarkEntity>,
-    downloads: List<DownloadEntity>,
-    settings: NoxSettings,
-    dnsTestState: DnsTestState,
-    cacheSizeMb: Double,
-    morphStack: List<MorphSheet>,
-    isIncognitoNext: Boolean,
-    favorites: List<BookmarkEntity>,
-    recentHistory: List<HistoryEntity>,
-    isEditingAddress: Boolean,
-    addressInput: String,
-    suggestions: List<SuggestionItem>,
-    isFindOpen: Boolean,
-    findQuery: String,
-    findMatchCount: Int,
-    findActiveIndex: Int,
-    viewSourceHtml: String?,
-    readerContent: ReaderContent?,
-    toolbarsHidden: Boolean,
-    isFullScreen: Boolean,
-    webViewPool: WebViewPool,
-    onBeginEditAddress: () -> Unit,
-    onUpdateAddressInput: (String) -> Unit,
-    onClearAddressInput: () -> Unit,
-    onExpandAddressInput: () -> Unit,
-    onSubmitAddress: () -> Unit,
-    onCancelEditAddress: () -> Unit,
-    onOpenSuggestion: (SuggestionItem, Boolean) -> Unit,
-    onOpenUrl: (String, String) -> Unit,
-    onOpenIncognito: () -> Unit,
-    onOpenDownloads: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onReload: () -> Unit,
-    onOpenReader: () -> Unit,
-    onExitFullScreen: () -> Unit,
-    onBack: () -> Unit,
-    onForward: () -> Unit,
-    onHome: () -> Unit,
-    onSelectMorphRoot: (MorphSheet) -> Unit,
-    onPushMorph: (MorphSheet) -> Unit,
-    onPopMorph: () -> Unit,
-    onCollapseAll: () -> Unit,
-    menuLowerToHalfTrigger: Int = 0,
-    menuDismissTrigger: Int = 0,
-    onMenuAnchorChanged: (com.onlasdan.nox.ui.state.MenuSheetAnchor) -> Unit = {},
-    onNewTabLongPress: () -> Unit,
-    onSelectTab: (Long) -> Unit,
-    onCloseTab: (Long) -> Unit,
-    onNewTab: () -> Unit,
-    onMenuItemClick: (String) -> Unit,
-    onReorderMenuItems: (List<String>) -> Unit = {},
-    onSelectTabChip: (Long) -> Unit,
-    onFindQueryChange: (String) -> Unit,
-    onFindStep: (Boolean) -> Unit,
-    onCloseFind: () -> Unit,
-    onCloseViewSource: () -> Unit,
-    onCopyViewSource: () -> Unit,
-    onCloseReader: () -> Unit,
-    onOpenUserAgent: () -> Unit,
-    onClearCache: () -> Unit,
-    onOpenAdBlock: () -> Unit,
-    onToggleNightMode: () -> Unit,
-    onToggleFollowSystemDark: () -> Unit = {},
-    onToggleShowImages: () -> Unit,
-    onToggleDesktopSiteGlobal: () -> Unit,
-    onToggleSearchSuggestions: () -> Unit,
-    onOpenHomepagePicker: () -> Unit,
-    onOpenSearchEngine: () -> Unit,
-    onOpenDownloadManager: () -> Unit,
-    onOpenDownloadLocation: () -> Unit,
-    onOpenVideoPlayer: () -> Unit,
-    onToggleUndoCloseTab: () -> Unit,
-    onToggleClearOnExit: () -> Unit,
-    onOpenLanguage: () -> Unit,
-    onOpenOrientation: () -> Unit,
-    onOpenFont: () -> Unit,
-    onOpenTheme: () -> Unit,
-    onDeleteBookmark: (Long) -> Unit,
-    onImportBookmarksUri: (Uri) -> Unit,
-    onExportBookmarksUri: (Uri) -> Unit,
-    onDeleteHistoryItem: (Long) -> Unit,
-    onClearAllHistory: () -> Unit,
-    onOpenDownloadFile: (DownloadEntity) -> Unit,
-    onOpenFindInPage: () -> Unit,
-    onOpenViewSource: () -> Unit,
-    onConfirmClearData: (ClearDataSelection) -> Unit,
-    onUpdateSiteConfig: ((SiteConfig) -> SiteConfig) -> Unit,
-    onToggleReaderConfirm: () -> Unit,
-    onSelectReaderTheme: (ReaderTheme) -> Unit,
-    onReaderTextSizeChange: (Int) -> Unit,
-    onUpdateSettings: ((NoxSettings) -> NoxSettings) -> Unit,
-    onToggleAdvanced: (String) -> Unit,
-    onUpdateCustomization: ((CustomizationSettings) -> CustomizationSettings) -> Unit,
-    onToggleCustomizeMenuItem: (String) -> Unit,
-    onMoveCustomizeMenuItem: (String, Boolean) -> Unit,
-    onResetCustomizeMenuItems: () -> Unit,
-    onToggleContextMenuItem: (String) -> Unit,
-    onResetContextMenuItems: () -> Unit,
-    onApplyProxy: (Boolean, String, Int) -> Unit,
-    onApplyDns: (DnsProviderMode, String) -> Unit,
-    onTestDns: (String, DnsProviderMode, String) -> Unit,
-    onToastMessage: (String) -> Unit,
-    onConfirmPadam: () -> Unit,
-    onConfirmClearOnExit: (ClearDataSelection) -> Unit,
-    onPickUserAgent: (String) -> Unit,
-    onOpenCustomUserAgent: () -> Unit,
-    onSaveCustomUserAgent: (String) -> Unit,
-    onPickSearchEngine: (String) -> Unit,
-    onOpenCustomSearchEngine: () -> Unit,
-    onSaveCustomSearchEngine: (String, String, String) -> Unit,
-    onPickHomepage: (String) -> Unit,
-    onSaveCustomHomepageUrl: (String) -> Unit,
-    onPickDownloadManager: (String) -> Unit,
-    onPickDownloadLocation: (String) -> Unit,
-    onPickVideoPlayer: (String) -> Unit,
-    onPickAdBlock: (String) -> Unit,
-    onPickTextSize: (Int) -> Unit,
-    onPickOrientation: (String) -> Unit,
-    onPickLanguage: (String) -> Unit,
-    onPickFont: (String) -> Unit,
-) {
+public fun BrowserScreen(state: BrowserScreenState, actions: BrowserScreenActions) {
     val colors = LocalNoxColors.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
-    val isPillExpanded = morphStack.isNotEmpty()
-    val activePageInfo = (morphStack.lastOrNull() as? MorphSheet.Picker)?.sheet as? NoxSheet.PageInfoSheet
+    val isPillExpanded = state.morphStack.isNotEmpty()
+    val activePageInfo = (state.morphStack.lastOrNull() as? MorphSheet.Picker)?.sheet as? NoxSheet.PageInfoSheet
 
     var wasEditingAddress by remember { mutableStateOf(false) }
     var postEditCooldown by remember { mutableStateOf(false) }
-    LaunchedEffect(isEditingAddress) {
-        if (wasEditingAddress && !isEditingAddress) {
+    LaunchedEffect(state.isEditingAddress) {
+        if (wasEditingAddress && !state.isEditingAddress) {
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
             postEditCooldown = true
             kotlinx.coroutines.delay(POST_EDIT_COOLDOWN_MS)
             postEditCooldown = false
-        } else if (isEditingAddress) {
+        } else if (state.isEditingAddress) {
             postEditCooldown = false
         }
-        wasEditingAddress = isEditingAddress
+        wasEditingAddress = state.isEditingAddress
     }
 
-    val wasFindOpen = remember { booleanArrayOf(isFindOpen) }
+    val wasFindOpen = remember { booleanArrayOf(state.isFindOpen) }
     SideEffect {
-        if (wasFindOpen[0] && !isFindOpen) {
+        if (wasFindOpen[0] && !state.isFindOpen) {
             focusManager.clearFocus(force = true)
             keyboardController?.hide()
         }
-        wasFindOpen[0] = isFindOpen
+        wasFindOpen[0] = state.isFindOpen
     }
 
     var isLeftDrawerOpen by remember { mutableStateOf(false) }
     val rightExt = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     val isRightDrawerOpen = rightExt.state.isRightSidebarOpen
 
-    LaunchedEffect(isEditingAddress, isPillExpanded, isFullScreen) {
-        if (isEditingAddress || isPillExpanded || isFullScreen) {
+    LaunchedEffect(state.isEditingAddress, isPillExpanded, state.isFullScreen) {
+        if (state.isEditingAddress || isPillExpanded || state.isFullScreen) {
             if (isLeftDrawerOpen) {
                 isLeftDrawerOpen = false
             }
@@ -366,16 +377,16 @@ public fun BrowserScreen(
             activePageInfo != null ||
                 isRightDrawerOpen ||
                 isLeftDrawerOpen ||
-                isFullScreen ||
-                viewSourceHtml != null ||
-                readerContent != null ||
-                isFindOpen ||
-                isEditingAddress ||
-                (activeTab != null && !activeTab.isHomepage),
+                state.isFullScreen ||
+                state.viewSourceHtml != null ||
+                state.readerContent != null ||
+                state.isFindOpen ||
+                state.isEditingAddress ||
+                (state.activeTab != null && !state.activeTab.isHomepage),
     ) {
         when {
             activePageInfo != null -> {
-                onPopMorph()
+                actions.onPopMorph()
             }
 
             isRightDrawerOpen -> {
@@ -386,37 +397,37 @@ public fun BrowserScreen(
                 isLeftDrawerOpen = false
             }
 
-            isFullScreen -> {
-                onExitFullScreen()
+            state.isFullScreen -> {
+                actions.onExitFullScreen()
             }
 
-            viewSourceHtml != null -> {
-                onCloseViewSource()
+            state.viewSourceHtml != null -> {
+                actions.onCloseViewSource()
             }
 
-            readerContent != null -> {
-                onCloseReader()
+            state.readerContent != null -> {
+                actions.onCloseReader()
             }
 
-            isFindOpen -> {
+            state.isFindOpen -> {
                 focusManager.clearFocus(force = true)
                 keyboardController?.hide()
-                onCloseFind()
+                actions.onCloseFind()
             }
 
-            isEditingAddress -> {
+            state.isEditingAddress -> {
                 focusManager.clearFocus(force = true)
                 keyboardController?.hide()
-                onCancelEditAddress()
+                actions.onCancelEditAddress()
             }
 
-            activeTab != null && !activeTab.isHomepage -> {
-                onBack()
+            state.activeTab != null && !state.activeTab.isHomepage -> {
+                actions.onBack()
             }
         }
     }
 
-    val isOnHomepage = activeTab == null || activeTab.isHomepage
+    val isOnHomepage = activeTab == null || state.activeTab.isHomepage
     val backdropState = LocalFrostedBackdropState.current ?: rememberFrostedBackdropState()
     backdropState.useGraphicsLayer = isOnHomepage
     val rootWindowTopY = remember { floatArrayOf(0f) }
@@ -434,12 +445,12 @@ public fun BrowserScreen(
         }
     }
     var topFloatingZoneHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val webViewScrollYPx = remember(activeTab?.id) { androidx.compose.runtime.mutableIntStateOf(0) }
+    val webViewScrollYPx = remember(state.activeTab?.id) { androidx.compose.runtime.mutableIntStateOf(0) }
 
     LaunchedEffect(
         isOnHomepage,
-        settings.nightMode,
-        settings.customization,
+        state.settings.nightMode,
+        state.settings.customization,
     ) {
         if (isOnHomepage) {
             backdropState.invalidate()
@@ -459,7 +470,7 @@ public fun BrowserScreen(
                 },
     ) {
         val topChromeEnabled =
-            !isEditingAddress &&
+            !state.isEditingAddress &&
                 !postEditCooldown &&
                 !isPillExpanded &&
                 viewSourceHtml == null &&
@@ -476,22 +487,22 @@ public fun BrowserScreen(
                         .frostedBackdropSource(backdropState),
             ) {
                 HomepageContent(
-                    settings = settings,
-                    tabCount = tabs.size,
-                    favorites = favorites,
-                    recentHistory = recentHistory,
-                    onSearchClick = onBeginEditAddress,
-                    onOpenUrl = onOpenUrl,
-                    onOpenIncognito = onOpenIncognito,
-                    onOpenDownloads = onOpenDownloads,
-                    onOpenSettings = onOpenSettings,
+                    settings = state.settings,
+                    tabCount = state.tabs.size,
+                    favorites = state.favorites,
+                    recentHistory = state.recentHistory,
+                    onSearchClick = actions.onBeginEditAddress,
+                    onOpenUrl = actions.onOpenUrl,
+                    onOpenIncognito = actions.onOpenIncognito,
+                    onOpenDownloads = actions.onOpenDownloads,
+                    onOpenSettings = actions.onOpenSettings,
                     onOpenDrawer = { isLeftDrawerOpen = true },
-                    isEditingAddress = isEditingAddress,
+                    isEditingAddress = state.isEditingAddress,
                     hasOverlayOpen =
                         postEditCooldown ||
                             isPillExpanded ||
-                            viewSourceHtml != null ||
-                            readerContent != null ||
+                            state.viewSourceHtml != null ||
+                            state.readerContent != null ||
                             isLeftDrawerOpen ||
                             isRightDrawerOpen,
                     modifier = Modifier.fillMaxSize(),
@@ -499,8 +510,8 @@ public fun BrowserScreen(
             }
         } else {
             val webView =
-                remember(activeTab.id) {
-                    webViewPool.getOrCreateWebView(activeTab, settings)
+                remember(state.activeTab.id) {
+                    state.webViewPool.getOrCreateWebView(state.activeTab, state.settings)
                 }
             val density = androidx.compose.ui.platform.LocalDensity.current
             val stripHeightPx = remember(density) { with(density) { 128.dp.roundToPx() } }
@@ -508,16 +519,16 @@ public fun BrowserScreen(
 
             val webViewExposed =
                 !isPillExpanded &&
-                    !isEditingAddress &&
+                    !state.isEditingAddress &&
                     !isLeftDrawerOpen &&
                     !isRightDrawerOpen &&
-                    !isFullScreen &&
+                    !state.isFullScreen &&
                     viewSourceHtml == null &&
                     readerContent == null
             val currentWebViewExposed by rememberUpdatedState(webViewExposed)
 
             // Fallback software snapshot when a bottom sheet opens if PixelCopy hasn't populated yet
-            LaunchedEffect(isPillExpanded, activeTab.id, backdropState.isBlurEnabled) {
+            LaunchedEffect(isPillExpanded, state.activeTab.id, backdropState.isBlurEnabled) {
                 if (isPillExpanded && backdropState.isBlurEnabled && backdropState.webViewViewportBitmap == null) {
                     captureWebViewSnapshot(webView, backdropState, rootWindowTopY[0], bottomStripOnlyPx = null)
                 }
@@ -525,13 +536,13 @@ public fun BrowserScreen(
 
             // Refresh snapshot once after page load finishes / theme / tab changes (never per progress tick)
             LaunchedEffect(
-                activeTab.id,
-                activeTab.url,
-                activeTab.isLoading,
-                settings.nightMode,
+                state.activeTab.id,
+                state.activeTab.url,
+                state.activeTab.isLoading,
+                state.settings.nightMode,
                 backdropState.isBlurEnabled,
             ) {
-                if (!backdropState.isBlurEnabled || activeTab.isLoading) {
+                if (!backdropState.isBlurEnabled || state.activeTab.isLoading) {
                     return@LaunchedEffect
                 }
                 kotlinx.coroutines.delay(BACKDROP_CAPTURE_DELAY_MS)
@@ -552,7 +563,7 @@ public fun BrowserScreen(
             val scrollRefreshScope = androidx.compose.runtime.rememberCoroutineScope()
             androidx.compose.runtime.DisposableEffect(
                 webView,
-                activeTab.id,
+                state.activeTab.id,
                 backdropState,
                 stripHeightPx,
                 backdropState.isBlurEnabled,
@@ -564,7 +575,7 @@ public fun BrowserScreen(
                 var pendingJob: kotlinx.coroutines.Job? = null
                 var lastScrollX = webView.scrollX
                 var lastScrollY = webView.scrollY
-                webViewPool.setScrollObserver(activeTab.id) { sx, sy ->
+                state.webViewPool.setScrollObserver(state.activeTab.id) { sx, sy ->
                     if (sx == lastScrollX && sy == lastScrollY) {
                         return@setScrollObserver
                     }
@@ -585,26 +596,26 @@ public fun BrowserScreen(
                 }
                 onDispose {
                     pendingJob?.cancel()
-                    webViewPool.setScrollObserver(activeTab.id, null)
+                    state.webViewPool.setScrollObserver(state.activeTab.id, null)
                 }
             }
 
-            key(activeTab.id) {
-                var isPullRefreshing by remember(activeTab.id) { mutableStateOf(false) }
-                val currentOnReload by rememberUpdatedState(onReload)
+            key(state.activeTab.id) {
+                var isPullRefreshing by remember(state.activeTab.id) { mutableStateOf(false) }
+                val currentOnReload by rememberUpdatedState(actions.onReload)
                 val refreshIndicatorArgb = colors.accent.toArgb()
                 val refreshBgArgb = colors.surface.toArgb()
                 val webViewBgArgb = colors.background.toArgb()
                 val pullRefreshEnabled =
-                    !isFullScreen &&
-                        !isEditingAddress &&
-                        !isFindOpen &&
+                    !state.isFullScreen &&
+                        !state.isEditingAddress &&
+                        !state.isFindOpen &&
                         !isPillExpanded &&
                         viewSourceHtml == null &&
                         readerContent == null
 
-                LaunchedEffect(activeTab.isLoading, isPullRefreshing) {
-                    if (isPullRefreshing && !activeTab.isLoading) {
+                LaunchedEffect(state.activeTab.isLoading, isPullRefreshing) {
+                    if (isPullRefreshing && !state.activeTab.isLoading) {
                         delay(PULL_REFRESH_DELAY_MS)
                         isPullRefreshing = false
                     }
@@ -622,7 +633,7 @@ public fun BrowserScreen(
                             syncTopOffsetBounds(
                                 minOffsetPx = 0f,
                                 maxOffsetPx =
-                                    if (isFullScreen) {
+                                    if (state.isFullScreen) {
                                         0f
                                     } else {
                                         (
@@ -630,7 +641,7 @@ public fun BrowserScreen(
                                                 statusBarTopPx
                                         ).coerceAtLeast(0f)
                                     },
-                                fullScreen = isFullScreen,
+                                fullScreen = state.isFullScreen,
                                 webScrollY = webView.scrollY,
                             )
                             setColorSchemeColors(refreshIndicatorArgb)
@@ -670,7 +681,7 @@ public fun BrowserScreen(
                         swipeRefresh.syncTopOffsetBounds(
                             minOffsetPx = 0f,
                             maxOffsetPx =
-                                if (isFullScreen) {
+                                if (state.isFullScreen) {
                                     0f
                                 } else {
                                     (topFloatingZoneHeightPx.toFloat() - statusBarTopPx)
@@ -678,7 +689,7 @@ public fun BrowserScreen(
                                             0f,
                                         )
                                 },
-                            fullScreen = isFullScreen,
+                            fullScreen = state.isFullScreen,
                             webScrollY = webView.scrollY,
                         )
                         webView.setBackgroundColor(webViewBgArgb)
@@ -702,7 +713,7 @@ public fun BrowserScreen(
                         Modifier
                             .fillMaxSize()
                             .then(
-                                if (isFullScreen) {
+                                if (state.isFullScreen) {
                                     Modifier
                                 } else {
                                     Modifier.statusBarsPadding().clipToBounds()
@@ -712,7 +723,7 @@ public fun BrowserScreen(
             }
 
             // Page load error card
-            if (activeTab.errorMessage != null) {
+            if (state.activeTab.errorMessage != null) {
                 Box(
                     modifier =
                         Modifier
@@ -741,12 +752,12 @@ public fun BrowserScreen(
                                 color = colors.ink,
                             )
                             Text(
-                                text = activeTab.errorMessage,
+                                text = state.activeTab.errorMessage,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.muted,
                             )
                             Button(
-                                onClick = onReload,
+                                onClick = actions.onReload,
                                 colors =
                                     ButtonDefaults.buttonColors(
                                         containerColor = colors.accentDeep,
@@ -766,9 +777,9 @@ public fun BrowserScreen(
         // 2. Top Floating Address Zone + Optional Tab Strip + Find Bar
         // Scroll-to-hide seperti nav bar: sembunyi saat scroll ke bawah.
         val motionScheme = MaterialTheme.motionScheme
-        if (!isFullScreen) {
+        if (!state.isFullScreen) {
             AnimatedVisibility(
-                visible = !toolbarsHidden && !isEditingAddress,
+                visible = !state.toolbarsHidden && !state.isEditingAddress,
                 enter =
                     fadeIn(motionScheme.fastEffectsSpec()) + slideInVertically(motionScheme.fastSpatialSpec()) { -it },
                 exit =
@@ -791,14 +802,14 @@ public fun BrowserScreen(
                                 }.statusBarsPadding()
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
-                        if (activeTab != null && !activeTab.isHomepage) {
+                        if (state.activeTab != null && !state.activeTab.isHomepage) {
                             val displayText =
-                                if (settings.urlFieldContent == UrlFieldContent.FULL_URL) {
-                                    activeTab.url.ifBlank { activeTab.domain }
+                                if (state.settings.urlFieldContent == UrlFieldContent.FULL_URL) {
+                                    state.activeTab.url.ifBlank { state.activeTab.domain }
                                 } else {
-                                    activeTab.domain.ifBlank {
+                                    state.activeTab.domain.ifBlank {
                                         com.onlasdan.nox.data.repository.UrlHelper
-                                            .extractDomain(activeTab.url)
+                                            .extractDomain(state.activeTab.url)
                                     }
                                 }
                             Row(
@@ -851,16 +862,20 @@ public fun BrowserScreen(
                                             .height(48.dp)
                                             .clip(RoundedCornerShape(999.dp))
                                             .testTag("address_bar_pill")
-                                            .clickable(enabled = topChromeEnabled, onClick = onBeginEditAddress),
+                                            .clickable(
+                                                enabled = topChromeEnabled,
+                                                onClick = actions.onBeginEditAddress,
+                                            ),
                                     shape = RoundedCornerShape(999.dp),
                                     color = topChromeColor,
                                     border = BorderStroke(1.dp, NoxPalette.GlassBorder),
                                     shadowElevation = 8.dp,
                                 ) {
-                                    val isPageLoading = activeTab.isLoading && activeTab.progress < PROGRESS_COMPLETE
+                                    val isPageLoading =
+                                        state.activeTab.isLoading && state.activeTab.progress < PROGRESS_COMPLETE
                                     val animatedProgress by animateFloatAsState(
                                         targetValue = (
-                                            activeTab.progress.coerceIn(0, PROGRESS_COMPLETE) /
+                                            state.activeTab.progress.coerceIn(0, PROGRESS_COMPLETE) /
                                                 PERCENT_MAX_FLOAT
                                         ),
                                         animationSpec = motionScheme.fastEffectsSpec(),
@@ -877,7 +892,9 @@ public fun BrowserScreen(
                                         val addressExt = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
                                         val tabBlockedCount = addressExt.state.activeTabBlockedCount
                                         val showShieldBadge =
-                                            !activeTab.isHomepage && settings.adBlockingEnabled && tabBlockedCount > 0
+                                            !state.activeTab.isHomepage &&
+                                                state.settings.adBlockingEnabled &&
+                                                tabBlockedCount > 0
                                         Row(
                                             modifier =
                                                 Modifier
@@ -923,12 +940,20 @@ public fun BrowserScreen(
                                                     Icon(
                                                         imageVector =
                                                             when {
-                                                                activeTab.isIncognito -> Icons.Default.VisibilityOff
-                                                                showShieldBadge -> Icons.Outlined.Shield
-                                                                else -> Icons.Default.Lock
+                                                                state.activeTab.isIncognito -> {
+                                                                    Icons.Default.VisibilityOff
+                                                                }
+
+                                                                showShieldBadge -> {
+                                                                    Icons.Outlined.Shield
+                                                                }
+
+                                                                else -> {
+                                                                    Icons.Default.Lock
+                                                                }
                                                             },
                                                         contentDescription =
-                                                            if (activeTab.isIncognito) {
+                                                            if (state.activeTab.isIncognito) {
                                                                 "Incognito"
                                                             } else {
                                                                 stringResource(
@@ -938,7 +963,7 @@ public fun BrowserScreen(
                                                             },
                                                         tint =
                                                             when {
-                                                                activeTab.isIncognito -> colors.accentTextOnDark
+                                                                state.activeTab.isIncognito -> colors.accentTextOnDark
                                                                 showShieldBadge -> colors.accent
                                                                 else -> Color.White
                                                             },
@@ -973,7 +998,7 @@ public fun BrowserScreen(
                                                 modifier = Modifier.weight(1f),
                                             )
                                             IconButton(
-                                                onClick = onReload,
+                                                onClick = actions.onReload,
                                                 enabled = topChromeEnabled,
                                                 modifier =
                                                     Modifier
@@ -1022,7 +1047,7 @@ public fun BrowserScreen(
                                     }
                                 }
                                 val addrRightExt = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-                                val addrIsHistory = settings.addressBarButton == "History"
+                                val addrIsHistory = state.settings.addressBarButton == "History"
                                 Surface(
                                     modifier =
                                         Modifier
@@ -1058,7 +1083,7 @@ public fun BrowserScreen(
                                             )
                                         } else {
                                             TabCountGlyphIcon(
-                                                tabCount = tabs.size,
+                                                tabCount = state.tabs.size,
                                                 tint = Color.White,
                                             )
                                         }
@@ -1068,7 +1093,7 @@ public fun BrowserScreen(
                         }
 
                         // Optional horizontal tab bar (Toolbars -> Enable tab bar)
-                        if (settings.enableTabBar && tabs.isNotEmpty()) {
+                        if (state.settings.enableTabBar && state.tabs.isNotEmpty()) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier =
@@ -1078,14 +1103,16 @@ public fun BrowserScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                tabs.forEach { tab ->
-                                    val isActive = tab.id == activeTab?.id
+                                state.tabs.forEach { tab ->
+                                    val isActive = tab.id == state.activeTab?.id
                                     Surface(
                                         modifier =
                                             Modifier
                                                 .widthIn(max = 176.dp)
                                                 .testTag("tab_strip_chip_${tab.id}")
-                                                .clickable(enabled = topChromeEnabled) { onSelectTabChip(tab.id) },
+                                                .clickable(
+                                                    enabled = topChromeEnabled,
+                                                ) { actions.onSelectTabChip(tab.id) },
                                         shape = RoundedCornerShape(999.dp),
                                         color =
                                             if (isActive) {
@@ -1130,7 +1157,7 @@ public fun BrowserScreen(
                                                 modifier = Modifier.weight(1f, fill = false),
                                             )
                                             IconButton(
-                                                onClick = { onCloseTab(tab.id) },
+                                                onClick = { actions.onCloseTab(tab.id) },
                                                 enabled = topChromeEnabled,
                                                 modifier =
                                                     Modifier
@@ -1157,7 +1184,7 @@ public fun BrowserScreen(
                                         Modifier
                                             .size(32.dp)
                                             .testTag("tab_strip_new_tab_button")
-                                            .clickable(enabled = topChromeEnabled, onClick = onNewTab),
+                                            .clickable(enabled = topChromeEnabled, onClick = actions.onNewTab),
                                     shape = CircleShape,
                                     color = colors.softSurface,
                                     border = BorderStroke(1.dp, colors.hairline),
@@ -1175,7 +1202,7 @@ public fun BrowserScreen(
                         }
 
                         // Find in Page Bar
-                        if (isFindOpen) {
+                        if (state.isFindOpen) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Surface(
                                 modifier =
@@ -1196,13 +1223,13 @@ public fun BrowserScreen(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     BasicTextField(
-                                        value = findQuery,
-                                        onValueChange = onFindQueryChange,
+                                        value = state.findQuery,
+                                        onValueChange = actions.onFindQueryChange,
                                         singleLine = true,
                                         textStyle = TextStyle(color = colors.ink, fontSize = 14.sp),
                                         cursorBrush = SolidColor(colors.accent),
                                         decorationBox = { inner ->
-                                            if (findQuery.isEmpty()) {
+                                            if (state.findQuery.isEmpty()) {
                                                 Text(
                                                     stringResource(R.string.find_in_page_hint),
                                                     color = colors.muted,
@@ -1217,23 +1244,23 @@ public fun BrowserScreen(
                                                 .padding(vertical = 8.dp)
                                                 .testTag("find_input"),
                                     )
-                                    if (findQuery.isNotEmpty()) {
+                                    if (state.findQuery.isNotEmpty()) {
                                         val idxText =
-                                            if (findMatchCount >
+                                            if (state.findMatchCount >
                                                 0
                                             ) {
-                                                " · ${findActiveIndex + 1}/$findMatchCount"
+                                                " · ${state.findActiveIndex + 1}/$state.findMatchCount"
                                             } else {
                                                 ""
                                             }
                                         Text(
-                                            text = "$findMatchCount hasil$idxText",
+                                            text = "$state.findMatchCount hasil$idxText",
                                             fontSize = 13.sp,
                                             color = colors.muted,
                                         )
                                     }
                                     IconButton(
-                                        onClick = { onFindStep(false) },
+                                        onClick = { actions.onFindStep(false) },
                                         modifier = Modifier.size(44.dp),
                                     ) {
                                         Icon(
@@ -1243,7 +1270,7 @@ public fun BrowserScreen(
                                         )
                                     }
                                     IconButton(
-                                        onClick = { onFindStep(true) },
+                                        onClick = { actions.onFindStep(true) },
                                         modifier = Modifier.size(44.dp),
                                     ) {
                                         Icon(
@@ -1256,7 +1283,7 @@ public fun BrowserScreen(
                                         onClick = {
                                             focusManager.clearFocus(force = true)
                                             keyboardController?.hide()
-                                            onCloseFind()
+                                            actions.onCloseFind()
                                         },
                                         modifier =
                                             Modifier
@@ -1279,7 +1306,7 @@ public fun BrowserScreen(
 
         // Address Edit Overlay (M3E expressive spatial morph matching bottom sheet)
         AnimatedVisibility(
-            visible = isEditingAddress,
+            visible = state.isEditingAddress,
             enter =
                 fadeIn(motionScheme.fastEffectsSpec()) +
                     expandVertically(
@@ -1318,7 +1345,7 @@ public fun BrowserScreen(
                                     onClick = {
                                         focusManager.clearFocus(force = true)
                                         keyboardController?.hide()
-                                        onCancelEditAddress()
+                                        actions.onCancelEditAddress()
                                     },
                                 ),
                     )
@@ -1330,15 +1357,15 @@ public fun BrowserScreen(
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         AddressEditOverlay(
-                            activeTab = activeTab,
-                            addressInput = addressInput,
-                            suggestions = suggestions,
-                            onUpdateInput = onUpdateAddressInput,
-                            onClear = onClearAddressInput,
-                            onExpand = onExpandAddressInput,
-                            onSubmit = onSubmitAddress,
-                            onCancel = onCancelEditAddress,
-                            onOpenSuggestion = onOpenSuggestion,
+                            activeTab = state.activeTab,
+                            addressInput = state.addressInput,
+                            suggestions = state.suggestions,
+                            onUpdateInput = actions.onUpdateAddressInput,
+                            onClear = actions.onClearAddressInput,
+                            onExpand = actions.onExpandAddressInput,
+                            onSubmit = actions.onSubmitAddress,
+                            onCancel = actions.onCancelEditAddress,
+                            onOpenSuggestion = actions.onOpenSuggestion,
                         )
                     }
                 }
@@ -1346,7 +1373,7 @@ public fun BrowserScreen(
         }
 
         // 3. View Source Overlay
-        if (viewSourceHtml != null) {
+        if (state.viewSourceHtml != null) {
             var sourceAcceptsInput by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) {
                 sourceAcceptsInput = false
@@ -1387,7 +1414,7 @@ public fun BrowserScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "view-source: ${activeTab?.domain ?: ""}",
+                            text = "view-source: ${state.activeTab?.domain ?: ""}",
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
@@ -1395,14 +1422,14 @@ public fun BrowserScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = onCopyViewSource, modifier = Modifier.size(44.dp)) {
+                        IconButton(onClick = actions.onCopyViewSource, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
                                 contentDescription = "Salin sumber",
                                 tint = Color.White,
                             )
                         }
-                        IconButton(onClick = onCloseViewSource, modifier = Modifier.size(44.dp)) {
+                        IconButton(onClick = actions.onCloseViewSource, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Tutup sumber",
@@ -1412,7 +1439,7 @@ public fun BrowserScreen(
                     }
                     HorizontalDivider(color = NoxPalette.NightBorder)
                     Text(
-                        text = viewSourceHtml,
+                        text = state.viewSourceHtml,
                         fontFamily = JetBrainsMono,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -1429,19 +1456,23 @@ public fun BrowserScreen(
 
         // 4. Distraction-Free Reader Mode Overlay
         val readerExt = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-        if (readerContent != null) {
+        if (state.readerContent != null) {
             val isReaderBookmarked =
-                remember(activeTab?.url, bookmarks) {
-                    val clean = activeTab?.url?.trim().orEmpty()
-                    clean.isNotEmpty() && bookmarks.any { it.url.trim().equals(clean, ignoreCase = true) }
+                remember(state.activeTab?.url, state.bookmarks) {
+                    val clean =
+                        state.activeTab
+                            ?.url
+                            ?.trim()
+                            .orEmpty()
+                    clean.isNotEmpty() && state.bookmarks.any { it.url.trim().equals(clean, ignoreCase = true) }
                 }
             com.onlasdan.nox.ui.components.ReaderModeOverlay(
-                readerContent = readerContent,
-                settings = settings,
+                readerContent = state.readerContent,
+                settings = state.settings,
                 isBookmarked = isReaderBookmarked,
-                onCloseReader = onCloseReader,
-                onSelectReaderTheme = onSelectReaderTheme,
-                onReaderTextSizeChange = onReaderTextSizeChange,
+                onCloseReader = actions.onCloseReader,
+                onSelectReaderTheme = actions.onSelectReaderTheme,
+                onReaderTextSizeChange = actions.onReaderTextSizeChange,
             )
         } else if (readerExt.state.isLoadingReader) {
             com.onlasdan.nox.ui.components
@@ -1450,8 +1481,8 @@ public fun BrowserScreen(
 
         if (readerExt.state.pendingReaderConfirm) {
             com.onlasdan.nox.ui.components.ReaderConfirmDialog(
-                pageTitle = activeTab?.title.orEmpty(),
-                domain = activeTab?.domain.orEmpty(),
+                pageTitle = state.activeTab?.title.orEmpty(),
+                domain = state.activeTab?.domain.orEmpty(),
                 onConfirm = readerExt.actions.onConfirmReaderMode,
                 onDismiss = readerExt.actions.onDismissReaderConfirm,
             )
@@ -1463,102 +1494,102 @@ public fun BrowserScreen(
         ) {
             MorphingNavbarPillOverlay(
                 visible =
-                    !isFullScreen &&
-                        !isEditingAddress &&
+                    !state.isFullScreen &&
+                        !state.isEditingAddress &&
                         viewSourceHtml == null &&
                         readerContent == null &&
-                        (!toolbarsHidden || isPillExpanded),
-                morphStack = morphStack,
-                activeTab = activeTab,
-                tabs = tabs,
-                bookmarks = bookmarks,
-                history = recentHistory,
-                downloads = downloads,
-                settings = settings,
-                dnsTestState = dnsTestState,
-                cacheSizeMb = cacheSizeMb,
-                isIncognitoNext = isIncognitoNext,
-                onBack = onBack,
-                onForward = onForward,
-                onHome = onHome,
-                onNewTabLongPress = onNewTabLongPress,
-                onSelectMorphRoot = onSelectMorphRoot,
-                onPushMorph = onPushMorph,
-                onPopMorph = onPopMorph,
-                onCollapseAll = onCollapseAll,
-                menuLowerToHalfTrigger = menuLowerToHalfTrigger,
-                menuDismissTrigger = menuDismissTrigger,
-                onMenuAnchorChanged = onMenuAnchorChanged,
-                onSelectTab = onSelectTab,
-                onCloseTab = onCloseTab,
-                onNewTab = onNewTab,
-                onReloadActive = onReload,
-                onMenuItemClick = onMenuItemClick,
-                onReorderMenuItems = onReorderMenuItems,
-                onOpenUserAgent = onOpenUserAgent,
-                onClearCache = onClearCache,
-                onOpenAdBlock = onOpenAdBlock,
-                onToggleNightMode = onToggleNightMode,
-                onToggleFollowSystemDark = onToggleFollowSystemDark,
-                onToggleShowImages = onToggleShowImages,
-                onToggleDesktopSiteGlobal = onToggleDesktopSiteGlobal,
-                onToggleSearchSuggestions = onToggleSearchSuggestions,
-                onOpenHomepage = onOpenHomepagePicker,
-                onOpenSearchEngine = onOpenSearchEngine,
-                onOpenDownloadManager = onOpenDownloadManager,
-                onOpenDownloadLocation = onOpenDownloadLocation,
-                onOpenVideoPlayer = onOpenVideoPlayer,
-                onToggleUndoCloseTab = onToggleUndoCloseTab,
-                onToggleClearOnExit = onToggleClearOnExit,
-                onOpenLanguage = onOpenLanguage,
-                onOpenOrientation = onOpenOrientation,
-                onOpenFont = onOpenFont,
-                onOpenTheme = onOpenTheme,
-                onOpenUrlFromData = onOpenUrl,
-                onDeleteBookmark = onDeleteBookmark,
-                onImportBookmarksUri = onImportBookmarksUri,
-                onExportBookmarksUri = onExportBookmarksUri,
-                onDeleteHistoryItem = onDeleteHistoryItem,
-                onClearAllHistory = onClearAllHistory,
-                onOpenDownloadFile = onOpenDownloadFile,
-                onFindInPage = onOpenFindInPage,
-                onViewSource = onOpenViewSource,
-                onReaderMode = onOpenReader,
-                onConfirmClearData = onConfirmClearData,
-                onUpdateSiteConfig = onUpdateSiteConfig,
-                onToggleReaderConfirm = onToggleReaderConfirm,
-                onSelectReaderTheme = onSelectReaderTheme,
-                onReaderTextSizeChange = onReaderTextSizeChange,
-                onUpdateSettings = onUpdateSettings,
-                onToggleAdvanced = onToggleAdvanced,
-                onUpdateCustomization = onUpdateCustomization,
-                onToggleCustomizeMenuItem = onToggleCustomizeMenuItem,
-                onMoveCustomizeMenuItem = onMoveCustomizeMenuItem,
-                onResetCustomizeMenuItems = onResetCustomizeMenuItems,
-                onToggleContextMenuItem = onToggleContextMenuItem,
-                onResetContextMenuItems = onResetContextMenuItems,
-                onApplyProxy = onApplyProxy,
-                onApplyDns = onApplyDns,
-                onTestDns = onTestDns,
-                onToastMessage = onToastMessage,
-                onConfirmPadam = onConfirmPadam,
-                onConfirmClearOnExit = onConfirmClearOnExit,
-                onPickUserAgent = onPickUserAgent,
-                onOpenCustomUserAgent = onOpenCustomUserAgent,
-                onSaveCustomUserAgent = onSaveCustomUserAgent,
-                onPickSearchEngine = onPickSearchEngine,
-                onOpenCustomSearchEngine = onOpenCustomSearchEngine,
-                onSaveCustomSearchEngine = onSaveCustomSearchEngine,
-                onPickHomepage = onPickHomepage,
-                onSaveCustomHomepageUrl = onSaveCustomHomepageUrl,
-                onPickDownloadManager = onPickDownloadManager,
-                onPickDownloadLocation = onPickDownloadLocation,
-                onPickVideoPlayer = onPickVideoPlayer,
-                onPickAdBlock = onPickAdBlock,
-                onPickTextSize = onPickTextSize,
-                onPickOrientation = onPickOrientation,
-                onPickLanguage = onPickLanguage,
-                onPickFont = onPickFont,
+                        (!state.toolbarsHidden || isPillExpanded),
+                morphStack = state.morphStack,
+                activeTab = state.activeTab,
+                tabs = state.tabs,
+                bookmarks = state.bookmarks,
+                history = state.recentHistory,
+                downloads = state.downloads,
+                settings = state.settings,
+                dnsTestState = state.dnsTestState,
+                cacheSizeMb = state.cacheSizeMb,
+                isIncognitoNext = state.isIncognitoNext,
+                onBack = actions.onBack,
+                onForward = actions.onForward,
+                onHome = actions.onHome,
+                onNewTabLongPress = actions.onNewTabLongPress,
+                onSelectMorphRoot = actions.onSelectMorphRoot,
+                onPushMorph = actions.onPushMorph,
+                onPopMorph = actions.onPopMorph,
+                onCollapseAll = actions.onCollapseAll,
+                menuLowerToHalfTrigger = state.menuLowerToHalfTrigger,
+                menuDismissTrigger = state.menuDismissTrigger,
+                onMenuAnchorChanged = actions.onMenuAnchorChanged,
+                onSelectTab = actions.onSelectTab,
+                onCloseTab = actions.onCloseTab,
+                onNewTab = actions.onNewTab,
+                onReloadActive = actions.onReload,
+                onMenuItemClick = actions.onMenuItemClick,
+                onReorderMenuItems = actions.onReorderMenuItems,
+                onOpenUserAgent = actions.onOpenUserAgent,
+                onClearCache = actions.onClearCache,
+                onOpenAdBlock = actions.onOpenAdBlock,
+                onToggleNightMode = actions.onToggleNightMode,
+                onToggleFollowSystemDark = actions.onToggleFollowSystemDark,
+                onToggleShowImages = actions.onToggleShowImages,
+                onToggleDesktopSiteGlobal = actions.onToggleDesktopSiteGlobal,
+                onToggleSearchSuggestions = actions.onToggleSearchSuggestions,
+                onOpenHomepage = actions.onOpenHomepagePicker,
+                onOpenSearchEngine = actions.onOpenSearchEngine,
+                onOpenDownloadManager = actions.onOpenDownloadManager,
+                onOpenDownloadLocation = actions.onOpenDownloadLocation,
+                onOpenVideoPlayer = actions.onOpenVideoPlayer,
+                onToggleUndoCloseTab = actions.onToggleUndoCloseTab,
+                onToggleClearOnExit = actions.onToggleClearOnExit,
+                onOpenLanguage = actions.onOpenLanguage,
+                onOpenOrientation = actions.onOpenOrientation,
+                onOpenFont = actions.onOpenFont,
+                onOpenTheme = actions.onOpenTheme,
+                onOpenUrlFromData = actions.onOpenUrl,
+                onDeleteBookmark = actions.onDeleteBookmark,
+                onImportBookmarksUri = actions.onImportBookmarksUri,
+                onExportBookmarksUri = actions.onExportBookmarksUri,
+                onDeleteHistoryItem = actions.onDeleteHistoryItem,
+                onClearAllHistory = actions.onClearAllHistory,
+                onOpenDownloadFile = actions.onOpenDownloadFile,
+                onFindInPage = actions.onOpenFindInPage,
+                onViewSource = actions.onOpenViewSource,
+                onReaderMode = actions.onOpenReader,
+                onConfirmClearData = actions.onConfirmClearData,
+                onUpdateSiteConfig = actions.onUpdateSiteConfig,
+                onToggleReaderConfirm = actions.onToggleReaderConfirm,
+                onSelectReaderTheme = actions.onSelectReaderTheme,
+                onReaderTextSizeChange = actions.onReaderTextSizeChange,
+                onUpdateSettings = actions.onUpdateSettings,
+                onToggleAdvanced = actions.onToggleAdvanced,
+                onUpdateCustomization = actions.onUpdateCustomization,
+                onToggleCustomizeMenuItem = actions.onToggleCustomizeMenuItem,
+                onMoveCustomizeMenuItem = actions.onMoveCustomizeMenuItem,
+                onResetCustomizeMenuItems = actions.onResetCustomizeMenuItems,
+                onToggleContextMenuItem = actions.onToggleContextMenuItem,
+                onResetContextMenuItems = actions.onResetContextMenuItems,
+                onApplyProxy = actions.onApplyProxy,
+                onApplyDns = actions.onApplyDns,
+                onTestDns = actions.onTestDns,
+                onToastMessage = actions.onToastMessage,
+                onConfirmPadam = actions.onConfirmPadam,
+                onConfirmClearOnExit = actions.onConfirmClearOnExit,
+                onPickUserAgent = actions.onPickUserAgent,
+                onOpenCustomUserAgent = actions.onOpenCustomUserAgent,
+                onSaveCustomUserAgent = actions.onSaveCustomUserAgent,
+                onPickSearchEngine = actions.onPickSearchEngine,
+                onOpenCustomSearchEngine = actions.onOpenCustomSearchEngine,
+                onSaveCustomSearchEngine = actions.onSaveCustomSearchEngine,
+                onPickHomepage = actions.onPickHomepage,
+                onSaveCustomHomepageUrl = actions.onSaveCustomHomepageUrl,
+                onPickDownloadManager = actions.onPickDownloadManager,
+                onPickDownloadLocation = actions.onPickDownloadLocation,
+                onPickVideoPlayer = actions.onPickVideoPlayer,
+                onPickAdBlock = actions.onPickAdBlock,
+                onPickTextSize = actions.onPickTextSize,
+                onPickOrientation = actions.onPickOrientation,
+                onPickLanguage = actions.onPickLanguage,
+                onPickFont = actions.onPickFont,
             )
 
             // Top-anchored Page Info sheet morphing directly out of the shield icon
@@ -1575,7 +1606,7 @@ public fun BrowserScreen(
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
-                                onClick = onPopMorph,
+                                onClick = actions.onPopMorph,
                             ),
                 )
             }
@@ -1634,7 +1665,7 @@ public fun BrowserScreen(
                                         title = infoSheet.title,
                                         subtitle = infoSheet.subtitle,
                                         onBack = null,
-                                        onClose = onPopMorph,
+                                        onClose = actions.onPopMorph,
                                     )
                                     Column(
                                         modifier =
@@ -1645,26 +1676,26 @@ public fun BrowserScreen(
                                     ) {
                                         NoxSheetContentBody(
                                             sheet = infoSheet,
-                                            initialClearSelection = settings.clearDataSelection,
-                                            onDismissTop = onPopMorph,
-                                            onConfirmPadam = onConfirmPadam,
-                                            onConfirmClearOnExit = onConfirmClearOnExit,
-                                            onPickUserAgent = onPickUserAgent,
-                                            onOpenCustomUserAgent = onOpenCustomUserAgent,
-                                            onSaveCustomUserAgent = onSaveCustomUserAgent,
-                                            onPickSearchEngine = onPickSearchEngine,
-                                            onOpenCustomSearchEngine = onOpenCustomSearchEngine,
-                                            onSaveCustomSearchEngine = onSaveCustomSearchEngine,
-                                            onPickHomepage = onPickHomepage,
-                                            onSaveCustomHomepageUrl = onSaveCustomHomepageUrl,
-                                            onPickDownloadManager = onPickDownloadManager,
-                                            onPickDownloadLocation = onPickDownloadLocation,
-                                            onPickVideoPlayer = onPickVideoPlayer,
-                                            onPickAdBlock = onPickAdBlock,
-                                            onPickTextSize = onPickTextSize,
-                                            onPickOrientation = onPickOrientation,
-                                            onPickLanguage = onPickLanguage,
-                                            onPickFont = onPickFont,
+                                            initialClearSelection = state.settings.clearDataSelection,
+                                            onDismissTop = actions.onPopMorph,
+                                            onConfirmPadam = actions.onConfirmPadam,
+                                            onConfirmClearOnExit = actions.onConfirmClearOnExit,
+                                            onPickUserAgent = actions.onPickUserAgent,
+                                            onOpenCustomUserAgent = actions.onOpenCustomUserAgent,
+                                            onSaveCustomUserAgent = actions.onSaveCustomUserAgent,
+                                            onPickSearchEngine = actions.onPickSearchEngine,
+                                            onOpenCustomSearchEngine = actions.onOpenCustomSearchEngine,
+                                            onSaveCustomSearchEngine = actions.onSaveCustomSearchEngine,
+                                            onPickHomepage = actions.onPickHomepage,
+                                            onSaveCustomHomepageUrl = actions.onSaveCustomHomepageUrl,
+                                            onPickDownloadManager = actions.onPickDownloadManager,
+                                            onPickDownloadLocation = actions.onPickDownloadLocation,
+                                            onPickVideoPlayer = actions.onPickVideoPlayer,
+                                            onPickAdBlock = actions.onPickAdBlock,
+                                            onPickTextSize = actions.onPickTextSize,
+                                            onPickOrientation = actions.onPickOrientation,
+                                            onPickLanguage = actions.onPickLanguage,
+                                            onPickFont = actions.onPickFont,
                                         )
                                         Spacer(modifier = Modifier.height(16.dp))
                                     }
@@ -1684,12 +1715,12 @@ public fun BrowserScreen(
                         it.category == com.onlasdan.nox.ui.state.SniffedCategory.AUDIO
                 }
             }
-        if (settings.advanced.showSnifferButton &&
+        if (state.settings.advanced.showSnifferButton &&
             mediaCount > 0 &&
             !isPillExpanded &&
-            !isEditingAddress &&
-            !isFullScreen &&
-            activeTab?.isHomepage == false
+            !state.isEditingAddress &&
+            !state.isFullScreen &&
+            state.activeTab?.isHomepage == false
         ) {
             com.onlasdan.nox.ui.components.SnifferFloatingBadge(
                 mediaCount = mediaCount,
@@ -1724,7 +1755,7 @@ public fun BrowserScreen(
                         .navigationBarsPadding()
                         .padding(
                             bottom =
-                                if (isFullScreen) {
+                                if (state.isFullScreen) {
                                     18.dp
                                 } else {
                                     84.dp
@@ -1752,13 +1783,13 @@ public fun BrowserScreen(
         if (ctxTarget != null) {
             com.onlasdan.nox.ui.components.WebContextMenuDialog(
                 target = ctxTarget,
-                contextItems = settings.contextMenuItems,
+                contextItems = state.settings.contextMenuItems,
                 onAction = ext.actions.onContextMenuAction,
                 onDismiss = ext.actions.onDismissContextMenu,
             )
         }
 
-        if (isFullScreen) {
+        if (state.isFullScreen) {
             Surface(
                 modifier =
                     Modifier
@@ -1766,7 +1797,7 @@ public fun BrowserScreen(
                         .navigationBarsPadding()
                         .padding(16.dp)
                         .testTag("exit_fullscreen_button")
-                        .clickable(onClick = onExitFullScreen),
+                        .clickable(onClick = actions.onExitFullScreen),
                 shape = CircleShape,
                 color = NoxPalette.Glass,
                 border = BorderStroke(1.dp, NoxPalette.GlassBorder),
@@ -1790,18 +1821,18 @@ public fun BrowserScreen(
             drawerTestTag = "nox_bookmarks_drawer",
         ) {
             NoxBookmarksDrawerSheet(
-                activeTab = activeTab,
-                favorites = favorites,
-                bookmarks = bookmarks,
-                onOpenUrl = onOpenUrl,
-                onOpenAllBookmarks = { onPushMorph(MorphSheet.Bookmarks) },
+                activeTab = state.activeTab,
+                favorites = state.favorites,
+                bookmarks = state.bookmarks,
+                onOpenUrl = actions.onOpenUrl,
+                onOpenAllBookmarks = { actions.onPushMorph(MorphSheet.Bookmarks) },
                 onCloseDrawer = { isLeftDrawerOpen = false },
             )
         }
 
         val computedShowHistory =
             rightExt.state.rightSidebarForceHistory ||
-                (!rightExt.state.rightSidebarForceTabs && settings.rightSidebarContent == "History")
+                (!rightExt.state.rightSidebarForceTabs && state.settings.rightSidebarContent == "History")
         var latchedShowHistory by remember { mutableStateOf(computedShowHistory) }
         SideEffect {
             if (isRightDrawerOpen) {
@@ -1816,19 +1847,19 @@ public fun BrowserScreen(
         ) {
             NoxRightSidebarDrawerSheet(
                 showHistory = latchedShowHistory,
-                tabs = tabs,
-                tabGroups = settings.tabGroups,
-                tabDisplayForm = settings.tabDisplayForm,
-                activeTabId = activeTab?.id,
+                tabs = state.tabs,
+                tabGroups = state.settings.tabGroups,
+                tabDisplayForm = state.settings.tabDisplayForm,
+                activeTabId = state.activeTab?.id,
                 isIncognitoMode = rightExt.state.isIncognitoMode,
-                history = recentHistory,
-                onSelectTab = onSelectTab,
-                onCloseTab = onCloseTab,
-                onNewTab = onNewTab,
+                history = state.recentHistory,
+                onSelectTab = actions.onSelectTab,
+                onCloseTab = actions.onCloseTab,
+                onNewTab = actions.onNewTab,
                 onToggleIncognitoMode = rightExt.actions.onToggleIncognitoMode,
-                onOpenHistoryUrl = onOpenUrl,
-                onDeleteHistoryItem = onDeleteHistoryItem,
-                onClearAllHistory = onClearAllHistory,
+                onOpenHistoryUrl = actions.onOpenUrl,
+                onDeleteHistoryItem = actions.onDeleteHistoryItem,
+                onClearAllHistory = actions.onClearAllHistory,
                 onCloseDrawer = { rightExt.actions.onCloseRightSidebar() },
             )
         }
@@ -1865,6 +1896,7 @@ private fun AddressEditOverlay(
         keyboardController?.hide()
         onSubmit()
     }
+
     /**
      * The finish and open suggestion of the .
      */
@@ -2555,16 +2587,19 @@ private class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) :
      * The target web view of the nox top offset swipe refresh layout.
      */
     var targetWebView: android.webkit.WebView? = null
+
     /**
      * The min top offset px of the nox top offset swipe refresh layout.
      */
     var minTopOffsetPx: Float = 0f
         private set
+
     /**
      * The max top offset px of the nox top offset swipe refresh layout.
      */
     var maxTopOffsetPx: Float = 0f
         private set
+
     /**
      * The current top offset px of the nox top offset swipe refresh layout.
      */

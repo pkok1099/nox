@@ -12,14 +12,17 @@ public enum class PillPanelMode {
      * The collapsed entry.
      */
     COLLAPSED,
+
     /**
      * The tabs entry.
      */
     TABS,
+
     /**
      * The menu entry.
      */
     MENU,
+
     /**
      * The settings entry.
      */
@@ -518,14 +521,17 @@ public enum class SniffedCategory(public val label: String) {
      * The video entry.
      */
     VIDEO("Video"),
+
     /**
      * The audio entry.
      */
     AUDIO("Audio"),
+
     /**
      * The image entry.
      */
     IMAGE("Gambar"),
+
     /**
      * The other entry.
      */
@@ -1019,22 +1025,27 @@ public enum class ReaderBlockType {
      * The heading entry.
      */
     HEADING,
+
     /**
      * The subheading entry.
      */
     SUBHEADING,
+
     /**
      * The paragraph entry.
      */
     PARAGRAPH,
+
     /**
      * The quote entry.
      */
     QUOTE,
+
     /**
      * The list item entry.
      */
     LIST_ITEM,
+
     /**
      * The code entry.
      */
