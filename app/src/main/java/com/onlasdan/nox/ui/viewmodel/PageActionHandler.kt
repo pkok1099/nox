@@ -15,6 +15,7 @@ import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
+import androidx.core.net.toUri
 
 /**
  * Shares, prints and opens the active page, and copies text.
@@ -79,7 +80,7 @@ internal class PageActionHandler(
         val opened =
             runCatching {
                 val intent =
-                    Intent(Intent.ACTION_VIEW, Uri.parse(tab.url)).apply {
+                    Intent(Intent.ACTION_VIEW, tab.url.toUri()).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                 context.startActivity(
@@ -142,7 +143,7 @@ internal class PageActionHandler(
         val launchIntent =
             Intent(context, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
-                data = Uri.parse(tab.url)
+                data = tab.url.toUri()
             }
         return ShortcutInfoCompat
             .Builder(context, "nox_${tab.url.hashCode()}")

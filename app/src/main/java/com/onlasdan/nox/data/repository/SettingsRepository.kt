@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 
 private const val DATASTORE_NAME = "nox_settings"
 
-private val Context.noxDataStore: DataStore<Preferences> by preferencesDataStore(
+internal val Context.noxDataStore: DataStore<Preferences> by preferencesDataStore(
     name = DATASTORE_NAME,
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )

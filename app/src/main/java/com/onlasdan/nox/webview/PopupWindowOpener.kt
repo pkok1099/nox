@@ -120,10 +120,10 @@ internal class PopupWindowOpener(
         }
 
     /** Returns whether a popup URL has not been dispatched yet and is usable. */
-    private fun shouldDispatchPopupUrl(targetUrl: String): Boolean = !dispatched && targetUrl.isNotBlank()
+    internal fun shouldDispatchPopupUrl(targetUrl: String): Boolean = !dispatched && targetUrl.isNotBlank()
 
     /** Reports a popup URL once and destroys the temporary WebView. */
-    private fun dispatchPopupUrl(
+    internal fun dispatchPopupUrl(
         targetUrl: String,
         isUserGesture: Boolean,
         popupsMode: String,

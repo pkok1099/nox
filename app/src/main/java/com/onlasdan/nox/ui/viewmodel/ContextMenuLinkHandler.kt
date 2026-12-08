@@ -5,6 +5,7 @@ import android.content.Intent
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
+import androidx.core.net.toUri
 
 /**
  * Handles context-menu actions that operate on the target link.
@@ -65,7 +66,7 @@ internal class ContextMenuLinkHandler(
         val opened =
             runCatching {
                 val intent =
-                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).apply {
+                    Intent(Intent.ACTION_VIEW, link.toUri()).apply {
                         addCategory(Intent.CATEGORY_BROWSABLE)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }

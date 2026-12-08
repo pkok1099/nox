@@ -115,7 +115,7 @@ public abstract class AppDatabase : RoomDatabase() {
          * Creates the saved passwords table.
          * @param db the db.
          */
-        private fun createSavedPasswordsTable(db: SupportSQLiteDatabase) {
+        internal fun createSavedPasswordsTable(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
                 CREATE TABLE IF NOT EXISTS `saved_passwords` (
@@ -136,7 +136,7 @@ public abstract class AppDatabase : RoomDatabase() {
          * Creates the user scripts table.
          * @param db the db.
          */
-        private fun createUserScriptsTable(db: SupportSQLiteDatabase) {
+        internal fun createUserScriptsTable(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
                 CREATE TABLE IF NOT EXISTS `user_scripts` (
@@ -156,7 +156,7 @@ public abstract class AppDatabase : RoomDatabase() {
          * Creates the saved pages table.
          * @param db the db.
          */
-        private fun createSavedPagesTable(db: SupportSQLiteDatabase) {
+        internal fun createSavedPagesTable(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
                 CREATE TABLE IF NOT EXISTS `saved_pages` (
@@ -176,7 +176,7 @@ public abstract class AppDatabase : RoomDatabase() {
          * Creates the ad filter subscriptions table.
          * @param db the db.
          */
-        private fun createAdFilterSubscriptionsTable(db: SupportSQLiteDatabase) {
+        internal fun createAdFilterSubscriptionsTable(db: SupportSQLiteDatabase) {
             db.execSQL(
                 """
                 CREATE TABLE IF NOT EXISTS `ad_filter_subscriptions` (
@@ -196,7 +196,7 @@ public abstract class AppDatabase : RoomDatabase() {
          * Seeds the default bookmarks.
          * @param context the context.
          */
-        private suspend fun seedDefaultBookmarks(context: Context) {
+        internal suspend fun seedDefaultBookmarks(context: Context) {
             val dao = getInstance(context).bookmarkDao()
             val now = System.currentTimeMillis()
             dao.insertAll(defaultBookmarks(now))

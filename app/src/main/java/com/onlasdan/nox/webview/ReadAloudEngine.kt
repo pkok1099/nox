@@ -129,7 +129,7 @@ public class ReadAloudEngine(private val context: Context) {
         speakCurrentChunk()
     }
 
-    private fun speakCurrentChunk() {
+    internal fun speakCurrentChunk() {
         val engine = tts ?: return
         val text = chunks.getOrNull(currentIndex) ?: return
         engine.setSpeechRate(speechRate)
@@ -226,7 +226,7 @@ public class ReadAloudEngine(private val context: Context) {
 /**
  * Builds the pending read-aloud state used while TextToSpeech initializes.
  */
-private fun pendingReadAloudState(
+internal fun pendingReadAloudState(
     title: String,
     totalChunks: Int,
     speechRate: Float,
@@ -244,7 +244,7 @@ private fun pendingReadAloudState(
 /**
  * Builds the active read-aloud state used once playback starts.
  */
-private fun activeReadAloudState(
+internal fun activeReadAloudState(
     title: String,
     totalChunks: Int,
     speechRate: Float,
@@ -262,7 +262,7 @@ private fun activeReadAloudState(
 /**
  * Splits one paragraph into speech-sized chunks.
  */
-private fun splitIntoChunks(text: String): List<String> {
+internal fun splitIntoChunks(text: String): List<String> {
     val trimmed = text.trim()
     if (trimmed.length <= MAX_SPEECH_CHUNK_LENGTH) {
         return listOf(trimmed)

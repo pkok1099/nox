@@ -193,7 +193,7 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
  * otherwise the requested minimum clamped at zero, with the maximum
  * clamped to at least the minimum.
  */
-private fun resolveSafeTopOffsetBounds(
+internal fun resolveSafeTopOffsetBounds(
     minOffsetPx: Float,
     maxOffsetPx: Float,
     fullScreen: Boolean,

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.theme.NoxPalette
 import android.graphics.RenderEffect as AndroidRenderEffect
 import android.graphics.Shader as AndroidShader
+import androidx.compose.runtime.mutableFloatStateOf
 
 /** Duplicated string literals extracted as constants. */
 private const val BACKDROP_STYLE_SOLID_LABEL = "Solid"
@@ -82,22 +83,22 @@ public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
     /**
      * The web view viewport left in root.
      */
-    public var webViewViewportLeftInRoot: Float by mutableStateOf(0f)
+    public var webViewViewportLeftInRoot: Float by mutableFloatStateOf(0f)
 
     /**
      * The web view viewport top in root.
      */
-    public var webViewViewportTopInRoot: Float by mutableStateOf(0f)
+    public var webViewViewportTopInRoot: Float by mutableFloatStateOf(0f)
 
     /**
      * The web view viewport width px.
      */
-    public var webViewViewportWidthPx: Float by mutableStateOf(0f)
+    public var webViewViewportWidthPx: Float by mutableFloatStateOf(0f)
 
     /**
      * The web view viewport height px.
      */
-    public var webViewViewportHeightPx: Float by mutableStateOf(0f)
+    public var webViewViewportHeightPx: Float by mutableFloatStateOf(0f)
 
     /**
      * The web view strip bitmap.
@@ -107,22 +108,22 @@ public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
     /**
      * The web view strip left in root.
      */
-    public var webViewStripLeftInRoot: Float by mutableStateOf(0f)
+    public var webViewStripLeftInRoot: Float by mutableFloatStateOf(0f)
 
     /**
      * The web view strip top in root.
      */
-    public var webViewStripTopInRoot: Float by mutableStateOf(0f)
+    public var webViewStripTopInRoot: Float by mutableFloatStateOf(0f)
 
     /**
      * The web view strip width px.
      */
-    public var webViewStripWidthPx: Float by mutableStateOf(0f)
+    public var webViewStripWidthPx: Float by mutableFloatStateOf(0f)
 
     /**
      * The web view strip height px.
      */
-    public var webViewStripHeightPx: Float by mutableStateOf(0f)
+    public var webViewStripHeightPx: Float by mutableFloatStateOf(0f)
 
     internal var viewportBmpA: Bitmap? = null
     internal var viewportBmpB: Bitmap? = null

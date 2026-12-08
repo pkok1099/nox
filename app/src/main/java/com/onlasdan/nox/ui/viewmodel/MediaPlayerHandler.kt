@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import com.onlasdan.nox.ui.state.SniffedCategory
 import com.onlasdan.nox.ui.state.SniffedResource
+import androidx.core.net.toUri
 
 /**
  * Plays sniffed media with the preferred external player, or a chooser.
@@ -52,7 +53,7 @@ internal class MediaPlayerHandler(
         runCatching {
             val intent =
                 Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(Uri.parse(item.url), mime)
+                    setDataAndType(item.url.toUri(), mime)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     if (pkg != null) {
                         setPackage(pkg)
@@ -83,7 +84,7 @@ internal class MediaPlayerHandler(
         runCatching {
             val fallback =
                 Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(Uri.parse(item.url), mime)
+                    setDataAndType(item.url.toUri(), mime)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             context.startActivity(

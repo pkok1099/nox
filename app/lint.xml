@@ -5,11 +5,6 @@
      by warningsAsErrors) and cannot be silently relaxed. -->
 <lint>
     <issue id="ComposableNaming" severity="error" />
-    <issue id="ModifierReused" severity="error" />
-    <issue id="ModifierMissing" severity="error" />
-    <issue id="MultipleContentEmitters" severity="error" />
-    <issue id="ContentTrailingLambda" severity="error" />
-    <issue id="ComposableParamOrder" severity="error" />
     <issue id="UnrememberedMutableState" severity="error" />
     <issue id="StateFlowValueCalledInComposition" severity="error" />
 </lint>

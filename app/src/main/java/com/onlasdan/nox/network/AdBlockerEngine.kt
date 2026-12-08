@@ -3,6 +3,7 @@ package com.onlasdan.nox.network
 import android.net.Uri
 import java.net.HttpURLConnection
 import java.net.URL
+import androidx.core.net.toUri
 
 /**
  * The remove param rule.
@@ -632,7 +633,7 @@ public class AdBlockerEngine {
         isMainFrame: Boolean,
         siteOverrideBlocking: Boolean? = null,
     ): Boolean {
-        val uri = runCatching { Uri.parse(requestUrl) }.getOrNull() ?: return false
+        val uri = runCatching { requestUrl.toUri() }.getOrNull() ?: return false
         return shouldBlockUri(
             uri = uri,
             isMainFrame = isMainFrame,

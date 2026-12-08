@@ -20,6 +20,7 @@ import com.onlasdan.nox.ui.state.CustomVideoViewState
 import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingPopupRequest
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
+import androidx.core.net.toUri
 
 /** The pop-up permission dialog for a pending pop-up request. */
 @Composable
@@ -90,7 +91,7 @@ internal fun openExternalApp(
     viewModel.windowCallbacksHandler.dismissPendingExternalApp()
     runCatching {
         val intent =
-            Intent(Intent.ACTION_VIEW, Uri.parse(appReq.url)).apply {
+            Intent(Intent.ACTION_VIEW, appReq.url.toUri()).apply {
                 addCategory(Intent.CATEGORY_BROWSABLE)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
