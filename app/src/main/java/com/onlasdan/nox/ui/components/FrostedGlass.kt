@@ -96,7 +96,10 @@ public class FrostedBackdropState(public val graphicsLayer: GraphicsLayer) {
     /** True when capturing pure Compose UI via [GraphicsLayer] (e.g. Homepage). */
     public var useGraphicsLayer: Boolean by mutableStateOf(true)
 
-    /** Backdrop rendering mode: "Blur" (frosted glass), BACKDROP_STYLE_SOLID_LABEL (opaque flat), or "Transparan" (flat tint, no blur). */
+    /**
+     * Backdrop rendering mode: "Blur" (frosted glass),
+     * "Solid" (opaque flat), or "Transparan" (flat tint, no blur).
+     */
     public var backdropStyle: String by mutableStateOf(BACKDROP_STYLE_SOLID_LABEL)
 
     /**

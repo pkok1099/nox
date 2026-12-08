@@ -2003,7 +2003,7 @@ private fun BrowserDestination(
     handleMenuAction: (String) -> Unit,
 ) {
     val state = collectBrowserScreenState(viewModel, webViewPool)
-    val actions = buildBrowserScreenActions(viewModel, navController, handleMenuAction)
+    val actions = buildBrowserScreenActions(viewModel, handleMenuAction)
     BrowserScreen(
         state = state,
         actions = actions,
@@ -2021,7 +2021,6 @@ private fun collectBrowserScreenState(viewModel: BrowserViewModel, webViewPool: 
 @Composable
 private fun buildBrowserScreenActions(
     viewModel: BrowserViewModel,
-    navController: NavHostController,
     handleMenuAction: (String) -> Unit,
 ): BrowserScreenActions {
     var actions = BrowserScreenActions()
