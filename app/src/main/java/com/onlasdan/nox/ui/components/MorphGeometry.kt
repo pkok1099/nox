@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -43,14 +42,7 @@ internal data class MorphGeometry(
  */
 @Composable
 private fun morphTopInsetPx(): Int =
-    with(LocalContext.current.resources) {
-        val resId = getIdentifier("status_bar_height", "dimen", "android")
-        if (resId > 0) {
-            getDimensionPixelSize(resId)
-        } else {
-            0
-        }
-    }
+    WindowInsets.statusBars.getTop(LocalDensity.current)
 
 /**
  * Layout geometry of the morphing navbar pill overlay.
