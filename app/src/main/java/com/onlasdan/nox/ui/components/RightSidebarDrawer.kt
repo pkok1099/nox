@@ -202,24 +202,3 @@ internal fun NoxRightSidebarDrawerSheet(scope: RightSidebarDrawerScope, modifier
     )
     DrawerSheetDialogs(state.dialogs, state.lists, scope.state.settings.tabGroups)
 }
-
-/** The drawer sheet state derived from the scope. */
-@Composable
-private fun rememberScopeDrawerSheetState(scope: RightSidebarDrawerScope) =
-    rememberDrawerSheetState(
-        DrawerSheetStateInput(
-            scope.state.tabs,
-            scope.state.settings.tabGroups,
-            scope.chrome.rightExt.state.isIncognitoMode,
-        ),
-        DrawerSheetCallbacks(
-            onSelectTab = scope.actions.onSelectTab,
-            onCloseTab = scope.actions.onCloseTab,
-            onNewTab = scope.actions.onNewTab,
-            onToggleIncognitoMode = scope.chrome.rightExt.actions.onToggleIncognitoMode,
-            onOpenHistoryUrl = scope.actions.onOpenUrl,
-            onDeleteHistoryItem = scope.actions.onDeleteHistoryItem,
-            onClearAllHistory = scope.actions.onClearAllHistory,
-            onCloseDrawer = scope.chrome.rightExt.actions::onCloseRightSidebar,
-        ),
-    )

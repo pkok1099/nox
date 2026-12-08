@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.data.model.TabGroup
+import com.onlasdan.nox.ui.screens.RightSidebarDrawerScope
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 
@@ -107,3 +108,24 @@ internal fun rememberDrawerSheetState(
         callbacks = callbacks,
     )
 }
+
+/** The drawer sheet state derived from the scope. */
+@Composable
+internal fun rememberScopeDrawerSheetState(scope: RightSidebarDrawerScope) =
+    rememberDrawerSheetState(
+        DrawerSheetStateInput(
+            scope.state.tabs,
+            scope.state.settings.tabGroups,
+            scope.chrome.rightExt.state.isIncognitoMode,
+        ),
+        DrawerSheetCallbacks(
+            onSelectTab = scope.actions.onSelectTab,
+            onCloseTab = scope.actions.onCloseTab,
+            onNewTab = scope.actions.onNewTab,
+            onToggleIncognitoMode = scope.chrome.rightExt.actions.onToggleIncognitoMode,
+            onOpenHistoryUrl = scope.actions.onOpenUrl,
+            onDeleteHistoryItem = scope.actions.onDeleteHistoryItem,
+            onClearAllHistory = scope.actions.onClearAllHistory,
+            onCloseDrawer = scope.chrome.rightExt.actions::onCloseRightSidebar,
+        ),
+    )
