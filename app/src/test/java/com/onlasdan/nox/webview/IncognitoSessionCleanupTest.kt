@@ -24,48 +24,104 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class IncognitoSessionCleanupTest {
-
     private class RecordingCallbacks : WebViewCallbacks {
         var hideCustomViewCalls = 0
+
         override fun onPageStarted(tabId: Long, url: String) = Unit
-        override fun onPageFinished(tabId: Long, url: String, title: String, canGoBack: Boolean, canGoForward: Boolean) = Unit
+
+        override fun onPageFinished(
+            tabId: Long,
+            url: String,
+            title: String,
+            canGoBack: Boolean,
+            canGoForward: Boolean,
+        ) = Unit
+
         override fun onProgressChanged(tabId: Long, progress: Int) = Unit
+
         override fun onTitleChanged(tabId: Long, title: String) = Unit
+
         override fun onPageError(tabId: Long, description: String) = Unit
-        override fun onDownloadRequested(url: String, userAgent: String, contentDisposition: String, mimeType: String) = Unit
-        override fun onFindResult(tabId: Long, activeIndex: Int, totalMatches: Int) = Unit
+
+        override fun onDownloadRequested(
+            url: String,
+            userAgent: String,
+            contentDisposition: String,
+            mimeType: String,
+        ) = Unit
+
+        override fun onFindResult(
+            tabId: Long,
+            activeIndex: Int,
+            totalMatches: Int,
+        ) = Unit
+
         override fun onScrollDirectionChanged(scrollingDown: Boolean) = Unit
-        override fun onNetworkRequest(tabId: Long, method: String, url: String, resourceType: String, blocked: Boolean) = Unit
-        override fun onResourceSniffed(tabId: Long, url: String, title: String, category: SniffedCategory, mimeHint: String) = Unit
+
+        override fun onNetworkRequest(
+            tabId: Long,
+            method: String,
+            url: String,
+            resourceType: String,
+            blocked: Boolean,
+        ) = Unit
+
+        override fun onResourceSniffed(
+            tabId: Long,
+            url: String,
+            title: String,
+            category: SniffedCategory,
+            mimeHint: String,
+        ) = Unit
+
         override fun onAdElementMarked(domain: String, cssSelector: String) = Unit
-        override fun onPasswordFormSubmitted(domain: String, url: String, username: String, password: String) = Unit
+
+        override fun onPasswordFormSubmitted(
+            domain: String,
+            url: String,
+            username: String,
+            password: String,
+        ) = Unit
+
         override fun onWebLongPress(tabId: Long, target: WebContextMenuTarget) = Unit
+
         override fun onShowFileChooser(
             filePathCallback: ValueCallback<Array<Uri>>,
-            fileChooserParams: WebChromeClient.FileChooserParams?
+            fileChooserParams: WebChromeClient.FileChooserParams?,
         ): Boolean = false
-        override fun onShowCustomView(tabId: Long, view: View, callback: WebChromeClient.CustomViewCallback) = Unit
+
+        override fun onShowCustomView(
+            tabId: Long,
+            view: View,
+            callback: WebChromeClient.CustomViewCallback,
+        ) = Unit
+
         override fun onHideCustomView(tabId: Long) {
             hideCustomViewCalls++
         }
+
         override fun onCreateWindowRequested(
             sourceTabId: Long,
             isIncognito: Boolean,
             url: String,
             isUserGesture: Boolean,
-            popupsMode: String
+            popupsMode: String,
         ) = Unit
+
         override fun onGeolocationPermissionRequested(
             origin: String,
             isIncognito: Boolean,
-            callback: GeolocationPermissions.Callback
+            callback: GeolocationPermissions.Callback,
         ) = Unit
+
         override fun onWebPermissionRequested(
             request: PermissionRequest,
             requiredAndroidPermissions: List<String>,
-            grantedResources: List<String>
+            grantedResources: List<String>,
         ) = Unit
+
         override fun onOpenExternalAppRequested(tabId: Long, url: String) = Unit
+
         override fun onRenderProcessGone(tabId: Long, didCrash: Boolean) = Unit
     }
 
@@ -75,14 +131,15 @@ class IncognitoSessionCleanupTest {
         val callbacks = RecordingCallbacks()
         val pool = WebViewPool(context, callbacks)
 
-        val incognitoTab = BrowserTab(
-            id = 101L,
-            title = "Tab Incognito",
-            url = "https://example.com",
-            domain = "example.com",
-            isHomepage = false,
-            isIncognito = true
-        )
+        val incognitoTab =
+            BrowserTab(
+                id = 101L,
+                title = "Tab Incognito",
+                url = "https://example.com",
+                domain = "example.com",
+                isHomepage = false,
+                isIncognito = true,
+            )
 
         val webView = pool.getOrCreateWebView(incognitoTab, NoxSettings())
         assertFalse(webView.settings.domStorageEnabled)
@@ -93,7 +150,7 @@ class IncognitoSessionCleanupTest {
         pool.destroyTab(
             tabId = incognitoTab.id,
             clearPrivacyData = true,
-            clearSharedStorageAndCookies = true
+            clearSharedStorageAndCookies = true,
         )
 
         assertFalse(pool.hasActiveViews())
@@ -106,14 +163,15 @@ class IncognitoSessionCleanupTest {
         val callbacks = RecordingCallbacks()
         val pool = WebViewPool(context, callbacks)
 
-        val normalTab = BrowserTab(
-            id = 202L,
-            title = "Normal Tab",
-            url = "https://example.org",
-            domain = "example.org",
-            isHomepage = false,
-            isIncognito = false
-        )
+        val normalTab =
+            BrowserTab(
+                id = 202L,
+                title = "Normal Tab",
+                url = "https://example.org",
+                domain = "example.org",
+                isHomepage = false,
+                isIncognito = false,
+            )
 
         val webView = pool.getOrCreateWebView(normalTab, NoxSettings())
         assertTrue(webView.settings.domStorageEnabled)

@@ -13,40 +13,42 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ReaderExtractorTest {
-
     @Test
     fun `parseResult extracts structured article blocks and metadata`() {
-        val innerJson = JSONObject().apply {
-            put("title", "Arsitektur Browser Modern di Android")
-            put("byline", "Tim Nox")
-            put("siteName", "nox.dev")
-            put("publishedTime", "2026-12-06")
-            put("strippedCount", 12)
-            put("extracted", true)
-            put(
-                "blocks",
-                org.json.JSONArray().apply {
-                    put(JSONObject().put("type", "HEADING").put("text", "Pendahuluan"))
+        val innerJson =
+            JSONObject()
+                .apply {
+                    put("title", "Arsitektur Browser Modern di Android")
+                    put("byline", "Tim Nox")
+                    put("siteName", "nox.dev")
+                    put("publishedTime", "2026-12-06")
+                    put("strippedCount", 12)
+                    put("extracted", true)
                     put(
-                        JSONObject()
-                            .put("type", "PARAGRAPH")
-                            .put("text", "WebView modern mendukung isolasi proses dan mode baca yang bersih.")
+                        "blocks",
+                        org.json.JSONArray().apply {
+                            put(JSONObject().put("type", "HEADING").put("text", "Pendahuluan"))
+                            put(
+                                JSONObject()
+                                    .put("type", "PARAGRAPH")
+                                    .put("text", "WebView modern mendukung isolasi proses dan mode baca yang bersih."),
+                            )
+                            put(JSONObject().put("type", "QUOTE").put("text", "Privasi adalah fondasi utama."))
+                            put(JSONObject().put("type", "LIST_ITEM").put("text", "Pemblokir pelacak bawaan"))
+                            put(JSONObject().put("type", "CODE").put("text", "webView.evaluateJavascript(...)"))
+                        },
                     )
-                    put(JSONObject().put("type", "QUOTE").put("text", "Privasi adalah fondasi utama."))
-                    put(JSONObject().put("type", "LIST_ITEM").put("text", "Pemblokir pelacak bawaan"))
-                    put(JSONObject().put("type", "CODE").put("text", "webView.evaluateJavascript(...)"))
-                }
-            )
-        }.toString()
+                }.toString()
 
         // WebView.evaluateJavascript wraps string results in JSON string quotes
         val evalWrapped = JSONObject.quote(innerJson)
 
-        val result = ReaderExtractor.parseResult(
-            rawEvalResult = evalWrapped,
-            fallbackTitle = "Fallback Title",
-            fallbackUrl = "https://www.nox.dev/article/1"
-        )
+        val result =
+            ReaderExtractor.parseResult(
+                rawEvalResult = evalWrapped,
+                fallbackTitle = "Fallback Title",
+                fallbackUrl = "https://www.nox.dev/article/1",
+            )
 
         assertTrue(result.isArticleExtracted)
         assertEquals("Arsitektur Browser Modern di Android", result.title)
@@ -66,11 +68,12 @@ class ReaderExtractorTest {
 
     @Test
     fun `parseResult returns fallback when eval result is null or empty`() {
-        val result = ReaderExtractor.parseResult(
-            rawEvalResult = "null",
-            fallbackTitle = "Halaman Kosong",
-            fallbackUrl = "https://contoh.id/page"
-        )
+        val result =
+            ReaderExtractor.parseResult(
+                rawEvalResult = "null",
+                fallbackTitle = "Halaman Kosong",
+                fallbackUrl = "https://contoh.id/page",
+            )
 
         assertFalse(result.isArticleExtracted)
         assertEquals("Halaman Kosong", result.title)
@@ -80,11 +83,12 @@ class ReaderExtractorTest {
 
     @Test
     fun `parseResult handles malformed JSON gracefully`() {
-        val result = ReaderExtractor.parseResult(
-            rawEvalResult = "\"{broken_json\"",
-            fallbackTitle = "",
-            fallbackUrl = "https://portal.example.org/news"
-        )
+        val result =
+            ReaderExtractor.parseResult(
+                rawEvalResult = "\"{broken_json\"",
+                fallbackTitle = "",
+                fallbackUrl = "https://portal.example.org/news",
+            )
 
         assertFalse(result.isArticleExtracted)
         assertEquals("Reader mode", result.title)
