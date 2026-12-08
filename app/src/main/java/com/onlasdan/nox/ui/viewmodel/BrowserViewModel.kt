@@ -13,10 +13,7 @@ import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
-import android.os.Environment
-import android.provider.DocumentsContract
 import android.view.View
-import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
@@ -122,10 +119,11 @@ import java.util.concurrent.atomic.AtomicLong
 /** Duplicated string literals extracted as constants. */
 private const val TOAST_OPEN_PAGE_FIRST = "Buka halaman web terlebih dahulu."
 private const val TOAST_ADDED_TO_FAVORITES = "Ditambahkan ke Favorit."
-private const val TOAST_PREFIX_FAILED = "Gagal"
 private const val TOAST_ENCRYPTION_FAILED = "Gagal mengenkripsi, kata sandi tidak disimpan."
 private const val CHARSET_UTF_8 = "UTF-8"
-private const val HTTP_HEADER_USER_AGENT = "User-Agent"
+
+/** Shared with the download handlers in this package. */
+internal const val HTTP_HEADER_USER_AGENT = "User-Agent"
 private const val HTTP_SCHEME_PREFIX = "http://"
 private const val HTTPS_SCHEME_PREFIX = "https://"
 
@@ -240,13 +238,10 @@ private const val MAX_TEXT_SIZE_PERCENT = 200
 private const val MIN_READER_TEXT_SIZE_SP = 12
 private const val MAX_READER_TEXT_SIZE_SP = 24
 private const val PROGRESS_COMPLETE = 100
-private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 20_000
-private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
-private const val HTTP_SUCCESS_MIN = 200
-private const val HTTP_SUCCESS_MAX = 299
-private const val DOWNLOAD_BUFFER_SIZE = 16 * 1024
-private const val MAX_DOWNLOAD_STATUS_ATTEMPTS = 150
-private const val DOWNLOAD_STATUS_POLL_DELAY_MS = 800L
+
+/** Shared with the download handlers in this package. */
+internal const val HTTP_SUCCESS_MIN = 200
+internal const val HTTP_SUCCESS_MAX = 299
 private const val ONE_DAY_MILLIS = 24L * 60 * 60 * 1000
 private const val THREE_DAYS_MILLIS = 3L * 24L * 60 * 60 * 1000
 private const val ONE_WEEK_MILLIS = 7L * 24L * 60 * 60 * 1000
@@ -588,6 +583,9 @@ public class BrowserViewModel(
      * The current toast state as a flow.
      */
     public val toastState: StateFlow<NoxToastState?> = toastManager.toastState
+
+    private val treeDownloadHandler = TreeDownloadHandler(getApplication(), repository, viewModelScope, ::showToast)
+    private val systemDownloadHandler = SystemDownloadHandler(repository, viewModelScope, ::showToast)
 
     private val _toolbarsHidden = MutableStateFlow(false)
 
@@ -4789,269 +4787,6 @@ public class BrowserViewModel(
             }
     }
 
-    /**
-     * A download request shared by the custom folder and system download paths.
-     */
-    private data class DownloadRequest(
-        val url: String,
-        val userAgent: String,
-        val mimeType: String,
-        val fileName: String,
-    )
-
-    /**
-     * Opens an HTTP connection for a custom-folder download.
-     * @param url the url to download.
-     * @param userAgent the user agent header value.
-     */
-    private fun openDownloadConnection(url: String, userAgent: String): java.net.HttpURLConnection =
-        (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-            instanceFollowRedirects = true
-            connectTimeout = DOWNLOAD_CONNECT_TIMEOUT_MS
-            readTimeout = DOWNLOAD_READ_TIMEOUT_MS
-            if (userAgent.isNotBlank()) {
-                setRequestProperty(HTTP_HEADER_USER_AGENT, userAgent)
-            }
-            val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
-            if (!cookie.isNullOrBlank()) {
-                setRequestProperty("Cookie", cookie)
-            }
-        }
-
-    /**
-     * Copies a download stream into an output stream.
-     * @param input the download input stream.
-     * @param output the destination output stream.
-     */
-    private fun copyDownloadStream(input: java.io.InputStream, output: java.io.OutputStream): Long {
-        val buf = ByteArray(DOWNLOAD_BUFFER_SIZE)
-        var total = 0L
-        while (true) {
-            val read = input.read(buf)
-            if (read <= 0) {
-                break
-            }
-            output.write(buf, 0, read)
-            total += read
-        }
-        return total
-    }
-
-    private fun copyDownloadToDocument(conn: java.net.HttpURLConnection, destUri: Uri): Long {
-        val code = conn.responseCode
-        if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-            error("HTTP $code")
-        }
-        var total = 0L
-        conn.inputStream.use { input ->
-            getApplication<Application>().contentResolver.openOutputStream(destUri)?.use { output ->
-                total = copyDownloadStream(input, output)
-                output.flush()
-            } ?: error("Could not open output stream")
-        }
-        return total
-    }
-
-    /**
-     * Creates a document for a download inside the chosen SAF folder.
-     * @param treeUriStr the chosen folder tree uri.
-     * @param mimeType the mime type of the download.
-     * @param fileName the destination file name.
-     */
-    private fun createTreeDocument(
-        treeUriStr: String,
-        mimeType: String,
-        fileName: String,
-    ): Uri {
-        val treeUri = Uri.parse(treeUriStr)
-        val parentDocId = DocumentsContract.getTreeDocumentId(treeUri)
-        val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
-        return DocumentsContract.createDocument(
-            getApplication<Application>().contentResolver,
-            parentDocUri,
-            mimeType,
-            fileName,
-        ) ?: error("Could not create document in chosen folder")
-    }
-
-    private suspend fun downloadToTreeDocument(request: DownloadRequest, treeUriStr: String): Long? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val resolvedMime = request.mimeType.ifBlank { "application/octet-stream" }
-                val destUri = createTreeDocument(treeUriStr, resolvedMime, request.fileName)
-                val conn = openDownloadConnection(request.url, request.userAgent)
-                try {
-                    copyDownloadToDocument(conn, destUri)
-                } finally {
-                    conn.disconnect()
-                }
-            }.getOrNull()
-        }
-
-    /**
-     * Downloads a file into the user-chosen folder and records its status.
-     * @param request the download request.
-     * @param treeUriStr the chosen folder tree uri.
-     */
-    private fun downloadToCustomFolder(request: DownloadRequest, treeUriStr: String) {
-        viewModelScope.launch {
-            val rowId = repository.recordDownload(request.fileName, request.url, request.mimeType, -1L)
-            showToast("Mengunduh ${request.fileName}")
-            val bytesWritten = downloadToTreeDocument(request, treeUriStr)
-            if (bytesWritten != null) {
-                repository.updateDownloadStatus(rowId, "Selesai", bytesWritten)
-                showToast("Selesai: ${request.fileName}")
-            } else {
-                repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
-                showToast("Gagal menyimpan ${request.fileName} ke folder pilihan")
-            }
-        }
-    }
-
-    /**
-     * Reads the status and total bytes of a system download from its cursor.
-     * @param cursor the download query cursor positioned at the row.
-     */
-    private fun readDownloadStatus(cursor: android.database.Cursor): Pair<Int, Long> {
-        val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
-        val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-        val status =
-            if (statusCol >= 0) {
-                cursor.getInt(statusCol)
-            } else {
-                DownloadManager.STATUS_RUNNING
-            }
-        val totalBytes =
-            if (totalCol >= 0) {
-                cursor.getLong(totalCol).coerceAtLeast(0L)
-            } else {
-                0L
-            }
-        return status to totalBytes
-    }
-
-    private suspend fun queryDownloadStatus(
-        dm: DownloadManager,
-        query: DownloadManager.Query,
-        rowId: Long,
-    ): Boolean {
-        var done = false
-        dm.query(query)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val (status, totalBytes) = readDownloadStatus(cursor)
-                done = updateDownloadStatusFromCursor(status, totalBytes, rowId)
-            } else {
-                done = true
-            }
-        } ?: return true
-        return done
-    }
-
-    /**
-     * Resolves the recorded status label for a download status, or null to skip.
-     * @param status the DownloadManager status.
-     * @param totalBytes the total bytes reported so far.
-     */
-    private fun downloadStatusLabel(status: Int, totalBytes: Long): String? =
-        when (status) {
-            DownloadManager.STATUS_SUCCESSFUL -> {
-                "Selesai"
-            }
-
-            DownloadManager.STATUS_FAILED -> {
-                TOAST_PREFIX_FAILED
-            }
-
-            DownloadManager.STATUS_PAUSED -> {
-                "Dijeda"
-            }
-
-            else -> {
-                if (totalBytes > 0L) {
-                    "Mengunduh"
-                } else {
-                    null
-                }
-            }
-        }
-
-    private suspend fun updateDownloadStatusFromCursor(
-        status: Int,
-        totalBytes: Long,
-        rowId: Long,
-    ): Boolean {
-        val done = status == DownloadManager.STATUS_SUCCESSFUL || status == DownloadManager.STATUS_FAILED
-        val label = downloadStatusLabel(status, totalBytes)
-        if (label == null) {
-            return false
-        }
-        repository.updateDownloadStatus(rowId, label, totalBytes)
-        return done
-    }
-
-    /**
-     * Enqueues a download with the system DownloadManager.
-     * @param dm the download manager.
-     * @param request the download request.
-     */
-    private fun enqueueSystemDownload(dm: DownloadManager, request: DownloadRequest): Long =
-        runCatching {
-            val req =
-                DownloadManager.Request(Uri.parse(request.url)).apply {
-                    setTitle(request.fileName)
-                    setDescription("Nox Download")
-                    setMimeType(request.mimeType)
-                    if (request.userAgent.isNotBlank()) {
-                        addRequestHeader(HTTP_HEADER_USER_AGENT, request.userAgent)
-                    }
-                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, request.fileName)
-                }
-            dm.enqueue(req)
-        }.getOrDefault(-1L)
-
-    /**
-     * Records a system download and polls its status until it finishes.
-     * @param dm the download manager.
-     * @param sysId the system download id.
-     * @param request the download request.
-     */
-    private fun pollSystemDownload(
-        dm: DownloadManager,
-        sysId: Long,
-        request: DownloadRequest,
-    ) {
-        viewModelScope.launch {
-            val rowId = repository.recordDownload(request.fileName, request.url, request.mimeType, sysId)
-            if (sysId >= 0) {
-                showToast("Mengunduh ${request.fileName}")
-                withContext(Dispatchers.IO) {
-                    pollDownloadUntilDone(dm, sysId, rowId)
-                }
-            } else {
-                repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
-                showToast("Gagal memulai unduhan ${request.fileName}")
-            }
-        }
-    }
-
-    /** Polls the system download status until it finishes or attempts run out. */
-    private suspend fun pollDownloadUntilDone(
-        dm: DownloadManager,
-        sysId: Long,
-        rowId: Long,
-    ) {
-        val query = DownloadManager.Query().setFilterById(sysId)
-        var attempts = 0
-        while (attempts < MAX_DOWNLOAD_STATUS_ATTEMPTS) {
-            attempts++
-            delay(DOWNLOAD_STATUS_POLL_DELAY_MS)
-            if (queryDownloadStatus(dm, query, rowId)) {
-                break
-            }
-        }
-    }
-
     override fun onDownloadRequested(
         url: String,
         userAgent: String,
@@ -5062,13 +4797,13 @@ public class BrowserViewModel(
         val request = DownloadRequest(url, userAgent, mimeType, fileName)
         val customTreeUriStr = settings.value.downloadLocationTreeUri
         if (customTreeUriStr.isNotBlank()) {
-            downloadToCustomFolder(request, customTreeUriStr)
+            treeDownloadHandler.downloadToCustomFolder(request, customTreeUriStr)
             return
         }
         val app = getApplication<Application>()
         val dm = app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val sysId = enqueueSystemDownload(dm, request)
-        pollSystemDownload(dm, sysId, request)
+        val sysId = systemDownloadHandler.enqueueSystemDownload(dm, request)
+        systemDownloadHandler.pollSystemDownload(dm, sysId, request)
     }
 
     override fun onFindResult(
