@@ -96,6 +96,7 @@ import com.onlasdan.nox.ui.theme.NoxTheme
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
 import com.onlasdan.nox.webview.WebViewPool
+
 private const val MENU_LABEL_BOOKMARKS = "Bookmarks"
 
 private const val DOUBLE_BACK_PRESS_WINDOW_MS = 2000L
@@ -409,236 +410,17 @@ public class MainActivity : ComponentActivity() {
             /**
              * The handle menu action of the main activity.
              */
+            val menuActionDeps =
+                MenuActionDeps(
+                    viewModel = viewModel,
+                    navController = navController,
+                    activeTab = activeTab,
+                    isAtBrowserRoot = isAtBrowserRoot,
+                    activity = this@MainActivity,
+                    settings = settings,
+                )
             val handleMenuAction: (String) -> Unit = { label ->
-                when (label) {
-                    "Night mode" -> {
-                        viewModel.toggleNightMode()
-                    }
-
-                    MENU_LABEL_BOOKMARKS -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.Bookmarks)
-                        } else {
-                            navigateSingleTop(NoxRoute.Bookmarks)
-                        }
-                    }
-
-                    "History" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.History)
-                        } else {
-                            navigateSingleTop(NoxRoute.History)
-                        }
-                    }
-
-                    "Downloads" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.Downloads)
-                        } else {
-                            navigateSingleTop(NoxRoute.Downloads)
-                        }
-                    }
-
-                    "Incognito mode" -> {
-                        viewModel.toggleIncognitoForNextTab()
-                    }
-
-                    "Share" -> {
-                        viewModel.shareActivePage(context)
-                    }
-
-                    "Add bookmark" -> {
-                        viewModel.addActiveTabToBookmarks(asFavorite = false)
-                    }
-
-                    "Add favorite" -> {
-                        viewModel.addActiveTabToBookmarks(asFavorite = true)
-                    }
-
-                    "Desktop site" -> {
-                        viewModel.toggleDesktopSiteForActiveTab()
-                    }
-
-                    "Tools" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.Tools)
-                        } else {
-                            navigateSingleTop(NoxRoute.Tools)
-                        }
-                    }
-
-                    "Settings" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.selectMorphRoot(MorphSheet.Settings)
-                        } else {
-                            navController.navigate(NoxRoute.Settings)
-                        }
-                    }
-
-                    "Find in page" -> {
-                        viewModel.openFindInPage()
-                    }
-
-                    "View source" -> {
-                        viewModel.openViewSource()
-                    }
-
-                    "Show images" -> {
-                        viewModel.toggleShowImages()
-                    }
-
-                    "User-agent" -> {
-                        viewModel.pushSheet(
-                            NoxSheet.UserAgentPicker(
-                                current = settings.userAgentName,
-                                options = (NoxDefaults.builtinUserAgents + settings.customUserAgents).map { it.name },
-                            ),
-                        )
-                    }
-
-                    "Site configuration" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.SiteConfig)
-                        } else {
-                            navigateSingleTop(NoxRoute.SiteConfig)
-                        }
-                    }
-
-                    "Reload" -> {
-                        viewModel.reloadActiveTab()
-                        viewModel.collapsePillPanel()
-                        if (!isAtBrowserRoot) {
-                            navController.popBackStack()
-                        }
-                    }
-
-                    "Reader mode" -> {
-                        viewModel.openReaderMode()
-                    }
-
-                    "Clear data" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.ClearData)
-                        } else {
-                            navigateSingleTop(NoxRoute.ClearData)
-                        }
-                    }
-
-                    "Customize menu" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.CustomizeMenu)
-                        } else {
-                            navigateSingleTop(NoxRoute.CustomizeMenu)
-                        }
-                    }
-
-                    "Print/PDF" -> {
-                        viewModel.printActivePage(this@MainActivity)
-                    }
-
-                    "Open with" -> {
-                        viewModel.openActivePageExternally(context)
-                    }
-
-                    "Full-screen" -> {
-                        viewModel.toggleFullScreen()
-                    }
-
-                    "Text size" -> {
-                        viewModel.pushSheet(
-                            NoxSheet.TextSizeQuickPicker(settings.siteConfig.textSizePercent),
-                        )
-                    }
-
-                    "Orientation" -> {
-                        viewModel.pushSheet(
-                            NoxSheet.OrientationPicker(settings.orientation),
-                        )
-                    }
-
-                    "Ad blocking" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.AdBlocking)
-                        } else {
-                            navigateSingleTop(NoxRoute.AdBlocking)
-                        }
-                    }
-
-                    "Mark as ad" -> {
-                        viewModel.startMarkAsAd()
-                    }
-
-                    "Scripts" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.Scripts)
-                        } else {
-                            navigateSingleTop(NoxRoute.Scripts)
-                        }
-                    }
-
-                    "Translate" -> {
-                        viewModel.pushSheet(
-                            NoxSheet.TranslatePicker(currentLang = settings.translateTargetLang),
-                        )
-                    }
-
-                    "Read aloud" -> {
-                        viewModel.startReadAloud()
-                    }
-
-                    "Resource sniffer" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.ResourceSniffer)
-                        } else {
-                            navigateSingleTop(NoxRoute.ResourceSniffer)
-                        }
-                    }
-
-                    "Network log" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.NetworkLog)
-                        } else {
-                            navigateSingleTop(NoxRoute.NetworkLog)
-                        }
-                    }
-
-                    "Save" -> {
-                        viewModel.saveActivePageOffline()
-                    }
-
-                    "Saved pages" -> {
-                        if (isAtBrowserRoot) {
-                            viewModel.pushMorph(MorphSheet.SavedPages)
-                        } else {
-                            navigateSingleTop(NoxRoute.SavedPages)
-                        }
-                    }
-
-                    "Add to home screen" -> {
-                        viewModel.addActivePageToHomeScreen(context)
-                    }
-
-                    "Report abuse" -> {
-                        val usablePage = activeTab?.takeIf { !it.isHomepage && it.url.isNotBlank() }
-                        if (usablePage == null) {
-                            viewModel.showToast("Buka halaman web terlebih dahulu.")
-                        } else {
-                            viewModel.pushSheet(NoxSheet.ReportAbuseSheet(url = usablePage.url, domain = usablePage.domain))
-                        }
-                    }
-
-                    "Game mode" -> {
-                        viewModel.toggleGameMode()
-                    }
-
-                    "AI" -> {
-                        viewModel.showToast("Fitur AI dinonaktifkan sesuai preferensi.")
-                    }
-
-                    else -> {
-                        viewModel.showToast("$label belum tersedia.")
-                    }
-                }
+                handleMenuActionFor(label, menuActionDeps)
             }
 
             val historySearchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
@@ -650,186 +432,28 @@ public class MainActivity : ComponentActivity() {
             val currentSettings by rememberUpdatedState(settings)
             val extendedActions =
                 remember(viewModel, navController, context) {
-                    com.onlasdan.nox.ui.state.ExtendedFeaturesActions(
-                        onOpenAdBlocking = {
-                            if (currentIsAtBrowserRoot) {
-                                viewModel.pushMorph(MorphSheet.AdBlocking)
-                            } else {
-                                navigateSingleTop(NoxRoute.AdBlocking)
-                            }
-                        },
-                        onToggleAdBlocking = viewModel::toggleAdBlocking,
-                        onToggleBuiltinAdFilters = viewModel::toggleBuiltinAdFilters,
-                        onAddCustomAdFilter = viewModel::addCustomAdFilter,
-                        onRemoveCustomAdFilter = viewModel::removeCustomAdFilter,
-                        onRemoveCosmeticSelector = viewModel::removeCosmeticAdSelector,
-                        onAddAdSubscription = viewModel::addAdFilterSubscription,
-                        onToggleAdSubscription = viewModel::toggleAdSubscription,
-                        onDeleteAdSubscription = viewModel::deleteAdSubscription,
-                        onUpdateAllAdSubscriptions = viewModel::updateAllAdSubscriptions,
-                        onStartMarkAsAd = viewModel::startMarkAsAd,
-                        onOpenScripts = {
-                            if (currentIsAtBrowserRoot) {
-                                viewModel.pushMorph(MorphSheet.Scripts)
-                            } else {
-                                navigateSingleTop(NoxRoute.Scripts)
-                            }
-                        },
-                        onToggleScriptsEnabled = viewModel::toggleScriptsEnabled,
-                        onCycleScriptsUpdateInterval = viewModel::cycleScriptsUpdateInterval,
-                        onUpdateAllScripts = viewModel::updateAllUserScripts,
-                        onSaveUserScript = viewModel::saveUserScript,
-                        onToggleUserScript = viewModel::toggleUserScript,
-                        onDeleteUserScript = viewModel::deleteUserScript,
-                        onOpenTranslate = {
-                            viewModel.pushSheet(NoxSheet.TranslatePicker(currentTranslateLang))
-                        },
-                        onTranslateToLang = viewModel::translateActivePage,
-                        onStartReadAloud = viewModel::startReadAloud,
-                        onReadAloudPrev = viewModel::readAloudPrev,
-                        onReadAloudTogglePause = viewModel::readAloudTogglePause,
-                        onReadAloudNext = viewModel::readAloudNext,
-                        onReadAloudCycleRate = viewModel::readAloudCycleRate,
-                        onReadAloudStop = viewModel::readAloudStop,
-                        onOpenResourceSniffer = {
-                            if (currentIsAtBrowserRoot) {
-                                viewModel.pushMorph(MorphSheet.ResourceSniffer)
-                            } else {
-                                navigateSingleTop(NoxRoute.ResourceSniffer)
-                            }
-                        },
-                        onRescanSniffer = viewModel::rescanSnifferForActiveTab,
-                        onClearSniffer = viewModel::clearSniffedResources,
-                        onToggleShowSnifferButton = viewModel::toggleShowSnifferButton,
-                        onDownloadSniffed = viewModel::downloadSniffedResource,
-                        onPlaySniffedExternal = { item -> viewModel.playMediaExternally(context, item) },
-                        onOpenNetworkLog = {
-                            if (currentIsAtBrowserRoot) {
-                                viewModel.pushMorph(MorphSheet.NetworkLog)
-                            } else {
-                                navigateSingleTop(NoxRoute.NetworkLog)
-                            }
-                        },
-                        onClearNetworkLog = viewModel::clearNetworkLogs,
-                        onBlockDomainFromLog = { dom -> viewModel.addCustomAdFilter("||$dom^") },
-                        onSaveActivePageOffline = viewModel::saveActivePageOffline,
-                        onOpenSavedPages = {
-                            if (currentIsAtBrowserRoot) {
-                                viewModel.pushMorph(MorphSheet.SavedPages)
-                            } else {
-                                navigateSingleTop(NoxRoute.SavedPages)
-                            }
-                        },
-                        onOpenSavedPageFile = viewModel::openSavedPageOffline,
-                        onDeleteSavedPage = viewModel::deleteSavedPage,
-                        onSavePassword = viewModel::savePasswordEntry,
-                        onDeletePassword = viewModel::deletePasswordEntry,
-                        onAddNeverSaveDomain = viewModel::addNeverSavePasswordDomain,
-                        onRemoveNeverSaveDomain = viewModel::removeNeverSavePasswordDomain,
-                        onImportPasswordsCsv = { uri -> viewModel.importPasswordsCsvFromUri(context, uri) },
-                        onExportPasswordsCsv = { uri -> viewModel.exportPasswordsCsvToUri(context, uri) },
-                        onAcceptPendingPassword = viewModel::acceptPendingPasswordSave,
-                        onNeverPendingPassword = viewModel::neverPendingPasswordSave,
-                        onDismissPendingPassword = viewModel::dismissPendingPasswordSave,
-                        onOpenWebDavSync = {
-                            if (currentIsAtBrowserRoot) {
-                                viewModel.pushMorph(MorphSheet.WebDavSync)
-                            } else {
-                                navigateSingleTop(NoxRoute.WebDavSync)
-                            }
-                        },
-                        onSaveWebDavConfig = viewModel::saveWebDavConfig,
-                        onUploadWebDavSync = viewModel::uploadWebDavSync,
-                        onDownloadWebDavSync = viewModel::downloadWebDavSync,
-                        onExportFullBackup = { uri -> viewModel.exportFullBackupToUri(context, uri) },
-                        onImportFullBackup = { uri -> viewModel.importFullBackupFromUri(context, uri) },
-                        onCopyText = { label, text -> viewModel.copyTextToClipboard(context, label, text) },
-                        onAddToHomeScreen = { viewModel.addActivePageToHomeScreen(context) },
-                        onToggleGameMode = viewModel::toggleGameMode,
-                        onOpenReportSafeBrowsing = viewModel::openSafeBrowsingReport,
-                        onContextMenuAction = { id, target -> viewModel.handleContextMenuAction(context, id, target) },
-                        onDismissContextMenu = viewModel::dismissContextMenu,
-                        onUpdateReaderCustomCss = viewModel::updateReaderCustomCss,
-                        onToggleDynamicColor = viewModel::toggleDynamicColor,
-                        onToggleBlurEffect = {
-                            viewModel.updateCustomization { cfg ->
-                                cfg.copy(
-                                    backdropStyle =
-                                        if (cfg.backdropStyle == "Blur") {
-                                            "Solid"
-                                        } else {
-                                            "Blur"
-                                        },
-                                )
-                            }
-                        },
-                        onUpdateHistorySearchQuery = viewModel::updateHistorySearchQuery,
-                        onRefreshLocalData = viewModel::refreshLocalData,
-                        onSubmitSearchQuery = { q -> viewModel.submitAddressBarInput(q) },
-                        onDeleteSearchHistoryItem = viewModel::deleteSearchHistoryItem,
-                        onClearSearchHistory = viewModel::clearSearchHistory,
-                        onToggleActiveBookmark = viewModel::toggleBookmarkForActiveTab,
-                        onToggleActiveFavorite = viewModel::toggleFavoriteForActiveTab,
-                        onToggleBookmarkFavorite = viewModel::setBookmarkFavorite,
-                        onSaveManualBookmark = viewModel::saveManualBookmark,
-                        onDeleteBookmark = viewModel::deleteBookmark,
-                        onUpdateBookmarkTags = viewModel::updateBookmarkTags,
-                        onToggleGoBackWithoutReloading = viewModel::toggleGoBackWithoutReloading,
-                        onCycleUiFontScale = viewModel::cycleUiFontScalePercent,
-                        onOpenTextSizePicker = {
-                            viewModel.pushSheet(NoxSheet.TextSizeQuickPicker(currentTextSizePercent))
-                        },
-                        onImportHomepageBackground = { uri -> viewModel.importHomepageBackgroundFromUri(context, uri) },
-                        onClearHomepageBackground = viewModel::clearHomepageBackground,
-                        onOpenIncognitoTab = {
-                            viewModel.collapsePillPanel()
-                            viewModel.createNewTab(incognito = true, switchToBrowser = true)
-                        },
-                        onToggleIncognitoMode = viewModel::toggleIncognitoForNextTab,
-                        onCloseAllIncognitoTabs = viewModel::closeAllIncognitoTabs,
-                        onCloseAllTabs = viewModel::closeAllTabs,
-                        onShareActivePage = { viewModel.shareActivePage(context) },
-                        onToggleReaderSerif = viewModel::toggleReaderSerifFont,
-                        onConfirmReaderMode = viewModel::confirmReaderMode,
-                        onDismissReaderConfirm = viewModel::dismissReaderConfirm,
-                        onOpenReaderSettings = {
-                            viewModel.closeReaderMode()
-                            viewModel.pushMorph(MorphSheet.ReaderMode)
-                        },
-                        onOpenPageInfo = viewModel::openPageInfoSheet,
-                        onToggleSiteAdBlocking = viewModel::toggleSiteAdBlocking,
-                        onSelectCustomDownloadFolder = { uri -> viewModel.selectCustomDownloadFolder(uri) },
-                        onOpenRightSidebar = { forceTabs -> viewModel.openRightSidebar(forceTabs) },
-                        onCloseRightSidebar = viewModel::closeRightSidebar,
-                        onOpenRightSidebarPicker = {
-                            viewModel.pushSheet(NoxSheet.RightSidebarPicker(currentSettings.rightSidebarContent))
-                        },
-                        onPickRightSidebarContent = viewModel::selectRightSidebarContent,
-                        onOpenRightSidebarHistory = {
-                            viewModel.openRightSidebar(
-                                forceTabs = false,
-                                forceHistory = true,
-                            )
-                        },
-                        onOpenAddressBarButtonPicker = {
-                            viewModel.pushSheet(NoxSheet.AddressBarButtonPicker(currentSettings.addressBarButton))
-                        },
-                        onPickAddressBarButton = viewModel::selectAddressBarButton,
-                        onCreateTabGroup = viewModel::createTabGroup,
-                        onUpdateTabGroup = viewModel::updateTabGroup,
-                        onToggleTabGroupCollapsed = viewModel::toggleTabGroupCollapsed,
-                        onMoveTabToGroup = viewModel::moveTabToGroup,
-                        onRemoveTabFromGroup = viewModel::removeTabFromGroup,
-                        onCloseTabGroup = viewModel::closeTabGroup,
-                        onOpenTabDisplayFormPicker = {
-                            viewModel.pushSheet(NoxSheet.TabDisplayFormPicker(currentSettings.tabDisplayForm))
-                        },
-                        onPickTabDisplayForm = viewModel::selectTabDisplayForm,
-                        onToggleTabDisplayForm = viewModel::toggleTabDisplayForm,
-                        onRequestTabThumbnail = viewModel::requestTabThumbnail,
-                        onDropTabOnTab = viewModel::handleTabDropOnTab,
-                        onReorderTabInList = viewModel::reorderTabInList,
-                    )
+                    var actions = ExtendedFeaturesActions()
+                    actions = actions.withAdBlockingAActions(viewModel, navController, currentIsAtBrowserRoot)
+                    actions = actions.withAdBlockingBActions(viewModel)
+                    actions = actions.withScriptsActions(viewModel, navController, currentIsAtBrowserRoot)
+                    actions = actions.withTranslateReadAloudActions(viewModel, currentSettings)
+                    actions = actions.withSnifferNetworkAActions(viewModel, navController, currentIsAtBrowserRoot)
+                    actions =
+                        actions.withSnifferNetworkBActions(viewModel, navController, context, currentIsAtBrowserRoot)
+                    actions = actions.withSavedPagesActions(viewModel, navController, currentIsAtBrowserRoot)
+                    actions = actions.withPasswordsActions(viewModel, context)
+                    actions = actions.withWebDavBackupActions(viewModel, navController, context, currentIsAtBrowserRoot)
+                    actions = actions.withClipboardHomeGameAActions(viewModel, context)
+                    actions = actions.withClipboardHomeGameBActions(viewModel)
+                    actions = actions.withHistorySearchActions(viewModel)
+                    actions = actions.withBookmarksActions(viewModel)
+                    actions = actions.withUiTogglesAActions(viewModel, context, currentSettings)
+                    actions = actions.withUiTogglesBActions(viewModel, context)
+                    actions = actions.withSidebarTabGroupsA1Actions(viewModel, currentSettings)
+                    actions = actions.withSidebarTabGroupsA2Actions(viewModel, currentSettings)
+                    actions = actions.withSidebarTabGroupsBActions(viewModel, currentSettings)
+                    actions = actions.withMiscActions(viewModel)
+                    actions
                 }
 
             val extendedBundle =
@@ -1189,554 +813,200 @@ public class MainActivity : ComponentActivity() {
                                 }
 
                                 composable<NoxRoute.Tabs> {
-                                    TabSwitcherScreen(
-                                        tabs = tabs,
-                                        activeTabId = activeTabId,
-                                        onSelectTab = viewModel::selectTab,
-                                        onCloseTab = viewModel::closeTab,
-                                        onNewTab = {
-                                            viewModel.createNewTab(
-                                                incognito = pendingIncognito,
-                                                switchToBrowser = true,
-                                            )
-                                        },
-                                        onReloadActive = viewModel::reloadActiveTab,
-                                        onDone = {
-                                            navController.popBackStack(NoxRoute.Browser, inclusive = false)
-                                        },
+                                    TabsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Menu> {
-                                    MenuScreen(
-                                        settings = effectiveSettings,
-                                        isDesktopActive = activeTab?.isDesktopSite == true,
-                                        isIncognitoNext = pendingIncognito,
-                                        onMenuItemClick = handleMenuAction,
-                                        onReorderMenuItems = viewModel::reorderMenuItems,
-                                        onCustomizeMenu = { navController.navigate(NoxRoute.CustomizeMenu) },
-                                        onClose = { navController.popBackStack() },
+                                    MenuDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
+                                        handleMenuAction = handleMenuAction,
                                     )
                                 }
 
                                 composable<NoxRoute.Tools> {
-                                    ToolsScreen(
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onFindInPage = viewModel::openFindInPage,
-                                        onViewSource = viewModel::openViewSource,
-                                        onReaderMode = viewModel::openReaderMode,
-                                        onToggleShowImages = viewModel::toggleShowImages,
-                                        onOpenUserAgent = {
-                                            viewModel.pushSheet(
-                                                NoxSheet.UserAgentPicker(
-                                                    current = effectiveSettings.userAgentName,
-                                                    options =
-                                                        (
-                                                            NoxDefaults.builtinUserAgents +
-                                                                effectiveSettings.customUserAgents
-                                                        ).map { it.name },
-                                                ),
-                                            )
-                                        },
-                                        onOpenSiteConfig = { navController.navigate(NoxRoute.SiteConfig) },
+                                    ToolsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Bookmarks> {
-                                    BookmarksScreen(
-                                        bookmarks = bookmarks,
-                                        onBack = { navController.popBackStack() },
-                                        onOpenBookmark = { url, title -> viewModel.openOrSwitchToUrl(url, title) },
-                                        onDeleteBookmark = viewModel::deleteBookmark,
-                                        onImportUri = { uri -> viewModel.importBookmarksFromUri(context, uri) },
-                                        onExportUri = { uri -> viewModel.exportBookmarksToUri(context, uri) },
+                                    BookmarksDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.History> {
-                                    HistoryScreen(
-                                        history = history,
-                                        onBack = { navController.popBackStack() },
-                                        onOpenHistory = { url, title -> viewModel.openOrSwitchToUrl(url, title) },
-                                        onDeleteHistoryItem = viewModel::deleteHistoryItem,
-                                        onClearAllHistory = viewModel::clearHistory,
+                                    HistoryDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Downloads> {
-                                    DownloadsScreen(
-                                        downloads = downloads,
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onDownloadClick = { dl -> viewModel.openDownloadedFile(context, dl) },
+                                    DownloadsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Settings> {
-                                    SettingsScreen(
-                                        settings = effectiveSettings,
-                                        cacheSizeMb = cacheSizeMb,
-                                        onBack = { navController.popBackStack() },
-                                        onOpenUserAgent = {
-                                            viewModel.pushSheet(
-                                                NoxSheet.UserAgentPicker(
-                                                    current = effectiveSettings.userAgentName,
-                                                    options =
-                                                        (
-                                                            NoxDefaults.builtinUserAgents +
-                                                                effectiveSettings.customUserAgents
-                                                        ).map { it.name },
-                                                ),
-                                            )
-                                        },
-                                        onClearCache = viewModel::clearCacheOnly,
-                                        onOpenClearData = { navController.navigate(NoxRoute.ClearData) },
-                                        onOpenAdBlock = { viewModel.pushSheet(NoxSheet.AdBlockingPreview()) },
-                                        onOpenSiteConfig = { navController.navigate(NoxRoute.SiteConfig) },
-                                        onOpenPasswordManager = { navController.navigate(NoxRoute.PasswordManager) },
-                                        onToggleNightMode = viewModel::toggleNightMode,
-                                        onToggleFollowSystemDark = viewModel::toggleFollowSystemDarkMode,
-                                        onToggleShowImages = viewModel::toggleShowImages,
-                                        onToggleDesktopSiteGlobal = viewModel::toggleDesktopSiteGlobal,
-                                        onToggleSearchSuggestions = viewModel::toggleSearchSuggestions,
-                                        onOpenReaderMode = { navController.navigate(NoxRoute.ReaderMode) },
-                                        onOpenToolbars = { navController.navigate(NoxRoute.Toolbars) },
-                                        onOpenCustomization = { navController.navigate(NoxRoute.Customization) },
-                                        onOpenCustomizeMenu = { navController.navigate(NoxRoute.CustomizeMenu) },
-                                        onOpenCustomizeContext = {
-                                            navController.navigate(
-                                                NoxRoute.CustomizeContextMenu,
-                                            )
-                                        },
-                                        onOpenHomepage = {
-                                            viewModel.pushSheet(
-                                                NoxSheet.HomepagePicker(
-                                                    current = settings.homepageMode.label,
-                                                    options = listOf("Default", "Blank page", "Bookmarks", "Webpage"),
-                                                ),
-                                            )
-                                        },
-                                        onOpenSearchEngine = {
-                                            viewModel.pushSheet(
-                                                NoxSheet.SearchEnginePicker(
-                                                    current = settings.searchEngineName,
-                                                    options = UrlHelper.allSearchEngines(settings).map { it.name },
-                                                ),
-                                            )
-                                        },
-                                        onOpenDownloadManager = {
-                                            viewModel.pushSheet(
-                                                NoxSheet.DownloadManagerPicker(settings.downloadManager),
-                                            )
-                                        },
-                                        onOpenDownloadLocation = {
-                                            viewModel.pushSheet(
-                                                NoxSheet.DownloadLocationPicker(settings.downloadLocation),
-                                            )
-                                        },
-                                        onOpenVideoPlayer = {
-                                            viewModel.pushSheet(
-                                                NoxSheet.VideoPlayerPicker(settings.externalVideoPlayer),
-                                            )
-                                        },
-                                        onToggleUndoCloseTab = {
-                                            viewModel.updateSettings {
-                                                it.copy(showUndoCloseTabToast = !it.showUndoCloseTabToast)
-                                            }
-                                        },
-                                        onToggleClearOnExit = {
-                                            viewModel.updateSettings {
-                                                it.copy(clearDataOnExitEnabled = !it.clearDataOnExitEnabled)
-                                            }
-                                        },
-                                        onOpenPrivacy = { navController.navigate(NoxRoute.Privacy) },
-                                        onOpenAdvanced = { navController.navigate(NoxRoute.Advanced) },
-                                        onOpenProxy = { navController.navigate(NoxRoute.ProxySettings) },
-                                        onOpenDns = { navController.navigate(NoxRoute.DnsSettings) },
-                                        onOpenLanguage = {
-                                            viewModel.pushSheet(NoxSheet.LanguagePicker(settings.language))
-                                        },
-                                        onOpenOrientation = {
-                                            viewModel.pushSheet(NoxSheet.OrientationPicker(settings.orientation))
-                                        },
-                                        onOpenFont = {
-                                            navController.navigate(NoxRoute.FontSettings)
-                                        },
-                                        onOpenTheme = {
-                                            navController.navigate(NoxRoute.ThemeSettings)
-                                        },
-                                        onOpenAbout = { navController.navigate(NoxRoute.About) },
+                                    SettingsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.ClearData> {
-                                    ClearDataScreen(
-                                        initialSelection = settings.clearDataSelection,
-                                        onBack = { navController.popBackStack() },
-                                        onConfirmClear = viewModel::executeClearData,
+                                    ClearDataDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.SiteConfig> {
-                                    SiteConfigScreen(
-                                        siteConfig = settings.siteConfig,
-                                        userAgentName = settings.userAgentName,
-                                        onBack = { navController.popBackStack() },
-                                        onOpenUserAgent = {
-                                            viewModel.pushSheet(
-                                                NoxSheet.UserAgentPicker(
-                                                    current = settings.userAgentName,
-                                                    options =
-                                                        (NoxDefaults.builtinUserAgents + settings.customUserAgents)
-                                                            .map {
-                                                                it.name
-                                                            },
-                                                ),
-                                            )
-                                        },
-                                        onUpdateSiteConfig = viewModel::updateSiteConfig,
+                                    SiteConfigDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.ReaderMode> {
-                                    ReaderModeScreen(
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleConfirm = {
-                                            viewModel.updateSettings {
-                                                it.copy(readerRequireConfirmation = !it.readerRequireConfirmation)
-                                            }
-                                        },
-                                        onSelectTheme = viewModel::setReaderTheme,
-                                        onTextSizeChange = viewModel::setReaderTextSize,
+                                    ReaderModeDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Toolbars> {
-                                    ToolbarsScreen(
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleAutoHide = {
-                                            viewModel.updateSettings {
-                                                it.copy(
-                                                    autoHideToolbars = !it.autoHideToolbars,
-                                                )
-                                            }
-                                        },
-                                        onToggleTabBar = {
-                                            viewModel.updateSettings { it.copy(enableTabBar = !it.enableTabBar) }
-                                        },
-                                        onCycleUrlFieldContent = {
-                                            viewModel.updateSettings {
-                                                val next =
-                                                    if (it.urlFieldContent == UrlFieldContent.DOMAIN) {
-                                                        UrlFieldContent.FULL_URL
-                                                    } else {
-                                                        UrlFieldContent.DOMAIN
-                                                    }
-                                                it.copy(urlFieldContent = next)
-                                            }
-                                        },
-                                        onToggleColorMode = {
-                                            viewModel.updateSettings {
-                                                it.copy(
-                                                    colorModeAutoAdjust = !it.colorModeAutoAdjust,
-                                                )
-                                            }
-                                        },
+                                    ToolbarsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Privacy> {
-                                    PrivacyScreen(
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleDnt = {
-                                            viewModel.updateSettings {
-                                                it.copy(privacy = it.privacy.copy(doNotTrack = !it.privacy.doNotTrack))
-                                            }
-                                        },
-                                        onToggleWebRtc = {
-                                            viewModel.updateSettings {
-                                                it.copy(
-                                                    privacy =
-                                                        it.privacy.copy(
-                                                            disableWebRtc = !it.privacy.disableWebRtc,
-                                                        ),
-                                                )
-                                            }
-                                        },
-                                        onToggleDoNotSell = {
-                                            viewModel.updateSettings {
-                                                it.copy(
-                                                    privacy =
-                                                        it.privacy.copy(
-                                                            doNotSellOrShareData = !it.privacy.doNotSellOrShareData,
-                                                        ),
-                                                )
-                                            }
-                                        },
+                                    PrivacyDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Advanced> {
-                                    AdvancedScreen(
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onToggle = { key ->
-                                            viewModel.updateSettings { cfg ->
-                                                val adv = cfg.advanced
-                                                val next =
-                                                    when (key) {
-                                                        "saveData" -> {
-                                                            adv.copy(saveData = !adv.saveData)
-                                                        }
-
-                                                        "sniffer" -> {
-                                                            adv.copy(showSnifferButton = !adv.showSnifferButton)
-                                                        }
-
-                                                        "webdebug" -> {
-                                                            adv.copy(
-                                                                enableWebpageDebugging = !adv.enableWebpageDebugging,
-                                                            )
-                                                        }
-
-                                                        "predBack" -> {
-                                                            adv.copy(
-                                                                disablePredictiveBackGesture =
-                                                                    !adv.disablePredictiveBackGesture,
-                                                            )
-                                                        }
-
-                                                        "customTabs" -> {
-                                                            adv.copy(disableCustomTabs = !adv.disableCustomTabs)
-                                                        }
-
-                                                        "safeBrowsing" -> {
-                                                            adv.copy(disableSafeBrowsing = !adv.disableSafeBrowsing)
-                                                        }
-
-                                                        "sslWarn" -> {
-                                                            adv.copy(ignoreSslWarnings = !adv.ignoreSslWarnings)
-                                                        }
-
-                                                        else -> {
-                                                            adv
-                                                        }
-                                                    }
-                                                cfg.copy(advanced = next)
-                                            }
-                                        },
+                                    AdvancedDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.PasswordManager> {
-                                    PasswordManagerScreen(
-                                        offerToSave = effectiveSettings.offerToSavePasswords,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleOfferToSave = {
-                                            viewModel.updateSettings {
-                                                it.copy(offerToSavePasswords = !it.offerToSavePasswords)
-                                            }
-                                        },
-                                        onToastMessage = { msg -> viewModel.showToast(msg) },
-                                        neverSaveDomains = effectiveSettings.neverSavePasswordDomains,
+                                    PasswordManagerDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.AdBlocking> {
-                                    com.onlasdan.nox.ui.screens.AdBlockingScreen(
-                                        settings = effectiveSettings,
-                                        subscriptions = adFilterSubscriptions,
-                                        blockedSessionCount = blockedSessionCount,
-                                        activeTabBlockedCount = activeTabBlockedCount,
-                                        totalAdsBlocked = totalAdsBlocked,
-                                        activeRuleCount = activeAdRuleCount,
-                                        isUpdatingFilters = isUpdatingFilters,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleEnabled = viewModel::toggleAdBlocking,
-                                        onToggleBuiltin = viewModel::toggleBuiltinAdFilters,
-                                        onAddCustomFilter = viewModel::addCustomAdFilter,
-                                        onRemoveCustomFilter = viewModel::removeCustomAdFilter,
-                                        onRemoveCosmeticSelector = viewModel::removeCosmeticAdSelector,
-                                        onAddSubscription = viewModel::addAdFilterSubscription,
-                                        onToggleSubscription = viewModel::toggleAdSubscription,
-                                        onDeleteSubscription = viewModel::deleteAdSubscription,
-                                        onUpdateAllSubscriptions = viewModel::updateAllAdSubscriptions,
-                                        onStartMarkAsAd = viewModel::startMarkAsAd,
+                                    AdBlockingDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Scripts> {
-                                    com.onlasdan.nox.ui.screens.ScriptsScreen(
-                                        settings = effectiveSettings,
-                                        scripts = userScripts,
-                                        isUpdatingScripts = isUpdatingScripts,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleScriptsEnabled = viewModel::toggleScriptsEnabled,
-                                        onCycleUpdateInterval = viewModel::cycleScriptsUpdateInterval,
-                                        onUpdateAllScripts = viewModel::updateAllUserScripts,
-                                        onSaveScript = viewModel::saveUserScript,
-                                        onToggleScript = viewModel::toggleUserScript,
-                                        onDeleteScript = viewModel::deleteUserScript,
+                                    ScriptsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.ResourceSniffer> {
-                                    com.onlasdan.nox.ui.screens.ResourceSnifferScreen(
-                                        resources = sniffedResources,
-                                        onBack = { navController.popBackStack() },
-                                        onRescan = viewModel::rescanSnifferForActiveTab,
-                                        onCopyUrl = { url -> viewModel.copyTextToClipboard(context, "URL media", url) },
-                                        onDownloadResource = viewModel::downloadSniffedResource,
-                                        onPlayExternal = { item -> viewModel.playMediaExternally(context, item) },
-                                        onClear = viewModel::clearSniffedResources,
-                                        showPopupButton = effectiveSettings.advanced.showSnifferButton,
-                                        onToggleShowPopupButton = viewModel::toggleShowSnifferButton,
+                                    ResourceSnifferDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.NetworkLog> {
-                                    com.onlasdan.nox.ui.screens.NetworkLogScreen(
-                                        entries = networkLogs,
-                                        onBack = { navController.popBackStack() },
-                                        onCopyUrl = { url -> viewModel.copyTextToClipboard(context, "URL", url) },
-                                        onBlockDomain = { dom -> viewModel.addCustomAdFilter("||$dom^") },
-                                        onClear = viewModel::clearNetworkLogs,
+                                    NetworkLogDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.SavedPages> {
-                                    com.onlasdan.nox.ui.screens.SavedPagesScreen(
-                                        savedPages = savedPages,
-                                        onBack = { navController.popBackStack() },
-                                        onOpenSavedPage = viewModel::openSavedPageOffline,
-                                        onDeleteSavedPage = viewModel::deleteSavedPage,
+                                    SavedPagesDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.WebDavSync> {
-                                    com.onlasdan.nox.ui.screens.WebDavSyncScreen(
-                                        settings = effectiveSettings,
-                                        isSyncing = isSyncingWebDav,
-                                        onBack = { navController.popBackStack() },
-                                        onSaveWebDavConfig = viewModel::saveWebDavConfig,
-                                        onUploadSync = viewModel::uploadWebDavSync,
-                                        onDownloadSync = viewModel::downloadWebDavSync,
-                                        onExportFullDataUri = { uri -> viewModel.exportFullBackupToUri(context, uri) },
-                                        onImportFullDataUri = { uri ->
-                                            viewModel.importFullBackupFromUri(context, uri)
-                                        },
+                                    WebDavSyncDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.Customization> {
-                                    CustomizationScreen(
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onUpdateCustomization = viewModel::updateCustomization,
+                                    CustomizationDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.CustomizeMenu> {
-                                    CustomizeMenuScreen(
-                                        activeItems = effectiveSettings.activeMenuItems,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleItem = viewModel::toggleMenuItemInMenu,
-                                        onMoveItem = viewModel::moveMenuItem,
-                                        onReset = viewModel::resetMenuItems,
+                                    CustomizeMenuDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.CustomizeContextMenu> {
-                                    CustomizeContextMenuScreen(
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleItem = viewModel::toggleContextMenuItem,
-                                        onReset = viewModel::resetContextMenuItems,
+                                    CustomizeContextMenuDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.ProxySettings> {
-                                    ProxySettingsScreen(
-                                        settings = effectiveSettings,
-                                        onBack = { navController.popBackStack() },
-                                        onApplyProxy = viewModel::applyProxySettings,
+                                    ProxySettingsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.DnsSettings> {
-                                    DnsSettingsScreen(
-                                        settings = effectiveSettings,
-                                        dnsTestState = dnsTestState,
-                                        onBack = { navController.popBackStack() },
-                                        onApplyDns = viewModel::applyDnsSettings,
-                                        onTestDns = viewModel::testDnsResolution,
+                                    DnsSettingsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.FontSettings> {
-                                    FontSettingsScreen(
-                                        settings = settings,
-                                        onBack = { navController.popBackStack() },
-                                        onSelectFontFamily = { family ->
-                                            viewModel.updateSettings { it.copy(fontChoice = family) }
-                                        },
-                                        onUiFontScaleChange = { pct ->
-                                            viewModel.updateSettings {
-                                                it.copy(
-                                                    uiFontScalePercent =
-                                                        pct.coerceIn(
-                                                            MIN_UI_FONT_SCALE_PERCENT,
-                                                            MAX_UI_FONT_SCALE_PERCENT,
-                                                        ),
-                                                )
-                                            }
-                                        },
-                                        onWebpageTextSizeChange = { pct ->
-                                            viewModel.updateSettings {
-                                                it.copy(
-                                                    siteConfig =
-                                                        it.siteConfig.copy(
-                                                            textSizePercent =
-                                                                pct.coerceIn(
-                                                                    MIN_WEB_TEXT_SIZE_PERCENT,
-                                                                    MAX_WEB_TEXT_SIZE_PERCENT,
-                                                                ),
-                                                        ),
-                                                )
-                                            }
-                                        },
+                                    FontSettingsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.ThemeSettings> {
-                                    ThemeSettingsScreen(
-                                        settings = settings,
-                                        onBack = { navController.popBackStack() },
-                                        onToggleNightMode = viewModel::toggleNightMode,
-                                        onToggleDynamicColor = viewModel::toggleDynamicColor,
-                                        onToggleBlurEffect = {
-                                            viewModel.updateCustomization { cfg ->
-                                                cfg.copy(
-                                                    backdropStyle =
-                                                        if (cfg.backdropStyle ==
-                                                            "Blur"
-                                                        ) {
-                                                            "Solid"
-                                                        } else {
-                                                            "Blur"
-                                                        },
-                                                )
-                                            }
-                                        },
+                                    ThemeSettingsDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
                                     )
                                 }
 
                                 composable<NoxRoute.About> {
-                                    AboutScreen(onBack = { navController.popBackStack() })
+                                    AboutDestination(
+                                        viewModel = viewModel,
+                                        navController = navController,
+                                    )
                                 }
                             }
 
@@ -1982,3 +1252,1097 @@ public class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 }
+
+/**
+ * Collects the settings actually applied to the UI: the stored settings with
+ * the effective night mode (system or manual) and the dynamic-color flag.
+ */
+@Composable
+private fun collectEffectiveSettings(viewModel: BrowserViewModel): NoxSettings {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val dynamicColorEnabled by viewModel.dynamicColorEnabled.collectAsStateWithLifecycle()
+    val systemInDark = isSystemInDarkTheme()
+    val currentSystemInDark by rememberUpdatedState(systemInDark)
+    val effectiveNightMode by remember {
+        derivedStateOf {
+            if (settings.followSystemDarkMode) {
+                currentSystemInDark
+            } else {
+                settings.nightMode
+            }
+        }
+    }
+    return remember {
+        derivedStateOf {
+            settings.copy(
+                nightMode = effectiveNightMode,
+                dynamicColorEnabled = dynamicColorEnabled,
+            )
+        }
+    }.value
+}
+
+@Composable
+private fun TabsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val tabs by viewModel.tabs.collectAsStateWithLifecycle()
+    val activeTabId by viewModel.activeTabId.collectAsStateWithLifecycle()
+    val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
+    TabSwitcherScreen(
+        tabs = tabs,
+        activeTabId = activeTabId,
+        onSelectTab = viewModel::selectTab,
+        onCloseTab = viewModel::closeTab,
+        onNewTab = {
+            viewModel.createNewTab(
+                incognito = pendingIncognito,
+                switchToBrowser = true,
+            )
+        },
+        onReloadActive = viewModel::reloadActiveTab,
+        onDone = {
+            navController.popBackStack(NoxRoute.Browser, inclusive = false)
+        },
+    )
+}
+
+@Composable
+private fun MenuDestination(
+    viewModel: BrowserViewModel,
+    navController: NavHostController,
+    handleMenuAction: (String) -> Unit,
+) {
+    val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
+    val pendingIncognito by viewModel.pendingIncognito.collectAsStateWithLifecycle()
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    MenuScreen(
+        settings = effectiveSettings,
+        isDesktopActive = activeTab?.isDesktopSite == true,
+        isIncognitoNext = pendingIncognito,
+        onMenuItemClick = handleMenuAction,
+        onReorderMenuItems = viewModel::reorderMenuItems,
+        onCustomizeMenu = { navController.navigate(NoxRoute.CustomizeMenu) },
+        onClose = { navController.popBackStack() },
+    )
+}
+
+@Composable
+private fun ToolsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    ToolsScreen(
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onFindInPage = viewModel::openFindInPage,
+        onViewSource = viewModel::openViewSource,
+        onReaderMode = viewModel::openReaderMode,
+        onToggleShowImages = viewModel::toggleShowImages,
+        onOpenUserAgent = {
+            viewModel.pushSheet(
+                NoxSheet.UserAgentPicker(
+                    current = effectiveSettings.userAgentName,
+                    options =
+                        (
+                            NoxDefaults.builtinUserAgents +
+                                effectiveSettings.customUserAgents
+                        ).map { it.name },
+                ),
+            )
+        },
+        onOpenSiteConfig = { navController.navigate(NoxRoute.SiteConfig) },
+    )
+}
+
+@Composable
+private fun BookmarksDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    BookmarksScreen(
+        bookmarks = bookmarks,
+        onBack = { navController.popBackStack() },
+        onOpenBookmark = { url, title -> viewModel.openOrSwitchToUrl(url, title) },
+        onDeleteBookmark = viewModel::deleteBookmark,
+        onImportUri = { uri -> viewModel.importBookmarksFromUri(context, uri) },
+        onExportUri = { uri -> viewModel.exportBookmarksToUri(context, uri) },
+    )
+}
+
+@Composable
+private fun HistoryDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val history by viewModel.history.collectAsStateWithLifecycle()
+    HistoryScreen(
+        history = history,
+        onBack = { navController.popBackStack() },
+        onOpenHistory = { url, title -> viewModel.openOrSwitchToUrl(url, title) },
+        onDeleteHistoryItem = viewModel::deleteHistoryItem,
+        onClearAllHistory = viewModel::clearHistory,
+    )
+}
+
+@Composable
+private fun DownloadsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    val context = LocalContext.current
+    DownloadsScreen(
+        downloads = downloads,
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onDownloadClick = { dl -> viewModel.openDownloadedFile(context, dl) },
+    )
+}
+
+@Composable
+private fun SettingsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val cacheSizeMb by viewModel.cacheSizeMb.collectAsStateWithLifecycle()
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    SettingsScreen(
+        settings = effectiveSettings,
+        cacheSizeMb = cacheSizeMb,
+        onBack = { navController.popBackStack() },
+        onOpenUserAgent = {
+            viewModel.pushSheet(
+                NoxSheet.UserAgentPicker(
+                    current = effectiveSettings.userAgentName,
+                    options =
+                        (
+                            NoxDefaults.builtinUserAgents +
+                                effectiveSettings.customUserAgents
+                        ).map { it.name },
+                ),
+            )
+        },
+        onClearCache = viewModel::clearCacheOnly,
+        onOpenClearData = { navController.navigate(NoxRoute.ClearData) },
+        onOpenAdBlock = { viewModel.pushSheet(NoxSheet.AdBlockingPreview()) },
+        onOpenSiteConfig = { navController.navigate(NoxRoute.SiteConfig) },
+        onOpenPasswordManager = { navController.navigate(NoxRoute.PasswordManager) },
+        onToggleNightMode = viewModel::toggleNightMode,
+        onToggleFollowSystemDark = viewModel::toggleFollowSystemDarkMode,
+        onToggleShowImages = viewModel::toggleShowImages,
+        onToggleDesktopSiteGlobal = viewModel::toggleDesktopSiteGlobal,
+        onToggleSearchSuggestions = viewModel::toggleSearchSuggestions,
+        onOpenReaderMode = { navController.navigate(NoxRoute.ReaderMode) },
+        onOpenToolbars = { navController.navigate(NoxRoute.Toolbars) },
+        onOpenCustomization = { navController.navigate(NoxRoute.Customization) },
+        onOpenCustomizeMenu = { navController.navigate(NoxRoute.CustomizeMenu) },
+        onOpenCustomizeContext = {
+            navController.navigate(
+                NoxRoute.CustomizeContextMenu,
+            )
+        },
+        onOpenHomepage = {
+            viewModel.pushSheet(
+                NoxSheet.HomepagePicker(
+                    current = settings.homepageMode.label,
+                    options = listOf("Default", "Blank page", "Bookmarks", "Webpage"),
+                ),
+            )
+        },
+        onOpenSearchEngine = {
+            viewModel.pushSheet(
+                NoxSheet.SearchEnginePicker(
+                    current = settings.searchEngineName,
+                    options = UrlHelper.allSearchEngines(settings).map { it.name },
+                ),
+            )
+        },
+        onOpenDownloadManager = {
+            viewModel.pushSheet(
+                NoxSheet.DownloadManagerPicker(settings.downloadManager),
+            )
+        },
+        onOpenDownloadLocation = {
+            viewModel.pushSheet(
+                NoxSheet.DownloadLocationPicker(settings.downloadLocation),
+            )
+        },
+        onOpenVideoPlayer = {
+            viewModel.pushSheet(
+                NoxSheet.VideoPlayerPicker(settings.externalVideoPlayer),
+            )
+        },
+        onToggleUndoCloseTab = {
+            viewModel.updateSettings {
+                it.copy(showUndoCloseTabToast = !it.showUndoCloseTabToast)
+            }
+        },
+        onToggleClearOnExit = {
+            viewModel.updateSettings {
+                it.copy(clearDataOnExitEnabled = !it.clearDataOnExitEnabled)
+            }
+        },
+        onOpenPrivacy = { navController.navigate(NoxRoute.Privacy) },
+        onOpenAdvanced = { navController.navigate(NoxRoute.Advanced) },
+        onOpenProxy = { navController.navigate(NoxRoute.ProxySettings) },
+        onOpenDns = { navController.navigate(NoxRoute.DnsSettings) },
+        onOpenLanguage = {
+            viewModel.pushSheet(NoxSheet.LanguagePicker(settings.language))
+        },
+        onOpenOrientation = {
+            viewModel.pushSheet(NoxSheet.OrientationPicker(settings.orientation))
+        },
+        onOpenFont = {
+            navController.navigate(NoxRoute.FontSettings)
+        },
+        onOpenTheme = {
+            navController.navigate(NoxRoute.ThemeSettings)
+        },
+        onOpenAbout = { navController.navigate(NoxRoute.About) },
+    )
+}
+
+@Composable
+private fun ClearDataDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    ClearDataScreen(
+        initialSelection = settings.clearDataSelection,
+        onBack = { navController.popBackStack() },
+        onConfirmClear = viewModel::executeClearData,
+    )
+}
+
+@Composable
+private fun SiteConfigDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    SiteConfigScreen(
+        siteConfig = settings.siteConfig,
+        userAgentName = settings.userAgentName,
+        onBack = { navController.popBackStack() },
+        onOpenUserAgent = {
+            viewModel.pushSheet(
+                NoxSheet.UserAgentPicker(
+                    current = settings.userAgentName,
+                    options =
+                        (NoxDefaults.builtinUserAgents + settings.customUserAgents)
+                            .map {
+                                it.name
+                            },
+                ),
+            )
+        },
+        onUpdateSiteConfig = viewModel::updateSiteConfig,
+    )
+}
+
+@Composable
+private fun ReaderModeDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    ReaderModeScreen(
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onToggleConfirm = {
+            viewModel.updateSettings {
+                it.copy(readerRequireConfirmation = !it.readerRequireConfirmation)
+            }
+        },
+        onSelectTheme = viewModel::setReaderTheme,
+        onTextSizeChange = viewModel::setReaderTextSize,
+    )
+}
+
+@Composable
+private fun ToolbarsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    ToolbarsScreen(
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onToggleAutoHide = {
+            viewModel.updateSettings {
+                it.copy(
+                    autoHideToolbars = !it.autoHideToolbars,
+                )
+            }
+        },
+        onToggleTabBar = {
+            viewModel.updateSettings { it.copy(enableTabBar = !it.enableTabBar) }
+        },
+        onCycleUrlFieldContent = {
+            viewModel.updateSettings {
+                val next =
+                    if (it.urlFieldContent == UrlFieldContent.DOMAIN) {
+                        UrlFieldContent.FULL_URL
+                    } else {
+                        UrlFieldContent.DOMAIN
+                    }
+                it.copy(urlFieldContent = next)
+            }
+        },
+        onToggleColorMode = {
+            viewModel.updateSettings {
+                it.copy(
+                    colorModeAutoAdjust = !it.colorModeAutoAdjust,
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun PrivacyDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    PrivacyScreen(
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onToggleDnt = {
+            viewModel.updateSettings {
+                it.copy(privacy = it.privacy.copy(doNotTrack = !it.privacy.doNotTrack))
+            }
+        },
+        onToggleWebRtc = {
+            viewModel.updateSettings {
+                it.copy(
+                    privacy =
+                        it.privacy.copy(
+                            disableWebRtc = !it.privacy.disableWebRtc,
+                        ),
+                )
+            }
+        },
+        onToggleDoNotSell = {
+            viewModel.updateSettings {
+                it.copy(
+                    privacy =
+                        it.privacy.copy(
+                            doNotSellOrShareData = !it.privacy.doNotSellOrShareData,
+                        ),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun AdvancedDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    AdvancedScreen(
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onToggle = { key ->
+            viewModel.updateSettings { cfg ->
+                val adv = cfg.advanced
+                val next =
+                    when (key) {
+                        "saveData" -> {
+                            adv.copy(saveData = !adv.saveData)
+                        }
+
+                        "sniffer" -> {
+                            adv.copy(showSnifferButton = !adv.showSnifferButton)
+                        }
+
+                        "webdebug" -> {
+                            adv.copy(
+                                enableWebpageDebugging = !adv.enableWebpageDebugging,
+                            )
+                        }
+
+                        "predBack" -> {
+                            adv.copy(
+                                disablePredictiveBackGesture =
+                                    !adv.disablePredictiveBackGesture,
+                            )
+                        }
+
+                        "customTabs" -> {
+                            adv.copy(disableCustomTabs = !adv.disableCustomTabs)
+                        }
+
+                        "safeBrowsing" -> {
+                            adv.copy(disableSafeBrowsing = !adv.disableSafeBrowsing)
+                        }
+
+                        "sslWarn" -> {
+                            adv.copy(ignoreSslWarnings = !adv.ignoreSslWarnings)
+                        }
+
+                        else -> {
+                            adv
+                        }
+                    }
+                cfg.copy(advanced = next)
+            }
+        },
+    )
+}
+
+@Composable
+private fun PasswordManagerDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    PasswordManagerScreen(
+        offerToSave = effectiveSettings.offerToSavePasswords,
+        onBack = { navController.popBackStack() },
+        onToggleOfferToSave = {
+            viewModel.updateSettings {
+                it.copy(offerToSavePasswords = !it.offerToSavePasswords)
+            }
+        },
+        onToastMessage = { msg -> viewModel.showToast(msg) },
+        neverSaveDomains = effectiveSettings.neverSavePasswordDomains,
+    )
+}
+
+@Composable
+private fun AdBlockingDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val adFilterSubscriptions by viewModel.adFilterSubscriptions.collectAsStateWithLifecycle()
+    val blockedSessionCount by viewModel.blockedSessionCount.collectAsStateWithLifecycle()
+    val activeTabBlockedCount by viewModel.activeTabBlockedCount.collectAsStateWithLifecycle()
+    val totalAdsBlocked by viewModel.totalAdsBlocked.collectAsStateWithLifecycle()
+    val activeAdRuleCount by viewModel.activeAdRuleCount.collectAsStateWithLifecycle()
+    val isUpdatingFilters by viewModel.isUpdatingFilters.collectAsStateWithLifecycle()
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    com.onlasdan.nox.ui.screens.AdBlockingScreen(
+        settings = effectiveSettings,
+        subscriptions = adFilterSubscriptions,
+        blockedSessionCount = blockedSessionCount,
+        activeTabBlockedCount = activeTabBlockedCount,
+        totalAdsBlocked = totalAdsBlocked,
+        activeRuleCount = activeAdRuleCount,
+        isUpdatingFilters = isUpdatingFilters,
+        onBack = { navController.popBackStack() },
+        onToggleEnabled = viewModel::toggleAdBlocking,
+        onToggleBuiltin = viewModel::toggleBuiltinAdFilters,
+        onAddCustomFilter = viewModel::addCustomAdFilter,
+        onRemoveCustomFilter = viewModel::removeCustomAdFilter,
+        onRemoveCosmeticSelector = viewModel::removeCosmeticAdSelector,
+        onAddSubscription = viewModel::addAdFilterSubscription,
+        onToggleSubscription = viewModel::toggleAdSubscription,
+        onDeleteSubscription = viewModel::deleteAdSubscription,
+        onUpdateAllSubscriptions = viewModel::updateAllAdSubscriptions,
+        onStartMarkAsAd = viewModel::startMarkAsAd,
+    )
+}
+
+@Composable
+private fun ScriptsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val userScripts by viewModel.userScripts.collectAsStateWithLifecycle()
+    val isUpdatingScripts by viewModel.isUpdatingScripts.collectAsStateWithLifecycle()
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    com.onlasdan.nox.ui.screens.ScriptsScreen(
+        settings = effectiveSettings,
+        scripts = userScripts,
+        isUpdatingScripts = isUpdatingScripts,
+        onBack = { navController.popBackStack() },
+        onToggleScriptsEnabled = viewModel::toggleScriptsEnabled,
+        onCycleUpdateInterval = viewModel::cycleScriptsUpdateInterval,
+        onUpdateAllScripts = viewModel::updateAllUserScripts,
+        onSaveScript = viewModel::saveUserScript,
+        onToggleScript = viewModel::toggleUserScript,
+        onDeleteScript = viewModel::deleteUserScript,
+    )
+}
+
+@Composable
+private fun ResourceSnifferDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val sniffedResources by viewModel.sniffedResources.collectAsStateWithLifecycle()
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    val context = LocalContext.current
+    com.onlasdan.nox.ui.screens.ResourceSnifferScreen(
+        resources = sniffedResources,
+        onBack = { navController.popBackStack() },
+        onRescan = viewModel::rescanSnifferForActiveTab,
+        onCopyUrl = { url -> viewModel.copyTextToClipboard(context, "URL media", url) },
+        onDownloadResource = viewModel::downloadSniffedResource,
+        onPlayExternal = { item -> viewModel.playMediaExternally(context, item) },
+        onClear = viewModel::clearSniffedResources,
+        showPopupButton = effectiveSettings.advanced.showSnifferButton,
+        onToggleShowPopupButton = viewModel::toggleShowSnifferButton,
+    )
+}
+
+@Composable
+private fun NetworkLogDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val networkLogs by viewModel.networkLogs.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    com.onlasdan.nox.ui.screens.NetworkLogScreen(
+        entries = networkLogs,
+        onBack = { navController.popBackStack() },
+        onCopyUrl = { url -> viewModel.copyTextToClipboard(context, "URL", url) },
+        onBlockDomain = { dom -> viewModel.addCustomAdFilter("||$dom^") },
+        onClear = viewModel::clearNetworkLogs,
+    )
+}
+
+@Composable
+private fun SavedPagesDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val savedPages by viewModel.savedPages.collectAsStateWithLifecycle()
+    com.onlasdan.nox.ui.screens.SavedPagesScreen(
+        savedPages = savedPages,
+        onBack = { navController.popBackStack() },
+        onOpenSavedPage = viewModel::openSavedPageOffline,
+        onDeleteSavedPage = viewModel::deleteSavedPage,
+    )
+}
+
+@Composable
+private fun WebDavSyncDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val isSyncingWebDav by viewModel.isSyncingWebDav.collectAsStateWithLifecycle()
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    val context = LocalContext.current
+    com.onlasdan.nox.ui.screens.WebDavSyncScreen(
+        settings = effectiveSettings,
+        isSyncing = isSyncingWebDav,
+        onBack = { navController.popBackStack() },
+        onSaveWebDavConfig = viewModel::saveWebDavConfig,
+        onUploadSync = viewModel::uploadWebDavSync,
+        onDownloadSync = viewModel::downloadWebDavSync,
+        onExportFullDataUri = { uri -> viewModel.exportFullBackupToUri(context, uri) },
+        onImportFullDataUri = { uri ->
+            viewModel.importFullBackupFromUri(context, uri)
+        },
+    )
+}
+
+@Composable
+private fun CustomizationDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    CustomizationScreen(
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onUpdateCustomization = viewModel::updateCustomization,
+    )
+}
+
+@Composable
+private fun CustomizeMenuDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    CustomizeMenuScreen(
+        activeItems = effectiveSettings.activeMenuItems,
+        onBack = { navController.popBackStack() },
+        onToggleItem = viewModel::toggleMenuItemInMenu,
+        onMoveItem = viewModel::moveMenuItem,
+        onReset = viewModel::resetMenuItems,
+    )
+}
+
+@Composable
+private fun CustomizeContextMenuDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    CustomizeContextMenuScreen(
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onToggleItem = viewModel::toggleContextMenuItem,
+        onReset = viewModel::resetContextMenuItems,
+    )
+}
+
+@Composable
+private fun ProxySettingsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    ProxySettingsScreen(
+        settings = effectiveSettings,
+        onBack = { navController.popBackStack() },
+        onApplyProxy = viewModel::applyProxySettings,
+    )
+}
+
+@Composable
+private fun DnsSettingsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val dnsTestState by viewModel.dnsTestState.collectAsStateWithLifecycle()
+    val effectiveSettings = collectEffectiveSettings(viewModel)
+    DnsSettingsScreen(
+        settings = effectiveSettings,
+        dnsTestState = dnsTestState,
+        onBack = { navController.popBackStack() },
+        onApplyDns = viewModel::applyDnsSettings,
+        onTestDns = viewModel::testDnsResolution,
+    )
+}
+
+@Composable
+private fun FontSettingsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    FontSettingsScreen(
+        settings = settings,
+        onBack = { navController.popBackStack() },
+        onSelectFontFamily = { family ->
+            viewModel.updateSettings { it.copy(fontChoice = family) }
+        },
+        onUiFontScaleChange = { pct ->
+            viewModel.updateSettings {
+                it.copy(
+                    uiFontScalePercent =
+                        pct.coerceIn(
+                            MIN_UI_FONT_SCALE_PERCENT,
+                            MAX_UI_FONT_SCALE_PERCENT,
+                        ),
+                )
+            }
+        },
+        onWebpageTextSizeChange = { pct ->
+            viewModel.updateSettings {
+                it.copy(
+                    siteConfig =
+                        it.siteConfig.copy(
+                            textSizePercent =
+                                pct.coerceIn(
+                                    MIN_WEB_TEXT_SIZE_PERCENT,
+                                    MAX_WEB_TEXT_SIZE_PERCENT,
+                                ),
+                        ),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun ThemeSettingsDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    ThemeSettingsScreen(
+        settings = settings,
+        onBack = { navController.popBackStack() },
+        onToggleNightMode = viewModel::toggleNightMode,
+        onToggleDynamicColor = viewModel::toggleDynamicColor,
+        onToggleBlurEffect = {
+            viewModel.updateCustomization { cfg ->
+                cfg.copy(
+                    backdropStyle =
+                        if (cfg.backdropStyle ==
+                            "Blur"
+                        ) {
+                            "Solid"
+                        } else {
+                            "Blur"
+                        },
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun AboutDestination(viewModel: BrowserViewModel, navController: NavHostController) {
+    AboutScreen(onBack = { navController.popBackStack() })
+}
+
+/** Dependencies captured by the menu-action dispatcher. */
+private data class MenuActionDeps(
+    val viewModel: BrowserViewModel,
+    val navController: NavHostController,
+    val activeTab: BrowserTab?,
+    val isAtBrowserRoot: Boolean,
+    val activity: Activity,
+    val settings: NoxSettings,
+)
+
+/**
+ * Menu labels that open a sheet when already at the browser root and navigate
+ * to a dedicated route otherwise.
+ */
+private val MORPH_MENU_DESTINATIONS: Map<String, Pair<MorphSheet, NoxRoute>> =
+    mapOf(
+        MENU_LABEL_BOOKMARKS to (MorphSheet.Bookmarks to NoxRoute.Bookmarks),
+        "History" to (MorphSheet.History to NoxRoute.History),
+        "Downloads" to (MorphSheet.Downloads to NoxRoute.Downloads),
+        "Tools" to (MorphSheet.Tools to NoxRoute.Tools),
+        "Site configuration" to (MorphSheet.SiteConfig to NoxRoute.SiteConfig),
+        "Clear data" to (MorphSheet.ClearData to NoxRoute.ClearData),
+        "Customize menu" to (MorphSheet.CustomizeMenu to NoxRoute.CustomizeMenu),
+        "Ad blocking" to (MorphSheet.AdBlocking to NoxRoute.AdBlocking),
+        "Scripts" to (MorphSheet.Scripts to NoxRoute.Scripts),
+        "Resource sniffer" to (MorphSheet.ResourceSniffer to NoxRoute.ResourceSniffer),
+        "Network log" to (MorphSheet.NetworkLog to NoxRoute.NetworkLog),
+        "Saved pages" to (MorphSheet.SavedPages to NoxRoute.SavedPages),
+    )
+
+/** Menu labels handled by a single view-model call. */
+private val SIMPLE_MENU_ACTIONS: Map<String, (MenuActionDeps) -> Unit> =
+    mapOf(
+        "Night mode" to { deps -> deps.viewModel.toggleNightMode() },
+        "Incognito mode" to { deps -> deps.viewModel.toggleIncognitoForNextTab() },
+        "Share" to { deps -> deps.viewModel.shareActivePage(deps.activity) },
+        "Add bookmark" to { deps -> deps.viewModel.addActiveTabToBookmarks(asFavorite = false) },
+        "Add favorite" to { deps -> deps.viewModel.addActiveTabToBookmarks(asFavorite = true) },
+        "Desktop site" to { deps -> deps.viewModel.toggleDesktopSiteForActiveTab() },
+        "Find in page" to { deps -> deps.viewModel.openFindInPage() },
+        "View source" to { deps -> deps.viewModel.openViewSource() },
+        "Show images" to { deps -> deps.viewModel.toggleShowImages() },
+        "Reader mode" to { deps -> deps.viewModel.openReaderMode() },
+        "Full-screen" to { deps -> deps.viewModel.toggleFullScreen() },
+        "Mark as ad" to { deps -> deps.viewModel.startMarkAsAd() },
+        "Read aloud" to { deps -> deps.viewModel.startReadAloud() },
+        "Save" to { deps -> deps.viewModel.saveActivePageOffline() },
+        "Game mode" to { deps -> deps.viewModel.toggleGameMode() },
+        "AI" to { deps -> deps.viewModel.showToast("Fitur AI dinonaktifkan sesuai preferensi.") },
+        "Settings" to { deps ->
+            if (deps.isAtBrowserRoot) {
+                deps.viewModel.selectMorphRoot(MorphSheet.Settings)
+            } else {
+                deps.navController.navigate(NoxRoute.Settings)
+            }
+        },
+        "Reload" to { deps ->
+            deps.viewModel.reloadActiveTab()
+            deps.viewModel.collapsePillPanel()
+            if (!deps.isAtBrowserRoot) {
+                deps.navController.popBackStack()
+            }
+        },
+        "Print/PDF" to { deps -> deps.viewModel.printActivePage(deps.activity) },
+        "Open with" to { deps -> deps.viewModel.openActivePageExternally(deps.activity) },
+        "Add to home screen" to { deps -> deps.viewModel.addActivePageToHomeScreen(deps.activity) },
+        "User-agent" to { deps ->
+            deps.viewModel.pushSheet(
+                NoxSheet.UserAgentPicker(
+                    current = deps.settings.userAgentName,
+                    options =
+                        (
+                            NoxDefaults.builtinUserAgents +
+                                deps.settings.customUserAgents
+                        ).map { it.name },
+                ),
+            )
+        },
+        "Text size" to { deps ->
+            deps.viewModel.pushSheet(
+                NoxSheet.TextSizeQuickPicker(deps.settings.siteConfig.textSizePercent),
+            )
+        },
+        "Orientation" to { deps ->
+            deps.viewModel.pushSheet(
+                NoxSheet.OrientationPicker(deps.settings.orientation),
+            )
+        },
+        "Translate" to { deps ->
+            deps.viewModel.pushSheet(
+                NoxSheet.TranslatePicker(currentLang = deps.settings.translateTargetLang),
+            )
+        },
+        "Report abuse" to { deps ->
+            val usablePage = deps.activeTab?.takeIf { !it.isHomepage && it.url.isNotBlank() }
+            if (usablePage == null) {
+                deps.viewModel.showToast("Buka halaman web terlebih dahulu.")
+            } else {
+                deps.viewModel.pushSheet(
+                    NoxSheet.ReportAbuseSheet(url = usablePage.url, domain = usablePage.domain),
+                )
+            }
+        },
+    )
+
+/**
+ * Dispatches a menu label to its action. Morph destinations open a sheet at
+ * the browser root and navigate otherwise; anything unknown shows a toast.
+ */
+private fun handleMenuActionFor(label: String, deps: MenuActionDeps) {
+    MORPH_MENU_DESTINATIONS[label]?.let { (sheet, route) ->
+        if (deps.isAtBrowserRoot) {
+            deps.viewModel.pushMorph(sheet)
+        } else {
+            deps.navController.navigate(route) { launchSingleTop = true }
+        }
+        return
+    }
+    SIMPLE_MENU_ACTIONS[label]?.let { action ->
+        action(deps)
+        return
+    }
+    deps.viewModel.showToast("$label belum tersedia.")
+}
+
+private fun ExtendedFeaturesActions.withAdBlockingAActions(
+    viewModel: BrowserViewModel,
+    navController: NavHostController,
+    isAtBrowserRootState: State<Boolean>,
+): ExtendedFeaturesActions =
+    copy(
+        onOpenAdBlocking = {
+            if (isAtBrowserRootState.value) {
+                viewModel.pushMorph(MorphSheet.AdBlocking)
+            } else {
+                navController.navigate(NoxRoute.AdBlocking) { launchSingleTop = true }
+            }
+        },
+        onToggleAdBlocking = viewModel::toggleAdBlocking,
+        onToggleBuiltinAdFilters = viewModel::toggleBuiltinAdFilters,
+        onAddCustomAdFilter = viewModel::addCustomAdFilter,
+        onRemoveCustomAdFilter = viewModel::removeCustomAdFilter,
+        onRemoveCosmeticSelector = viewModel::removeCosmeticAdSelector,
+    )
+
+private fun ExtendedFeaturesActions.withAdBlockingBActions(viewModel: BrowserViewModel): ExtendedFeaturesActions =
+    copy(
+        onAddAdSubscription = viewModel::addAdFilterSubscription,
+        onToggleAdSubscription = viewModel::toggleAdSubscription,
+        onDeleteAdSubscription = viewModel::deleteAdSubscription,
+        onUpdateAllAdSubscriptions = viewModel::updateAllAdSubscriptions,
+        onStartMarkAsAd = viewModel::startMarkAsAd,
+        onToggleSiteAdBlocking = viewModel::toggleSiteAdBlocking,
+    )
+
+private fun ExtendedFeaturesActions.withScriptsActions(
+    viewModel: BrowserViewModel,
+    navController: NavHostController,
+    isAtBrowserRootState: State<Boolean>,
+): ExtendedFeaturesActions =
+    copy(
+        onOpenScripts = {
+            if (isAtBrowserRootState.value) {
+                viewModel.pushMorph(MorphSheet.Scripts)
+            } else {
+                navController.navigate(NoxRoute.Scripts) { launchSingleTop = true }
+            }
+        },
+        onToggleScriptsEnabled = viewModel::toggleScriptsEnabled,
+        onCycleScriptsUpdateInterval = viewModel::cycleScriptsUpdateInterval,
+        onUpdateAllScripts = viewModel::updateAllUserScripts,
+        onSaveUserScript = viewModel::saveUserScript,
+        onToggleUserScript = viewModel::toggleUserScript,
+        onDeleteUserScript = viewModel::deleteUserScript,
+    )
+
+private fun ExtendedFeaturesActions.withTranslateReadAloudActions(
+    viewModel: BrowserViewModel,
+    settingsState: State<NoxSettings>,
+): ExtendedFeaturesActions =
+    copy(
+        onOpenTranslate = {
+            viewModel.pushSheet(NoxSheet.TranslatePicker(settingsState.value.translateTargetLang))
+        },
+        onTranslateToLang = viewModel::translateActivePage,
+        onStartReadAloud = viewModel::startReadAloud,
+        onReadAloudPrev = viewModel::readAloudPrev,
+        onReadAloudTogglePause = viewModel::readAloudTogglePause,
+        onReadAloudNext = viewModel::readAloudNext,
+        onReadAloudCycleRate = viewModel::readAloudCycleRate,
+        onReadAloudStop = viewModel::readAloudStop,
+    )
+
+private fun ExtendedFeaturesActions.withSnifferNetworkAActions(
+    viewModel: BrowserViewModel,
+    navController: NavHostController,
+    isAtBrowserRootState: State<Boolean>,
+): ExtendedFeaturesActions =
+    copy(
+        onOpenResourceSniffer = {
+            if (isAtBrowserRootState.value) {
+                viewModel.pushMorph(MorphSheet.ResourceSniffer)
+            } else {
+                navController.navigate(NoxRoute.ResourceSniffer) { launchSingleTop = true }
+            }
+        },
+        onRescanSniffer = viewModel::rescanSnifferForActiveTab,
+        onClearSniffer = viewModel::clearSniffedResources,
+        onToggleShowSnifferButton = viewModel::toggleShowSnifferButton,
+        onDownloadSniffed = viewModel::downloadSniffedResource,
+    )
+
+private fun ExtendedFeaturesActions.withSnifferNetworkBActions(
+    viewModel: BrowserViewModel,
+    navController: NavHostController,
+    context: Context,
+    isAtBrowserRootState: State<Boolean>,
+): ExtendedFeaturesActions =
+    copy(
+        onPlaySniffedExternal = { item -> viewModel.playMediaExternally(context, item) },
+        onOpenNetworkLog = {
+            if (isAtBrowserRootState.value) {
+                viewModel.pushMorph(MorphSheet.NetworkLog)
+            } else {
+                navController.navigate(NoxRoute.NetworkLog) { launchSingleTop = true }
+            }
+        },
+        onClearNetworkLog = viewModel::clearNetworkLogs,
+        onBlockDomainFromLog = { dom -> viewModel.addCustomAdFilter("||$dom^") },
+    )
+
+private fun ExtendedFeaturesActions.withSavedPagesActions(
+    viewModel: BrowserViewModel,
+    navController: NavHostController,
+    isAtBrowserRootState: State<Boolean>,
+): ExtendedFeaturesActions =
+    copy(
+        onSaveActivePageOffline = viewModel::saveActivePageOffline,
+        onOpenSavedPages = {
+            if (isAtBrowserRootState.value) {
+                viewModel.pushMorph(MorphSheet.SavedPages)
+            } else {
+                navController.navigate(NoxRoute.SavedPages) { launchSingleTop = true }
+            }
+        },
+        onOpenSavedPageFile = viewModel::openSavedPageOffline,
+        onDeleteSavedPage = viewModel::deleteSavedPage,
+    )
+
+private fun ExtendedFeaturesActions.withPasswordsActions(
+    viewModel: BrowserViewModel,
+    context: Context,
+): ExtendedFeaturesActions =
+    copy(
+        onSavePassword = viewModel::savePasswordEntry,
+        onDeletePassword = viewModel::deletePasswordEntry,
+        onAddNeverSaveDomain = viewModel::addNeverSavePasswordDomain,
+        onRemoveNeverSaveDomain = viewModel::removeNeverSavePasswordDomain,
+        onImportPasswordsCsv = { uri -> viewModel.importPasswordsCsvFromUri(context, uri) },
+        onExportPasswordsCsv = { uri -> viewModel.exportPasswordsCsvToUri(context, uri) },
+        onAcceptPendingPassword = viewModel::acceptPendingPasswordSave,
+        onNeverPendingPassword = viewModel::neverPendingPasswordSave,
+        onDismissPendingPassword = viewModel::dismissPendingPasswordSave,
+    )
+
+private fun ExtendedFeaturesActions.withWebDavBackupActions(
+    viewModel: BrowserViewModel,
+    navController: NavHostController,
+    context: Context,
+    isAtBrowserRootState: State<Boolean>,
+): ExtendedFeaturesActions =
+    copy(
+        onOpenWebDavSync = {
+            if (isAtBrowserRootState.value) {
+                viewModel.pushMorph(MorphSheet.WebDavSync)
+            } else {
+                navController.navigate(NoxRoute.WebDavSync) { launchSingleTop = true }
+            }
+        },
+        onSaveWebDavConfig = viewModel::saveWebDavConfig,
+        onUploadWebDavSync = viewModel::uploadWebDavSync,
+        onDownloadWebDavSync = viewModel::downloadWebDavSync,
+        onExportFullBackup = { uri -> viewModel.exportFullBackupToUri(context, uri) },
+        onImportFullBackup = { uri -> viewModel.importFullBackupFromUri(context, uri) },
+    )
+
+private fun ExtendedFeaturesActions.withClipboardHomeGameAActions(
+    viewModel: BrowserViewModel,
+    context: Context,
+): ExtendedFeaturesActions =
+    copy(
+        onCopyText = { label, text -> viewModel.copyTextToClipboard(context, label, text) },
+        onAddToHomeScreen = { viewModel.addActivePageToHomeScreen(context) },
+        onToggleGameMode = viewModel::toggleGameMode,
+        onOpenReportSafeBrowsing = viewModel::openSafeBrowsingReport,
+        onContextMenuAction = { id, target -> viewModel.handleContextMenuAction(context, id, target) },
+    )
+
+private fun ExtendedFeaturesActions.withClipboardHomeGameBActions(
+    viewModel: BrowserViewModel,
+): ExtendedFeaturesActions =
+    copy(
+        onDismissContextMenu = viewModel::dismissContextMenu,
+        onUpdateReaderCustomCss = viewModel::updateReaderCustomCss,
+        onToggleDynamicColor = viewModel::toggleDynamicColor,
+        onToggleBlurEffect = {
+            viewModel.updateCustomization { cfg ->
+                cfg.copy(
+                    backdropStyle =
+                        if (cfg.backdropStyle == "Blur") {
+                            "Solid"
+                        } else {
+                            "Blur"
+                        },
+                )
+            }
+        },
+    )
+
+private fun ExtendedFeaturesActions.withHistorySearchActions(viewModel: BrowserViewModel): ExtendedFeaturesActions =
+    copy(
+        onUpdateHistorySearchQuery = viewModel::updateHistorySearchQuery,
+        onRefreshLocalData = viewModel::refreshLocalData,
+        onSubmitSearchQuery = { q -> viewModel.submitAddressBarInput(q) },
+        onDeleteSearchHistoryItem = viewModel::deleteSearchHistoryItem,
+        onClearSearchHistory = viewModel::clearSearchHistory,
+    )
+
+private fun ExtendedFeaturesActions.withBookmarksActions(viewModel: BrowserViewModel): ExtendedFeaturesActions =
+    copy(
+        onToggleActiveBookmark = viewModel::toggleBookmarkForActiveTab,
+        onToggleActiveFavorite = viewModel::toggleFavoriteForActiveTab,
+        onToggleBookmarkFavorite = viewModel::setBookmarkFavorite,
+        onSaveManualBookmark = viewModel::saveManualBookmark,
+        onDeleteBookmark = viewModel::deleteBookmark,
+        onUpdateBookmarkTags = viewModel::updateBookmarkTags,
+    )
+
+private fun ExtendedFeaturesActions.withUiTogglesAActions(
+    viewModel: BrowserViewModel,
+    context: Context,
+    settingsState: State<NoxSettings>,
+): ExtendedFeaturesActions =
+    copy(
+        onToggleGoBackWithoutReloading = viewModel::toggleGoBackWithoutReloading,
+        onCycleUiFontScale = viewModel::cycleUiFontScalePercent,
+        onOpenTextSizePicker = {
+            viewModel.pushSheet(NoxSheet.TextSizeQuickPicker(settingsState.value.siteConfig.textSizePercent))
+        },
+        onImportHomepageBackground = { uri -> viewModel.importHomepageBackgroundFromUri(context, uri) },
+        onClearHomepageBackground = viewModel::clearHomepageBackground,
+        onOpenIncognitoTab = {
+            viewModel.collapsePillPanel()
+            viewModel.createNewTab(incognito = true, switchToBrowser = true)
+        },
+        onToggleIncognitoMode = viewModel::toggleIncognitoForNextTab,
+        onCloseAllIncognitoTabs = viewModel::closeAllIncognitoTabs,
+    )
+
+private fun ExtendedFeaturesActions.withUiTogglesBActions(
+    viewModel: BrowserViewModel,
+    context: Context,
+): ExtendedFeaturesActions =
+    copy(
+        onCloseAllTabs = viewModel::closeAllTabs,
+        onShareActivePage = { viewModel.shareActivePage(context) },
+        onToggleReaderSerif = viewModel::toggleReaderSerifFont,
+        onConfirmReaderMode = viewModel::confirmReaderMode,
+        onDismissReaderConfirm = viewModel::dismissReaderConfirm,
+        onOpenReaderSettings = {
+            viewModel.closeReaderMode()
+            viewModel.pushMorph(MorphSheet.ReaderMode)
+        },
+        onOpenPageInfo = viewModel::openPageInfoSheet,
+        onSelectCustomDownloadFolder = { uri -> viewModel.selectCustomDownloadFolder(uri) },
+    )
+
+private fun ExtendedFeaturesActions.withSidebarTabGroupsA1Actions(
+    viewModel: BrowserViewModel,
+    settingsState: State<NoxSettings>,
+): ExtendedFeaturesActions =
+    copy(
+        onOpenRightSidebar = { forceTabs -> viewModel.openRightSidebar(forceTabs) },
+        onCloseRightSidebar = viewModel::closeRightSidebar,
+        onOpenRightSidebarPicker = {
+            viewModel.pushSheet(NoxSheet.RightSidebarPicker(settingsState.value.rightSidebarContent))
+        },
+        onPickRightSidebarContent = viewModel::selectRightSidebarContent,
+        onOpenRightSidebarHistory = {
+            viewModel.openRightSidebar(
+                forceTabs = false,
+                forceHistory = true,
+            )
+        },
+    )
+
+private fun ExtendedFeaturesActions.withSidebarTabGroupsA2Actions(
+    viewModel: BrowserViewModel,
+    settingsState: State<NoxSettings>,
+): ExtendedFeaturesActions =
+    copy(
+        onOpenAddressBarButtonPicker = {
+            viewModel.pushSheet(NoxSheet.AddressBarButtonPicker(settingsState.value.addressBarButton))
+        },
+        onPickAddressBarButton = viewModel::selectAddressBarButton,
+        onCreateTabGroup = viewModel::createTabGroup,
+        onUpdateTabGroup = viewModel::updateTabGroup,
+    )
+
+private fun ExtendedFeaturesActions.withSidebarTabGroupsBActions(
+    viewModel: BrowserViewModel,
+    settingsState: State<NoxSettings>,
+): ExtendedFeaturesActions =
+    copy(
+        onToggleTabGroupCollapsed = viewModel::toggleTabGroupCollapsed,
+        onCloseTabGroup = viewModel::closeTabGroup,
+        onOpenTabDisplayFormPicker = {
+            viewModel.pushSheet(NoxSheet.TabDisplayFormPicker(settingsState.value.tabDisplayForm))
+        },
+        onPickTabDisplayForm = viewModel::selectTabDisplayForm,
+        onToggleTabDisplayForm = viewModel::toggleTabDisplayForm,
+        onRequestTabThumbnail = viewModel::requestTabThumbnail,
+        onDropTabOnTab = viewModel::handleTabDropOnTab,
+        onReorderTabInList = viewModel::reorderTabInList,
+    )
+
+private fun ExtendedFeaturesActions.withMiscActions(viewModel: BrowserViewModel): ExtendedFeaturesActions =
+    copy(
+        onMoveTabToGroup = viewModel::moveTabToGroup,
+        onRemoveTabFromGroup = viewModel::removeTabFromGroup,
+    )
