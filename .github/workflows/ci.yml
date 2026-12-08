@@ -46,6 +46,9 @@ jobs:
       - name: Lint
         run: ./gradlew lintDebug --stacktrace
 
+      - name: ktlint
+        run: ./gradlew ktlintCheck --stacktrace
+
       - name: Build release APK
         run: ./gradlew assembleRelease --stacktrace
 
