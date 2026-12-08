@@ -1,0 +1,140 @@
+package com.onlasdan.nox.ui.viewmodel
+
+import com.onlasdan.nox.data.local.UserScriptEntity
+import com.onlasdan.nox.data.repository.NoxRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
+
+private const val FILTER_LIST_CONNECT_TIMEOUT_MS = 10_000
+private const val FILTER_LIST_READ_TIMEOUT_MS = 12_000
+
+/**
+ * Saves, refreshes and deletes user scripts, and owns the updating flag.
+ */
+internal class UserScriptHandler(
+    private val repository: NoxRepository,
+    private val scope: CoroutineScope,
+    private val onToast: (String) -> Unit,
+) {
+    private val _isUpdatingScripts = MutableStateFlow(false)
+
+    /**
+     * The current is updating scripts as a flow.
+     */
+    public val isUpdatingScripts: StateFlow<Boolean> = _isUpdatingScripts.asStateFlow()
+
+    /**
+     * Updates the user script.
+     * @param script the script.
+     */
+    public fun saveUserScript(script: UserScriptEntity) {
+        scope.launch {
+            if (script.code.isBlank() && script.sourceUrl.startsWith("http")) {
+                _isUpdatingScripts.value = true
+                val fetched = withContext(Dispatchers.IO) { fetchPlainText(script.sourceUrl) }
+                _isUpdatingScripts.value = false
+                if (fetched != null) {
+                    repository.saveUserScript(script.copy(code = fetched, updatedAt = System.currentTimeMillis()))
+                    onToast("Script \"${script.name}\" diunduh & disimpan.")
+                } else {
+                    onToast("Gagal mengunduh script dari URL.")
+                }
+            } else {
+                repository.saveUserScript(script)
+                onToast("Script \"${script.name}\" disimpan.")
+            }
+        }
+    }
+
+    /**
+     * Toggles the user script.
+     * @param id the id.
+     * @param enabled the enabled.
+     */
+    public fun toggleUserScript(id: Long, enabled: Boolean) {
+        scope.launch { repository.setUserScriptEnabled(id, enabled) }
+    }
+
+    /**
+     * Deletes the user script.
+     * @param id the id.
+     */
+    public fun deleteUserScript(id: Long) {
+        scope.launch { repository.deleteUserScript(id) }
+    }
+
+    /**
+     * Refreshes one user script from its source url, true when it was updated.
+     * @param s the user script to refresh.
+     */
+    private suspend fun refreshUserScript(s: UserScriptEntity): Boolean {
+        val fetched = fetchPlainText(s.sourceUrl)
+        if (fetched.isNullOrBlank()) {
+            return false
+        }
+        repository.saveUserScript(s.copy(code = fetched, updatedAt = System.currentTimeMillis()))
+        return true
+    }
+
+    /**
+     * Updates the all user scripts.
+     */
+    public fun updateAllUserScripts() {
+        if (_isUpdatingScripts.value) {
+            return
+        }
+        _isUpdatingScripts.value = true
+        scope.launch {
+            val all = repository.getUserScriptsSnapshot().filter { it.sourceUrl.startsWith("http") }
+            val ok = withContext(Dispatchers.IO) { refreshUserScripts(all) }
+            if (ok > 0) {
+                repository.setLastScriptUpdateAt(System.currentTimeMillis())
+            }
+            _isUpdatingScripts.value = false
+            onToast(
+                if (all.isEmpty()) {
+                    "Tidak ada script dengan URL sumber."
+                } else {
+                    "Script diperbarui: $ok/${all.size}."
+                },
+            )
+        }
+    }
+
+    /** Refreshes each script from its source URL; returns how many were updated. */
+    private suspend fun refreshUserScripts(all: List<UserScriptEntity>): Int {
+        var ok = 0
+        all.forEach { s ->
+            if (refreshUserScript(s)) {
+                ok++
+            }
+        }
+        return ok
+    }
+
+    private fun fetchPlainText(urlStr: String): String? =
+        runCatching {
+            val conn =
+                (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = FILTER_LIST_CONNECT_TIMEOUT_MS
+                    readTimeout = FILTER_LIST_READ_TIMEOUT_MS
+                    setRequestProperty(HTTP_HEADER_USER_AGENT, "NoxBrowser/1.0")
+                }
+            try {
+                if (conn.responseCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } else {
+                    null
+                }
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
+}
