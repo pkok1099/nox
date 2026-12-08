@@ -49,10 +49,7 @@ internal data class GridTabPairRowArgs(
 
 /** One grid card in a pair row. */
 @Composable
-private fun RowScope.GridTabPairCard(
-    args: GridTabPairCardArgs,
-    colors: NoxColors = LocalNoxColors.current,
-) {
+private fun RowScope.GridTabPairCard(args: GridTabPairCardArgs, colors: NoxColors = LocalNoxColors.current) {
     GridTabCard(
         GridTabCardArgs(
             tab = args.tab,
@@ -75,23 +72,27 @@ internal fun GridTabPairRow(args: GridTabPairRowArgs) {
         modifier = Modifier.fillMaxWidth().then(gridPairRowIndent(args.groupColorHex)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        args.rowTabs.forEach { tab ->
-            GridTabPairCard(
-                GridTabPairCardArgs(
-                    tab = tab,
-                    tabFavicons = args.tabFavicons,
-                    tabThumbnails = args.tabThumbnails,
-                    activeTabId = args.activeTabId,
-                    groupColorHex = args.groupColorHex,
-                    onSelectTab = args.onSelectTab,
-                    onLongPressTab = args.onLongPressTab,
-                    onCloseTab = args.onCloseTab,
-                ),
-                colors = args.colors,
-            )
-        }
+        args.rowTabs.forEach { tab -> GridTabPairCardItem(args, tab) }
         if (args.rowTabs.size == 1) {
             Spacer(modifier = Modifier.weight(1f))
         }
     }
+}
+
+/** One grid card of a pair row for [tab]. */
+@Composable
+private fun RowScope.GridTabPairCardItem(args: GridTabPairRowArgs, tab: BrowserTab) {
+    GridTabPairCard(
+        GridTabPairCardArgs(
+            tab = tab,
+            tabFavicons = args.tabFavicons,
+            tabThumbnails = args.tabThumbnails,
+            activeTabId = args.activeTabId,
+            groupColorHex = args.groupColorHex,
+            onSelectTab = args.onSelectTab,
+            onLongPressTab = args.onLongPressTab,
+            onCloseTab = args.onCloseTab,
+        ),
+        colors = args.colors,
+    )
 }

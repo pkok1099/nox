@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -91,21 +92,26 @@ internal fun Modifier.slimTabBoundsReporter(onBoundsChanged: (Float, Float) -> U
         onBoundsChanged(top, top + coords.size.height.toFloat())
     }
 
-/** Reorder-shift target for a tab row animation. */
-private fun slimTabShiftTarget(isDragging: Boolean, reorderShiftY: Float): Float =
-    if (isDragging) {
-        0f
-    } else {
-        reorderShiftY
-    }
-
-/** Drag scale target for a tab row animation. */
-private fun slimTabScaleTarget(isDragging: Boolean, isDropTargetForGroup: Boolean): Float =
-    when {
-        isDragging -> DRAG_SCALE
-        isDropTargetForGroup -> DRAG_SCALE
-        else -> 1f
-    }
+/** Shift and scale targets for a tab row animation. */
+private fun slimTabAnimatedTargets(
+    isDragging: Boolean,
+    reorderShiftY: Float,
+    isDropTargetForGroup: Boolean,
+): Pair<Float, Float> {
+    val shift =
+        if (isDragging) {
+            0f
+        } else {
+            reorderShiftY
+        }
+    val scale =
+        when {
+            isDragging -> DRAG_SCALE
+            isDropTargetForGroup -> DRAG_SCALE
+            else -> 1f
+        }
+    return shift to scale
+}
 
 /** Animated transform applied to a dragging or shifting tab row. */
 private fun GraphicsLayerScope.slimTabDragTransform(
@@ -124,31 +130,34 @@ private fun GraphicsLayerScope.slimTabDragTransform(
 /** Applies drag scale and reorder-shift animation to a tab row. */
 @Composable
 internal fun slimTabAnimatedModifier(args: SlimTabAnimatedArgs): Modifier {
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-    val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    val shift =
-        animateFloatAsState(
-            targetValue = slimTabShiftTarget(args.isDragging, args.reorderShiftY),
-            animationSpec = fastSpatial,
-            label = "tab_reorder_shift",
-        )
-    val scale =
-        animateFloatAsState(
-            targetValue = slimTabScaleTarget(args.isDragging, args.isDropTargetForGroup),
-            animationSpec = fastSpatial,
-            label = "tab_drag_scale",
-        )
+    val (shiftTarget, scaleTarget) =
+        slimTabAnimatedTargets(args.isDragging, args.reorderShiftY, args.isDropTargetForGroup)
+    val shift = slimTabAnimatedFloat(targetValue = shiftTarget, label = "tab_reorder_shift")
+    val scale = slimTabAnimatedFloat(targetValue = scaleTarget, label = "tab_drag_scale")
     return args.base.graphicsLayer {
         slimTabDragTransform(
             isDragging = args.isDragging,
-            offsetY = if (args.isDragging) {
-                args.dragOffsetYProvider()
-            } else {
-                shift.value
-            },
+            offsetY =
+                if (args.isDragging) {
+                    args.dragOffsetYProvider()
+                } else {
+                    shift.value
+                },
             scale = scale.value,
         )
     }
+}
+
+/** Single animated float driven by the fast spatial spring. */
+@Composable
+private fun slimTabAnimatedFloat(targetValue: Float, label: String): State<Float> {
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    val fastSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    return animateFloatAsState(
+        targetValue = targetValue,
+        animationSpec = fastSpatial,
+        label = label,
+    )
 }
 
 /** Long-press drag gesture handling for a tab row. */

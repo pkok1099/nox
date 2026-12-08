@@ -59,11 +59,12 @@ private fun RowScope.GridTabCardTitle(
     Text(
         text = titleText,
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = if (isActive) {
-            FontWeight.Bold
-        } else {
-            FontWeight.Medium
-        },
+        fontWeight =
+            if (isActive) {
+                FontWeight.Bold
+            } else {
+                FontWeight.Medium
+            },
         color = colors.ink,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -175,26 +176,9 @@ private fun GridTabCardBody(
 ) {
     val titleText = resolveTabTitle(tab)
     Column(modifier = Modifier.fillMaxSize()) {
-        GridTabCardHeader(
-            GridTabCardHeaderArgs(
-                titleText = titleText,
-                favicon = favicon,
-                isActive = isActive,
-                tabId = tab.id,
-                colors = colors,
-                onClose = onClose,
-            ),
-        )
+        GridTabCardHeader(GridTabCardHeaderArgs(titleText, favicon, isActive, tab.id, colors, onClose))
         HorizontalDivider(thickness = 1.dp, color = colors.divider)
-        GridTabCardThumbnail(
-            GridTabCardThumbnailArgs(
-                thumbnail = thumbnail,
-                titleText = titleText,
-                favicon = favicon,
-                isActive = isActive,
-                colors = colors,
-            ),
-        )
+        GridTabCardThumbnail(GridTabCardThumbnailArgs(thumbnail, titleText, favicon, isActive, colors))
     }
 }
 
