@@ -1,0 +1,44 @@
+package com.onlasdan.nox.ui.screens
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
+
+/**
+ * Modifier of the read-aloud bar: bottom center, above the navigation bar.
+ */
+internal fun BoxScope.readAloudBarModifier(isFullScreen: Boolean): Modifier =
+    Modifier
+        .align(Alignment.BottomCenter)
+        .navigationBarsPadding()
+        .padding(
+            bottom =
+                if (isFullScreen) {
+                    18.dp
+                } else {
+                    84.dp
+                },
+        )
+
+/**
+ * Floating read-aloud bar with playback controls.
+ */
+@Composable
+internal fun BoxScope.BrowserReadAloudBar(state: BrowserScreenState, ext: ExtendedFeaturesBundle) {
+    if (ext.state.readAloudState.isActive && !state.morphStack.isNotEmpty()) {
+        com.onlasdan.nox.ui.components.ReadAloudFloatingBar(
+            state = ext.state.readAloudState,
+            onPrev = ext.actions.onReadAloudPrev,
+            onTogglePlayPause = ext.actions.onReadAloudTogglePause,
+            onNext = ext.actions.onReadAloudNext,
+            onCycleRate = ext.actions.onReadAloudCycleRate,
+            onStop = ext.actions.onReadAloudStop,
+            modifier = readAloudBarModifier(state.isFullScreen),
+        )
+    }
+}
