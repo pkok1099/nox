@@ -209,7 +209,8 @@ private fun rememberReaderAcceptsInput(): Boolean {
  */
 @Composable
 private fun Modifier.readerOverlayBoxModifier(state: ReaderModeOverlayState, theme: ReaderThemeColors): Modifier =
-    this.fillMaxSize()
+    this
+        .fillMaxSize()
         .background(theme.bg)
         .testTag("reader_mode_overlay")
         .then(Modifier.readerInputBlockModifier(state.readerAcceptsInput))
@@ -220,8 +221,7 @@ private fun Modifier.readerOverlayBoxModifier(state: ReaderModeOverlayState, the
             if (state.appearanceOpen.value) {
                 state.appearanceOpen.value = false
             }
-        }
-        .statusBarsPadding()
+        }.statusBarsPadding()
         .navigationBarsPadding()
 
 /**
