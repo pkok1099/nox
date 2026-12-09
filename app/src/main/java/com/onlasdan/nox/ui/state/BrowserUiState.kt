@@ -133,9 +133,15 @@ public sealed interface MorphSheet {
 
     /**
      * The history singleton.
+     *
+     * A root dock tab: the dock button opens History as a morph sheet when the
+     * address-bar-button setting assigns History to the dock (the sidebar then
+     * holds Tabs). No History stack transition exists in the code, so this does
+     * not change any Settings stack behaviour.
      */
     public data object History : MorphSheet {
         override val stackKey: String = "history"
+        override val isRootDockTab: Boolean = true
     }
 
     /**

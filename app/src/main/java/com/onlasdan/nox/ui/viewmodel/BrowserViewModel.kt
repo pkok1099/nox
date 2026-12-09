@@ -315,7 +315,7 @@ public class BrowserViewModel(
     internal val sidebarHandler: SidebarHandler = SidebarHandler(state)
 
     /** The sheet handler. */
-    internal val sheetHandler: SheetHandler = SheetHandler(state, sidebarHandler)
+    internal val sheetHandler: SheetHandler = SheetHandler(state)
 
     /** The tab group settings handler. */
     internal val tabGroupSettingsHandler: TabGroupSettingsHandler = TabGroupSettingsHandler(state)

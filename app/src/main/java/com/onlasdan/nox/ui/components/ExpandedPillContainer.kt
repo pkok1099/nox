@@ -29,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
-import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.state.MenuSheetAnchor
 import com.onlasdan.nox.ui.state.MorphSheet
 
@@ -97,28 +96,21 @@ internal fun ExpandedPillContainer(
 }
 
 /**
- * Tabs chip of the expanded pill dock bar.
+ * Tabs chip of the expanded pill dock bar: selects the sheet assigned to the
+ * dock by the address-bar-button setting (Tabs, or History when the sidebar
+ * holds Tabs), like the Menu and Settings chips.
  */
 @Composable
 private fun RowScope.ExpandedPillDockTabsChip(state: PillDockBarState, actions: PillDockBarActions) {
-    val dockExtActions = LocalExtendedFeatures.current.actions
+    val dockSheet = if (state.bottomDockIsHistory) MorphSheet.History else MorphSheet.Tabs
     PillDockTabChip(
         config =
             PillDockTabChipConfig(
                 pillDockTabsLabel(state.tabCount, state.bottomDockIsHistory),
                 pillDockTabsIcon(state.bottomDockIsHistory),
             ),
-        selected = state.activeRootTab == MorphSheet.Tabs,
-        onClick = {
-            onDockTabsClick(
-                state.bottomDockIsHistory,
-                DockTabsClickActions(
-                    actions.onCollapsePill,
-                    dockExtActions.onOpenRightSidebarHistory,
-                    dockExtActions.onOpenRightSidebar,
-                ),
-            )
-        },
+        selected = state.activeRootTab == dockSheet,
+        onClick = { selectDockRootTab(state.activeRootTab, dockSheet, actions.onSelectMorphRoot) },
         modifier = Modifier.weight(1f).testTag("pill_dock_tabs"),
     )
 }

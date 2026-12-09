@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.state.MorphSheet
 
 /**
@@ -28,19 +27,17 @@ private fun collapsedNavActions(all: MorphPillBranchInput): CollapsedNavActions 
     )
 
 /**
- * Tabs actions of the collapsed morph pill: sidebar, or history when the bottom button is history.
+ * Tabs actions of the collapsed morph pill: the dock button opens the sheet
+ * assigned to the dock by the address-bar-button setting (Tabs, or History
+ * when the sidebar holds Tabs) as a morph sheet, never the sidebar.
  */
-@Composable
 private fun collapsedTabsActions(all: MorphPillBranchInput): TabsButtonActions {
-    val extActions = LocalExtendedFeatures.current.actions
     val bottomIsHistory = all.state.bottomIsHistory
     return TabsButtonActions(
         onTabsClick = {
-            if (bottomIsHistory) {
-                extActions.onOpenRightSidebarHistory()
-            } else {
-                extActions.onOpenRightSidebar(true)
-            }
+            all.callbacks.onSelectMorphRoot(
+                if (bottomIsHistory) MorphSheet.History else MorphSheet.Tabs,
+            )
         },
         onTabsLongClick =
             if (bottomIsHistory) {
