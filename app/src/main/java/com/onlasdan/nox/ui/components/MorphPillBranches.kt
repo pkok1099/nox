@@ -13,6 +13,7 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import com.onlasdan.nox.ui.state.MorphSheet
 
 /**
@@ -85,7 +86,7 @@ private fun MorphSubmenuContent(all: MorphPillBranchInput, submenuTransition: Tr
 /**
  * Target height of the unified morph sheet.
  */
-private fun morphUnifiedTargetHeight(all: MorphPillBranchInput, displayedSheet: MorphSheet): Int =
+private fun morphUnifiedTargetHeight(all: MorphPillBranchInput, displayedSheet: MorphSheet): Dp =
     computeMorphSheetHeight(
         sheet = displayedSheet,
         availHeight = all.geometry.safePanelAvailHeight,
