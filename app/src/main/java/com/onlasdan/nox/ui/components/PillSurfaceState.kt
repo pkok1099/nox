@@ -7,8 +7,6 @@ package com.onlasdan.nox.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -49,27 +47,18 @@ internal fun rememberPillBlurEnabled(
     }
 
 /**
- * Target size of the pill surface.
- */
-internal data class PillResizeTargets(
-    val targetWidthPx: Int,
-    val targetHeightPx: Int,
-)
-
-/**
- * Resizing state of the pill surface. The animated sizes are State objects so the
- * derived state below subscribes to them.
+ * Resizing state of the pill surface: true while the open height is still
+ * animating toward its target (sheet switch). The width needs no such check:
+ * it is the sheetProgress lerp, and the morph itself is covered by
+ * morphSettled.
  */
 @Composable
 internal fun rememberPillIsResizing(
-    targets: PillResizeTargets,
-    animatedWidthPx: State<Int>,
+    targetHeightPx: Int,
     animatedHeightPx: State<Int>,
 ): State<Boolean> =
-    remember(targets.targetWidthPx, targets.targetHeightPx) {
-        derivedStateOf {
-            animatedWidthPx.value != targets.targetWidthPx || animatedHeightPx.value != targets.targetHeightPx
-        }
+    remember(targetHeightPx) {
+        derivedStateOf { animatedHeightPx.value != targetHeightPx }
     }
 
 /**
@@ -89,36 +78,31 @@ internal data class PillBackState(
 )
 
 /**
- * Panel sizes of the pill surface in the Layout phase.
- */
-internal data class PillPanelSize(
-    val panelWidthPx: Int,
-    val collapsedWidthPx: Int,
-    val fullScreenWidthPx: Int,
-    val animatedWidthPx: Int,
-    val animatedHeightPx: Int,
-)
-
-/**
- * Everything the pill surface layout phase needs.
+ * Everything the pill surface layout phase needs. The size is driven by
+ * sheetProgress (read inside the layout lambda, Layout phase): width lerps
+ * collapsed to panel, height lerps pill to the open height.
  */
 internal data class PillSurfaceLayoutInputs(
     val dragState: MenuSheetDragState,
     val pads: PillSheetPads,
-    val panelSize: PillPanelSize,
+    val widths: PillPanelWidths,
+    val openHeightPxState: State<Int>,
+    val pillHeightPx: Int,
+    val sheetProgress: Animatable<Float, AnimationVector1D>,
     val isCollapsing: Boolean,
 )
 
 /**
- * Layout modifier of the pill surface: exact panel size enforced in the Layout phase.
+ * Layout modifier of the pill surface: exact panel size enforced in the Layout
+ * phase, interpolated by sheetProgress.
  */
 internal fun Modifier.pillSurfaceLayoutModifier(inputs: PillSurfaceLayoutInputs): Modifier =
     layout { measurable, constraints ->
+        val progress = inputs.sheetProgress.value.coerceIn(0f, 1f)
         val expandFraction = dragExpandFraction(inputs.dragState)
-        val widthPx = pillSurfaceWidthPx(inputs = inputs, expandFraction = expandFraction)
+        val widthPx = pillSurfaceWidthPx(inputs = inputs, expandFraction = expandFraction, progress = progress)
         val bottomPadPx = (inputs.pads.defaultBottomPadPx * (1f - expandFraction)).roundToInt()
-        val heightPx =
-            pillSurfaceHeightPx(inputs = inputs, bottomPadPx = bottomPadPx)
+        val heightPx = pillSurfaceHeightPx(inputs = inputs, bottomPadPx = bottomPadPx, progress = progress)
         val placeable =
             measurable.measure(
                 constraints.copy(minWidth = widthPx, maxWidth = widthPx, minHeight = heightPx, maxHeight = heightPx),

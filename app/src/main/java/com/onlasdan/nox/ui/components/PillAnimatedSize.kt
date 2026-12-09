@@ -5,6 +5,8 @@
 
 package com.onlasdan.nox.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,39 +44,26 @@ internal fun pillPanelWidths(
 }
 
 /**
- * Animated size of an expanded pill sheet.
+ * Animated size of the morphing pill sheet, driven by sheetProgress.
+ *
+ * The open height still animates with animateIntAsState so switching sheets
+ * (different target heights) glides instead of snapping; the pill-to-sheet
+ * morph itself is the sheetProgress lerp between the pill height and that
+ * open height, not a second size animation. The width has no animateIntAsState
+ * anymore: it is the sheetProgress lerp between collapsed and panel width.
  */
 internal data class PillAnimatedSize(
-    val animatedWidthPxState: State<Int>,
-    val animatedHeightPxState: State<Int>,
-    val animatedWidthPx: Int,
-    val animatedHeightPx: Int,
-    val targetWidthPx: Int,
+    val widths: PillPanelWidths,
+    val openHeightPxState: State<Int>,
     val targetHeightPx: Int,
-    val panelSize: PillPanelSize,
+    val pillHeightPx: Int,
+    val sheetProgress: Animatable<Float, AnimationVector1D>,
     val isCollapsing: Boolean,
 )
 
 /**
- * Animated width of an expanded pill sheet in px.
- */
-@Composable
-private fun rememberPillAnimatedWidthPx(widths: PillPanelWidths, isCollapsing: Boolean): State<Int> {
-    val motionScheme = MaterialTheme.motionScheme
-    return animateIntAsState(
-        targetValue =
-            if (isCollapsing) {
-                widths.collapsedWidthPx
-            } else {
-                widths.panelWidthPx
-            },
-        animationSpec = motionScheme.fastSpatialSpec<Int>(),
-        label = "pill_expanded_width",
-    )
-}
-
-/**
- * Animated height of an expanded pill sheet in px.
+ * Animated height of the open sheet in px: glides when the target height
+ * changes (sheet switch), so the container does not snap between sheets.
  */
 @Composable
 private fun rememberPillAnimatedHeightPx(targetHeightPx: Int): State<Int> {
@@ -87,44 +76,26 @@ private fun rememberPillAnimatedHeightPx(targetHeightPx: Int): State<Int> {
 }
 
 /**
- * Target width of an expanded pill sheet in px: collapsed width while collapsing.
- */
-private fun pillTargetWidthPx(widths: PillPanelWidths, isCollapsing: Boolean): Int =
-    if (isCollapsing) {
-        widths.collapsedWidthPx
-    } else {
-        widths.panelWidthPx
-    }
-
-/**
- * Animated size of an expanded pill sheet.
+ * Animated size of the morphing pill sheet from its widths, target height,
+ * and sheetProgress.
  */
 @Composable
 internal fun rememberPillAnimatedSize(
     widths: PillPanelWidths,
     targetHeight: Dp,
-    isCollapsing: Boolean,
+    sheetProgress: Animatable<Float, AnimationVector1D>,
 ): PillAnimatedSize {
-    val widthState = rememberPillAnimatedWidthPx(widths, isCollapsing)
-    val targetHeightPx = with(LocalDensity.current) { targetHeight.toPx().roundToInt() }
-    val heightState = rememberPillAnimatedHeightPx(targetHeightPx)
-    val panelSize =
-        PillPanelSize(
-            panelWidthPx = widths.panelWidthPx,
-            collapsedWidthPx = widths.collapsedWidthPx,
-            fullScreenWidthPx = widths.fullScreenWidthPx,
-            animatedWidthPx = widthState.value,
-            animatedHeightPx = heightState.value,
-        )
+    val density = LocalDensity.current
+    val targetHeightPx = with(density) { targetHeight.toPx().roundToInt() }
+    val pillHeightPx = with(density) { MORPH_PILL_HEIGHT_DP.dp.toPx().roundToInt() }
+    val openHeightPxState = rememberPillAnimatedHeightPx(targetHeightPx)
     return PillAnimatedSize(
-        animatedWidthPxState = widthState,
-        animatedHeightPxState = heightState,
-        animatedWidthPx = widthState.value,
-        animatedHeightPx = heightState.value,
-        targetWidthPx = pillTargetWidthPx(widths, isCollapsing),
+        widths = widths,
+        openHeightPxState = openHeightPxState,
         targetHeightPx = targetHeightPx,
-        panelSize = panelSize,
-        isCollapsing = isCollapsing,
+        pillHeightPx = pillHeightPx,
+        sheetProgress = sheetProgress,
+        isCollapsing = sheetProgress.value < 1f,
     )
 }
 

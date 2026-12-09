@@ -6,11 +6,9 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.BoundsTransform
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -68,15 +66,6 @@ internal fun MorphOverlayFocusEffect(currentTop: MorphSheet?) {
         lastFocusedStackKey[0] = key
     }
 }
-
-/**
- * Bounds transform of the navbar pill overlay from the theme motion scheme.
- */
-@Composable
-internal fun morphBoundsTransform(motionScheme: MotionScheme): BoundsTransform =
-    remember(motionScheme) {
-        BoundsTransform { _, _ -> motionScheme.fastSpatialSpec() }
-    }
 
 /**
  * Predictive back handler of the navbar pill overlay: pops the top sheet on back.

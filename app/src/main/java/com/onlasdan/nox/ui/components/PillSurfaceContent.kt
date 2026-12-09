@@ -5,8 +5,6 @@
 
 package com.onlasdan.nox.ui.components
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.DraggableState
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,7 +29,7 @@ import androidx.compose.ui.zIndex
 import com.onlasdan.nox.ui.theme.NoxPalette
 
 /**
- * Content column state of an expanded pill sheet: content state and free-drag state.
+ * Content column state of the unified pill surface: content state and free-drag state.
  */
 internal data class PillSurfaceColumnState(
     val pillContentState: PillContentState,
@@ -40,7 +37,18 @@ internal data class PillSurfaceColumnState(
 )
 
 /**
- * Content column state of an expanded pill sheet.
+ * Free-drag state of the unified pill surface.
+ */
+@Composable
+private fun rememberPillFreeDraggableState(controller: PillFreeDragController): DraggableState =
+    rememberDraggableState { delta ->
+        if (controller.isMenuSheet) {
+            applyFreeDragDelta(controller, delta)
+        }
+    }
+
+/**
+ * Content column state of the unified pill surface.
  */
 @Composable
 internal fun rememberPillContentColumnState(
@@ -48,12 +56,7 @@ internal fun rememberPillContentColumnState(
     dockBarConfig: PillDockBarConfig,
     showDockBar: Boolean,
 ): PillSurfaceColumnState {
-    val freeDraggableState =
-        rememberDraggableState { delta ->
-            if (controller.isMenuSheet) {
-                applyFreeDragDelta(controller, delta)
-            }
-        }
+    val freeDraggableState = rememberPillFreeDraggableState(controller)
     val onCollapsePill = dockBarConfig.actions.onCollapsePill
     val menuNestedScrollConnection =
         rememberMenuNestedScrollConnection(
@@ -66,14 +69,13 @@ internal fun rememberPillContentColumnState(
             isMenuSheet = controller.isMenuSheet,
             showDockBar = showDockBar,
             menuNestedScrollConnection = menuNestedScrollConnection,
-            motionScheme = MaterialTheme.motionScheme,
             dockBar = dockBarConfig,
         )
     return PillSurfaceColumnState(pillContentState = pillContentState, freeDraggableState = freeDraggableState)
 }
 
 /**
- * Drag handle state and actions of an expanded pill sheet.
+ * Drag handle state and actions of the unified pill surface.
  */
 internal data class PillDragHandleBundle(
     val state: DragHandleState,
@@ -81,7 +83,7 @@ internal data class PillDragHandleBundle(
 )
 
 /**
- * Drag handle state and actions of an expanded pill sheet.
+ * Drag handle state and actions of the unified pill surface.
  */
 internal fun pillDragHandleBundle(
     controller: PillFreeDragController,
@@ -106,7 +108,7 @@ internal fun pillDragHandleBundle(
 }
 
 /**
- * Everything an expanded pill surface needs: layout inputs, visual state, and back state.
+ * Everything the unified pill surface needs: layout inputs, visual state, and back state.
  */
 internal data class ExpandedPillSurfaceState(
     val layoutInputs: PillSurfaceLayoutInputs,
@@ -115,7 +117,7 @@ internal data class ExpandedPillSurfaceState(
 )
 
 /**
- * Content of an expanded pill surface: column state, drag handle, and sheet content.
+ * Content of the unified pill surface: column state, drag handle, and sheet content.
  */
 internal data class PillSurfaceContentState(
     val columnState: PillSurfaceColumnState,
@@ -124,10 +126,22 @@ internal data class PillSurfaceContentState(
 )
 
 /**
- * Backdrop of an expanded pill surface: frosted glass when the backdrop style asks for it.
+ * Collapsed pill row of the unified surface: the navbar row shown when the
+ * container is a pill, crossfading out as sheetProgress grows.
+ */
+internal data class CollapsedPillRow(
+    val tabCount: Int,
+    val bottomIsHistory: Boolean,
+    val enabled: Boolean,
+    val navActions: CollapsedNavActions,
+    val tabsActions: TabsButtonActions,
+)
+
+/**
+ * Backdrop of the unified pill surface: frosted glass when the backdrop style asks for it.
  */
 @Composable
-private fun BoxScope.ExpandedPillSurfaceBackdrop(blurEnabled: Boolean) {
+private fun BoxScope.MorphUnifiedSurfaceBackdrop(blurEnabled: Boolean) {
     val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
     if (backdropStyle == "Blur" || backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
         FrostedGlassBackdrop(
@@ -146,9 +160,9 @@ private fun BoxScope.ExpandedPillSurfaceBackdrop(blurEnabled: Boolean) {
 }
 
 /**
- * Modifier of the content column of an expanded pill surface: free drag for menu sheets.
+ * Modifier of the content column of the unified pill surface: free drag for menu sheets.
  */
-private fun Modifier.pillSurfaceColumnModifier(
+private fun Modifier.morphUnifiedColumnModifier(
     isMenuSheet: Boolean,
     freeDraggableState: DraggableState,
     onDragRelease: (Float) -> Unit,
@@ -164,117 +178,96 @@ private fun Modifier.pillSurfaceColumnModifier(
     }
 
 /**
- * Modifier of the content column of an expanded pill surface: glass stack and free drag.
+ * Content column of the unified pill surface: sheet area plus bottom row.
  */
-private fun Modifier.pillSurfaceContentColumnModifier(contentState: PillSurfaceContentState): Modifier =
-    zIndex(2f)
-        .fillMaxSize()
-        .then(
-            Modifier.pillSurfaceColumnModifier(
+@Composable
+private fun MorphUnifiedContentColumn(
+    surfaceState: ExpandedPillSurfaceState,
+    contentState: PillSurfaceContentState,
+    collapsedRow: CollapsedPillRow,
+) {
+    val columnModifier =
+        Modifier
+            .zIndex(2f)
+            .fillMaxSize()
+            .morphUnifiedColumnModifier(
                 isMenuSheet = contentState.columnState.pillContentState.isMenuSheet,
                 freeDraggableState = contentState.columnState.freeDraggableState,
                 onDragRelease = contentState.dragHandleBundle.actions.onDragRelease,
-            ),
+            )
+    Column(modifier = columnModifier) {
+        MorphUnifiedSheetArea(surfaceState.layoutInputs.sheetProgress, contentState)
+        MorphUnifiedBottomRow(
+            sheetProgress = surfaceState.layoutInputs.sheetProgress,
+            pillContentState = contentState.columnState.pillContentState,
+            pillHeightPx = surfaceState.layoutInputs.pillHeightPx,
+            collapsedRow = collapsedRow,
         )
+    }
+}
 
 /**
- * Content of an expanded pill surface: backdrop, drag handle, and sheet content.
+ * Content of the unified pill surface: backdrop, sheet area, and bottom row.
  */
 @Composable
-private fun ExpandedPillSurfaceContent(
-    scopes: MorphTransitionScopes,
+private fun MorphUnifiedSurfaceContent(
     surfaceState: ExpandedPillSurfaceState,
     contentState: PillSurfaceContentState,
+    collapsedRow: CollapsedPillRow,
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        ExpandedPillSurfaceBackdrop(blurEnabled = surfaceState.visual.blurEnabled)
-        Column(
-            modifier = Modifier.pillSurfaceContentColumnModifier(contentState),
-        ) {
-            ExpandedPillDragHandle(
-                state = contentState.dragHandleBundle.state,
-                actions = contentState.dragHandleBundle.actions,
-            )
-            ExpandedPillContentColumn(
-                scope = scopes.animatedVisibilityScope,
-                state = contentState.columnState.pillContentState,
-                content = contentState.content,
-            )
-        }
+        MorphUnifiedSurfaceBackdrop(blurEnabled = surfaceState.visual.blurEnabled)
+        MorphUnifiedContentColumn(surfaceState, contentState, collapsedRow)
     }
 }
 
 /**
- * Expanded pill container: the sheet panel with its drag, size, and surface state.
+ * Modifier of the unified pill surface: drag offset, graphics layer, size, and click consume.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-internal fun SharedTransitionScope.ExpandedPillSurface(
-    scopes: MorphTransitionScopes,
+private fun Modifier.morphUnifiedSurfaceModifier(
+    surfaceState: ExpandedPillSurfaceState,
+    interactionSource: MutableInteractionSource,
+): Modifier {
+    val visual = surfaceState.visual
+    val inputs = surfaceState.layoutInputs
+    val backState = surfaceState.backState
+    return this
+        .then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
+        .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
+        .then(Modifier.pillSurfaceLayoutModifier(inputs))
+        .testTag("morphing_navbar_pill")
+        .clickable(interactionSource = interactionSource, indication = null) { /* consume clicks */ }
+}
+
+/**
+ * Unified pill surface: ONE container whose size is driven by sheetProgress.
+ * The pill really expands into the sheet — there is no separate collapsed
+ * branch and no shared element; the same Surface grows from pill to sheet.
+ */
+@Composable
+internal fun MorphUnifiedSurface(
     surfaceState: ExpandedPillSurfaceState,
     contentState: PillSurfaceContentState,
+    collapsedRow: CollapsedPillRow,
 ) {
+    val visual = surfaceState.visual
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        ExpandedPillSurfacePanel(ExpandedPillSurfacePanelArgs(scopes, surfaceState, contentState, interactionSource))
-    }
-}
-
-/** Arguments of [ExpandedPillSurfacePanel]. */
-private data class ExpandedPillSurfacePanelArgs(
-    val scopes: MorphTransitionScopes,
-    val surfaceState: ExpandedPillSurfaceState,
-    val contentState: PillSurfaceContentState,
-    val interactionSource: MutableInteractionSource,
-)
-
-/**
- * Sheet panel of an expanded pill surface: shared element, drag, size, and surface state.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun SharedTransitionScope.ExpandedPillSurfacePanel(args: ExpandedPillSurfacePanelArgs) {
-    val visual = args.surfaceState.visual
-    Surface(
-        modifier = Modifier.expandedPillSurfacePanelModifier(this, args),
-        shape = RoundedCornerShape(visual.panelCornerRadius.value),
-        color = pillSurfaceColor(),
-        border = BorderStroke(1.dp, NoxPalette.GlassBorder),
-        shadowElevation = pillSurfaceShadowElevation(visual.showShadow),
-    ) {
-        ExpandedPillSurfaceContent(
-            args.scopes,
-            args.surfaceState,
-            args.contentState,
-        )
-    }
-}
-
-/** Modifier of the expanded pill surface panel: shared element, drag, size, click consume. */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun Modifier.expandedPillSurfacePanelModifier(
-    scope: SharedTransitionScope,
-    args: ExpandedPillSurfacePanelArgs,
-): Modifier {
-    val inputs = args.surfaceState.layoutInputs
-    val visual = args.surfaceState.visual
-    val backState = args.surfaceState.backState
-    return with(scope) {
-        sharedElement(
-            sharedContentState = rememberSharedContentState(key = PillSharedElementKey.Container),
-            animatedVisibilityScope = args.scopes.animatedVisibilityScope,
-            boundsTransform = args.scopes.boundsTransform,
-        ).then(Modifier.pillSurfaceOffsetModifier(inputs.dragState, inputs.pads))
-            .then(Modifier.pillSurfaceGraphicsLayerModifier(inputs.dragState, visual.surfaceFlags, backState))
-            .then(Modifier.pillSurfaceLayoutModifier(inputs))
-            .testTag("morphing_navbar_pill")
-            .clickable(interactionSource = args.interactionSource, indication = null) { /* consume clicks on panel */ }
+        Surface(
+            modifier = Modifier.morphUnifiedSurfaceModifier(surfaceState, interactionSource),
+            shape = RoundedCornerShape(visual.panelCornerRadius.value),
+            color = pillSurfaceColor(),
+            border = BorderStroke(1.dp, NoxPalette.GlassBorder),
+            shadowElevation = pillSurfaceShadowElevation(visual.showShadow),
+        ) {
+            MorphUnifiedSurfaceContent(surfaceState, contentState, collapsedRow)
+        }
     }
 }

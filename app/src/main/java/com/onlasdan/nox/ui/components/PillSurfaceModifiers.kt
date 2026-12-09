@@ -112,30 +112,42 @@ internal fun Modifier.pillSurfaceGraphicsLayerModifier(
     }
 
 /**
- * Width of the pill surface in px: expanded width for menu sheets, animated width otherwise.
+ * Width of the pill surface in px: the sheetProgress lerp from the collapsed
+ * pill width to the panel width (menu sheets widen further toward full
+ * screen as they are dragged from half to full).
  */
-internal fun pillSurfaceWidthPx(inputs: PillSurfaceLayoutInputs, expandFraction: Float): Int {
-    val morphWidthPx =
-        if (inputs.isCollapsing) {
-            inputs.panelSize.collapsedWidthPx
-        } else {
-            inputs.panelSize.panelWidthPx
-        }
-    return if (inputs.dragState.isMenuSheet) {
-        (morphWidthPx + (inputs.panelSize.fullScreenWidthPx - morphWidthPx) * expandFraction).roundToInt()
-    } else {
-        inputs.panelSize.animatedWidthPx
-    }
-}
+internal fun pillSurfaceWidthPx(
+    inputs: PillSurfaceLayoutInputs,
+    expandFraction: Float,
+    progress: Float,
+): Int =
+    morphProgressWidthPx(
+        widths = inputs.widths,
+        isMenuSheet = inputs.dragState.isMenuSheet,
+        expandFraction = expandFraction,
+        progress = progress,
+    )
 
 /**
- * Height of the pill surface in px: dragged height for menu sheets, animated height otherwise.
+ * Open height of the pill surface in px: the drag-derived height for menu
+ * sheets, the animated target height otherwise.
  */
-internal fun pillSurfaceHeightPx(inputs: PillSurfaceLayoutInputs, bottomPadPx: Int): Int =
+private fun pillSurfaceOpenHeightPx(inputs: PillSurfaceLayoutInputs, bottomPadPx: Int): Int =
     if (inputs.dragState.isMenuSheet) {
         (inputs.dragState.availHeightPx - bottomPadPx - dragTopOffsetPx(inputs.dragState))
             .coerceAtLeast(inputs.pads.halfHeightPx)
             .roundToInt()
     } else {
-        inputs.panelSize.animatedHeightPx
+        inputs.openHeightPxState.value
     }
+
+/**
+ * Height of the pill surface in px: the sheetProgress lerp from the pill
+ * height to the open height.
+ */
+internal fun pillSurfaceHeightPx(inputs: PillSurfaceLayoutInputs, bottomPadPx: Int, progress: Float): Int =
+    morphProgressHeightPx(
+        pillHeightPx = inputs.pillHeightPx,
+        openHeightPx = pillSurfaceOpenHeightPx(inputs, bottomPadPx),
+        progress = progress,
+    )
