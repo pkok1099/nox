@@ -173,11 +173,14 @@ internal class BrowserState(
     public val activeTabId: StateFlow<Long?> = activeTabIdMutable.asStateFlow()
 
     /**
-     * The current active tab as a flow.
+     * The current active tab as a flow. Null when no tab matches the active
+     * id (for example while on Home): callers must not silently fall back to
+     * the first tab, which would mark the wrong tab (e.g. Kompas) as active
+     * in the tab switcher and show Home for a web tab.
      */
     public val activeTab: StateFlow<BrowserTab?> =
         combine(tabsMutable, activeTabIdMutable) { list, id ->
-            list.firstOrNull { it.id == id } ?: list.firstOrNull()
+            list.firstOrNull { it.id == id }
         }.stateIn(scope, SharingStarted.Eagerly, null)
 
     internal val pendingIncognitoMutable = MutableStateFlow(false)
