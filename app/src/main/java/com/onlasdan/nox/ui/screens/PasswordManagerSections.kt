@@ -3,14 +3,12 @@ package com.onlasdan.nox.ui.screens
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Upload
@@ -36,15 +34,46 @@ internal fun PasswordManagerSections(
     importLauncher: ManagedActivityResultLauncher<Array<String>, Uri?>,
     showers: PasswordDialogShowers,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        PasswordManagerToggles(model, importLauncher, showers.onShowExport)
-        PasswordListSection(model)
-        HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
-        NeverSaveSection(model.data.neverSaveDomains, model.vaultActions.onRemoveNeverSaveDomain, showers.onShowNever)
-        Spacer(modifier = Modifier.height(24.dp))
+        item { PasswordManagerToggles(model, importLauncher, showers.onShowExport) }
+        PasswordListItems(model)
+        item {
+            HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        item {
+            NeverSaveSection(model.data.neverSaveDomains, model.vaultActions.onRemoveNeverSaveDomain, showers.onShowNever)
+        }
+    }
+}
+
+/** Renders the saved-password rows of the password manager screen, lazily. */
+private fun LazyListScope.PasswordListItems(model: PasswordManagerModel) {
+    if (model.data.passwords.isEmpty()) {
+        item {
+            Text(
+                text = stringResource(R.string.vault_empty_passwords),
+                fontSize = 12.sp,
+                color = LocalNoxColors.current.muted,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+        }
+    } else {
+        items(model.data.passwords, key = { it.id }) { entry ->
+            PasswordEntryCard(
+                entry = entry,
+                isRevealed = entry.id in model.data.revealedIds,
+                actions =
+                    PasswordEntryActions(
+                        { model.actions.onToggleReveal(entry.id) },
+                        model.actions.onCopyText,
+                        model.actions.onDeletePassword,
+                    ),
+            )
+        }
     }
 }
 
@@ -103,30 +132,4 @@ private fun PasswordExportRow(onShowExportWarning: () -> Unit) {
         onClick = onShowExportWarning,
         modifier = Modifier.testTag("password_export_csv"),
     )
-}
-
-/** Renders the saved password list of the password manager screen. */
-@Composable
-private fun PasswordListSection(model: PasswordManagerModel) {
-    if (model.data.passwords.isEmpty()) {
-        Text(
-            text = stringResource(R.string.vault_empty_passwords),
-            fontSize = 12.sp,
-            color = LocalNoxColors.current.muted,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-    } else {
-        model.data.passwords.forEach { entry ->
-            PasswordEntryCard(
-                entry = entry,
-                isRevealed = entry.id in model.data.revealedIds,
-                actions =
-                    PasswordEntryActions(
-                        { model.actions.onToggleReveal(entry.id) },
-                        model.actions.onCopyText,
-                        model.actions.onDeletePassword,
-                    ),
-            )
-        }
-    }
 }

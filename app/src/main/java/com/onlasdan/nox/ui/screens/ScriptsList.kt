@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
@@ -31,16 +33,15 @@ import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /** Renders the script list of the scripts screen, or an empty state when there is none. */
-@Composable
-internal fun ScriptsListSection(
+internal fun LazyListScope.ScriptsListItems(
     scripts: List<UserScriptEntity>,
     actions: ScriptsScreenActions,
     onEditScript: (UserScriptEntity) -> Unit,
 ) {
     if (scripts.isEmpty()) {
-        ScriptsEmptyState()
+        item { ScriptsEmptyState() }
     } else {
-        scripts.forEach { script ->
+        items(scripts, key = { it.id }) { script ->
             ScriptCard(
                 script = script,
                 actions =

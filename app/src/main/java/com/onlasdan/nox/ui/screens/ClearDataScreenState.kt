@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -14,9 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -74,23 +74,24 @@ internal fun ClearDataContent(state: ClearDataScreenState) {
  */
 @Composable
 private fun ColumnScope.ClearDataOptions(state: ClearDataScreenState) {
-    Column(
+    LazyColumn(
         modifier =
             Modifier
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        ClearDataIntroText()
-        ClearDataChecklist(
-            selection = state.selection.value,
-            onUpdate = { state.selection.value = it },
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        ClearDataButtons(state)
-        Spacer(modifier = Modifier.height(24.dp))
+        item { ClearDataIntroText() }
+        item {
+            ClearDataChecklist(
+                selection = state.selection.value,
+                onUpdate = { state.selection.value = it },
+            )
+        }
+        item { Spacer(modifier = Modifier.height(16.dp)) }
+        item { ClearDataButtons(state) }
     }
 }
 

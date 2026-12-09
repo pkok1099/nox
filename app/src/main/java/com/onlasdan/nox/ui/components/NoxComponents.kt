@@ -3,7 +3,6 @@ package com.onlasdan.nox.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -155,7 +154,7 @@ private fun SheetStackVisibility(
 
 /** Displays the column scope with grouped callbacks. */
 @Composable
-internal fun ColumnScope.NoxSheetContentBody(
+internal fun NoxSheetContentBody(
     sheet: NoxSheet,
     initialClearSelection: ClearDataSelection,
     callbacks: SheetContentCallbacks,

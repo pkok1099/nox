@@ -10,10 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
+import com.onlasdan.nox.ui.components.StagedSheetBody
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 
@@ -49,7 +49,7 @@ internal fun SettingsScreenScaffold(
     title: String,
     onBack: () -> Unit,
     onCloseSheet: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable LazyListScope.() -> Unit,
 ) {
     val colors = LocalNoxColors.current
     if (!inSheet) {
@@ -68,14 +68,13 @@ internal fun SettingsScreenScaffold(
 
 /** Renders the scrollable content column of the settings scaffold. */
 @Composable
-private fun ColumnScope.SettingsScreenScaffoldContent(content: @Composable ColumnScope.() -> Unit) {
-    Column(
+private fun ColumnScope.SettingsScreenScaffoldContent(content: @Composable LazyListScope.() -> Unit) {
+    LazyColumn(
         modifier =
             Modifier
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
     ) {
         content()
@@ -117,6 +116,7 @@ public fun SettingsPanelContent(
     showBackButton: Boolean,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    stageKey: Any? = Unit,
 ) {
     SettingsPanelContentImpl(
         SettingsPanelContentArgs(
@@ -125,6 +125,7 @@ public fun SettingsPanelContent(
             showBackButton = showBackButton,
             onBack = onBack,
             modifier = modifier,
+            stageKey = stageKey,
         ),
     )
 }
@@ -136,6 +137,7 @@ internal data class SettingsPanelContentArgs(
     val showBackButton: Boolean,
     val onBack: () -> Unit,
     val modifier: Modifier = Modifier,
+    val stageKey: Any? = Unit,
 )
 
 /** Implementation of [SettingsPanelContent]. */
@@ -148,6 +150,7 @@ internal fun SettingsPanelContentImpl(args: SettingsPanelContentArgs) {
             state = args.state,
             actions = args.actions,
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+            stageKey = args.stageKey,
         )
     }
 }
@@ -204,6 +207,7 @@ internal fun SettingsPanelBody(
     state: SettingsScreenState,
     actions: SettingsScreenActions,
     modifier: Modifier = Modifier,
+    stageKey: Any? = Unit,
 ) {
     var query by remember { mutableStateOf("") }
     val panelActions = settingsPanelActions(actions = actions)
@@ -218,13 +222,18 @@ internal fun SettingsPanelBody(
             systemDownloadEntries(state.settings, panelActions.system) +
             systemGeneralEntries(state.settings, panelActions.systemMore) +
             aboutEntries(panelActions.systemMore)
-    val filtered = rememberFilteredEntries(entries = entries, query = query)
+    val searchPool = entries + subSettingEntries(actions = panelActions)
+    val filtered = rememberFilteredEntries(entries = if (query.isBlank()) entries else searchPool, query = query)
     val groupedSections = rememberGroupedSections(filtered = filtered, query = query)
-    NoxStandardMotionTheme {
-        Column(modifier = modifier) {
-            val searchState = SettingsSearchState(query = query, filtered = filtered, entries = entries)
-            SettingsSearchField(state = searchState, onQueryChange = { query = it })
-            SettingsEntriesList(filtered = filtered, groupedSections = groupedSections)
+    Column(modifier = modifier) {
+        StagedSheetBody(key = stageKey, modifier = Modifier.fillMaxSize()) {
+            NoxStandardMotionTheme {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    val searchState = SettingsSearchState(query = query, filtered = filtered, entries = searchPool)
+                    SettingsSearchField(state = searchState, onQueryChange = { query = it })
+                    SettingsEntriesList(filtered = filtered, groupedSections = groupedSections)
+                }
+            }
         }
     }
 }

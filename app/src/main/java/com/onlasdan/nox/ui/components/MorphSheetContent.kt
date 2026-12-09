@@ -171,5 +171,6 @@ internal fun MorphSheetMenuContent(state: MorphSheetContentState, actions: Morph
         onMenuItemClick = actions.onMenuItemClick,
         onReorderMenuItems = actions.onReorderMenuItems,
         onCustomizeMenu = actions.onOpenCustomizeMenu,
+        stageKey = MorphSheet.Menu,
     )
 }

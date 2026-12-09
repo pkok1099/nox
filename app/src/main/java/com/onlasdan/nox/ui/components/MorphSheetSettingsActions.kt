@@ -10,6 +10,7 @@ import com.onlasdan.nox.ui.screens.CustomizeMenuScreen
 import com.onlasdan.nox.ui.screens.SettingsPanelContent
 import com.onlasdan.nox.ui.screens.SettingsScreenActions
 import com.onlasdan.nox.ui.screens.SettingsScreenState
+import com.onlasdan.nox.ui.state.MorphSheet
 
 /**
  * Preference callbacks of the settings screen actions.
@@ -104,6 +105,7 @@ internal fun MorphSheetSettingsContent(state: MorphSheetContentState, actions: M
         actions = morphSheetSettingsActions(actions = actions),
         showBackButton = state.showSettingsBack,
         onBack = actions.onPopMorph,
+        stageKey = MorphSheet.Settings,
     )
 }
 

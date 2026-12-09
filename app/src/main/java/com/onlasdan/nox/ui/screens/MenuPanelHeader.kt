@@ -39,6 +39,7 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.components.NoxSearchField
+import com.onlasdan.nox.ui.components.StagedSheetBody
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 import kotlinx.coroutines.isActive
@@ -92,6 +93,7 @@ internal data class MenuPanelContentArgs(
     val onReorderMenuItems: (List<String>) -> Unit = {},
     val onCustomizeMenu: (() -> Unit)? = null,
     val modifier: Modifier = Modifier,
+    val stageKey: Any? = Unit,
 )
 
 /** Implementation of [MenuPanelContent]. */
@@ -113,7 +115,9 @@ internal fun MenuPanelContentImpl(args: MenuPanelContentArgs) {
     Column(modifier = args.modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         MenuPanelHeaderRow(state, args.onCustomizeMenu)
         MenuPanelSearchField(state)
-        MenuPanelGrid(state, status)
+        StagedSheetBody(key = args.stageKey, modifier = Modifier.weight(1f)) {
+            MenuPanelGrid(state, status)
+        }
         Spacer(modifier = Modifier.height(8.dp))
     }
 }

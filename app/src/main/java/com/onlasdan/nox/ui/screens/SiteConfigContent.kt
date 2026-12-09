@@ -209,9 +209,9 @@ internal fun SiteConfigScreenImpl(args: SiteConfigScreenArgs) {
         onBack = args.onBack,
         onCloseSheet = args.onCloseSheet,
     ) {
-        SiteConfigTextRows(siteConfig = args.siteConfig, userAgentName = args.userAgentName, actions = actions)
-        SiteConfigPrivacyRows(siteConfig = args.siteConfig, actions = actions)
-        SiteConfigPermissionRows(siteConfig = args.siteConfig, actions = actions)
-        Spacer(modifier = Modifier.height(16.dp))
+        item { SiteConfigTextRows(siteConfig = args.siteConfig, userAgentName = args.userAgentName, actions = actions) }
+        item { SiteConfigPrivacyRows(siteConfig = args.siteConfig, actions = actions) }
+        item { SiteConfigPermissionRows(siteConfig = args.siteConfig, actions = actions) }
+        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }

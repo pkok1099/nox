@@ -142,6 +142,7 @@ public fun MenuPanelContent(
     onMenuItemClick: (String) -> Unit = { _ -> },
     onReorderMenuItems: (List<String>) -> Unit = {},
     onCustomizeMenu: (() -> Unit)? = null,
+    stageKey: Any? = Unit,
 ) {
     MenuPanelContentImpl(
         MenuPanelContentArgs(
@@ -152,6 +153,7 @@ public fun MenuPanelContent(
             onReorderMenuItems = onReorderMenuItems,
             onCustomizeMenu = onCustomizeMenu,
             modifier = modifier,
+            stageKey = stageKey,
         ),
     )
 }

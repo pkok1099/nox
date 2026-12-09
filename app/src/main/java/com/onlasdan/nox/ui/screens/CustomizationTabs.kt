@@ -2,13 +2,9 @@
 
 package com.onlasdan.nox.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
@@ -105,19 +101,17 @@ private fun customizationTabRowEdgePadding(inSheet: Boolean): Dp =
  */
 @Composable
 internal fun ColumnScope.CustomizationTabContent(state: CustomizationScreenState) {
-    Column(
-        modifier =
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+    LazyColumn(
+        modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        when (state.selectedTab.value) {
-            0 -> CustomizationLogoTab(state)
-            1 -> CustomizationSearchBarTab(state)
-            2 -> CustomizationBackgroundTab(state)
-            TAB_FAVORITES_INDEX -> CustomizationFavoritesTab(state)
-            TAB_ADVANCED_INDEX -> CustomizationAdvancedTab(state)
+        item {
+            when (state.selectedTab.value) {
+                0 -> CustomizationLogoTab(state)
+                1 -> CustomizationSearchBarTab(state)
+                2 -> CustomizationBackgroundTab(state)
+                TAB_FAVORITES_INDEX -> CustomizationFavoritesTab(state)
+                TAB_ADVANCED_INDEX -> CustomizationAdvancedTab(state)
+            }
         }
     }
 }

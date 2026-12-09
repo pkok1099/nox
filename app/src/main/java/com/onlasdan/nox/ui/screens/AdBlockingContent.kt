@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,9 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.HorizontalDivider
@@ -97,26 +97,27 @@ internal fun AdBlockingContent(
 /** Renders the scrollable column of the ad blocking screen. */
 @Composable
 private fun ColumnScope.AdBlockingContentColumn(args: AdBlockingContentColumnArgs) {
-    Column(
+    LazyColumn(
         modifier =
             Modifier
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        AdBlockingMasterCard(args.state, args.actions)
-        AdBlockingBuiltinRow(args.state, args.actions)
-        AdBlockingMarkAsAdRow(args.actions)
-        Spacer(modifier = Modifier.height(4.dp))
-        AdBlockingCustomFiltersSection(args.state, args.actions, args.filterInput)
-        HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
-        AdBlockingSubscriptionsHeader(args.state, args.onShowAddSubDialog)
-        AdBlockingPresetFlowRow(args.state, args.actions)
-        AdBlockingSubscriptionsList(args.state, args.actions)
-        Spacer(modifier = Modifier.height(24.dp))
+        item { AdBlockingMasterCard(args.state, args.actions) }
+        item { AdBlockingBuiltinRow(args.state, args.actions) }
+        item { AdBlockingMarkAsAdRow(args.actions) }
+        item { Spacer(modifier = Modifier.height(4.dp)) }
+        item { AdBlockingCustomFiltersSection(args.state, args.actions, args.filterInput) }
+        item {
+            HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        item { AdBlockingSubscriptionsHeader(args.state, args.onShowAddSubDialog) }
+        item { AdBlockingPresetFlowRow(args.state, args.actions) }
+        item { AdBlockingSubscriptionsList(args.state, args.actions) }
     }
 }
 

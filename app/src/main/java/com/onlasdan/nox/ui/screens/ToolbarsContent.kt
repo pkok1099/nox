@@ -105,12 +105,14 @@ internal fun ToolbarsScreenImpl(args: ToolbarsScreenArgs) {
         onBack = args.onBack,
         onCloseSheet = args.onCloseSheet,
     ) {
-        ToolbarsTopRows(settings = args.settings, onToggleAutoHide = args.onToggleAutoHide)
-        ToolbarsMiddleRows(
-            settings = args.settings,
-            onToggleTabBar = args.onToggleTabBar,
-            onCycleUrlFieldContent = args.onCycleUrlFieldContent,
-        )
-        ToolbarsColorModeRow(settings = args.settings, onToggleColorMode = args.onToggleColorMode)
+        item { ToolbarsTopRows(settings = args.settings, onToggleAutoHide = args.onToggleAutoHide) }
+        item {
+            ToolbarsMiddleRows(
+                settings = args.settings,
+                onToggleTabBar = args.onToggleTabBar,
+                onCycleUrlFieldContent = args.onCycleUrlFieldContent,
+            )
+        }
+        item { ToolbarsColorModeRow(settings = args.settings, onToggleColorMode = args.onToggleColorMode) }
     }
 }
