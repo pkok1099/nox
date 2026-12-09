@@ -96,8 +96,6 @@ internal const val MENU_SCRIM_ALPHA = 0.48f
 
 internal const val NON_MENU_SCRIM_ALPHA = 0.32f
 
-internal const val DOCK_SETTINGS_WEIGHT = 1.25f
-
 /** Whether the morphing navbar pill overlay is visible for the screen state. */
 internal fun morphOverlayVisible(state: BrowserScreenState, isPillExpanded: Boolean): Boolean =
     !state.isFullScreen &&

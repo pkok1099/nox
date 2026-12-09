@@ -66,7 +66,6 @@ private fun MorphUnifiedCollapsedRow(collapsedRow: CollapsedPillRow) {
         navActions = collapsedRow.navActions,
         tabsActions = collapsedRow.tabsActions,
         bottomIsHistory = collapsedRow.bottomIsHistory,
-        enabled = collapsedRow.enabled,
         modifier = Modifier.fillMaxWidth(),
     )
 }

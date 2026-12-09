@@ -15,21 +15,12 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.onlasdan.nox.ui.theme.NoxPillGlassTheme
 
 /**
- * Dock bar configuration of the unified pill content.
- */
-internal data class PillDockBarConfig(
-    val state: PillDockBarState,
-    val actions: PillDockBarActions,
-)
-
-/**
  * State of the unified pill sheet content.
  */
 internal data class PillContentState(
     val isMenuSheet: Boolean,
     val showDockBar: Boolean,
     val menuNestedScrollConnection: NestedScrollConnection,
-    val dockBar: PillDockBarConfig,
 )
 
 /** Sheet content of the unified pill, inside its glass theme. */

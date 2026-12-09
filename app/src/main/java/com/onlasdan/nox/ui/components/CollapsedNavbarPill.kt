@@ -43,26 +43,23 @@ internal fun computeMorphSheetHeight(
  * Back, forward, and home buttons of the collapsed navbar pill row.
  */
 @Composable
-private fun CollapsedNavbarNavButtons(navActions: CollapsedNavActions, enabled: Boolean) {
+private fun CollapsedNavbarNavButtons(navActions: CollapsedNavActions) {
     PillNavButton(
         icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
         contentDescription = "Kembali",
         onClick = navActions.onBack,
-        enabled = enabled,
         testTag = "toolbar_back_button",
     )
     PillNavButton(
         icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = "Maju",
         onClick = navActions.onForward,
-        enabled = enabled,
         testTag = "toolbar_forward_button",
     )
     PillNavButton(
         icon = Icons.Default.Home,
         contentDescription = "Beranda",
         onClick = navActions.onHome,
-        enabled = enabled,
         testTag = "toolbar_home_button",
     )
 }
@@ -71,12 +68,11 @@ private fun CollapsedNavbarNavButtons(navActions: CollapsedNavActions, enabled: 
  * Menu button of the collapsed navbar pill row.
  */
 @Composable
-private fun CollapsedNavbarMenuButton(onMenuClick: () -> Unit, enabled: Boolean) {
+private fun CollapsedNavbarMenuButton(onMenuClick: () -> Unit) {
     PillNavButton(
         icon = Icons.Default.Menu,
         contentDescription = "Menu",
         onClick = onMenuClick,
-        enabled = enabled,
         testTag = "toolbar_menu_button",
     )
 }
@@ -89,20 +85,18 @@ internal fun CollapsedNavbarPillRow(
     tabsActions: TabsButtonActions,
     modifier: Modifier = Modifier,
     bottomIsHistory: Boolean = false,
-    enabled: Boolean = true,
 ) {
     Row(
         modifier = modifier.padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        CollapsedNavbarNavButtons(navActions = navActions, enabled = enabled)
+        CollapsedNavbarNavButtons(navActions = navActions)
         CollapsedTabsButton(
             tabCount = tabCount,
             bottomIsHistory = bottomIsHistory,
             actions = tabsActions,
-            enabled = enabled,
         )
-        CollapsedNavbarMenuButton(onMenuClick = navActions.onMenuClick, enabled = enabled)
+        CollapsedNavbarMenuButton(onMenuClick = navActions.onMenuClick)
     }
 }

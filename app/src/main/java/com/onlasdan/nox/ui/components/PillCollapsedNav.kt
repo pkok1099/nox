@@ -49,12 +49,10 @@ internal fun PillNavButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    enabled: Boolean = true,
     testTag: String? = null,
 ) {
     IconButton(
         onClick = onClick,
-        enabled = enabled,
         modifier =
             Modifier
                 .size(48.dp)
@@ -103,7 +101,6 @@ internal fun CollapsedTabsButton(
     tabCount: Int,
     bottomIsHistory: Boolean,
     actions: TabsButtonActions,
-    enabled: Boolean = true,
 ) {
     Box(
         modifier =
@@ -111,7 +108,6 @@ internal fun CollapsedTabsButton(
                 .size(48.dp)
                 .clip(CircleShape)
                 .combinedClickable(
-                    enabled = enabled,
                     onClick = actions.onTabsClick,
                     onLongClick = actions.onTabsLongClick,
                 ).testTag("toolbar_tabs_button"),
