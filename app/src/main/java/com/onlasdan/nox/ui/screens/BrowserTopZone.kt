@@ -12,10 +12,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.data.model.UrlFieldContent
 import com.onlasdan.nox.ui.components.FrostedBackdropState
@@ -70,17 +73,32 @@ internal fun topZoneExitTransition(motionScheme: MotionScheme): ExitTransition =
         slideOutVertically(motionScheme.fastSpatialSpec()) { -it }
 
 /**
- * Modifier of the top zone column: full width, reports its height for the
- * WebView top offset, and sits below the status bar with padding.
+ * Minimum top padding of the floating address zone: one status-bar height.
+ * The status-bar inset can read as 0 on some devices/configs, which left
+ * the address bar flush to the top edge by default. Flooring the inset
+ * guarantees the bar always sits below the top edge.
  */
-internal fun Modifier.browserTopZoneColumnModifier(scope: BrowserTopZoneScope): Modifier =
+private val TOP_ZONE_MIN_TOP_PADDING = 24.dp
+
+/**
+ * Modifier of the top zone column: full width, reports its height for the
+ * WebView top offset, and sits below the top edge with padding. The top
+ * padding is the status-bar inset floored at [TOP_ZONE_MIN_TOP_PADDING],
+ * so the address bar is never flush to the top edge even when the inset
+ * is not delivered.
+ */
+internal fun Modifier.browserTopZoneColumnModifier(
+    scope: BrowserTopZoneScope,
+    topPadding: Dp,
+): Modifier =
     fillMaxWidth()
         .onSizeChanged { size ->
             if (size.height > 0) {
                 scope.chrome.topFloatingZoneHeightPx.intValue = size.height
             }
-        }.statusBarsPadding()
-        .padding(horizontal = 16.dp, vertical = 12.dp)
+        }
+        .padding(top = topPadding, bottom = 12.dp)
+        .padding(horizontal = 16.dp)
 
 /**
  * Section 2 of [BrowserScreen]: the floating address zone with the optional
@@ -94,6 +112,16 @@ internal fun BrowserScreenTopZone(
 ) {
     val scope = BrowserTopZoneScope(state, actions, chrome, isTopChromeEnabled(state, chrome))
     val motionScheme = MaterialTheme.motionScheme
+    // The status-bar inset floored at one status-bar height: the inset can
+    // read as 0, which used to leave the address bar flush to the top edge
+    // by default. Reading it here subscribes to inset changes, so the zone
+    // re-lays out (and the WebView offset re-syncs via onSizeChanged) once
+    // the real inset arrives.
+    val topPadding =
+        maxOf(
+            WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+            TOP_ZONE_MIN_TOP_PADDING,
+        )
     if (!state.isFullScreen) {
         AnimatedVisibility(
             visible = !state.toolbarsHidden && !state.isEditingAddress,
@@ -103,7 +131,7 @@ internal fun BrowserScreenTopZone(
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalFrostedBackdropState provides chrome.backdropState,
             ) {
-                Column(modifier = Modifier.browserTopZoneColumnModifier(scope)) {
+                Column(modifier = Modifier.browserTopZoneColumnModifier(scope, topPadding)) {
                     BrowserTopZoneAddressRow(scope)
                     BrowserTabStrip(scope)
                     BrowserFindBar(scope)
