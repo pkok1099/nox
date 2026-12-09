@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.WebDavSyncSettings
+import com.onlasdan.nox.data.repository.FullBackupSelection
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /** Arguments of [WebDavSyncScreen]. */
@@ -27,8 +28,8 @@ internal data class WebDavSyncScreenArgs(
     val onSaveWebDavConfig: (WebDavSyncSettings, String) -> Unit,
     val onUploadSync: (WebDavSyncSettings, String) -> Unit,
     val onDownloadSync: (WebDavSyncSettings, String) -> Unit,
-    val onExportFullDataUri: (Uri) -> Unit,
-    val onImportFullDataUri: (Uri) -> Unit,
+    val onExportFullDataUri: (Uri, FullBackupSelection) -> Unit,
+    val onImportFullDataUri: (Uri, FullBackupSelection) -> Unit,
     val inSheet: Boolean = false,
     val onCloseSheet: (() -> Unit)? = null,
 )
@@ -58,8 +59,8 @@ internal data class WebDavSyncActions(
     val onSaveWebDavConfig: (WebDavSyncSettings, String) -> Unit,
     val onUploadSync: (WebDavSyncSettings, String) -> Unit,
     val onDownloadSync: (WebDavSyncSettings, String) -> Unit,
-    val onExportFullDataUri: (Uri) -> Unit,
-    val onImportFullDataUri: (Uri) -> Unit,
+    val onExportFullDataUri: (Uri, FullBackupSelection) -> Unit,
+    val onImportFullDataUri: (Uri, FullBackupSelection) -> Unit,
 )
 
 /** Sheet chrome of the WebDAV sync screen. */
@@ -115,6 +116,7 @@ internal data class WebDavSyncOps(
     val actions: WebDavSyncActions,
     val exportLauncher: ManagedActivityResultLauncher<String, Uri?>,
     val importLauncher: ManagedActivityResultLauncher<Array<String>, Uri?>,
+    val backupSelection: MutableState<FullBackupSelection>,
 )
 
 /** Creates and remembers the WebDAV form state, resetting fields when their setting changes. */
@@ -143,21 +145,22 @@ private fun rememberWebDavForm(cfg: WebDavSyncSettings): WebDavForm {
 /** Creates and remembers the WebDAV backup launchers. */
 @Composable
 private fun rememberWebDavLaunchers(
-    onExportFullDataUri: (Uri) -> Unit,
-    onImportFullDataUri: (Uri) -> Unit,
+    onExportFullDataUri: (Uri, FullBackupSelection) -> Unit,
+    onImportFullDataUri: (Uri, FullBackupSelection) -> Unit,
+    backupSelection: MutableState<FullBackupSelection>,
 ): WebDavLaunchers {
     val exportLauncher =
         rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/json"),
         ) { uri ->
             if (uri != null) {
-                onExportFullDataUri(uri)
+                onExportFullDataUri(uri, backupSelection.value)
             }
         }
     val importLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
-                onImportFullDataUri(uri)
+                onImportFullDataUri(uri, backupSelection.value)
             }
         }
     return WebDavLaunchers(exportLauncher, importLauncher)
@@ -195,7 +198,8 @@ private fun WebDavSyncContent(args: WebDavSyncContentArgs) {
         BackHandler { chrome.onBack() }
     }
     val form = rememberWebDavForm(cfg)
-    val launchers = rememberWebDavLaunchers(actions.onExportFullDataUri, actions.onImportFullDataUri)
+    val backupSelection = remember { mutableStateOf(FullBackupSelection()) }
+    val launchers = rememberWebDavLaunchers(actions.onExportFullDataUri, actions.onImportFullDataUri, backupSelection)
     val ops =
         WebDavSyncOps(
             cfg = cfg,
@@ -203,6 +207,7 @@ private fun WebDavSyncContent(args: WebDavSyncContentArgs) {
             actions = actions,
             exportLauncher = launchers.exportLauncher,
             importLauncher = launchers.importLauncher,
+            backupSelection = backupSelection,
         )
     Column(modifier = Modifier.webDavOuterModifier(chrome.inSheet)) {
         WebDavSyncHeader(chrome)

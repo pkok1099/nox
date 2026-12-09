@@ -385,7 +385,7 @@ public class BrowserViewModel(
 
     /** The backup handler. */
     internal val backupHandler: BackupHandler =
-        BackupHandler(state, bookmarksJsonHandler, localDataRefreshHandler)
+        BackupHandler(state, bookmarksJsonHandler, localDataRefreshHandler, tabRestoreHandler::restoreTabsOnStartup)
 
     /** The clear data handler. */
     internal val clearDataHandler: ClearDataHandler = ClearDataHandler(state)

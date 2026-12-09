@@ -26,6 +26,7 @@ import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.WebDavSyncSettings
+import com.onlasdan.nox.data.repository.FullBackupSelection
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import java.text.SimpleDateFormat
@@ -248,8 +249,8 @@ public fun WebDavSyncScreen(
     onSaveWebDavConfig: (WebDavSyncSettings, String) -> Unit = { _, _ -> },
     onUploadSync: (WebDavSyncSettings, String) -> Unit = { _, _ -> },
     onDownloadSync: (WebDavSyncSettings, String) -> Unit = { _, _ -> },
-    onExportFullDataUri: (Uri) -> Unit = { _ -> },
-    onImportFullDataUri: (Uri) -> Unit = { _ -> },
+    onExportFullDataUri: (Uri, FullBackupSelection) -> Unit = { _, _ -> },
+    onImportFullDataUri: (Uri, FullBackupSelection) -> Unit = { _, _ -> },
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,
 ) {

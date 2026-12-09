@@ -122,6 +122,13 @@ public interface HistoryDao : BaseDao<HistoryEntity> {
     public fun observeRecent(): Flow<List<HistoryEntity>>
 
     /**
+     * Returns a snapshot of all rows.
+     * @return a snapshot of all rows.
+     */
+    @Query("SELECT * FROM history ORDER BY visitedAt DESC")
+    public suspend fun getAllSnapshot(): List<HistoryEntity>
+
+    /**
      * Returns the search.
      * @param query the query.
      * @return a flow emitting the history entity.
@@ -186,6 +193,13 @@ public interface DownloadDao : BaseDao<DownloadEntity> {
      */
     @Query("SELECT * FROM downloads ORDER BY createdAt DESC")
     public fun observeAll(): Flow<List<DownloadEntity>>
+
+    /**
+     * Returns a snapshot of all rows.
+     * @return a snapshot of all rows.
+     */
+    @Query("SELECT * FROM downloads ORDER BY createdAt DESC")
+    public suspend fun getAllSnapshot(): List<DownloadEntity>
 
     /**
      * Inserts the item.
@@ -275,6 +289,13 @@ public interface SearchHistoryDao : BaseDao<SearchHistoryEntity> {
      */
     @Query("SELECT * FROM search_history ORDER BY searchedAt DESC LIMIT 50")
     public fun observeRecent(): Flow<List<SearchHistoryEntity>>
+
+    /**
+     * Returns a snapshot of all rows.
+     * @return a snapshot of all rows.
+     */
+    @Query("SELECT * FROM search_history ORDER BY searchedAt DESC")
+    public suspend fun getAllSnapshot(): List<SearchHistoryEntity>
 
     /**
      * Inserts the item.

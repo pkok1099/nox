@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
+import com.onlasdan.nox.data.repository.FullBackupSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -15,6 +16,7 @@ internal class BackupHandler(
     private val state: BrowserState,
     private val bookmarksJsonHandler: BookmarksJsonHandler,
     private val localDataRefreshHandler: LocalDataRefreshHandler,
+    private val reloadTabs: () -> Unit = {},
 ) {
     /**
      * Updates the web dav config.
@@ -39,12 +41,26 @@ internal class BackupHandler(
      * Performs the export full backup to uri operation.
      * @param context the context.
      * @param uri the uri.
+     * @param selection the per-type selection of the backup.
      */
-    public fun exportFullBackupToUri(context: Context, uri: Uri) {
+    public fun exportFullBackupToUri(context: Context, uri: Uri, selection: FullBackupSelection = FullBackupSelection()) {
         state.scope.launch {
             val ok =
                 localDataRefreshHandler.withGlobalLoading("Membuat backup penuh…") {
-                    val json = state.repository.exportFullBackupJson()
+                    val json =
+                        state.repository.exportFullBackupJson(
+                            includeFavorites = selection.favorites,
+                            includeBookmarks = selection.bookmarks,
+                            includeSettings = selection.settings,
+                            includeScripts = selection.scripts,
+                            includeAdFilters = selection.adFilters,
+                            includeHistory = selection.history,
+                            includeTabs = selection.tabs,
+                            includeDownloads = selection.downloads,
+                            includeSavedPasswords = selection.savedPasswords,
+                            includeSavedPages = selection.savedPages,
+                            includeSearchHistory = selection.searchHistory,
+                        )
                     withContext(Dispatchers.IO) {
                         runCatching {
                             context.contentResolver
@@ -68,9 +84,11 @@ internal class BackupHandler(
      * Performs the import full backup from uri operation.
      * @param context the context.
      * @param uri the uri.
+     * @param selection the per-type selection of the restore.
      */
-    public fun importFullBackupFromUri(context: Context, uri: Uri) {
+    public fun importFullBackupFromUri(context: Context, uri: Uri, selection: FullBackupSelection = FullBackupSelection()) {
         state.scope.launch {
+            var importedTabs = false
             val summary =
                 localDataRefreshHandler.withGlobalLoading("Memulihkan backup penuh…") {
                     val raw =
@@ -85,10 +103,30 @@ internal class BackupHandler(
                     if (raw.isNullOrBlank()) {
                         "File backup tidak dapat dibaca."
                     } else {
-                        runCatching { state.repository.importFullBackupJson(raw) }
+                        runCatching {
+                            state.repository.importFullBackupJson(
+                                raw = raw,
+                                importFavorites = selection.favorites,
+                                importBookmarks = selection.bookmarks,
+                                importSettings = selection.settings,
+                                importScripts = selection.scripts,
+                                importAdFilters = selection.adFilters,
+                                importHistory = selection.history,
+                                importTabs = selection.tabs,
+                                importDownloads = selection.downloads,
+                                importSavedPasswords = selection.savedPasswords,
+                                importSavedPages = selection.savedPages,
+                                importSearchHistory = selection.searchHistory,
+                            )
+                        }.onSuccess { importedTabs = selection.tabs }
                             .getOrElse { "File backup tidak valid." }
                     }
                 }
+            // Restored tabs live in the database; reload the in-memory tab
+            // list so they show up without restarting the app.
+            if (importedTabs) {
+                reloadTabs()
+            }
             state.showToast(summary)
         }
     }
