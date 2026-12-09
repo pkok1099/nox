@@ -118,17 +118,23 @@ internal fun BrowserWebViewSection(
 internal fun BrowserWebViewSnapshotEffect(scope: BrowserWebViewScope) {
     val isPillExpanded = scope.state.morphStack.isNotEmpty()
     val backdropState = scope.chrome.backdropState
-    // Fallback software snapshot when a bottom sheet opens if PixelCopy hasn't populated yet
+    // Fallback software snapshot when a bottom sheet opens if PixelCopy hasn't populated yet.
+    // Deferred so the expand starts first: the snapshot draws the WebView synchronously on the
+    // main thread and would otherwise starve the expand's first frames; the bitmap is re-checked
+    // after the delay so a PixelCopy result skips the draw entirely.
     LaunchedEffect(isPillExpanded, scope.activeTab.id, backdropState.isBlurEnabled) {
         val needsFallbackSnapshot =
             isPillExpanded && backdropState.isBlurEnabled && backdropState.webViewViewportBitmap == null
         if (needsFallbackSnapshot) {
-            captureWebViewSnapshot(
-                scope.webView,
-                backdropState,
-                scope.chrome.rootWindowTopY[0],
-                bottomStripOnlyPx = null,
-            )
+            kotlinx.coroutines.delay(SNAPSHOT_DEFERRAL_DELAY_MS)
+            if (backdropState.webViewViewportBitmap == null) {
+                captureWebViewSnapshot(
+                    scope.webView,
+                    backdropState,
+                    scope.chrome.rootWindowTopY[0],
+                    bottomStripOnlyPx = null,
+                )
+            }
         }
     }
 }
