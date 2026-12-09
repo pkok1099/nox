@@ -153,10 +153,17 @@ internal fun morphSubmenuTransitionSpec(
 
 /**
  * Transition spec of the expand/collapse AnimatedContent of the pill.
- * The sheet appears immediately on press; the shared-element bounds morph
- * carries the transition, so no fade delay.
  */
-internal fun morphExpandCollapseTransitionSpec(): AnimatedContentTransitionScope<Boolean>.() -> ContentTransform =
+internal fun morphExpandCollapseTransitionSpec(
+    motionScheme: MotionScheme,
+): AnimatedContentTransitionScope<Boolean>.() -> ContentTransform =
     {
-        EnterTransition.None togetherWith ExitTransition.None
+        if (targetState) {
+            fadeIn(motionScheme.fastEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+        } else {
+            // Collapsing sheet -> pill: keep entering pill opaque immediately
+            // so SharedElement morph never dips alpha or flickers
+            androidx.compose.animation.EnterTransition.None togetherWith
+                androidx.compose.animation.ExitTransition.None
+        }
     }
