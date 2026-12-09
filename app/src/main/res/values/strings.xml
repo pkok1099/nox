@@ -139,7 +139,7 @@
     <string name="bookmarks_title_placeholder">mis. Dokumentasi Kotlin</string>
     <string name="bookmarks_url_label">Alamat URL</string>
     <string name="bookmarks_url_placeholder">https://contoh.com</string>
-    <string name="bookmarks_mark_favorite">Tandai sebagai Favorit</string>
+    <string name="bookmarks_mark_favorite">Favorit</string>
     <string name="password_save_prompt">Simpan kata sandi untuk %1$s?</string>
     <string name="password_save_never">Jangan pernah</string>
     <string name="password_save_later">Nanti</string>
