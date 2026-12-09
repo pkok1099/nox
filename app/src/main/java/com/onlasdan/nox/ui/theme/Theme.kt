@@ -1,6 +1,8 @@
 package com.onlasdan.nox.ui.theme
 
 import android.content.Context
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -799,6 +801,34 @@ private fun dynamicPillGlassColorScheme(
         onTertiary = scheme.onTertiary,
     )
 
+private const val NOX_SPRING_DAMPING_RATIO = 1.0f
+private const val NOX_SPRING_STIFFNESS = 220f
+
+/**
+ * Single standardized motion scheme for Nox: every spring, spatial and effects,
+ * uses damping 1.0 and stiffness 220, so animations feel identical everywhere.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+public val NoxMotionScheme: MotionScheme = object : MotionScheme {
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> =
+        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
+        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> =
+        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> =
+        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> =
+        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> =
+        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+}
+
 /**
  * Displays the nox theme.
  */
@@ -828,7 +858,7 @@ public fun NoxTheme(
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
+            motionScheme = NoxMotionScheme,
             typography = typography,
             shapes = NoxShapes,
             content = content,
@@ -883,7 +913,7 @@ public fun NoxPillGlassTheme(content: @Composable () -> Unit) {
 public fun NoxStandardMotionTheme(content: @Composable () -> Unit) {
     MaterialExpressiveTheme(
         colorScheme = androidx.compose.material3.MaterialTheme.colorScheme,
-        motionScheme = MotionScheme.standard(),
+        motionScheme = NoxMotionScheme,
         typography = androidx.compose.material3.MaterialTheme.typography,
         shapes = androidx.compose.material3.MaterialTheme.shapes,
         content = content,
