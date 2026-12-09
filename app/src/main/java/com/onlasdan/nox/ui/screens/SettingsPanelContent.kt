@@ -49,7 +49,7 @@ internal fun SettingsScreenScaffold(
     title: String,
     onBack: () -> Unit,
     onCloseSheet: (() -> Unit)? = null,
-    content: @Composable LazyListScope.() -> Unit,
+    content: LazyListScope.() -> Unit,
 ) {
     val colors = LocalNoxColors.current
     if (!inSheet) {
@@ -68,7 +68,7 @@ internal fun SettingsScreenScaffold(
 
 /** Renders the scrollable content column of the settings scaffold. */
 @Composable
-private fun ColumnScope.SettingsScreenScaffoldContent(content: @Composable LazyListScope.() -> Unit) {
+private fun ColumnScope.SettingsScreenScaffoldContent(content: LazyListScope.() -> Unit) {
     LazyColumn(
         modifier =
             Modifier
