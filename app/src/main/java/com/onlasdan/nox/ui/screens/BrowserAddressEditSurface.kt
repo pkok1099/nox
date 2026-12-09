@@ -74,7 +74,7 @@ internal fun AddressEditSurfaceContent(
                         .animateContentSize(animationSpec = motionScheme.fastSpatialSpec()),
             ) {
                 AddressEditInputRow(editState, glassColors)
-                StagedSheetBody(stageKey = stageKey) {
+                StagedSheetBody(key = stageKey) {
                     AddressEditDropdown(editState, glassColors, motionScheme)
                 }
             }
