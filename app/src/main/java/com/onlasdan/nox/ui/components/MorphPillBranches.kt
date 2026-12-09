@@ -6,17 +6,17 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.onlasdan.nox.ui.state.MorphSheet
 
 /**
- * Back, forward, and home actions of the collapsed morph pill.
+ * Back, forward, and home actions of the collapsed pill row.
  */
 private fun collapsedNavActions(all: MorphPillBranchInput): CollapsedNavActions =
     CollapsedNavActions(
@@ -27,7 +27,7 @@ private fun collapsedNavActions(all: MorphPillBranchInput): CollapsedNavActions 
     )
 
 /**
- * Tabs actions of the collapsed morph pill: the dock button opens the sheet
+ * Tabs actions of the collapsed pill row: the dock button opens the sheet
  * assigned to the dock by the address-bar-button setting (Tabs, or History
  * when the sidebar holds Tabs) as a morph sheet, never the sidebar.
  */
@@ -49,38 +49,23 @@ private fun collapsedTabsActions(all: MorphPillBranchInput): TabsButtonActions {
 }
 
 /**
- * State of the collapsed morph pill.
+ * Collapsed pill row of the unified container: the navbar row shown when the
+ * container is a pill.
  */
-private fun morphCollapsedPillState(all: MorphPillBranchInput): CollapsedMorphPillState =
-    CollapsedMorphPillState(
-        collapsedWidth = all.geometry.collapsedWidth,
-        morphRunning = all.morphRunning,
+private fun collapsedPillRow(all: MorphPillBranchInput): CollapsedPillRow =
+    CollapsedPillRow(
         tabCount = all.state.tabCount,
         bottomIsHistory = all.state.bottomIsHistory,
         enabled = !all.state.topState.isExpanded,
+        navActions = collapsedNavActions(all),
+        tabsActions = collapsedTabsActions(all),
     )
 
 /**
- * Collapsed morph pill: the navbar pill shown when no sheet is open.
- *
- * K-01: while the morph transition runs, both branches are composed at once —
- * keep both blurs off and show the solid backing; blur returns once the
- * transition settles. `isRunning` is a boolean State: Composition only
- * invalidates when it flips, never per animation frame.
- */
-@Composable
-internal fun MorphCollapsedBranch(all: MorphPillBranchInput) {
-    val navActions = collapsedNavActions(all)
-    val tabsActions = collapsedTabsActions(all)
-    CollapsedMorphPill(
-        scopes = all.scopes,
-        state = morphCollapsedPillState(all),
-        actions = CollapsedMorphPillActions(navActions = navActions, tabsActions = tabsActions),
-    )
-}
-
-/**
- * Submenu content of an expanded morph pill sheet.
+ * Submenu content of the unified pill sheet. The inner content transitions
+ * (Menu to Settings fade, Settings stack push/pop, root-tab switch) are
+ * preserved: they animate the content inside the growing container, not the
+ * container itself.
  */
 @Composable
 private fun MorphSubmenuContent(all: MorphPillBranchInput, submenuTransition: Transition<Pair<MorphSheet, Int>>) {
@@ -98,55 +83,80 @@ private fun MorphSubmenuContent(all: MorphPillBranchInput, submenuTransition: Tr
 }
 
 /**
- * Expanded morph pill: the sheet container of the displayed sheet.
- *
- * K-01: same morph gate as the collapsed pill (see above).
+ * Target height of the unified morph sheet.
+ */
+private fun morphUnifiedTargetHeight(all: MorphPillBranchInput, displayedSheet: MorphSheet): Int =
+    computeMorphSheetHeight(
+        sheet = displayedSheet,
+        availHeight = all.geometry.safePanelAvailHeight,
+        activeMenuCount = all.state.settings.activeMenuItems.size,
+    )
+
+/**
+ * Container sheet of the unified morph pill.
+ */
+private fun morphUnifiedSheet(
+    all: MorphPillBranchInput,
+    displayedSheet: MorphSheet,
+    submenuTransition: Transition<Pair<MorphSheet, Int>>,
+    sheetProgress: Animatable<Float, AnimationVector1D>,
+): PillContainerSheet {
+    return PillContainerSheet(
+        sheetKey = displayedSheet.stackKey,
+        availHeight = all.geometry.availHeight,
+        panelWidth = all.geometry.expandedWidth,
+        collapsedWidth = all.geometry.collapsedWidth,
+        fullScreenWidth = all.geometry.fullScreenWidth,
+        targetHeight = morphUnifiedTargetHeight(all, displayedSheet),
+        showDockBar = displayedSheet.isRootDockTab,
+        activeRootTab = displayedSheet.takeIf { it.isRootDockTab },
+        tabCount = all.state.tabCount,
+        bottomDockIsHistory = all.state.bottomIsHistory,
+        morphSettled = !sheetProgress.isRunning && !submenuTransition.isRunning,
+    )
+}
+
+/**
+ * Container callbacks of the unified morph pill.
+ */
+private fun morphUnifiedCallbacks(
+    all: MorphPillBranchInput,
+    submenuTransition: Transition<Pair<MorphSheet, Int>>,
+): PillContainerCallbacks =
+    PillContainerCallbacks(
+        menuLowerToHalfTrigger = all.callbacks.menuLowerToHalfTrigger,
+        menuDismissTrigger = all.callbacks.menuDismissTrigger,
+        onMenuAnchorChanged = all.callbacks.onMenuAnchorChanged,
+        onDismissProgressProviderChanged = all.state.scrimState.onDismissProgressProviderChanged,
+        predictiveBackProgressProvider = all.callbacks.predictiveBackProgressProvider,
+        onSelectMorphRoot = all.callbacks.onSelectMorphRoot,
+        onDismissStep = all.callbacks.onPopMorph,
+        onCollapseAll = all.callbacks.onCollapseAll,
+        content = { MorphSubmenuContent(all, submenuTransition) },
+    )
+
+/**
+ * Unified morph pill: ONE container driven by sheetProgress. The pill really
+ * expands into the sheet — there is no separate collapsed branch and no
+ * shared element. The sheet content, the dock bar, and the collapsed navbar
+ * row all live in the same growing container.
  */
 @Composable
-internal fun MorphExpandedBranch(all: MorphPillBranchInput) {
+internal fun MorphUnifiedBranch(
+    all: MorphPillBranchInput,
+    sheetProgress: Animatable<Float, AnimationVector1D>,
+) {
     val displayedSheet = all.content.displayedSheet
     val displayedDepth = all.content.displayedDepth
-    val targetHeight =
-        computeMorphSheetHeight(
-            sheet = displayedSheet,
-            availHeight = all.geometry.safePanelAvailHeight,
-            activeMenuCount = all.state.settings.activeMenuItems.size,
-        )
-    val showDockBar = displayedSheet.isRootDockTab
     val submenuTransition =
         updateTransition(
             targetState = displayedSheet to displayedDepth,
             label = "morph_submenu_content",
         )
-
-    fun containerSheet(): PillContainerSheet =
-        PillContainerSheet(
-            isCollapsing = all.state.topState.currentTop == null,
-            sheetKey = displayedSheet.stackKey,
-            availHeight = all.geometry.availHeight,
-            panelWidth = all.geometry.expandedWidth,
-            collapsedWidth = all.geometry.collapsedWidth,
-            fullScreenWidth = all.geometry.fullScreenWidth,
-            targetHeight = targetHeight,
-            showDockBar = showDockBar,
-            activeRootTab = displayedSheet.takeIf { it.isRootDockTab },
-            tabCount = all.state.tabCount,
-            bottomDockIsHistory = all.state.bottomIsHistory,
-            morphSettled = !all.morphRunning && !submenuTransition.isRunning,
-        )
-
-    fun containerCallbacks(): PillContainerCallbacks =
-        PillContainerCallbacks(
-            menuLowerToHalfTrigger = all.callbacks.menuLowerToHalfTrigger,
-            menuDismissTrigger = all.callbacks.menuDismissTrigger,
-            onMenuAnchorChanged = all.callbacks.onMenuAnchorChanged,
-            onDismissProgressProviderChanged = all.state.scrimState.onDismissProgressProviderChanged,
-            predictiveBackProgressProvider = all.callbacks.predictiveBackProgressProvider,
-            onSelectMorphRoot = all.callbacks.onSelectMorphRoot,
-            onDismissStep = all.callbacks.onPopMorph,
-            onCollapseAll = all.callbacks.onCollapseAll,
-            content = { MorphSubmenuContent(all, submenuTransition) },
-        )
-
-    ExpandedPillContainer(scopes = all.scopes, sheet = containerSheet(), callbacks = containerCallbacks())
+    ExpandedPillContainer(
+        sheetProgress = sheetProgress,
+        sheet = morphUnifiedSheet(all, displayedSheet, submenuTransition, sheetProgress),
+        callbacks = morphUnifiedCallbacks(all, submenuTransition),
+        collapsedRow = collapsedPillRow(all),
+    )
 }

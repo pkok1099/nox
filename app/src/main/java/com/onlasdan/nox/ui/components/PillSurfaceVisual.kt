@@ -5,16 +5,14 @@
 
 package com.onlasdan.nox.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 
 /**
  * Flags that decide the visual state of an expanded pill surface.
@@ -40,33 +38,14 @@ internal fun pillSurfaceVisualFlags(
     )
 
 /**
- * Corner radius of an expanded pill sheet in dp, animated between collapsed and expanded.
+ * Corner radius of the morphing container in dp: the pill capsule radius when
+ * collapsed, the sheet radius when open, interpolated by sheetProgress.
  */
 @Composable
-private fun rememberPillPanelCornerRadius(isCollapsing: Boolean): State<Dp> {
-    val motionScheme = MaterialTheme.motionScheme
-    val panelCornerRadiusState =
-        animateDpAsState(
-            targetValue =
-                if (isCollapsing) {
-                    32.dp
-                } else {
-                    8.dp
-                },
-            animationSpec = motionScheme.fastSpatialSpec(),
-            label = "pill_sheet_corner_radius",
-        )
-    return remember {
-        derivedStateOf {
-            (
-                ((panelCornerRadiusState.value.value / 2f).roundToInt() * 2).coerceIn(
-                    MIN_PANEL_CORNER_RADIUS_DP,
-                    MAX_PANEL_CORNER_RADIUS_DP,
-                )
-            ).dp
-        }
+private fun rememberPillPanelCornerRadius(sheetProgress: Animatable<Float, AnimationVector1D>): State<Dp> =
+    remember(sheetProgress) {
+        derivedStateOf { morphProgressCornerRadius(sheetProgress.value.coerceIn(0f, 1f)) }
     }
-}
 
 /**
  * Blur and resizing state of an expanded pill surface.
@@ -87,9 +66,8 @@ private fun rememberPillSurfaceBlurState(
 ): PillSurfaceBlurState {
     val isResizingState =
         rememberPillIsResizing(
-            targets = PillResizeTargets(animatedSize.targetWidthPx, animatedSize.targetHeightPx),
-            animatedWidthPx = animatedSize.animatedWidthPxState,
-            animatedHeightPx = animatedSize.animatedHeightPxState,
+            targetHeightPx = animatedSize.targetHeightPx,
+            animatedHeightPx = animatedSize.openHeightPxState,
         )
     val blurEnabled by rememberPillBlurEnabled(
         flags =
@@ -126,7 +104,10 @@ private fun pillSurfaceLayoutInputs(
     PillSurfaceLayoutInputs(
         dragState = controller.dragState,
         pads = controller.pads,
-        panelSize = animatedSize.panelSize,
+        widths = animatedSize.widths,
+        openHeightPxState = animatedSize.openHeightPxState,
+        pillHeightPx = animatedSize.pillHeightPx,
+        sheetProgress = animatedSize.sheetProgress,
         isCollapsing = animatedSize.isCollapsing,
     )
 
@@ -139,7 +120,7 @@ internal fun rememberPillSurfaceVisualState(
     animatedSize: PillAnimatedSize,
     flags: PillSurfaceVisualFlags,
 ): PillSurfaceVisualState {
-    val panelCornerRadius = rememberPillPanelCornerRadius(flags.isCollapsing)
+    val panelCornerRadius = rememberPillPanelCornerRadius(animatedSize.sheetProgress)
     val blurState = rememberPillSurfaceBlurState(controller, animatedSize, flags)
     val showShadow = flags.morphSettled && !flags.isCollapsing && !blurState.isResizing.value
     val surfaceFlags = PillSurfaceFlags(flags.isCollapsing, flags.isImeOpen)

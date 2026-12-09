@@ -5,12 +5,7 @@
 
 package com.onlasdan.nox.ui.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.BoundsTransform
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -37,7 +32,6 @@ internal data class MorphPillLayoutState(
     val modifier: Modifier,
     val topState: MorphOverlayTopState,
     val scrimState: MorphScrimState,
-    val pillBoundsTransform: BoundsTransform,
     val motionScheme: MotionScheme,
     val settings: NoxSettings,
     val tabCount: Int,
@@ -73,11 +67,9 @@ internal data class MorphPillLayoutCallbacks(
 )
 
 /**
- * Input of a morph pill branch: scopes, running state, layout state, content, and callbacks.
+ * Input of the unified morph pill: layout state, content, callbacks, and geometry.
  */
 internal data class MorphPillBranchInput(
-    val scopes: MorphTransitionScopes,
-    val morphRunning: Boolean,
     val state: MorphPillLayoutState,
     val content: MorphPillLayoutContent,
     val callbacks: MorphPillLayoutCallbacks,
@@ -145,52 +137,28 @@ private fun MorphPillAnimatedVisibility(
                     .clipToBounds(),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            MorphPillTransitionLayout(state, content, callbacks)
+            MorphSheetProgressLayout(state, content, callbacks)
         }
     }
 }
 
 /**
- * Transition scopes of the navbar pill overlay from the shared transition layout.
- */
-private fun morphTransitionScopes(
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope,
-    boundsTransform: BoundsTransform,
-): MorphTransitionScopes =
-    MorphTransitionScopes(
-        sharedTransitionScope = sharedTransitionScope,
-        animatedVisibilityScope = animatedVisibilityScope,
-        boundsTransform = boundsTransform,
-    )
-
-/**
- * Shared transition of the navbar pill overlay: collapsed pill or expanded sheet.
+ * Single-element morph of the navbar pill overlay: ONE container driven by
+ * sheetProgress. The pill really expands into the sheet — no separate
+ * collapsed branch, no shared element, no crossfade between two surfaces.
  */
 @Composable
-private fun MorphPillTransitionLayout(
+private fun MorphSheetProgressLayout(
     state: MorphPillLayoutState,
     content: MorphPillLayoutContent,
     callbacks: MorphPillLayoutCallbacks,
 ) {
     val geometry = rememberMorphGeometry()
-    SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
-        AnimatedContent(
-            targetState = state.topState.currentTop != null,
-            transitionSpec = morphExpandCollapseTransitionSpec(),
-            modifier = Modifier.fillMaxSize(),
-            label = "morph_pill_expand_collapse",
-        ) { expanded ->
-            val sharedScope = this@SharedTransitionLayout
-            val visibilityScope = this@AnimatedContent
-            val scopes = morphTransitionScopes(sharedScope, visibilityScope, state.pillBoundsTransform)
-            val morphRunning = this@AnimatedContent.transition.isRunning
-            val all = MorphPillBranchInput(scopes, morphRunning, state, content, callbacks, geometry)
-            if (!expanded) {
-                MorphCollapsedBranch(all)
-            } else {
-                MorphExpandedBranch(all)
-            }
-        }
-    }
+    val sheetProgress =
+        rememberMorphSheetProgress(
+            isExpanded = state.topState.isExpanded,
+            motionScheme = state.motionScheme,
+        )
+    val all = MorphPillBranchInput(state, content, callbacks, geometry)
+    MorphUnifiedBranch(all, sheetProgress)
 }

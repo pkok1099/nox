@@ -5,7 +5,8 @@
 
 package com.onlasdan.nox.ui.components
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,10 +34,9 @@ import com.onlasdan.nox.ui.state.MenuSheetAnchor
 import com.onlasdan.nox.ui.state.MorphSheet
 
 /**
- * Sheet of an expanded pill container: sizes, dock tab, and settle state.
+ * Sheet of the unified pill container: sizes, dock tab, and settle state.
  */
 internal data class PillContainerSheet(
-    val isCollapsing: Boolean,
     val sheetKey: String,
     val availHeight: Dp,
     val panelWidth: Dp,
@@ -51,7 +51,7 @@ internal data class PillContainerSheet(
 )
 
 /**
- * Callbacks of an expanded pill container: menu triggers, dismiss, and sheet content.
+ * Callbacks of the unified pill container: menu triggers, dismiss, and sheet content.
  */
 internal data class PillContainerCallbacks(
     val menuLowerToHalfTrigger: Int,
@@ -65,38 +65,61 @@ internal data class PillContainerCallbacks(
     val content: @Composable ColumnScope.() -> Unit,
 )
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+/**
+ * Menu drag effects of the unified pill container: anchor, lower, and dismiss.
+ */
+@Composable
+private fun PillMenuDragEffects(
+    controller: PillFreeDragController,
+    callbacks: PillContainerCallbacks,
+) {
+    PillMenuAnchorEffect(controller.isMenuSheet, controller.dragState.topOffsetAnim, callbacks.onMenuAnchorChanged)
+    PillMenuLowerEffect(controller.dragState, callbacks.menuLowerToHalfTrigger, controller.expandSpring)
+    PillMenuDismissEffect(controller.isMenuSheet, callbacks.menuDismissTrigger, callbacks.onCollapseAll)
+}
+
+/**
+ * Dock bar configuration of the unified pill container.
+ */
+private fun pillDockBarConfig(sheet: PillContainerSheet, callbacks: PillContainerCallbacks): PillDockBarConfig {
+    val dockBarState = PillDockBarState(sheet.activeRootTab, sheet.tabCount, sheet.bottomDockIsHistory)
+    val dockBarActions = PillDockBarActions(callbacks.onSelectMorphRoot, callbacks.onCollapseAll)
+    return PillDockBarConfig(dockBarState, dockBarActions)
+}
+
+/**
+ * Unified pill container: ONE Surface driven by sheetProgress. The pill
+ * really expands into the sheet; the collapsed navbar row and the sheet
+ * content live in the same container and crossfade by progress.
+ */
 @Composable
 internal fun ExpandedPillContainer(
-    scopes: MorphTransitionScopes,
+    sheetProgress: Animatable<Float, AnimationVector1D>,
     sheet: PillContainerSheet,
     callbacks: PillContainerCallbacks,
+    collapsedRow: CollapsedPillRow,
 ) {
     val isMenuSheet = sheet.sheetKey == MorphSheet.Menu.stackKey || sheet.sheetKey == MorphSheet.Settings.stackKey
     val geometry = pillDragGeometry(sheet.availHeight, sheet.targetHeight)
     val controller = rememberPillFreeDragController(geometry, isMenuSheet, sheet.sheetKey)
     val isImeOpen = pillImeEffects(controller, sheet.sheetKey)
-    PillMenuAnchorEffect(controller.isMenuSheet, controller.dragState.topOffsetAnim, callbacks.onMenuAnchorChanged)
-    PillMenuLowerEffect(controller.dragState, callbacks.menuLowerToHalfTrigger, controller.expandSpring)
-    PillMenuDismissEffect(controller.isMenuSheet, callbacks.menuDismissTrigger, callbacks.onCollapseAll)
+    PillMenuDragEffects(controller, callbacks)
     val widths = pillPanelWidths(sheet.panelWidth, sheet.collapsedWidth, sheet.fullScreenWidth)
-    val animatedSize = rememberPillAnimatedSize(widths, sheet.targetHeight, sheet.isCollapsing)
+    val animatedSize = rememberPillAnimatedSize(widths, sheet.targetHeight, sheetProgress)
     PillDismissProviderEffect(controller.dragState, callbacks.onDismissProgressProviderChanged)
-    val visualFlags = pillSurfaceVisualFlags(sheet.isCollapsing, sheet.morphSettled, isImeOpen)
+    val visualFlags = pillSurfaceVisualFlags(animatedSize.isCollapsing, sheet.morphSettled, isImeOpen)
     val visual = rememberPillSurfaceVisualState(controller, animatedSize, visualFlags)
     val backState = pillBackState(controller, callbacks.predictiveBackProgressProvider)
-    val dockBarState = PillDockBarState(sheet.activeRootTab, sheet.tabCount, sheet.bottomDockIsHistory)
-    val dockBarActions = PillDockBarActions(callbacks.onSelectMorphRoot, callbacks.onCollapseAll)
-    val dockBarConfig = PillDockBarConfig(dockBarState, dockBarActions)
+    val dockBarConfig = pillDockBarConfig(sheet, callbacks)
     val columnState = rememberPillContentColumnState(controller, dockBarConfig, sheet.showDockBar)
     val dragHandleBundle = pillDragHandleBundle(controller, callbacks.onDismissStep, callbacks.onCollapseAll)
     val surfaceState = ExpandedPillSurfaceState(visual.layoutInputs, visual, backState)
     val contentState = PillSurfaceContentState(columnState, dragHandleBundle, callbacks.content)
-    scopes.sharedTransitionScope.ExpandedPillSurface(scopes, surfaceState, contentState)
+    MorphUnifiedSurface(surfaceState, contentState, collapsedRow)
 }
 
 /**
- * Tabs chip of the expanded pill dock bar: selects the sheet assigned to the
+ * Tabs chip of the unified pill dock bar: selects the sheet assigned to the
  * dock by the address-bar-button setting (Tabs, or History when the sidebar
  * holds Tabs), like the Menu and Settings chips.
  */
@@ -116,7 +139,7 @@ private fun RowScope.ExpandedPillDockTabsChip(state: PillDockBarState, actions: 
 }
 
 /**
- * Menu chip of the expanded pill dock bar.
+ * Menu chip of the unified pill dock bar.
  */
 @Composable
 private fun RowScope.ExpandedPillDockMenuChip(state: PillDockBarState, actions: PillDockBarActions) {
@@ -129,7 +152,7 @@ private fun RowScope.ExpandedPillDockMenuChip(state: PillDockBarState, actions: 
 }
 
 /**
- * Settings chip of the expanded pill dock bar.
+ * Settings chip of the unified pill dock bar.
  */
 @Composable
 private fun RowScope.ExpandedPillDockSettingsChip(state: PillDockBarState, actions: PillDockBarActions) {

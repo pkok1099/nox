@@ -7,8 +7,6 @@ package com.onlasdan.nox.ui.components
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -149,18 +147,4 @@ internal fun morphSubmenuTransitionSpec(
                     fadeOut(motionScheme.fastEffectsSpec())
             else -> morphDepthTransitionSpec(initialState, targetState, motionScheme)
         }
-    }
-
-/**
- * Transition spec of the expand/collapse AnimatedContent of the pill.
- *
- * Both directions use no enter/exit transition: the shared-element bounds
- * morph (one element, pill rect to sheet rect, driven by the theme motion
- * scheme) IS the transition, so the pill really expands into the sheet and
- * never disappears behind a fade. This mirrors the collapse branch, which
- * already relied on the bounds morph alone.
- */
-internal fun morphExpandCollapseTransitionSpec(): AnimatedContentTransitionScope<Boolean>.() -> ContentTransform =
-    {
-        EnterTransition.None togetherWith ExitTransition.None
     }
