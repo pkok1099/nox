@@ -99,7 +99,7 @@ internal fun ExpandedPillContainer(
     callbacks: PillContainerCallbacks,
     collapsedRow: CollapsedPillRow,
 ) {
-    val isMenuSheet = sheet.sheetKey == MorphSheet.Menu.stackKey || sheet.sheetKey == MorphSheet.Settings.stackKey
+    val isMenuSheet = sheet.showDockBar
     val geometry = pillDragGeometry(sheet.availHeight, sheet.targetHeight)
     val controller = rememberPillFreeDragController(geometry, isMenuSheet, sheet.sheetKey)
     val isImeOpen = pillImeEffects(controller, sheet.sheetKey)
@@ -124,7 +124,11 @@ internal fun ExpandedPillContainer(
  * holds Tabs), like the Menu and Settings chips.
  */
 @Composable
-private fun RowScope.ExpandedPillDockTabsChip(state: PillDockBarState, actions: PillDockBarActions) {
+private fun RowScope.ExpandedPillDockTabsChip(
+    state: PillDockBarState,
+    actions: PillDockBarActions,
+    enabled: Boolean,
+) {
     val dockSheet = if (state.bottomDockIsHistory) MorphSheet.History else MorphSheet.Tabs
     PillDockTabChip(
         config =
@@ -133,6 +137,7 @@ private fun RowScope.ExpandedPillDockTabsChip(state: PillDockBarState, actions: 
                 pillDockTabsIcon(state.bottomDockIsHistory),
             ),
         selected = state.activeRootTab == dockSheet,
+        enabled = enabled,
         onClick = { selectDockRootTab(state.activeRootTab, dockSheet, actions.onSelectMorphRoot) },
         modifier = Modifier.weight(1f).testTag("pill_dock_tabs"),
     )
@@ -142,10 +147,15 @@ private fun RowScope.ExpandedPillDockTabsChip(state: PillDockBarState, actions: 
  * Menu chip of the unified pill dock bar.
  */
 @Composable
-private fun RowScope.ExpandedPillDockMenuChip(state: PillDockBarState, actions: PillDockBarActions) {
+private fun RowScope.ExpandedPillDockMenuChip(
+    state: PillDockBarState,
+    actions: PillDockBarActions,
+    enabled: Boolean,
+) {
     PillDockTabChip(
         config = PillDockTabChipConfig(stringResource(R.string.menu_title), Icons.Default.Menu),
         selected = state.activeRootTab == MorphSheet.Menu,
+        enabled = enabled,
         onClick = { selectDockRootTab(state.activeRootTab, MorphSheet.Menu, actions.onSelectMorphRoot) },
         modifier = Modifier.weight(1f).testTag("pill_dock_menu"),
     )
@@ -155,11 +165,16 @@ private fun RowScope.ExpandedPillDockMenuChip(state: PillDockBarState, actions: 
  * Settings chip of the unified pill dock bar.
  */
 @Composable
-private fun RowScope.ExpandedPillDockSettingsChip(state: PillDockBarState, actions: PillDockBarActions) {
+private fun RowScope.ExpandedPillDockSettingsChip(
+    state: PillDockBarState,
+    actions: PillDockBarActions,
+    enabled: Boolean,
+) {
     PillDockTabChip(
         config =
             PillDockTabChipConfig(stringResource(R.string.action_settings), Icons.Outlined.Settings),
         selected = state.activeRootTab == MorphSheet.Settings,
+        enabled = enabled,
         onClick = { selectDockRootTab(state.activeRootTab, MorphSheet.Settings, actions.onSelectMorphRoot) },
         modifier = Modifier.weight(DOCK_SETTINGS_WEIGHT).testTag("pill_dock_settings"),
     )
@@ -170,16 +185,17 @@ internal fun ExpandedPillDockBar(
     state: PillDockBarState,
     actions: PillDockBarActions,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ExpandedPillDockTabsChip(state = state, actions = actions)
-        ExpandedPillDockMenuChip(state = state, actions = actions)
-        ExpandedPillDockSettingsChip(state = state, actions = actions)
-        PillDockCollapseButton(onCollapsePill = actions.onCollapsePill)
+        ExpandedPillDockTabsChip(state = state, actions = actions, enabled = enabled)
+        ExpandedPillDockMenuChip(state = state, actions = actions, enabled = enabled)
+        ExpandedPillDockSettingsChip(state = state, actions = actions, enabled = enabled)
+        PillDockCollapseButton(onCollapsePill = actions.onCollapsePill, enabled = enabled)
     }
 }
 
@@ -187,6 +203,7 @@ internal fun ExpandedPillDockBar(
 private fun PillDockTabChip(
     config: PillDockTabChipConfig,
     selected: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -197,7 +214,7 @@ private fun PillDockTabChip(
                 .minimumInteractiveComponentSize()
                 .height(48.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .clickable(enabled = !selected, onClick = onClick)
+                .clickable(enabled = enabled && !selected, onClick = onClick)
                 .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

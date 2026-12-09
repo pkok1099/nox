@@ -65,7 +65,7 @@ internal class SheetHandler(
             state.cacheHandler.refreshCacheSize()
         }
         state.morphStackMutable.value = state.morphSheetHandler.morphStackForTarget(target, current)
-        val resetsMenuAnchor = target != MorphSheet.Menu && target != MorphSheet.Settings
+        val resetsMenuAnchor = !target.isRootDockTab
         if (resetsMenuAnchor) {
             state.menuSheetAnchorMutable.value = MenuSheetAnchor.Half
         }
