@@ -90,6 +90,7 @@ internal fun MorphUnifiedBottomRow(
             Modifier
                 .fillMaxWidth()
                 .morphBottomRowHeight(sheetProgress, pillContentState.showDockBar, pillHeightPx),
+        contentAlignment = Alignment.Center,
     ) {
         MorphUnifiedCollapsedRow(collapsedRow)
     }

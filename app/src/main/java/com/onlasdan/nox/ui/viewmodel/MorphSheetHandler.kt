@@ -18,7 +18,19 @@ internal class MorphSheetHandler(
      * @param current the current morph stack.
      */
     public fun morphStackForTarget(target: MorphSheet, current: List<MorphSheet>): List<MorphSheet> =
-        listOf(target)
+        when {
+            target == MorphSheet.Settings && current.lastOrNull() == MorphSheet.Menu -> {
+                listOf(MorphSheet.Menu, MorphSheet.Settings)
+            }
+
+            target == MorphSheet.Settings && current.contains(MorphSheet.Settings) -> {
+                current.dropLastWhile { it != MorphSheet.Settings }
+            }
+
+            else -> {
+                listOf(target)
+            }
+        }
 
     /**
      * Handles a menu sheet on top of the morph stack, true when it consumed the pop.
