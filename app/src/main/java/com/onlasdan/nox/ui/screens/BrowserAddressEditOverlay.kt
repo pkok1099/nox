@@ -2,67 +2,73 @@
 
 package com.onlasdan.nox.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.components.LocalFrostedBackdropState
+import com.onlasdan.nox.ui.components.SHEET_CONTENT_ALPHA_GAIN
+import com.onlasdan.nox.ui.components.morphProgressCornerRadius
+import com.onlasdan.nox.ui.theme.NoxPalette
+import kotlin.math.roundToInt
+
+/** Delay before the edit field takes focus, letting the morph spring run unopposed. */
+private const val ADDRESS_MORPH_FOCUS_DELAY_MS = 60L
+
+/** Collapsed height of the address morph container: the pill row height. */
+private val ADDRESS_MORPH_COLLAPSED_HEIGHT_DP = 48.dp
 
 /**
- * Enter transition of the address edit overlay: fade plus a plain slide from
- * the top. Deliberately NOT the morph expand/scale language of the bottom
- * sheet: tapping the address bar must not read as the navbar morphing or
- * expanding into a sheet.
- */
-internal fun addressEditEnterTransition(motionScheme: MotionScheme): EnterTransition =
-    fadeIn(motionScheme.fastEffectsSpec()) +
-        slideInVertically(motionScheme.fastSpatialSpec()) { -it }
-
-/**
- * Exit transition of the address edit overlay: fade plus a plain slide
- * towards the top. No morph expand/scale, matching the enter transition.
- */
-internal fun addressEditExitTransition(motionScheme: MotionScheme): ExitTransition =
-    fadeOut(motionScheme.fastEffectsSpec()) +
-        slideOutVertically(motionScheme.fastSpatialSpec()) { -it }
-
-/**
- * Dim background of the address edit overlay: tapping outside cancels the
- * edit and hides the keyboard.
+ * Dim background of the address morph: a full-screen dim whose alpha follows
+ * the morph progress (Draw phase, no recomposition), mirroring the pill
+ * scrim. Tapping it cancels the edit. It never intercepts touches while
+ * closed: the click is only enabled while editing.
  */
 @Composable
-internal fun AddressEditDimBackground(actions: BrowserScreenActions) {
+internal fun AddressMorphDim(
+    morphProgress: Animatable<Float, AnimationVector1D>,
+    isEditing: Boolean,
+    actions: BrowserScreenActions,
+) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
+                .graphicsLayer { alpha = morphProgress.value.coerceIn(0f, 1f) }
                 .background(Color.Black.copy(alpha = 0.18f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
+                    enabled = isEditing,
                     onClick = {
                         focusManager.clearFocus(force = true)
                         keyboardController?.hide()
@@ -73,44 +79,142 @@ internal fun AddressEditDimBackground(actions: BrowserScreenActions) {
 }
 
 /**
- * Column of the address edit overlay: the edit overlay below the status bar.
+ * Layout modifier of the address morph container: exact height lerped by
+ * morph progress, mirroring the pill dock's pillSurfaceLayoutModifier. The
+ * child (collapsed row + edit content overlaid) is measured at its natural
+ * height; the container grows from the 48dp pill to that height. Reads
+ * progress in the Layout phase, never in composition.
+ */
+internal fun Modifier.addressMorphLayoutModifier(
+    morphProgress: Animatable<Float, AnimationVector1D>,
+    collapsedHeightPx: Int,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val openHeightPx = placeable.height
+        val progress = morphProgress.value.coerceIn(0f, 1f)
+        val heightPx =
+            (collapsedHeightPx + ((openHeightPx - collapsedHeightPx) * progress).roundToInt())
+                .coerceAtLeast(collapsedHeightPx)
+        layout(placeable.width, heightPx) {
+            placeable.placeRelative(0, 0)
+        }
+    }.clipToBounds()
+
+/**
+ * Corner radius of the address morph container, mirroring the pill dock:
+ * the pill capsule radius when collapsed, the sheet radius when open.
  */
 @Composable
-internal fun AddressEditOverlayColumn(state: BrowserScreenState, actions: BrowserScreenActions) {
-    Column(
+private fun rememberAddressMorphCornerRadius(
+    morphProgress: Animatable<Float, AnimationVector1D>,
+): State<Dp> =
+    remember(morphProgress) {
+        derivedStateOf { morphProgressCornerRadius(morphProgress.value.coerceIn(0f, 1f)) }
+    }
+
+/**
+ * Single morphing address container, mirroring the pill dock: ONE Surface
+ * driven by morph progress. The pill really expands into the edit field —
+ * no separate overlay, no fade/slide between two surfaces. The collapsed
+ * row crossfades out as the edit content crossfades in, inside the same
+ * growing container.
+ */
+@Composable
+internal fun AddressMorphRow(
+    scope: BrowserTopZoneScope,
+    morphProgress: Animatable<Float, AnimationVector1D>,
+) {
+    val state = scope.state
+    val activeTab = state.activeTab
+    val hasPill = activeTab != null && !activeTab.isHomepage
+    // On home there is no pill to morph from; the container only exists
+    // while editing, growing from an empty 48dp surface into the edit field.
+    if (!hasPill && !state.isEditingAddress) {
+        return
+    }
+    val motionScheme = MaterialTheme.motionScheme
+    val density = LocalDensity.current
+    val collapsedHeightPx = with(density) { ADDRESS_MORPH_COLLAPSED_HEIGHT_DP.toPx() }.roundToInt()
+    val cornerRadius by rememberAddressMorphCornerRadius(morphProgress)
+    val isEditing = state.isEditingAddress
+    // The edit content stays composed while the morph is active (open or
+    // still animating closed), so the reverse morph keeps its content.
+    // derivedStateOf only recomposes when this boolean flips, never per frame.
+    val morphActive by remember(isEditing, morphProgress) {
+        derivedStateOf { isEditing || morphProgress.value > 0.01f }
+    }
+    // Session key for the staged dropdown: increments on every edit open so
+    // the 60ms staging restarts per session, and does NOT reset when the
+    // edit closes (which would unmount the dropdown mid reverse-morph).
+    var editSession by remember { mutableIntStateOf(0) }
+    LaunchedEffect(isEditing) {
+        if (isEditing) {
+            editSession++
+        }
+    }
+    Surface(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .addressMorphLayoutModifier(morphProgress, collapsedHeightPx)
+                .testTag("address_morph_container")
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = isEditing,
+                ) { /* absorb non-control taps while editing */ },
+        shape = RoundedCornerShape(cornerRadius),
+        color = topChromeColor(scope.chrome.backdropState),
+        border = BorderStroke(1.dp, NoxPalette.GlassBorder),
+        shadowElevation = 12.dp,
     ) {
-        AddressEditOverlay(state, actions)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Collapsed row: always composed, crossfades out as the morph opens.
+            // Its clickables are disabled while editing (topChromeEnabled).
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer { alpha = 1f - morphProgress.value.coerceIn(0f, 1f) },
+            ) {
+                BrowserTopZoneAddressRow(scope)
+            }
+            // Edit content: only composed while the morph is active, crossfades in.
+            if (morphActive) {
+                val editState =
+                    rememberAddressEditState(state, scope.actions, ADDRESS_MORPH_FOCUS_DELAY_MS)
+                val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                alpha =
+                                    (morphProgress.value * SHEET_CONTENT_ALPHA_GAIN).coerceIn(0f, 1f)
+                            },
+                ) {
+                    AddressEditSurfaceContent(editState, motionScheme, backdropStyle, editSession)
+                }
+            }
+        }
     }
 }
 
 /**
- * Address edit overlay of [BrowserScreen] (M3E expressive spatial morph
- * matching the bottom sheet).
+ * Address morph of [BrowserScreenTopZone]: the dim behind the morphing
+ * address container. The container itself lives in the top zone column, so
+ * it morphs in place where the pill sits.
  */
 @Composable
-internal fun BrowserScreenAddressEditOverlay(
+internal fun BrowserScreenAddressMorph(
     state: BrowserScreenState,
     actions: BrowserScreenActions,
-    chrome: BrowserScreenChrome,
+    morphProgress: Animatable<Float, AnimationVector1D>,
 ) {
-    val motionScheme = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible = state.isEditingAddress,
-        enter = addressEditEnterTransition(motionScheme),
-        exit = addressEditExitTransition(motionScheme),
-    ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            LocalFrostedBackdropState provides chrome.backdropState,
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                AddressEditDimBackground(actions)
-                AddressEditOverlayColumn(state, actions)
-            }
-        }
-    }
+    AddressMorphDim(
+        morphProgress = morphProgress,
+        isEditing = state.isEditingAddress,
+        actions = actions,
+    )
 }

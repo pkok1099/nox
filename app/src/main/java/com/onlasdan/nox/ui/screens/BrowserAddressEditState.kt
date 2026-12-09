@@ -20,6 +20,7 @@ import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
+import kotlinx.coroutines.delay
 
 /** Maximum number of recent searches shown in the address edit dropdown. */
 private const val MAX_ADDRESS_EDIT_RECENT_SEARCHES = 8
@@ -146,10 +147,12 @@ internal fun rememberAddressEditTextFieldValue(addressInput: String): MutableSta
 /**
  * Creates the address edit text state: the field value synced from the
  * address input, and the focus requester. Focus request must run post-layout
- * so BasicTextField is attached.
+ * so BasicTextField is attached. [focusDelayMs] delays the focus/keyboard
+ * request so the morph spring runs unopposed on the first frames instead of
+ * blocking it with an IME show.
  */
 @Composable
-internal fun rememberAddressEditText(addressInput: String): AddressEditText {
+internal fun rememberAddressEditText(addressInput: String, focusDelayMs: Long = 0L): AddressEditText {
     val focusRequester = remember { FocusRequester() }
     val textFieldValue = rememberAddressEditTextFieldValue(addressInput)
     val lastSyncedAddressInput = remember { arrayOf(addressInput) }
@@ -164,6 +167,9 @@ internal fun rememberAddressEditText(addressInput: String): AddressEditText {
     }
     val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
+        if (focusDelayMs > 0L) {
+            delay(focusDelayMs)
+        }
         focusRequester.requestFocus()
         keyboardController?.show()
     }
@@ -188,10 +194,16 @@ internal fun rememberAddressRecentSearches(trimmedQuery: String): List<SearchHis
 
 /**
  * Creates the address edit overlay state from the screen state and actions.
+ * [focusDelayMs] delays the focus/keyboard request so the morph spring runs
+ * unopposed on the first frames.
  */
 @Composable
-internal fun rememberAddressEditState(state: BrowserScreenState, actions: BrowserScreenActions): AddressEditState {
-    val text = rememberAddressEditText(state.addressInput)
+internal fun rememberAddressEditState(
+    state: BrowserScreenState,
+    actions: BrowserScreenActions,
+    focusDelayMs: Long = 0L,
+): AddressEditState {
+    val text = rememberAddressEditText(state.addressInput, focusDelayMs)
     val recentSearches = rememberAddressRecentSearches(state.addressInput.trim())
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     return AddressEditState(
