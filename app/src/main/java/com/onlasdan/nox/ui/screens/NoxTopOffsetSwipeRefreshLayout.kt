@@ -4,14 +4,15 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 /**
  * Top-offset bounds synced into [NoxTopOffsetSwipeRefreshLayout]: the
- * requested minimum and maximum offsets, whether fullscreen, and the
- * WebView scroll position used to seed the offset.
+ * requested minimum and maximum offsets, whether fullscreen, and whether
+ * the top toolbar is hidden. The offset follows the toolbar: open (max)
+ * while it is shown, closed (min) while it is hidden.
  */
 internal data class TopOffsetBounds(
     val minOffsetPx: Float,
     val maxOffsetPx: Float,
     val fullScreen: Boolean,
-    val webScrollY: Int,
+    val toolbarsHidden: Boolean,
 )
 
 /**
@@ -42,7 +43,6 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
      */
     internal var currentTopOffsetPx: Float = 0f
 
-    private var hasInitializedOffset = false
     internal var isFullScreenMode = false
     internal val touchSlop =
         android.view.ViewConfiguration
@@ -57,7 +57,15 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
 
     /**
      * Syncs the top-offset bounds from [bounds]: the safe minimum and
-     * maximum, the fullscreen flag and the WebView scroll position.
+     * maximum, the fullscreen flag and the toolbar state. The offset
+     * follows the toolbar, so the revealed padding is a stable resting
+     * state: open (max) while the toolbar is shown, closed (min) while
+     * it is hidden. It is deliberately not reset from the page scroll
+     * position here: resetting on every recomposition while the page was
+     * scrolled snapped a deliberately revealed padding shut after any
+     * reload or scroll-driven recomposition, even though the toolbar was
+     * still shown. The drag handlers remain the only path that moves the
+     * offset 1:1 with the finger.
      */
     fun syncTopOffsetBounds(bounds: TopOffsetBounds) {
         val (safeMin, safeMax) =
@@ -68,15 +76,7 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
         if (resetTopOffsetForFullscreen(bounds.fullScreen)) {
             return
         }
-        if (bounds.webScrollY > 0) {
-            currentTopOffsetPx = safeMin
-            hasInitializedOffset = true
-        } else if (!hasInitializedOffset && safeMax > safeMin) {
-            currentTopOffsetPx = safeMax
-            hasInitializedOffset = true
-        } else {
-            currentTopOffsetPx = currentTopOffsetPx.coerceIn(safeMin, safeMax)
-        }
+        currentTopOffsetPx = if (bounds.toolbarsHidden) safeMin else safeMax
         syncTranslationY()
     }
 
