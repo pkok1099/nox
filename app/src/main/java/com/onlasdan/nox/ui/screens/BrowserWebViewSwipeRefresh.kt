@@ -31,12 +31,13 @@ internal fun isSwipeRefreshChildScrolledUp(layout: NoxTopOffsetSwipeRefreshLayou
 /**
  * Top-offset bounds for the swipe refresh layout, derived from the
  * WebView scope: zero minimum, the computed maximum, the fullscreen flag
- * and the current WebView scroll position.
+ * and the current WebView scroll position. The top-zone height is passed in
+ * so the caller reads it in composition scope.
  */
-internal fun topOffsetBounds(scope: BrowserWebViewScope): TopOffsetBounds =
+internal fun topOffsetBounds(scope: BrowserWebViewScope, topFloatingZoneHeightPx: Int): TopOffsetBounds =
     TopOffsetBounds(
         minOffsetPx = 0f,
-        maxOffsetPx = maxTopOffsetPx(scope),
+        maxOffsetPx = maxTopOffsetPx(scope, topFloatingZoneHeightPx),
         fullScreen = scope.state.isFullScreen,
         webScrollY = scope.webView.scrollY,
     )
@@ -75,7 +76,7 @@ internal fun createNoxSwipeRefreshLayout(
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
         targetWebView = scope.webView
-        syncTopOffsetBounds(topOffsetBounds(scope))
+        syncTopOffsetBounds(topOffsetBounds(scope, scope.chrome.topFloatingZoneHeightPx.intValue))
         setColorSchemeColors(scope.refreshIndicatorArgb)
         setProgressBackgroundColorSchemeColor(scope.refreshBgArgb)
         setOnChildScrollUpCallback { _, _ -> isSwipeRefreshChildScrolledUp(this, scope.webView) }
@@ -91,10 +92,11 @@ internal fun updateNoxSwipeRefreshLayout(
     swipeRefresh: NoxTopOffsetSwipeRefreshLayout,
     scope: BrowserWebViewScope,
     isPullRefreshing: Boolean,
+    topFloatingZoneHeightPx: Int,
 ) {
     attachWebViewToSwipeRefresh(swipeRefresh, scope)
     swipeRefresh.targetWebView = scope.webView
-    swipeRefresh.syncTopOffsetBounds(topOffsetBounds(scope))
+    swipeRefresh.syncTopOffsetBounds(topOffsetBounds(scope, topFloatingZoneHeightPx))
     scope.webView.setBackgroundColor(scope.webViewBgArgb)
     swipeRefresh.setColorSchemeColors(scope.refreshIndicatorArgb)
     swipeRefresh.setProgressBackgroundColorSchemeColor(scope.refreshBgArgb)
@@ -150,6 +152,13 @@ internal fun BrowserWebViewAndroidView(scope: BrowserWebViewScope, actions: Brow
     val activeTab = scope.activeTab
     var isPullRefreshing by remember(activeTab.id) { mutableStateOf(false) }
     val onReloadState = rememberUpdatedState(actions.onReload)
+    // Read the measured top-zone height in composition scope: the address bar
+    // is measured after this section is first composed, so its height starts
+    // at 0. Subscribing here makes this scope recompose once it is measured,
+    // re-running the AndroidView update with the real height so the WebView
+    // top offset opens instead of staying 0 and letting the address bar
+    // cover the page.
+    val topFloatingZoneHeightPx = scope.chrome.topFloatingZoneHeightPx.intValue
     LaunchedEffect(activeTab.isLoading, isPullRefreshing) {
         if (isPullRefreshing && !activeTab.isLoading) {
             delay(PULL_REFRESH_DELAY_MS)
@@ -158,7 +167,9 @@ internal fun BrowserWebViewAndroidView(scope: BrowserWebViewScope, actions: Brow
     }
     AndroidView(
         factory = createWebViewFactory(scope, onReloadState) { isPullRefreshing = true },
-        update = { swipeRefresh -> updateNoxSwipeRefreshLayout(swipeRefresh, scope, isPullRefreshing) },
+        update = { swipeRefresh ->
+            updateNoxSwipeRefreshLayout(swipeRefresh, scope, isPullRefreshing, topFloatingZoneHeightPx)
+        },
         onRelease = ::releaseNoxSwipeRefreshLayout,
         modifier = Modifier.webViewSwipeRefreshModifier(scope.state.isFullScreen),
     )

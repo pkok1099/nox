@@ -271,14 +271,17 @@ internal fun isPullRefreshEnabled(state: BrowserScreenState): Boolean =
 
 /**
  * Computes the maximum top offset of the WebView: the floating zone height
- * minus the status bar, or zero in fullscreen.
+ * minus the status bar, or zero in fullscreen. The height is passed in so
+ * the caller reads the measured top-zone height in composition scope and
+ * re-syncs the offset once the address bar is measured (instead of the
+ * initial 0, which leaves the address bar covering the page).
  */
-internal fun maxTopOffsetPx(scope: BrowserWebViewScope): Float {
+internal fun maxTopOffsetPx(scope: BrowserWebViewScope, topFloatingZoneHeightPx: Int): Float {
     if (scope.state.isFullScreen) {
         return 0f
     }
     return (
-        scope.chrome.topFloatingZoneHeightPx.intValue
+        topFloatingZoneHeightPx
             .toFloat() -
             scope.statusBarTopPx
     ).coerceAtLeast(0f)
