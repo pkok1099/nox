@@ -3,19 +3,12 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
@@ -25,13 +18,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
@@ -42,12 +31,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.FrostedGlassBackdrop
-import com.onlasdan.nox.ui.components.LocalFrostedBackdropState
+import com.onlasdan.nox.ui.components.StagedSheetBody
 import com.onlasdan.nox.ui.components.rememberSyncedTextFieldValueState
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
@@ -55,59 +43,17 @@ import com.onlasdan.nox.ui.theme.NoxPalette
 import com.onlasdan.nox.ui.theme.NoxPillGlassTheme
 
 /**
- * Background color of the address edit container: transparent on a
- * transparent backdrop, glass otherwise.
- */
-internal fun addressEditContainerColor(backdropStyle: String): Color =
-    if (backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
-        Color.Transparent
-    } else {
-        NoxPalette.Glass
-    }
-
-/**
- * Animated corner radius of the address edit container: small while the
- * dropdown is open, large otherwise.
- */
-@Composable
-internal fun rememberAddressMorphCornerRadius(hasDropdownContent: Boolean, motionScheme: MotionScheme): Dp {
-    val morphCornerRadius by animateDpAsState(
-        targetValue =
-            if (hasDropdownContent) {
-                8.dp
-            } else {
-                24.dp
-            },
-        animationSpec = motionScheme.fastSpatialSpec(),
-        label = "address_morph_corner_radius",
-    )
-    return morphCornerRadius
-}
-
-/**
- * Modifier of the address edit surface: absorbs non-control taps inside the
- * address morph container.
- */
-@Composable
-internal fun Modifier.addressEditSurfaceModifier(motionScheme: MotionScheme): Modifier =
-    fillMaxWidth()
-        .imePadding()
-        .animateContentSize(
-            animationSpec = motionScheme.fastSpatialSpec(),
-        ).clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-        ) { /* absorb non-control taps inside address morph container */ }
-
-/**
  * Content of the address edit surface: frosted backdrop, input row and the
- * dropdown.
+ * dropdown. The dropdown is staged (see StagedSheetBody): the input row
+ * renders on the first morph frame, the suggestion list follows after
+ * ~60ms + fade-in, keeping the morph opening light.
  */
 @Composable
 internal fun AddressEditSurfaceContent(
     editState: AddressEditState,
     motionScheme: MotionScheme,
     backdropStyle: String,
+    stageKey: Int,
 ) {
     Box(modifier = Modifier.fillMaxWidth()) {
         if (backdropStyle == "Blur" || backdropStyle == BACKDROP_STYLE_TRANSPARENT_LABEL) {
@@ -121,33 +67,18 @@ internal fun AddressEditSurfaceContent(
         }
         NoxPillGlassTheme {
             val glassColors = LocalNoxColors.current
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(animationSpec = motionScheme.fastSpatialSpec()),
+            ) {
                 AddressEditInputRow(editState, glassColors)
-                AddressEditDropdown(editState, glassColors, motionScheme)
+                StagedSheetBody(stageKey = stageKey) {
+                    AddressEditDropdown(editState, glassColors, motionScheme)
+                }
             }
         }
-    }
-}
-
-/**
- * Address edit overlay: the morphing address input with its suggestion
- * dropdown.
- */
-@Composable
-internal fun AddressEditOverlay(state: BrowserScreenState, actions: BrowserScreenActions) {
-    val editState = rememberAddressEditState(state, actions)
-    val motionScheme = MaterialTheme.motionScheme
-    val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
-    val glassContainerColor = addressEditContainerColor(backdropStyle)
-    val morphCornerRadius = rememberAddressMorphCornerRadius(editState.hasDropdownContent, motionScheme)
-    Surface(
-        modifier = Modifier.addressEditSurfaceModifier(motionScheme),
-        shape = RoundedCornerShape(morphCornerRadius),
-        color = glassContainerColor,
-        border = BorderStroke(1.dp, NoxPalette.GlassBorder),
-        shadowElevation = 12.dp,
-    ) {
-        AddressEditSurfaceContent(editState, motionScheme, backdropStyle)
     }
 }
 

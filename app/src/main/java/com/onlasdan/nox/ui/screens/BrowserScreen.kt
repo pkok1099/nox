@@ -642,7 +642,6 @@ private fun BrowserScreenRoot(
     ) {
         BrowserScreenMainContent(state, actions, chrome)
         BrowserScreenTopZone(state, actions, chrome)
-        BrowserScreenAddressEditOverlay(state, actions, chrome)
         BrowserScreenViewSourceOverlay(state, actions)
         BrowserScreenReaderOverlay(state, actions, chrome)
         BrowserScreenBottomChrome(state, actions, chrome)
