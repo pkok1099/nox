@@ -53,11 +53,10 @@ private fun rememberPillFreeDraggableState(controller: PillFreeDragController): 
 @Composable
 internal fun rememberPillContentColumnState(
     controller: PillFreeDragController,
-    dockBarConfig: PillDockBarConfig,
+    onCollapsePill: () -> Unit,
     showDockBar: Boolean,
 ): PillSurfaceColumnState {
     val freeDraggableState = rememberPillFreeDraggableState(controller)
-    val onCollapsePill = dockBarConfig.actions.onCollapsePill
     val menuNestedScrollConnection =
         rememberMenuNestedScrollConnection(
             dragState = controller.dragState,
@@ -69,7 +68,6 @@ internal fun rememberPillContentColumnState(
             isMenuSheet = controller.isMenuSheet,
             showDockBar = showDockBar,
             menuNestedScrollConnection = menuNestedScrollConnection,
-            dockBar = dockBarConfig,
         )
     return PillSurfaceColumnState(pillContentState = pillContentState, freeDraggableState = freeDraggableState)
 }
@@ -132,7 +130,6 @@ internal data class PillSurfaceContentState(
 internal data class CollapsedPillRow(
     val tabCount: Int,
     val bottomIsHistory: Boolean,
-    val enabled: Boolean,
     val navActions: CollapsedNavActions,
     val tabsActions: TabsButtonActions,
 )
