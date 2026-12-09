@@ -5,12 +5,10 @@ package com.onlasdan.nox.ui.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,46 +22,30 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.components.LocalFrostedBackdropState
 
 /**
- * Enter transition of the address edit overlay: fade, expand from the top
- * and scale in.
+ * Enter transition of the address edit overlay: fade plus a plain slide from
+ * the top. Deliberately NOT the morph expand/scale language of the bottom
+ * sheet: tapping the address bar must not read as the navbar morphing or
+ * expanding into a sheet.
  */
 internal fun addressEditEnterTransition(motionScheme: MotionScheme): EnterTransition =
     fadeIn(motionScheme.fastEffectsSpec()) +
-        expandVertically(
-            expandFrom = Alignment.Top,
-            animationSpec = motionScheme.fastSpatialSpec(),
-        ) +
-        scaleIn(
-            initialScale = 0.96f,
-            transformOrigin = TransformOrigin(TRANSFORM_ORIGIN_CENTER_X, 0f),
-            animationSpec = motionScheme.fastSpatialSpec(),
-        )
+        slideInVertically(motionScheme.fastSpatialSpec()) { -it }
 
 /**
- * Exit transition of the address edit overlay: fade, shrink towards the top
- * and scale out.
+ * Exit transition of the address edit overlay: fade plus a plain slide
+ * towards the top. No morph expand/scale, matching the enter transition.
  */
 internal fun addressEditExitTransition(motionScheme: MotionScheme): ExitTransition =
     fadeOut(motionScheme.fastEffectsSpec()) +
-        shrinkVertically(
-            shrinkTowards = Alignment.Top,
-            animationSpec = motionScheme.fastSpatialSpec(),
-        ) +
-        scaleOut(
-            targetScale = 0.96f,
-            transformOrigin = TransformOrigin(TRANSFORM_ORIGIN_CENTER_X, 0f),
-            animationSpec = motionScheme.fastSpatialSpec(),
-        )
+        slideOutVertically(motionScheme.fastSpatialSpec()) { -it }
 
 /**
  * Dim background of the address edit overlay: tapping outside cancels the
