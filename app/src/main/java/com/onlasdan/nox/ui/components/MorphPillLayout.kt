@@ -177,7 +177,7 @@ private fun MorphPillTransitionLayout(
     SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = state.topState.currentTop != null,
-            transitionSpec = morphExpandCollapseTransitionSpec(),
+            transitionSpec = morphExpandCollapseTransitionSpec(state.motionScheme),
             modifier = Modifier.fillMaxSize(),
             label = "morph_pill_expand_collapse",
         ) { expanded ->
