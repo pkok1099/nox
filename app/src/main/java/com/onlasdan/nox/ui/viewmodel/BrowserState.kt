@@ -161,6 +161,23 @@ internal class BrowserState(
     internal val tabsMutable = MutableStateFlow<List<BrowserTab>>(emptyList())
 
     /**
+     * Whether the startup tab restore has finished. The tab list starts
+     * empty and is only populated by the restore; a persist that lands
+     * before the restore completes must not write that transient empty
+     * list to disk, or the user's saved tabs would be wiped.
+     */
+    @Volatile
+    internal var tabsRestoreCompleted = false
+
+    /**
+     * Marks the startup tab restore as finished, so persisting an empty
+     * tab list is treated as an intentional close-all from then on.
+     */
+    internal fun markTabsRestored() {
+        tabsRestoreCompleted = true
+    }
+
+    /**
      * The current tabs as a flow.
      */
     public val tabs: StateFlow<List<BrowserTab>> = tabsMutable.asStateFlow()
@@ -540,6 +557,7 @@ internal class BrowserState(
                     tabFaviconsMutable.value = tabFaviconsMutable.value + loaded
                 }
             },
+            ::markTabsRestored,
         )
 
     internal val tabRestoreActions =
@@ -589,6 +607,13 @@ internal class BrowserState(
                 val currentList = tabsMutable.value
                 val activeId = activeTabIdMutable.value
                 val entities = tabInitialHandler.tabEntitiesForPersist(currentList, activeId)
+                // Do not persist a transient empty list: before the startup
+                // restore finishes the in-memory list is still empty, and
+                // writing it would wipe the saved tabs. An empty list after
+                // the restore is an intentional close-all and is persisted.
+                if (entities.isEmpty() && !tabsRestoreCompleted) {
+                    return@withLock
+                }
                 repository.saveTabs(entities)
                 val persistedActiveId = activeId?.takeIf { id -> entities.any { it.id == id } }
                 repository.setLastActiveTabId(persistedActiveId)

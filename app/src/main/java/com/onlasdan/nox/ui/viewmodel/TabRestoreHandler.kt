@@ -17,6 +17,7 @@ internal data class TabRestoreState(
     val setTabs: (List<BrowserTab>) -> Unit,
     val setActiveTabId: (Long?) -> Unit,
     val mergeFavicons: (Map<Long, Bitmap>) -> Unit,
+    val markTabsRestored: () -> Unit,
 )
 
 internal data class TabRestoreActions(
@@ -154,6 +155,7 @@ internal class TabRestoreHandler(
             } else {
                 createInitialTabOnStartup()
             }
+            state.markTabsRestored()
         }
     }
 }
