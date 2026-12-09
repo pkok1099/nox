@@ -57,28 +57,6 @@ internal fun pillDockTabsIcon(bottomDockIsHistory: Boolean): ImageVector =
         Icons.Outlined.Layers
     }
 
-/** The tabs dock chip click actions. */
-internal data class DockTabsClickActions(
-    /** The collapse pill callback. */
-    val onCollapsePill: () -> Unit,
-    /** The open right sidebar history callback. */
-    val onOpenRightSidebarHistory: () -> Unit,
-    /** The open right sidebar callback. */
-    val onOpenRightSidebar: (Boolean) -> Unit,
-)
-
-/**
- * Click action of the tabs dock chip: collapse, then open the right sidebar.
- */
-internal fun onDockTabsClick(bottomDockIsHistory: Boolean, actions: DockTabsClickActions) {
-    actions.onCollapsePill()
-    if (bottomDockIsHistory) {
-        actions.onOpenRightSidebarHistory()
-    } else {
-        actions.onOpenRightSidebar(true)
-    }
-}
-
 /**
  * Collapse button of the expanded pill dock bar.
  */

@@ -153,17 +153,14 @@ internal fun morphSubmenuTransitionSpec(
 
 /**
  * Transition spec of the expand/collapse AnimatedContent of the pill.
+ *
+ * Both directions use no enter/exit transition: the shared-element bounds
+ * morph (one element, pill rect to sheet rect, driven by the theme motion
+ * scheme) IS the transition, so the pill really expands into the sheet and
+ * never disappears behind a fade. This mirrors the collapse branch, which
+ * already relied on the bounds morph alone.
  */
-internal fun morphExpandCollapseTransitionSpec(
-    motionScheme: MotionScheme,
-): AnimatedContentTransitionScope<Boolean>.() -> ContentTransform =
+internal fun morphExpandCollapseTransitionSpec(): AnimatedContentTransitionScope<Boolean>.() -> ContentTransform =
     {
-        if (targetState) {
-            fadeIn(motionScheme.fastEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())
-        } else {
-            // Collapsing sheet -> pill: keep entering pill opaque immediately
-            // so SharedElement morph never dips alpha or flickers
-            androidx.compose.animation.EnterTransition.None togetherWith
-                androidx.compose.animation.ExitTransition.None
-        }
+        EnterTransition.None togetherWith ExitTransition.None
     }

@@ -46,10 +46,16 @@ internal fun dragTopOffsetPx(dragState: MenuSheetDragState): Float =
     }
 
 /**
- * Expand fraction of the sheet: 0 at half, 1 at the top.
+ * Expand fraction of the sheet: 0 at half, 1 at the top. Non-menu sheets have
+ * no half anchor, they are always fully expanded when open, so they report 1:
+ * the bottom padding shrinks to zero and the sheet sits flush with the bottom
+ * edge instead of floating above it.
  */
 internal fun dragExpandFraction(dragState: MenuSheetDragState): Float {
-    if (!dragState.isMenuSheet || dragState.halfTopOffsetPx <= 0f) {
+    if (!dragState.isMenuSheet) {
+        return 1f
+    }
+    if (dragState.halfTopOffsetPx <= 0f) {
         return 0f
     }
     return ((dragState.halfTopOffsetPx - dragTopOffsetPx(dragState)) / dragState.halfTopOffsetPx).coerceIn(0f, 1f)

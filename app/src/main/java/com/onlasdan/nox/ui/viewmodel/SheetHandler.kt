@@ -9,7 +9,6 @@ import com.onlasdan.nox.ui.state.NoxSheet
  */
 internal class SheetHandler(
     private val state: BrowserState,
-    private val sidebarHandler: SidebarHandler,
 ) {
     /**
      * Performs the push sheet operation.
@@ -56,10 +55,6 @@ internal class SheetHandler(
      * @param target the target.
      */
     public fun selectMorphRoot(target: MorphSheet) {
-        if (target == MorphSheet.Tabs) {
-            sidebarHandler.openRightSidebar(forceTabs = true)
-            return
-        }
         val current = state.morphStackMutable.value
         if (current.lastOrNull()?.stackKey == target.stackKey) {
             return
