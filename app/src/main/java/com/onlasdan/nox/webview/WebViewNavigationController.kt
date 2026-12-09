@@ -1,6 +1,7 @@
 package com.onlasdan.nox.webview
 
 import android.webkit.WebSettings
+import android.webkit.WebView
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.state.BrowserTab
 
@@ -22,7 +23,23 @@ internal class WebViewNavigationController(
         val wv = tabs.getOrCreateWebView(tab, settings)
         wv.onResume()
         wv.settings.cacheMode = settingsApplier.resolveCacheMode(wv.context, tab.isIncognito)
+        clearPreviousPageIfNeeded(wv, url)
         loadUrlWithPrivacyHeaders(wv, url, settings)
+    }
+
+    /**
+     * Clears the page currently shown by the WebView with about:blank before
+     * loading a different URL, so the previous page (e.g. A after A -> Home
+     * -> B) does not flash while the new page loads. Skipped when the view
+     * is fresh/blank or the target is the same URL, so reloads and fresh
+     * tabs do not get a white flash.
+     */
+    private fun clearPreviousPageIfNeeded(wv: WebView, url: String) {
+        val currentUrl = wv.url
+        if (currentUrl.isNullOrBlank() || currentUrl == ABOUT_BLANK_URL || currentUrl == url) {
+            return
+        }
+        wv.loadUrl(ABOUT_BLANK_URL)
     }
 
     /**
