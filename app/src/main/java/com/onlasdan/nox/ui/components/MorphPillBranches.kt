@@ -57,7 +57,11 @@ private fun collapsedPillRow(all: MorphPillBranchInput): CollapsedPillRow =
     CollapsedPillRow(
         tabCount = all.state.tabCount,
         bottomIsHistory = all.state.bottomIsHistory,
-        enabled = !all.state.topState.isExpanded,
+        // The navbar stays visible and tappable after morph (no dock bar
+        // takes over, like the Komikindo reference): never disable it when
+        // the sheet expands. It only disappears for sub-sheets, where the
+        // bottom row height shrinks to zero anyway.
+        enabled = true,
         navActions = collapsedNavActions(all),
         tabsActions = collapsedTabsActions(all),
     )
