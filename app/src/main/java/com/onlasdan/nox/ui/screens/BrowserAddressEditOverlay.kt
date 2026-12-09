@@ -49,30 +49,43 @@ private val ADDRESS_MORPH_COLLAPSED_HEIGHT_DP = 48.dp
  * Dim background of the address morph: a full-screen dim whose alpha follows
  * the morph progress (Draw phase, no recomposition), mirroring the pill
  * scrim. Tapping it cancels the edit. It never intercepts touches while
- * closed: the click is only enabled while editing.
+ * closed: the clickable is only attached while editing, and the dim is
+ * not composed at all while the morph is inactive (see
+ * [BrowserScreenAddressMorph]). A disabled clickable must never be relied
+ * on to let touches through.
  */
+@Composable
+private fun Modifier.addressMorphDimClickable(actions: BrowserScreenActions): Modifier {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    return clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        onClick = {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+            actions.onCancelEditAddress()
+        },
+    )
+}
+
 @Composable
 internal fun AddressMorphDim(
     morphProgress: Animatable<Float, AnimationVector1D>,
     isEditing: Boolean,
     actions: BrowserScreenActions,
 ) {
-    val focusManager = LocalFocusManager.current
-    val keyboardController = LocalSoftwareKeyboardController.current
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = morphProgress.value.coerceIn(0f, 1f) }
                 .background(Color.Black.copy(alpha = 0.18f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    enabled = isEditing,
-                    onClick = {
-                        focusManager.clearFocus(force = true)
-                        keyboardController?.hide()
-                        actions.onCancelEditAddress()
+                .then(
+                    if (isEditing) {
+                        Modifier.addressMorphDimClickable(actions)
+                    } else {
+                        Modifier
                     },
                 ),
     )
@@ -205,6 +218,12 @@ internal fun AddressMorphRow(
  * Address morph of [BrowserScreenTopZone]: the dim behind the morphing
  * address container. The container itself lives in the top zone column, so
  * it morphs in place where the pill sits.
+ *
+ * The dim is only composed while the morph is active (open, or still
+ * animating closed): when closed it truly does not exist in the
+ * composition — not just alpha 0 with a disabled clickable — so it can
+ * never intercept touches meant for the page below. The boolean only
+ * flips at the threshold, never per animation frame.
  */
 @Composable
 internal fun BrowserScreenAddressMorph(
@@ -212,9 +231,16 @@ internal fun BrowserScreenAddressMorph(
     actions: BrowserScreenActions,
     morphProgress: Animatable<Float, AnimationVector1D>,
 ) {
+    val isEditing = state.isEditingAddress
+    val morphActive by remember(isEditing, morphProgress) {
+        derivedStateOf { isEditing || morphProgress.value > 0.01f }
+    }
+    if (!morphActive) {
+        return
+    }
     AddressMorphDim(
         morphProgress = morphProgress,
-        isEditing = state.isEditingAddress,
+        isEditing = isEditing,
         actions = actions,
     )
 }
