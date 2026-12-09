@@ -217,17 +217,19 @@ internal fun ReaderModeScreenImpl(args: ReaderModeScreenArgs) {
         onBack = args.onBack,
         onCloseSheet = args.onCloseSheet,
     ) {
-        SettingsToggleRow(
-            title = "Require confirmation to show reader",
-            checked = args.settings.readerRequireConfirmation,
-            onToggle = args.onToggleConfirm,
-        )
-        ReaderAppearanceHeader()
-        ReaderThemeButtons(settings = args.settings, onSelectTheme = args.onSelectTheme)
-        Spacer(modifier = Modifier.height(16.dp))
-        ReaderTextSizeSection(settings = args.settings, onTextSizeChange = args.onTextSizeChange)
-        ReaderPreview(settings = args.settings)
-        ReaderCssSection(settings = args.settings)
-        Spacer(modifier = Modifier.height(16.dp))
+        item {
+            SettingsToggleRow(
+                title = "Require confirmation to show reader",
+                checked = args.settings.readerRequireConfirmation,
+                onToggle = args.onToggleConfirm,
+            )
+        }
+        item { ReaderAppearanceHeader() }
+        item { ReaderThemeButtons(settings = args.settings, onSelectTheme = args.onSelectTheme) }
+        item { Spacer(modifier = Modifier.height(16.dp)) }
+        item { ReaderTextSizeSection(settings = args.settings, onTextSizeChange = args.onTextSizeChange) }
+        item { ReaderPreview(settings = args.settings) }
+        item { ReaderCssSection(settings = args.settings) }
+        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }

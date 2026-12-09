@@ -276,7 +276,7 @@ public fun AdvancedScreen(
         onBack = onBack,
         onCloseSheet = onCloseSheet,
     ) {
-        AdvancedToggleRows(settings = settings, onToggle = onToggle)
+        item { AdvancedToggleRows(settings = settings, onToggle = onToggle) }
     }
 }
 

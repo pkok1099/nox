@@ -53,7 +53,7 @@ internal fun PrivacyScreenImpl(args: PrivacyScreenArgs) {
         onBack = args.onBack,
         onCloseSheet = args.onCloseSheet,
     ) {
-        PrivacyToggleRows(args)
+        item { PrivacyToggleRows(args) }
     }
 }
 

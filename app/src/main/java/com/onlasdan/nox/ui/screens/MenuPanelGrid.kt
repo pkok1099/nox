@@ -6,13 +6,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -39,7 +34,7 @@ import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 
 /** Renders the menu icon grid with its motion specs and status flags. */
 @Composable
-internal fun ColumnScope.MenuPanelGrid(state: MenuPanelState, status: MenuGridStatus) {
+internal fun MenuPanelGrid(state: MenuPanelState, status: MenuGridStatus) {
     NoxStandardMotionTheme {
         @OptIn(ExperimentalMaterial3ExpressiveApi::class)
         val fastEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
@@ -59,12 +54,12 @@ internal fun ColumnScope.MenuPanelGrid(state: MenuPanelState, status: MenuGridSt
 
 /** Renders the menu icon grid and its drag tooltip. */
 @Composable
-private fun ColumnScope.MenuGridLazyGrid(
+private fun MenuGridLazyGrid(
     state: MenuPanelState,
     status: MenuGridStatus,
     motion: MenuTileMotion,
 ) {
-    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             state = state.dependencies.gridState,
             columns = GridCells.Fixed(MENU_GRID_COLUMNS),

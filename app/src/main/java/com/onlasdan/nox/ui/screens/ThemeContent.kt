@@ -100,11 +100,13 @@ internal fun ThemeSettingsScreenImpl(args: ThemeSettingsScreenArgs) {
         onBack = args.onBack,
         onCloseSheet = args.onCloseSheet,
     ) {
-        ThemeModeRows(
-            settings = args.settings,
-            onToggleNightMode = args.onToggleNightMode,
-            onToggleDynamicColor = args.onToggleDynamicColor,
-        )
-        ThemeBlurRow(settings = args.settings, onToggleBlurEffect = args.onToggleBlurEffect)
+        item {
+            ThemeModeRows(
+                settings = args.settings,
+                onToggleNightMode = args.onToggleNightMode,
+                onToggleDynamicColor = args.onToggleDynamicColor,
+            )
+        }
+        item { ThemeBlurRow(settings = args.settings, onToggleBlurEffect = args.onToggleBlurEffect) }
     }
 }

@@ -202,7 +202,7 @@ internal fun FontSettingsScreenImpl(args: FontSettingsScreenArgs) {
         onBack = args.onBack,
         onCloseSheet = args.onCloseSheet,
     ) {
-        FontSettingsRows(args, fontOptions)
+        item { FontSettingsRows(args, fontOptions) }
     }
 }
 

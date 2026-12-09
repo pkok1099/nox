@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,8 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Code
@@ -198,20 +198,19 @@ private fun ColumnScope.ScriptsBodyColumn(args: ScriptsColumnArgs) {
     val data = args.data
     val actions = args.actions
     val editor = args.editor
-    Column(
+    LazyColumn(
         modifier =
             Modifier
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        ScriptsTopRows(data, actions)
-        Spacer(modifier = Modifier.height(8.dp))
-        ScriptsListSection(data.scripts, actions) { editor.openEditor(it) }
-        Spacer(modifier = Modifier.height(24.dp))
+        item { ScriptsTopRows(data, actions) }
+        item { Spacer(modifier = Modifier.height(8.dp)) }
+        ScriptsListItems(data.scripts, actions) { editor.openEditor(it) }
     }
 }
 

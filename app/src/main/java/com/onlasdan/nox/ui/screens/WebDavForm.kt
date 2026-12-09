@@ -3,14 +3,12 @@ package com.onlasdan.nox.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -38,21 +36,22 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 /** The content column of the WebDAV sync screen. */
 @Composable
 internal fun ColumnScope.WebDavSyncColumn(form: WebDavForm, ops: WebDavSyncOps) {
-    Column(
+    LazyColumn(
         modifier =
             Modifier
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        WebDavFormFields(form)
-        WebDavFormActions(form, ops)
-        HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
-        WebDavBackupSection(ops)
-        Spacer(modifier = Modifier.height(24.dp))
+        item { WebDavFormFields(form) }
+        item { WebDavFormActions(form, ops) }
+        item {
+            HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        item { WebDavBackupSection(ops) }
     }
 }
 

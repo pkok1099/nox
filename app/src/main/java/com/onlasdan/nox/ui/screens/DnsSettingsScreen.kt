@@ -4,14 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -99,26 +100,25 @@ internal fun DnsSettingsContent(state: DnsSettingsState) {
  */
 @Composable
 private fun ColumnScope.DnsSettingsSections(state: DnsSettingsState) {
-    Column(
+    LazyColumn(
         modifier =
             Modifier
                 .widthIn(max = 600.dp)
                 .align(Alignment.CenterHorizontally)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
     ) {
-        DnsStatusCard(state)
-        DnsSectionLabel("PILIH PENYEDIA DNS", Modifier.padding(top = 4.dp))
-        DnsProviderMode.entries.forEach { mode ->
+        item { DnsStatusCard(state) }
+        item { DnsSectionLabel("PILIH PENYEDIA DNS", Modifier.padding(top = 4.dp)) }
+        items(DnsProviderMode.entries) { mode ->
             DnsProviderRow(state, mode)
         }
-        DnsCustomSection(state)
-        Spacer(modifier = Modifier.height(4.dp))
-        DnsSectionLabel("UJI RESOLUSI DNS LANGSUNG")
-        DnsTestSection(state)
-        Spacer(modifier = Modifier.height(16.dp))
+        item { DnsCustomSection(state) }
+        item { Spacer(modifier = Modifier.height(4.dp)) }
+        item { DnsSectionLabel("UJI RESOLUSI DNS LANGSUNG") }
+        item { DnsTestSection(state) }
     }
 }
 
