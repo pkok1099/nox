@@ -76,6 +76,12 @@ internal class WebDavSyncHandler(
             includeSettings = draft.syncSettings,
             includeScripts = true,
             includeAdFilters = true,
+            includeHistory = true,
+            includeTabs = true,
+            includeDownloads = true,
+            includeSavedPasswords = true,
+            includeSavedPages = true,
+            includeSearchHistory = true,
         )
 
     /**
@@ -148,6 +154,12 @@ internal class WebDavSyncHandler(
                 importSettings = draft.syncSettings,
                 importScripts = true,
                 importAdFilters = true,
+                importHistory = true,
+                importTabs = true,
+                importDownloads = true,
+                importSavedPasswords = true,
+                importSavedPages = true,
+                importSearchHistory = true,
             )
         }.getOrElse { "Format backup tidak valid." }
 

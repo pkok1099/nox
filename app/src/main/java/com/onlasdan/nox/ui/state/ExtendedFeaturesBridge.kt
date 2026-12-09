@@ -11,6 +11,7 @@ import com.onlasdan.nox.data.local.SavedPasswordEntity
 import com.onlasdan.nox.data.local.SearchHistoryEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.WebDavSyncSettings
+import com.onlasdan.nox.data.repository.FullBackupSelection
 
 /**
  * The extended features state.
@@ -357,11 +358,11 @@ public data class ExtendedFeaturesActions(
     /**
      * The on export full backup of the extended features actions.
      */
-    val onExportFullBackup: (Uri) -> Unit = {},
+    val onExportFullBackup: (Uri, FullBackupSelection) -> Unit = { _, _ -> },
     /**
      * The on import full backup of the extended features actions.
      */
-    val onImportFullBackup: (Uri) -> Unit = {},
+    val onImportFullBackup: (Uri, FullBackupSelection) -> Unit = { _, _ -> },
     /**
      * The on copy text of the extended features actions.
      */

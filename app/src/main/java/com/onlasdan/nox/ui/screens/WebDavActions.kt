@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.data.model.WebDavSyncSettings
+import com.onlasdan.nox.data.repository.FullBackupSelection
+import com.onlasdan.nox.ui.components.NoxCheckboxRow
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -133,12 +135,75 @@ internal fun WebDavBackupSection(ops: WebDavSyncOps) {
         color = colors.ink,
     )
     Text(
-        text = "Mencakup bookmarks, favorites, settings, userscripts, dan ad filters dalam satu file JSON.",
+        text = "Pilih jenis data yang disertakan dalam satu file JSON. Kata sandi tersimpan hanya dalam bentuk terenkripsi.",
         fontSize = 12.sp,
         color = colors.muted,
     )
+    WebDavBackupSelectionCheckboxes(ops)
     WebDavExportRow(ops)
     WebDavImportRow(ops)
+}
+
+/** Renders one checkbox per data type of the local backup selection. */
+@Composable
+private fun WebDavBackupSelectionCheckboxes(ops: WebDavSyncOps) {
+    val selection = ops.backupSelection.value
+    val update = { next: FullBackupSelection -> ops.backupSelection.value = next }
+    NoxCheckboxRow(
+        label = "Favorites",
+        checked = selection.favorites,
+        onToggle = { update(selection.copy(favorites = !selection.favorites)) },
+    )
+    NoxCheckboxRow(
+        label = "Bookmarks",
+        checked = selection.bookmarks,
+        onToggle = { update(selection.copy(bookmarks = !selection.bookmarks)) },
+    )
+    NoxCheckboxRow(
+        label = "Settings",
+        checked = selection.settings,
+        onToggle = { update(selection.copy(settings = !selection.settings)) },
+    )
+    NoxCheckboxRow(
+        label = "Scripts",
+        checked = selection.scripts,
+        onToggle = { update(selection.copy(scripts = !selection.scripts)) },
+    )
+    NoxCheckboxRow(
+        label = "Ad filters",
+        checked = selection.adFilters,
+        onToggle = { update(selection.copy(adFilters = !selection.adFilters)) },
+    )
+    NoxCheckboxRow(
+        label = "History",
+        checked = selection.history,
+        onToggle = { update(selection.copy(history = !selection.history)) },
+    )
+    NoxCheckboxRow(
+        label = "Tabs",
+        checked = selection.tabs,
+        onToggle = { update(selection.copy(tabs = !selection.tabs)) },
+    )
+    NoxCheckboxRow(
+        label = "Downloads",
+        checked = selection.downloads,
+        onToggle = { update(selection.copy(downloads = !selection.downloads)) },
+    )
+    NoxCheckboxRow(
+        label = "Saved passwords",
+        checked = selection.savedPasswords,
+        onToggle = { update(selection.copy(savedPasswords = !selection.savedPasswords)) },
+    )
+    NoxCheckboxRow(
+        label = "Saved pages",
+        checked = selection.savedPages,
+        onToggle = { update(selection.copy(savedPages = !selection.savedPages)) },
+    )
+    NoxCheckboxRow(
+        label = "Search history",
+        checked = selection.searchHistory,
+        onToggle = { update(selection.copy(searchHistory = !selection.searchHistory)) },
+    )
 }
 
 /** Renders the export backup row of the WebDAV screen. */

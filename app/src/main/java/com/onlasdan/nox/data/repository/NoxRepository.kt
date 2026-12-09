@@ -140,14 +140,193 @@ public data class ExportedAdSubscription(
 )
 
 /**
+ * The exported history entry.
+ */
+@Serializable
+public data class ExportedHistoryEntry(
+    /**
+     * The title of the exported history entry.
+     */
+    val title: String,
+    /**
+     * The URL of the exported history entry.
+     */
+    val url: String,
+    /**
+     * The domain of the exported history entry.
+     */
+    val domain: String,
+    /**
+     * The visited at of the exported history entry.
+     */
+    val visitedAt: Long = 0L,
+)
+
+/**
+ * The exported tab.
+ */
+@Serializable
+public data class ExportedTab(
+    /**
+     * The id of the exported tab.
+     */
+    val id: Long,
+    /**
+     * The title of the exported tab.
+     */
+    val title: String,
+    /**
+     * The URL of the exported tab.
+     */
+    val url: String,
+    /**
+     * The domain of the exported tab.
+     */
+    val domain: String,
+    /**
+     * Whether it is homepage.
+     */
+    val isHomepage: Boolean = true,
+    /**
+     * Whether it is active.
+     */
+    val isActive: Boolean = false,
+    /**
+     * Whether it is desktop site.
+     */
+    val isDesktopSite: Boolean = false,
+    /**
+     * The position of the exported tab.
+     */
+    val position: Int = 0,
+)
+
+/**
+ * The exported download record. Only the record is backed up, not the
+ * downloaded file itself.
+ */
+@Serializable
+public data class ExportedDownload(
+    /**
+     * The file name of the exported download.
+     */
+    val fileName: String,
+    /**
+     * The URL of the exported download.
+     */
+    val url: String,
+    /**
+     * The mime type of the exported download.
+     */
+    val mimeType: String,
+    /**
+     * The size bytes of the exported download.
+     */
+    val sizeBytes: Long = 0L,
+    /**
+     * The status of the exported download.
+     */
+    val status: String = "Selesai",
+    /**
+     * The created at of the exported download.
+     */
+    val createdAt: Long = 0L,
+)
+
+/**
+ * The exported saved password. The password is stored exactly as saved
+ * (the encrypted `enc_v1:` form) and is never decrypted for backup.
+ */
+@Serializable
+public data class ExportedSavedPassword(
+    /**
+     * The title of the exported saved password.
+     */
+    val title: String,
+    /**
+     * The domain of the exported saved password.
+     */
+    val domain: String,
+    /**
+     * The URL of the exported saved password.
+     */
+    val url: String,
+    /**
+     * The username of the exported saved password.
+     */
+    val username: String,
+    /**
+     * The encrypted password of the exported saved password.
+     */
+    val encryptedPassword: String,
+    /**
+     * The created at of the exported saved password.
+     */
+    val createdAt: Long = 0L,
+    /**
+     * The updated at of the exported saved password.
+     */
+    val updatedAt: Long = 0L,
+)
+
+/**
+ * The exported saved page record. Only the record is backed up, not the
+ * offline archive file itself.
+ */
+@Serializable
+public data class ExportedSavedPage(
+    /**
+     * The title of the exported saved page.
+     */
+    val title: String,
+    /**
+     * The URL of the exported saved page.
+     */
+    val url: String,
+    /**
+     * The domain of the exported saved page.
+     */
+    val domain: String,
+    /**
+     * The file path of the exported saved page.
+     */
+    val filePath: String,
+    /**
+     * The size bytes of the exported saved page.
+     */
+    val sizeBytes: Long = 0L,
+    /**
+     * The saved at of the exported saved page.
+     */
+    val savedAt: Long = 0L,
+)
+
+/**
+ * The exported search history entry.
+ */
+@Serializable
+public data class ExportedSearchHistory(
+    /**
+     * The query of the exported search history entry.
+     */
+    val query: String,
+    /**
+     * The searched at of the exported search history entry.
+     */
+    val searchedAt: Long = 0L,
+)
+
+/**
  * The full backup payload.
  */
 @Serializable
 public data class FullBackupPayload(
     /**
-     * The version of the full backup payload.
+     * The version of the full backup payload. Version 2 adds history,
+     * tabs, downloads, saved passwords, saved pages and search history;
+     * version 1 files still decode because the new fields default empty.
      */
-    val version: Int = 1,
+    val version: Int = 2,
     /**
      * The exported at of the full backup payload.
      */
@@ -176,6 +355,81 @@ public data class FullBackupPayload(
      * The list of ad subscriptions.
      */
     val adSubscriptions: List<ExportedAdSubscription> = emptyList(),
+    /**
+     * The list of history entries.
+     */
+    val history: List<ExportedHistoryEntry> = emptyList(),
+    /**
+     * The list of tabs.
+     */
+    val tabs: List<ExportedTab> = emptyList(),
+    /**
+     * The list of downloads.
+     */
+    val downloads: List<ExportedDownload> = emptyList(),
+    /**
+     * The list of saved passwords (encrypted form only).
+     */
+    val savedPasswords: List<ExportedSavedPassword> = emptyList(),
+    /**
+     * The list of saved pages.
+     */
+    val savedPages: List<ExportedSavedPage> = emptyList(),
+    /**
+     * The list of search history entries.
+     */
+    val searchHistory: List<ExportedSearchHistory> = emptyList(),
+)
+
+/**
+ * The per-type selection of a full backup export or import. Every type
+ * defaults to included; the backup UI exposes one toggle per type.
+ */
+public data class FullBackupSelection(
+    /**
+     * Whether favorites are included.
+     */
+    val favorites: Boolean = true,
+    /**
+     * Whether bookmarks are included.
+     */
+    val bookmarks: Boolean = true,
+    /**
+     * Whether settings are included.
+     */
+    val settings: Boolean = true,
+    /**
+     * Whether user scripts are included.
+     */
+    val scripts: Boolean = true,
+    /**
+     * Whether ad filters are included.
+     */
+    val adFilters: Boolean = true,
+    /**
+     * Whether history is included.
+     */
+    val history: Boolean = true,
+    /**
+     * Whether tabs are included.
+     */
+    val tabs: Boolean = true,
+    /**
+     * Whether downloads are included.
+     */
+    val downloads: Boolean = true,
+    /**
+     * Whether saved passwords are included.
+     */
+    val savedPasswords: Boolean = true,
+    /**
+     * Whether saved pages are included.
+     */
+    val savedPages: Boolean = true,
+    /**
+     * Whether search history is included.
+     */
+    val searchHistory: Boolean = true,
 )
 
 /**
@@ -240,6 +494,12 @@ public class NoxRepository(
         content.adFilterSubscriptionDao,
         core.settingsRepository,
         repositoryJson,
+        core.historyDao,
+        core.tabDao,
+        core.downloadDao,
+        content.savedPasswordDao,
+        content.savedPageDao,
+        content.searchHistoryDao,
     ),
     BackupImportOperations by BackupImporter(
         core.bookmarkDao,
@@ -247,6 +507,12 @@ public class NoxRepository(
         content.adFilterSubscriptionDao,
         repositoryJson,
         BackupSettingsImporter(core.settingsRepository),
+        core.historyDao,
+        core.tabDao,
+        core.downloadDao,
+        content.savedPasswordDao,
+        content.savedPageDao,
+        content.searchHistoryDao,
     ),
     HistoryOperations by HistoryStore(core.historyDao, content.searchHistoryDao),
     DownloadOperations by DownloadStore(core.downloadDao),

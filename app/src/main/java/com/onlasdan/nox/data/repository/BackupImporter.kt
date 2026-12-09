@@ -4,6 +4,18 @@ import com.onlasdan.nox.data.local.AdFilterSubscriptionDao
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.local.BookmarkDao
 import com.onlasdan.nox.data.local.BookmarkEntity
+import com.onlasdan.nox.data.local.DownloadDao
+import com.onlasdan.nox.data.local.DownloadEntity
+import com.onlasdan.nox.data.local.HistoryDao
+import com.onlasdan.nox.data.local.HistoryEntity
+import com.onlasdan.nox.data.local.SavedPageDao
+import com.onlasdan.nox.data.local.SavedPageEntity
+import com.onlasdan.nox.data.local.SavedPasswordDao
+import com.onlasdan.nox.data.local.SavedPasswordEntity
+import com.onlasdan.nox.data.local.SearchHistoryDao
+import com.onlasdan.nox.data.local.SearchHistoryEntity
+import com.onlasdan.nox.data.local.TabDao
+import com.onlasdan.nox.data.local.TabEntity
 import com.onlasdan.nox.data.local.UserScriptDao
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.local.encodeBookmarkTags
@@ -21,6 +33,12 @@ public interface BackupImportOperations {
         importSettings: Boolean = true,
         importScripts: Boolean = true,
         importAdFilters: Boolean = true,
+        importHistory: Boolean = true,
+        importTabs: Boolean = true,
+        importDownloads: Boolean = true,
+        importSavedPasswords: Boolean = true,
+        importSavedPages: Boolean = true,
+        importSearchHistory: Boolean = true,
     ): String
 }
 
@@ -31,6 +49,12 @@ internal class BackupImporter(
     private val adFilterSubscriptionDao: AdFilterSubscriptionDao,
     private val json: Json,
     private val settingsImporter: BackupSettingsImporter,
+    private val historyDao: HistoryDao,
+    private val tabDao: TabDao,
+    private val downloadDao: DownloadDao,
+    private val savedPasswordDao: SavedPasswordDao,
+    private val savedPageDao: SavedPageDao,
+    private val searchHistoryDao: SearchHistoryDao,
 ) : BackupImportOperations {
     override suspend fun importFullBackupJson(
         raw: String,
@@ -39,13 +63,37 @@ internal class BackupImporter(
         importSettings: Boolean,
         importScripts: Boolean,
         importAdFilters: Boolean,
+        importHistory: Boolean,
+        importTabs: Boolean,
+        importDownloads: Boolean,
+        importSavedPasswords: Boolean,
+        importSavedPages: Boolean,
+        importSearchHistory: Boolean,
     ): String {
         val payload = json.decodeFromString<FullBackupPayload>(raw)
         val addedBookmarks = importBackupBookmarks(payload, importFavorites, importBookmarks)
         val addedScripts = importBackupScripts(payload, importScripts)
         val addedSubs = importBackupSubscriptions(payload, importAdFilters)
+        val addedHistory = importBackupHistory(payload, importHistory)
+        val addedTabs = importBackupTabs(payload, importTabs)
+        val addedDownloads = importBackupDownloads(payload, importDownloads)
+        val addedPasswords = importBackupSavedPasswords(payload, importSavedPasswords)
+        val addedPages = importBackupSavedPages(payload, importSavedPages)
+        val addedSearches = importBackupSearchHistory(payload, importSearchHistory)
         settingsImporter.importBackupSettings(payload, importSettings, importAdFilters)
-        return "$addedBookmarks bookmark, $addedScripts script, $addedSubs filter dipulihkan."
+        val parts =
+            listOf(
+                "$addedBookmarks bookmark",
+                "$addedScripts script",
+                "$addedSubs filter",
+                "$addedHistory riwayat",
+                "$addedTabs tab",
+                "$addedDownloads unduhan",
+                "$addedPasswords kata sandi",
+                "$addedPages halaman tersimpan",
+                "$addedSearches pencarian",
+            )
+        return "${parts.joinToString(", ")} dipulihkan."
     }
 
     /** Imports the bookmarks of a full backup; returns how many were added. */
@@ -147,5 +195,161 @@ internal class BackupImporter(
             }
         }
         return addedSubs
+    }
+
+    /** Imports the history entries of a full backup; returns how many were added. */
+    private suspend fun importBackupHistory(payload: FullBackupPayload, importHistory: Boolean): Int {
+        if (!importHistory || payload.history.isEmpty()) {
+            return 0
+        }
+        val existing = historyDao.getAllSnapshot().map { it.url to it.visitedAt }.toSet()
+        var added = 0
+        payload.history.forEach { h ->
+            val isNew = h.url.isNotBlank() && (h.url to h.visitedAt) !in existing
+            if (isNew) {
+                historyDao.insert(
+                    HistoryEntity(
+                        title = h.title,
+                        url = h.url,
+                        domain = h.domain.ifBlank { UrlHelper.extractDomain(h.url) },
+                        visitedAt = resolvedCreatedAt(h.visitedAt),
+                    ),
+                )
+                added++
+            }
+        }
+        return added
+    }
+
+    /** Imports the tabs of a full backup; returns how many were added. Tabs with an existing id are skipped. */
+    private suspend fun importBackupTabs(payload: FullBackupPayload, importTabs: Boolean): Int {
+        if (!importTabs || payload.tabs.isEmpty()) {
+            return 0
+        }
+        val existingIds = tabDao.getAllSnapshot().map { it.id }.toSet()
+        val newTabs =
+            payload.tabs.filter { t ->
+                t.url.isNotBlank() && t.id !in existingIds
+            }.map { t ->
+                TabEntity(
+                    id = t.id,
+                    title = t.title,
+                    url = t.url,
+                    domain = t.domain.ifBlank { UrlHelper.extractDomain(t.url) },
+                    isHomepage = t.isHomepage,
+                    isActive = t.isActive,
+                    isIncognito = false,
+                    isDesktopSite = t.isDesktopSite,
+                    position = t.position,
+                )
+            }
+        if (newTabs.isNotEmpty()) {
+            tabDao.upsertAll(newTabs)
+        }
+        return newTabs.size
+    }
+
+    /** Imports the download records of a full backup; returns how many were added. */
+    private suspend fun importBackupDownloads(payload: FullBackupPayload, importDownloads: Boolean): Int {
+        if (!importDownloads || payload.downloads.isEmpty()) {
+            return 0
+        }
+        val existing = downloadDao.getAllSnapshot().map { it.url to it.createdAt }.toSet()
+        var added = 0
+        payload.downloads.forEach { d ->
+            val isNew = d.url.isNotBlank() && (d.url to d.createdAt) !in existing
+            if (isNew) {
+                downloadDao.insert(
+                    DownloadEntity(
+                        fileName = d.fileName,
+                        url = d.url,
+                        mimeType = d.mimeType,
+                        sizeBytes = d.sizeBytes,
+                        status = d.status,
+                        createdAt = resolvedCreatedAt(d.createdAt),
+                    ),
+                )
+                added++
+            }
+        }
+        return added
+    }
+
+    /**
+     * Imports the saved passwords of a full backup; returns how many were added.
+     * The encrypted password is stored exactly as backed up (`enc_v1:`) and never decrypted.
+     */
+    private suspend fun importBackupSavedPasswords(payload: FullBackupPayload, importSavedPasswords: Boolean): Int {
+        if (!importSavedPasswords || payload.savedPasswords.isEmpty()) {
+            return 0
+        }
+        val existing = savedPasswordDao.getAllSnapshot().map { it.domain to it.username }.toSet()
+        var added = 0
+        payload.savedPasswords.forEach { p ->
+            val isNew = p.encryptedPassword.isNotBlank() && (p.domain to p.username) !in existing
+            if (isNew) {
+                savedPasswordDao.upsert(
+                    SavedPasswordEntity(
+                        title = p.title,
+                        domain = p.domain,
+                        url = p.url,
+                        username = p.username,
+                        encryptedPassword = p.encryptedPassword,
+                        createdAt = resolvedCreatedAt(p.createdAt),
+                        updatedAt = resolvedCreatedAt(p.updatedAt),
+                    ),
+                )
+                added++
+            }
+        }
+        return added
+    }
+
+    /** Imports the saved page records of a full backup; returns how many were added. */
+    private suspend fun importBackupSavedPages(payload: FullBackupPayload, importSavedPages: Boolean): Int {
+        if (!importSavedPages || payload.savedPages.isEmpty()) {
+            return 0
+        }
+        val existingUrls = savedPageDao.getAllSnapshot().map { it.url }.toSet()
+        var added = 0
+        payload.savedPages.forEach { p ->
+            val isNew = p.url.isNotBlank() && p.url !in existingUrls
+            if (isNew) {
+                savedPageDao.insert(
+                    SavedPageEntity(
+                        title = p.title,
+                        url = p.url,
+                        domain = p.domain.ifBlank { UrlHelper.extractDomain(p.url) },
+                        filePath = p.filePath,
+                        sizeBytes = p.sizeBytes,
+                        savedAt = resolvedCreatedAt(p.savedAt),
+                    ),
+                )
+                added++
+            }
+        }
+        return added
+    }
+
+    /** Imports the search history entries of a full backup; returns how many were added. */
+    private suspend fun importBackupSearchHistory(payload: FullBackupPayload, importSearchHistory: Boolean): Int {
+        if (!importSearchHistory || payload.searchHistory.isEmpty()) {
+            return 0
+        }
+        val existing = searchHistoryDao.getAllSnapshot().map { it.query to it.searchedAt }.toSet()
+        var added = 0
+        payload.searchHistory.forEach { s ->
+            val isNew = s.query.isNotBlank() && (s.query to s.searchedAt) !in existing
+            if (isNew) {
+                searchHistoryDao.insert(
+                    SearchHistoryEntity(
+                        query = s.query,
+                        searchedAt = resolvedCreatedAt(s.searchedAt),
+                    ),
+                )
+                added++
+            }
+        }
+        return added
     }
 }

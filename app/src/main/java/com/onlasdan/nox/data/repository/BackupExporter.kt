@@ -2,6 +2,12 @@ package com.onlasdan.nox.data.repository
 
 import com.onlasdan.nox.data.local.AdFilterSubscriptionDao
 import com.onlasdan.nox.data.local.BookmarkDao
+import com.onlasdan.nox.data.local.DownloadDao
+import com.onlasdan.nox.data.local.HistoryDao
+import com.onlasdan.nox.data.local.SavedPageDao
+import com.onlasdan.nox.data.local.SavedPasswordDao
+import com.onlasdan.nox.data.local.SearchHistoryDao
+import com.onlasdan.nox.data.local.TabDao
 import com.onlasdan.nox.data.local.UserScriptDao
 import com.onlasdan.nox.data.local.tagList
 import com.onlasdan.nox.data.model.NoxSettings
@@ -19,6 +25,12 @@ public interface BackupExportOperations {
         includeSettings: Boolean = true,
         includeScripts: Boolean = true,
         includeAdFilters: Boolean = true,
+        includeHistory: Boolean = true,
+        includeTabs: Boolean = true,
+        includeDownloads: Boolean = true,
+        includeSavedPasswords: Boolean = true,
+        includeSavedPages: Boolean = true,
+        includeSearchHistory: Boolean = true,
     ): String
 }
 
@@ -29,6 +41,12 @@ internal class BackupExporter(
     private val adFilterSubscriptionDao: AdFilterSubscriptionDao,
     private val settingsRepository: SettingsRepository,
     private val json: Json,
+    private val historyDao: HistoryDao,
+    private val tabDao: TabDao,
+    private val downloadDao: DownloadDao,
+    private val savedPasswordDao: SavedPasswordDao,
+    private val savedPageDao: SavedPageDao,
+    private val searchHistoryDao: SearchHistoryDao,
 ) : BackupExportOperations {
     override suspend fun exportFullBackupJson(
         includeFavorites: Boolean,
@@ -36,6 +54,12 @@ internal class BackupExporter(
         includeSettings: Boolean,
         includeScripts: Boolean,
         includeAdFilters: Boolean,
+        includeHistory: Boolean,
+        includeTabs: Boolean,
+        includeDownloads: Boolean,
+        includeSavedPasswords: Boolean,
+        includeSavedPages: Boolean,
+        includeSearchHistory: Boolean,
     ): String {
         val cfg = settingsRepository.settings.first()
         val allBookmarks = exportedBackupBookmarks(includeFavorites, includeBookmarks)
@@ -48,6 +72,12 @@ internal class BackupExporter(
                 customAdFilters = exportedCustomAdFilters(cfg, includeAdFilters),
                 customCosmeticAdSelectors = exportedCustomCosmeticSelectors(cfg, includeAdFilters),
                 adSubscriptions = exportedBackupSubscriptions(includeAdFilters),
+                history = exportedBackupHistory(includeHistory),
+                tabs = exportedBackupTabs(includeTabs),
+                downloads = exportedBackupDownloads(includeDownloads),
+                savedPasswords = exportedBackupSavedPasswords(includeSavedPasswords),
+                savedPages = exportedBackupSavedPages(includeSavedPages),
+                searchHistory = exportedBackupSearchHistory(includeSearchHistory),
             )
         return json.encodeToString(FullBackupPayload.serializer(), payload)
     }
@@ -99,6 +129,69 @@ internal class BackupExporter(
         if (includeAdFilters) {
             adFilterSubscriptionDao.getAllSnapshot().map {
                 ExportedAdSubscription(it.name, it.url, it.enabled)
+            }
+        } else {
+            emptyList()
+        }
+
+    /** Returns the history entries selected for a full backup export. */
+    private suspend fun exportedBackupHistory(includeHistory: Boolean): List<ExportedHistoryEntry> =
+        if (includeHistory) {
+            historyDao.getAllSnapshot().map {
+                ExportedHistoryEntry(it.title, it.url, it.domain, it.visitedAt)
+            }
+        } else {
+            emptyList()
+        }
+
+    /** Returns the tabs selected for a full backup export. Incognito tabs are never persisted. */
+    private suspend fun exportedBackupTabs(includeTabs: Boolean): List<ExportedTab> =
+        if (includeTabs) {
+            tabDao.getAllSnapshot().filter { !it.isIncognito }.map {
+                ExportedTab(it.id, it.title, it.url, it.domain, it.isHomepage, it.isActive, it.isDesktopSite, it.position)
+            }
+        } else {
+            emptyList()
+        }
+
+    /** Returns the download records selected for a full backup export. */
+    private suspend fun exportedBackupDownloads(includeDownloads: Boolean): List<ExportedDownload> =
+        if (includeDownloads) {
+            downloadDao.getAllSnapshot().map {
+                ExportedDownload(it.fileName, it.url, it.mimeType, it.sizeBytes, it.status, it.createdAt)
+            }
+        } else {
+            emptyList()
+        }
+
+    /**
+     * Returns the saved passwords selected for a full backup export.
+     * The encrypted password is copied as stored (`enc_v1:`) and never decrypted.
+     */
+    private suspend fun exportedBackupSavedPasswords(includeSavedPasswords: Boolean): List<ExportedSavedPassword> =
+        if (includeSavedPasswords) {
+            savedPasswordDao.getAllSnapshot().map {
+                ExportedSavedPassword(it.title, it.domain, it.url, it.username, it.encryptedPassword, it.createdAt, it.updatedAt)
+            }
+        } else {
+            emptyList()
+        }
+
+    /** Returns the saved page records selected for a full backup export. */
+    private suspend fun exportedBackupSavedPages(includeSavedPages: Boolean): List<ExportedSavedPage> =
+        if (includeSavedPages) {
+            savedPageDao.getAllSnapshot().map {
+                ExportedSavedPage(it.title, it.url, it.domain, it.filePath, it.sizeBytes, it.savedAt)
+            }
+        } else {
+            emptyList()
+        }
+
+    /** Returns the search history entries selected for a full backup export. */
+    private suspend fun exportedBackupSearchHistory(includeSearchHistory: Boolean): List<ExportedSearchHistory> =
+        if (includeSearchHistory) {
+            searchHistoryDao.getAllSnapshot().map {
+                ExportedSearchHistory(it.query, it.searchedAt)
             }
         } else {
             emptyList()
