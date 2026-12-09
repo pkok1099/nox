@@ -6,6 +6,7 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -124,7 +125,7 @@ private fun MorphPillAnimatedVisibility(
 ) {
     AnimatedVisibility(
         visible = state.topState.visible,
-        enter = slideInVertically { it },
+        enter = if (state.topState.isExpanded) EnterTransition.None else slideInVertically { it },
         exit = slideOutVertically { it },
         modifier = Modifier.fillMaxSize(),
     ) {

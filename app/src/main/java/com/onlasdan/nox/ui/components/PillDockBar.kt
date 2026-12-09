@@ -61,9 +61,13 @@ internal fun pillDockTabsIcon(bottomDockIsHistory: Boolean): ImageVector =
  * Collapse button of the expanded pill dock bar.
  */
 @Composable
-internal fun PillDockCollapseButton(onCollapsePill: () -> Unit) {
+internal fun PillDockCollapseButton(
+    onCollapsePill: () -> Unit,
+    enabled: Boolean = true,
+) {
     IconButton(
         onClick = onCollapsePill,
+        enabled = enabled,
         modifier = Modifier.size(48.dp).testTag("pill_dock_collapse"),
     ) {
         Icon(

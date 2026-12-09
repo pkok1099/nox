@@ -92,7 +92,7 @@ internal fun rememberPillFreeDragController(
     sheetKey: String,
 ): PillFreeDragController {
     val dragScope = rememberCoroutineScope()
-    val topOffsetAnim = remember { Animatable(geometry.halfTopOffsetPx) }
+    val topOffsetAnim = remember(sheetKey) { Animatable(geometry.halfTopOffsetPx) }
     val slideDismissedFiredState = remember(isMenuSheet, sheetKey) { mutableStateOf(false) }
     val isActivelyDraggingState = remember(sheetKey) { mutableStateOf(false) }
     val nonMenuDragAnim = remember(sheetKey) { Animatable(0f) }

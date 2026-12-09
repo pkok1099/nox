@@ -27,7 +27,6 @@ internal data class MenuActionDeps(
 internal val MORPH_MENU_DESTINATIONS: Map<String, Pair<MorphSheet, NoxRoute>> =
     mapOf(
         MENU_LABEL_BOOKMARKS to (MorphSheet.Bookmarks to NoxRoute.Bookmarks),
-        "History" to (MorphSheet.History to NoxRoute.History),
         "Downloads" to (MorphSheet.Downloads to NoxRoute.Downloads),
         "Tools" to (MorphSheet.Tools to NoxRoute.Tools),
         "Site configuration" to (MorphSheet.SiteConfig to NoxRoute.SiteConfig),
@@ -59,6 +58,13 @@ internal val SIMPLE_MENU_ACTIONS: Map<String, (MenuActionDeps) -> Unit> =
         "Save" to { deps -> deps.viewModel.savedPageHandler.saveActivePageOffline() },
         "Game mode" to { deps -> deps.viewModel.uiModeHandler.toggleGameMode() },
         "AI" to { deps -> deps.viewModel.toastManager.showToast("Fitur AI dinonaktifkan sesuai preferensi.") },
+        "History" to { deps ->
+            if (deps.isAtBrowserRoot) {
+                deps.viewModel.sheetHandler.selectMorphRoot(MorphSheet.History)
+            } else {
+                deps.navController.navigate(NoxRoute.History) { launchSingleTop = true }
+            }
+        },
         "Settings" to { deps ->
             if (deps.isAtBrowserRoot) {
                 deps.viewModel.sheetHandler.selectMorphRoot(MorphSheet.Settings)

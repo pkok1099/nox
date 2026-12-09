@@ -79,7 +79,6 @@ private fun shouldSnapToHalfForIme(controller: PillFreeDragController, isImeOpen
     controller.isMenuSheet &&
         !isImeOpen &&
         !controller.slideDismissedFiredState.value &&
-        controller.dragState.topOffsetAnim.value > 2f &&
         !controller.dragState.topOffsetAnim.isRunning
 
 /**

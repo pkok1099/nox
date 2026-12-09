@@ -76,7 +76,7 @@ internal const val FLING_COLLAPSE_VELOCITY = 600f
 
 internal const val HALF = 0.5f
 
-internal const val MIN_PANEL_CORNER_RADIUS_DP = 8
+internal const val MIN_PANEL_CORNER_RADIUS_DP = 24
 
 internal const val MAX_PANEL_CORNER_RADIUS_DP = 32
 
