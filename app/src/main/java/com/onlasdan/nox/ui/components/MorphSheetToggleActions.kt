@@ -125,6 +125,8 @@ internal fun buildSheetContentState(
     MorphSheetContentState(
         tabs = state.tabs,
         activeTab = state.activeTab,
+        tabsFlow = state.tabsFlow,
+        activeTabFlow = state.activeTabFlow,
         bookmarks = state.bookmarks,
         history = state.recentHistory,
         downloads = state.downloads,
