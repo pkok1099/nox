@@ -21,6 +21,8 @@ internal fun collectBrowserScreenStatePartA(viewModel: BrowserViewModel, webView
     return BrowserScreenState(
         activeTab = activeTab,
         tabs = tabs,
+        tabsFlow = viewModel.state.tabs,
+        activeTabFlow = viewModel.state.activeTab,
         bookmarks = bookmarks,
         downloads = downloads,
         settings = effectiveSettings,

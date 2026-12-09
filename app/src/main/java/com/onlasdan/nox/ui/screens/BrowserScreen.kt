@@ -40,6 +40,7 @@ import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.state.ReaderContent
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.webview.WebViewPool
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Grouped parameters for [BrowserScreen].
@@ -53,6 +54,15 @@ public data class BrowserScreenState(
      * The tabs of the browserscreenstate.
      */
     public val tabs: List<BrowserTab> = emptyList(),
+    /**
+     * Live flow of the tabs, for sheet content that must recompose when tabs
+     * change even while its AnimatedContent subtree holds a stale snapshot.
+     */
+    public val tabsFlow: StateFlow<List<BrowserTab>>,
+    /**
+     * Live flow of the active tab, same reason as [tabsFlow].
+     */
+    public val activeTabFlow: StateFlow<BrowserTab?>,
     /**
      * The bookmarks of the browserscreenstate.
      */

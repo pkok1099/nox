@@ -7,6 +7,8 @@ package com.onlasdan.nox.ui.components
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onlasdan.nox.data.local.BookmarkEntity
 import com.onlasdan.nox.data.local.DownloadEntity
 import com.onlasdan.nox.data.local.HistoryEntity
@@ -21,6 +23,8 @@ import com.onlasdan.nox.ui.screens.TabSwitcherPanelContent
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.DnsTestState
 import com.onlasdan.nox.ui.state.MorphSheet
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Data of the sheet content inside the pill.
@@ -28,6 +32,13 @@ import com.onlasdan.nox.ui.state.MorphSheet
 internal data class MorphSheetContentState(
     val tabs: List<BrowserTab> = emptyList(),
     val activeTab: BrowserTab? = null,
+    /**
+     * Live flows of the tabs and the active tab. The tab switcher collects
+     * these inside its own composition, so it recomposes when tabs change
+     * even if the AnimatedContent subtree holds a stale snapshot.
+     */
+    val tabsFlow: StateFlow<List<BrowserTab>> = MutableStateFlow(emptyList()),
+    val activeTabFlow: StateFlow<BrowserTab?> = MutableStateFlow(null),
     val bookmarks: List<BookmarkEntity> = emptyList(),
     val history: List<HistoryEntity> = emptyList(),
     val downloads: List<DownloadEntity> = emptyList(),
@@ -148,9 +159,14 @@ internal data class MorphSheetContentActions(
  */
 @Composable
 internal fun MorphSheetTabsContent(state: MorphSheetContentState, actions: MorphSheetContentActions) {
+    // Collect the live flows here, inside the sheet content, so the switcher
+    // recomposes when tabs change even if the AnimatedContent subtree was
+    // composed from a stale sheet-content snapshot.
+    val tabs by state.tabsFlow.collectAsStateWithLifecycle()
+    val activeTab by state.activeTabFlow.collectAsStateWithLifecycle()
     TabSwitcherPanelContent(
-        tabs = state.tabs,
-        activeTabId = state.activeTab?.id,
+        tabs = tabs,
+        activeTabId = activeTab?.id,
         onSelectTab = actions.onSelectTab,
         onCloseTab = actions.onCloseTab,
         onNewTab = actions.onNewTab,
