@@ -639,6 +639,11 @@ internal class BrowserState(
         morphStackMutable.value = emptyList()
         menuSheetAnchorMutable.value = MenuSheetAnchor.Half
         isPillExpanded = false
+        // Closing the sheet must also bring the toolbars back: a sheet closed
+        // while toolbarsHidden is true (e.g. after hide-on-scroll) would
+        // otherwise leave the navbar pill invisible, because
+        // morphOverlayVisible requires (!toolbarsHidden || isPillExpanded).
+        toolbarsHiddenMutable.value = false
     }
 
     /**
