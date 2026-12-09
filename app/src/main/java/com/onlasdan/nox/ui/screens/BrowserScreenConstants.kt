@@ -9,6 +9,7 @@ internal const val SOURCE_INPUT_DELAY_MS = 150L
 internal const val DEFAULT_ROOT_WIDTH_PX = 1080f
 internal const val DEFAULT_SHIELD_PIVOT_X = 0.20f
 internal const val BACKDROP_CAPTURE_DELAY_MS = 120L
+internal const val SNAPSHOT_DEFERRAL_DELAY_MS = 350L
 internal const val SCROLL_REFRESH_DELAY_MS = 220L
 internal const val PULL_REFRESH_DELAY_MS = 180L
 internal const val SCROLL_OFFSET_EPSILON = 0.5f
