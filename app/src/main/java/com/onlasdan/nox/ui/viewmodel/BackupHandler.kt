@@ -5,9 +5,13 @@ import android.net.Uri
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
+import com.onlasdan.nox.data.repository.readTextLimited
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Largest imported file accepted, in characters. */
+private const val MAX_IMPORTED_TEXT_CHARS = 4 * 1024 * 1024
 
 /**
  * Exports and imports the full backup, WebDAV config and passwords.
@@ -97,7 +101,7 @@ internal class BackupHandler(
                                 context.contentResolver
                                     .openInputStream(uri)
                                     ?.bufferedReader()
-                                    ?.use { it.readText() }
+                                    ?.use { readTextLimited(it, MAX_IMPORTED_TEXT_CHARS, "File backup") }
                             }.getOrNull()
                         }
                     if (raw.isNullOrBlank()) {

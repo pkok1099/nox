@@ -37,6 +37,13 @@ internal fun resolveFileChooserUris(result: ActivityResult, captureUri: Uri?): A
     if (result.resultCode != Activity.RESULT_OK) {
         return null
     }
+    val raw = rawChooserUris(result, captureUri) ?: return null
+    // Our own FileProvider authority is trusted only for the camera capture this app created.
+    return filterChooserUris(raw, ownAuthority = captureUri?.authority, allowedOwnUri = captureUri)
+}
+
+/** Returns the URIs a chooser result names, before any filtering. */
+private fun rawChooserUris(result: ActivityResult, captureUri: Uri?): Array<Uri>? {
     val data = result.data
     val clip = data?.clipData
     return when {
@@ -45,6 +52,27 @@ internal fun resolveFileChooserUris(result: ActivityResult, captureUri: Uri?): A
         captureUri != null -> arrayOf(captureUri)
         else -> null
     }
+}
+
+/**
+ * Drops every URI that a picker is not entitled to hand over.
+ *
+ * SECURITY: the page asked for a user-picked file. A hostile picker used to be able to answer
+ * with a `file://` path or with this app's own private storage, which the WebView then read and
+ * uploaded. Only `content://` URIs that do not belong to this app survive.
+ */
+internal fun filterChooserUris(
+    uris: Array<Uri>,
+    ownAuthority: String? = null,
+    allowedOwnUri: Uri? = null,
+): Array<Uri> {
+    val safe =
+        uris.filter { uri ->
+            val isContent = uri.scheme?.lowercase() == "content"
+            val isOurs = ownAuthority != null && uri.authority == ownAuthority
+            isContent && (!isOurs || uri == allowedOwnUri)
+        }
+    return safe.toTypedArray()
 }
 
 /** Parses the chooser result data into URIs, falling back to the capture URI. */

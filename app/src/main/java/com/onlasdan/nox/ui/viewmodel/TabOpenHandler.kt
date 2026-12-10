@@ -181,7 +181,10 @@ internal class TabOpenHandler(
     ) {
         val cleanUrl = ensureHttpScheme(url)
         val dom = UrlHelper.extractDomain(cleanUrl)
-        val incognitoMode = web.pendingIncognito.value
+        // SECURITY: a link opened from a private tab stays private. The pending drawer toggle
+        // used to be the only source, so "open in new tab" turned a private page into a
+        // persisted, normal-mode tab.
+        val incognitoMode = web.pendingIncognito.value || state.activeTab.value?.isIncognito == true
         if (!forceNewTab && switchToExistingTab(cleanUrl, dom, title, incognitoMode)) {
             return
         }

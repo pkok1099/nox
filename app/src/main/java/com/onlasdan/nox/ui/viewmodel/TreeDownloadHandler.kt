@@ -15,6 +15,9 @@ private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 20_000
 private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
 private const val DOWNLOAD_BUFFER_SIZE = 16 * 1024
 
+/** Largest file this app fetches itself for a page-initiated download. */
+private const val MAX_DOWNLOAD_BYTES = 256L * 1024 * 1024
+
 /** Download failure label, also used by the system download handler. */
 internal const val TOAST_PREFIX_FAILED = "Gagal"
 
@@ -71,6 +74,11 @@ internal class TreeDownloadHandler(
             }
             output.write(buf, 0, read)
             total += read
+            // SECURITY: bounded copy - a page could otherwise stream an endless body into the
+            // user's storage.
+            if (total > MAX_DOWNLOAD_BYTES) {
+                error("Unduhan melebihi batas ukuran")
+            }
         }
         return total
     }

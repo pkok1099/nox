@@ -2,6 +2,7 @@ package com.onlasdan.nox.network
 
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.SearchEngine
+import com.onlasdan.nox.data.repository.readTextLimited
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -12,6 +13,9 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Collections
 import java.util.Locale
+
+/** Largest suggestion response accepted, in characters. */
+private const val MAX_SUGGESTION_CHARS = 256 * 1024
 
 private const val CACHE_LOAD_FACTOR = 0.75f
 private const val DEFAULT_SUGGESTION_LIMIT = 6
@@ -116,7 +120,11 @@ public object SearchSuggestionService {
                 if (conn.responseCode !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
                     emptyList()
                 } else {
-                    val body = conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                    // SECURITY: bounded read of a remote body.
+                    val body =
+                        conn.inputStream.bufferedReader(StandardCharsets.UTF_8).use {
+                            readTextLimited(it, MAX_SUGGESTION_CHARS, "Saran pencarian")
+                        }
                     parseOpenSearchResponse(body, limit = limit)
                 }
             } finally {

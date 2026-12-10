@@ -7,6 +7,15 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+/**
+ * Whether a release keystore is configured.
+ *
+ * The release build must never fall back to `debugConfig`: its `androiddebugkey`/`android`
+ * credentials are public. A missing key is only an error when a release artifact is packaged.
+ */
+val releaseKeyAvailable: Boolean
+    get() = (System.getenv("NOX_RELEASE_KEYSTORE") ?: "").isNotBlank()
+
 android {
     namespace = "com.onlasdan.nox"
     compileSdk = 37
@@ -46,6 +55,19 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // SECURITY: release builds get their own key, never the debug one. Shipping the debug
+        // signing config made the well-known `android`/`androiddebugkey` pair the release
+        // identity, so an APK signed with a reproduced debug key installs as an update of this
+        // app with access to its saved data.
+        create("releaseConfig") {
+            val keystorePath = System.getenv("NOX_RELEASE_KEYSTORE") ?: ""
+            if (keystorePath.isNotBlank() && file(keystorePath).exists()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("NOX_RELEASE_STORE_PASSWORD") ?: ""
+                keyAlias = System.getenv("NOX_RELEASE_KEY_ALIAS") ?: ""
+                keyPassword = System.getenv("NOX_RELEASE_KEY_PASSWORD") ?: ""
+            }
+        }
     }
 
     buildTypes {
@@ -53,7 +75,12 @@ android {
             signingConfig = signingConfigs.getByName("debugConfig")
         }
         release {
-            signingConfig = signingConfigs.getByName("debugConfig")
+            // Never debug-signed. The release key comes from the environment; when it is absent
+            // the build type has no signing config, and only a task that actually packages a
+            // release APK fails (see the check at the end of this script). Throwing here would
+            // break assembleDebug, lint, ktlint and detekt for every contributor.
+            signingConfig =
+                if (releaseKeyAvailable) signingConfigs.getByName("releaseConfig") else null
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -129,4 +156,14 @@ detekt {
     config.setFrom(file("$rootDir/config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
     ignoreFailures = false
+}
+
+tasks.matching { it.name == "packageRelease" || it.name == "packageReleaseBundle" }.configureEach {
+    doFirst {
+        if (!releaseKeyAvailable) {
+            throw GradleException(
+                "NOX_RELEASE_KEYSTORE must point at the release keystore to build a release APK.",
+            )
+        }
+    }
 }

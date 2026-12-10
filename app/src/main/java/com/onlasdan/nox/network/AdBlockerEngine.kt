@@ -2,6 +2,8 @@ package com.onlasdan.nox.network
 
 import android.net.Uri
 import androidx.core.net.toUri
+import com.onlasdan.nox.data.repository.isHttpsUrlWithHost
+import com.onlasdan.nox.data.repository.readTextLimited
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -178,7 +180,8 @@ public class AdBlockerEngine {
 
         /** Returns whether a pattern contains a repetition that risks catastrophic backtracking. */
         private fun hasDangerousRepetition(pattern: String): Boolean =
-            pattern.contains("+*") ||
+            NESTED_QUANTIFIER.containsMatchIn(pattern) ||
+                pattern.contains("+*") ||
                 pattern.contains("*+") ||
                 pattern.contains("++") ||
                 pattern.contains("(.*)*") ||
@@ -272,8 +275,14 @@ public class AdBlockerEngine {
         private fun addDomainCosmetic(domainsPart: String, selector: String) {
             domainsPart.split(',').forEach { rawDom ->
                 val domain = rawDom.trim().lowercase().removePrefix("www.")
-                if (domain.isNotEmpty() && !domain.startsWith("~")) {
-                    state.domainCosmetic.getOrPut(domain) { mutableListOf() }.add(selector)
+                if (domain.isEmpty() || domain.startsWith("~")) {
+                    return@forEach
+                }
+                val list = state.domainCosmetic.getOrPut(domain) { mutableListOf() }
+                // SECURITY: a subscription could otherwise pin an unbounded selector list on one
+                // domain, which is replayed for every page of that domain.
+                if (list.size < MAX_COSMETIC_SELECTORS_PER_DOMAIN && selector !in list) {
+                    list.add(selector)
                 }
             }
         }
@@ -283,7 +292,7 @@ public class AdBlockerEngine {
             customCosmeticByDomain.forEach { (dom, selectors) ->
                 val key = dom.lowercase().removePrefix("www.")
                 val list = state.domainCosmetic.getOrPut(key) { mutableListOf() }
-                addCosmeticSelectors(list, selectors)
+                addCosmeticSelectors(list, selectors.take(MAX_COSMETIC_SELECTORS_PER_DOMAIN))
             }
         }
 
@@ -753,6 +762,12 @@ public class AdBlockerEngine {
         private const val REGEX_INITIAL_CAPACITY = 16
         private const val REDIRECT_RULE_CAPACITY = 32
         private const val MAX_SELECTOR_LENGTH = 200
+
+        /** A quantified group that itself ends in a quantifier, e.g. `(a+)+` or `(a|a)*`. */
+        private val NESTED_QUANTIFIER = Regex("\\([^()]*[*+][^()]*\\)\\s*[*+{]")
+
+        /** Upper bound of cosmetic selectors kept for one domain. */
+        private const val MAX_COSMETIC_SELECTORS_PER_DOMAIN = 500
         private const val MAX_GLOBAL_COSMETIC_RULES = 1000
         private const val MAX_REMOVE_PARAM_RULES = 300
         private const val MAX_REDIRECT_RULES = 300
@@ -762,10 +777,20 @@ public class AdBlockerEngine {
         private const val MAX_URL_REGEXES = 250
         private const val MAX_SUBSTRING_RULES = 2000
         private const val MAX_FILTER_LINES = 50_000
+
+        /** Largest filter-list body accepted, in characters. */
+        private const val MAX_FILTER_CHARS = 8 * 1024 * 1024
         private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 10_000
         private const val DOWNLOAD_READ_TIMEOUT_MS = 15_000
         private const val HTTP_SUCCESS_MIN = 200
         private const val HTTP_SUCCESS_MAX = 299
+
+        /** Rejects a subscription source that is not an absolute https URL. */
+        private fun requireHttpsFilterUrl(url: String) {
+            require(isHttpsUrlWithHost(url)) {
+                "Langganan filter harus berupa URL https://"
+            }
+        }
 
         /**
          * Returns the download filter list.
@@ -773,6 +798,10 @@ public class AdBlockerEngine {
          * @return the filter list.
          */
         public fun downloadFilterList(url: String): Pair<String, Int> {
+            // SECURITY: the fetched text becomes the rule set applied to every page, so only an
+            // absolute https URL is accepted. A plain http:// subscription let an on-path
+            // attacker (or an imported backup that supplies the URL) choose the rules.
+            requireHttpsFilterUrl(url)
             val conn =
                 (URL(url).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
@@ -785,31 +814,22 @@ public class AdBlockerEngine {
                 if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
                     error("HTTP $code saat mengunduh filter.")
                 }
+                // SECURITY: bounded read (bytes and lines). A hostile list could otherwise push
+                // an arbitrarily large body into the rule set and the database.
                 val text =
                     conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                        readFilterLines(reader)
+                        readTextLimited(reader, MAX_FILTER_CHARS, "Daftar filter")
                     }
-                val count = text.lineSequence().count { it.isNotBlank() }
+                // Count rules, not comments: lines starting with '!' (or an ABP header in
+                // brackets) are metadata, not rules.
+                val count =
+                    text.lineSequence().count {
+                        it.isNotBlank() && !it.startsWith("!") && !it.startsWith("[")
+                    }
                 return text to count
             } finally {
                 conn.disconnect()
             }
-        }
-
-        /** Reads at most [MAX_FILTER_LINES] rule lines from a filter-list response. */
-        private fun readFilterLines(reader: java.io.BufferedReader): String {
-            val sb = StringBuilder()
-            var lines = 0
-            while (lines < MAX_FILTER_LINES) {
-                val line = reader.readLine() ?: break
-                val trimmed = line.trim()
-                val isRuleLine = trimmed.isNotEmpty() && !trimmed.startsWith("!") && !trimmed.startsWith("[")
-                if (isRuleLine) {
-                    sb.appendLine(trimmed)
-                    lines++
-                }
-            }
-            return sb.toString()
         }
 
         /**

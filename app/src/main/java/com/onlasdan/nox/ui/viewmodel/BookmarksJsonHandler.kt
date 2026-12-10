@@ -4,8 +4,12 @@ import android.content.Context
 import android.net.Uri
 import com.onlasdan.nox.data.repository.BookmarkImportResult
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.data.repository.readTextLimited
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** Largest imported file (bookmark/password/backup text) accepted, in characters. */
+private const val MAX_IMPORTED_TEXT_CHARS = 4 * 1024 * 1024
 
 /**
  * Reads and writes bookmark JSON snapshots for export and import.
@@ -43,10 +47,12 @@ internal class BookmarksJsonHandler(
     public suspend fun readTextFromUri(context: Context, uri: Uri): String? =
         withContext(Dispatchers.IO) {
             runCatching {
+                // SECURITY: bounded read - a huge or endless provider stream used to be
+                // buffered whole in the app heap before parsing.
                 context.contentResolver
                     .openInputStream(uri)
                     ?.bufferedReader()
-                    ?.use { it.readText() }
+                    ?.use { readTextLimited(it, MAX_IMPORTED_TEXT_CHARS, "File impor") }
             }.getOrNull()
         }
 

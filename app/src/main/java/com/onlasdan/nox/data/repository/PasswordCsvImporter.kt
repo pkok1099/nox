@@ -57,10 +57,10 @@ internal class PasswordCsvImporter(savedPasswordDao: SavedPasswordDao) : Passwor
 
     /** Imports a `name,url,username,password` CSV row; returns true when saved. */
     private suspend fun importFourColumnPasswordRow(cols: List<String>): Boolean {
-        val name = cols[0].trim()
-        val url = cols[1].trim()
-        val user = cols[2].trim()
-        val pass = cols[CSV_PASSWORD_COLUMN_INDEX]
+        val name = unescapeCsvFormulaGuard(cols[0].trim())
+        val url = unescapeCsvFormulaGuard(cols[1].trim())
+        val user = unescapeCsvFormulaGuard(cols[2].trim())
+        val pass = unescapeCsvFormulaGuard(cols[CSV_PASSWORD_COLUMN_INDEX])
         val hasCredentials = url.isNotBlank() && (user.isNotBlank() || pass.isNotBlank())
         if (!hasCredentials) {
             return false
@@ -85,5 +85,29 @@ internal class PasswordCsvImporter(savedPasswordDao: SavedPasswordDao) : Passwor
                 username = user,
                 plainPassword = pass,
             ).isSuccess
+    }
+
+    /**
+     * Removes the apostrophe that [csvEscape] adds in front of a formula-like value.
+     *
+     * Without this an exported vault re-imported into this app would keep the escape character in
+     * the stored password.
+     */
+    private fun unescapeCsvFormulaGuard(value: String): String =
+        if (isFormulaEscaped(value)) {
+            value.drop(1)
+        } else {
+            value
+        }
+
+    /** Returns whether [value] carries the leading apostrophe added by [csvEscape]. */
+    private fun isFormulaEscaped(value: String): Boolean {
+        if (value.length < 2) {
+            return false
+        }
+        if (value[0] != '\'') {
+            return false
+        }
+        return value[1] in "=+-@\t\r"
     }
 }

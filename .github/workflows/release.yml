@@ -34,17 +34,37 @@ jobs:
           fi
           yes | "$SDKMANAGER" --licenses
 
-      - name: Restore debug keystore
+      - name: Restore release keystore
+        # SECURITY: the published APK is signed with the project's own release key. The debug
+        # keystore (alias androiddebugkey, password "android") is not used for releases: a
+        # reproduced debug key would make a forged APK pass Android's signature check as an
+        # update of the installed app.
         env:
-          DEBUG_KEYSTORE: ${{ secrets.DEBUG_KEYSTORE }}
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          if [ -z "$DEBUG_KEYSTORE" ]; then
-            echo "::error::DEBUG_KEYSTORE secret is not set"
+          if [ -z "$RELEASE_KEYSTORE" ]; then
+            echo "::error::RELEASE_KEYSTORE secret is not set"
             exit 1
           fi
-          echo "$DEBUG_KEYSTORE" | base64 -d > debug.keystore
+          if [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ]; then
+            echo "::error::RELEASE_STORE_PASSWORD and RELEASE_KEY_ALIAS must be set"
+            exit 1
+          fi
+          if [ -z "$RELEASE_KEY_PASSWORD" ]; then
+            echo "::error::RELEASE_KEY_PASSWORD must be set"
+            exit 1
+          fi
+          echo "$RELEASE_KEYSTORE" | base64 -d > release.keystore
 
       - name: Build release APK
+        env:
+          NOX_RELEASE_KEYSTORE: ${{ github.workspace }}/release.keystore
+          NOX_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          NOX_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          NOX_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload release APK

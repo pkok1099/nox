@@ -1,5 +1,6 @@
 package com.onlasdan.nox.data.repository
 
+import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 
 /** Imports the settings and ad filters of a full backup into [SettingsRepository]. */
@@ -24,8 +25,9 @@ internal class BackupSettingsImporter(private val settingsRepository: SettingsRe
         payload: FullBackupPayload,
         importAdFilters: Boolean,
     ) {
+        val sanitized = sanitizeNetworkSettings(incoming)
         settingsRepository.updateSettings { current ->
-            incoming.copy(
+            sanitized.copy(
                 webDavSync = current.webDavSync,
                 customAdFilters =
                     if (importAdFilters) {
@@ -71,5 +73,23 @@ internal class BackupSettingsImporter(private val settingsRepository: SettingsRe
             out[domain] = (out[domain].orEmpty() + selectors).distinct()
         }
         return out
+    }
+
+    /**
+     * Drops network settings from a restored backup that cannot be trusted.
+     *
+     * SECURITY: a backup (or a WebDAV sync payload) supplies the whole settings object, and a
+     * custom DoH endpoint or proxy decides where every later connection resolves. Only an
+     * https endpoint with a host is accepted; anything else falls back to the system resolver.
+     */
+    private fun sanitizeNetworkSettings(incoming: NoxSettings): NoxSettings {
+        val dohUrl = incoming.customDohUrl.trim()
+        if (dohUrl.isBlank() || isHttpsUrlWithHost(dohUrl)) {
+            return incoming
+        }
+        return incoming.copy(
+            customDohUrl = "",
+            dnsProvider = DnsProviderMode.SYSTEM,
+        )
     }
 }

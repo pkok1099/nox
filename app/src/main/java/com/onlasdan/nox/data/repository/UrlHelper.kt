@@ -254,6 +254,18 @@ internal fun shortcutSuggestionTarget(trimmed: String, shortcut: Pair<SearchEngi
 internal fun isDirectSchemeUrl(trimmed: String): Boolean =
     KNOWN_NAVIGABLE_SCHEMES.any { trimmed.startsWith(it, ignoreCase = true) }
 
+/**
+ * Returns whether [url] is an absolute https URL with a host.
+ *
+ * Used for sources whose content becomes active in the browser (a filter-list subscription
+ * and a userscript source): a cleartext or non-http(s) source lets an on-path attacker or an
+ * imported backup decide what rules or code are applied to every page.
+ */
+internal fun isHttpsUrlWithHost(url: String): Boolean {
+    val parsed = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return false
+    return parsed.scheme?.lowercase(Locale.ROOT) == "https" && !parsed.host.isNullOrBlank()
+}
+
 /** Returns whether the input is a bare domain or IP address without spaces. */
 private fun isBareDomainOrIp(trimmed: String): Boolean {
     val hasNoSpaces = !trimmed.contains(' ')

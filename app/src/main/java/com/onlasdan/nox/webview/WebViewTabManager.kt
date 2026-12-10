@@ -254,15 +254,20 @@ internal fun clearWebViewPrivacyData(wv: WebView) {
     }
 }
 
-/** Clears shared cookies and storage when destroying a tab. */
+/**
+ * Clears the shared WebView profile when an incognito tab is destroyed.
+ *
+ * A WebView profile is process-wide, so a private tab cannot own a separate cookie jar. When the
+ * private session ends, its web storage is always dropped; persistent cookies are only wiped when
+ * the user has no normal tab left, because removing them would sign out the normal session too.
+ */
 internal fun clearSharedPrivacyData(clearSharedStorageAndCookies: Boolean) {
     try {
         val cm = CookieManager.getInstance()
+        cm.removeSessionCookies(null)
+        WebStorage.getInstance().deleteAllData()
         if (clearSharedStorageAndCookies) {
             cm.removeAllCookies(null)
-            WebStorage.getInstance().deleteAllData()
-        } else {
-            cm.removeSessionCookies(null)
         }
         cm.flush()
     } catch (_: Throwable) {

@@ -117,6 +117,13 @@ internal fun BrowserWebViewSnapshotEffect(scope: BrowserWebViewScope) {
     // Deferred so the expand starts first: the snapshot draws the WebView synchronously on the
     // main thread and would otherwise starve the expand's first frames; the bitmap is re-checked
     // after the delay so a PixelCopy result skips the draw entirely.
+    // SECURITY: the backdrop bitmap belongs to one tab. Clear it whenever the active tab
+    // changes so another tab (or a closed private tab) cannot stay the blur source.
+    LaunchedEffect(scope.activeTab.id) {
+        backdropState.webViewViewportBitmap = null
+        backdropState.webViewStripBitmap = null
+    }
+
     LaunchedEffect(isPillExpanded, scope.activeTab.id, backdropState.isBlurEnabled) {
         val needsFallbackSnapshot =
             isPillExpanded && backdropState.isBlurEnabled && backdropState.webViewViewportBitmap == null
