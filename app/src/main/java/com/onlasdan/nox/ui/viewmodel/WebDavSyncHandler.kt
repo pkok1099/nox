@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.data.local.BackupCrypto
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.NoxRepository
@@ -74,17 +75,35 @@ internal class WebDavSyncHandler(
             includeFavorites = draft.syncFavorites,
             includeBookmarks = draft.syncBookmarks,
             includeSettings = draft.syncSettings,
-            // Only the categories the user selected in the sync form leave the
-            // device; scripts, history, passwords and the rest default to off.
-            includeScripts = false,
-            includeAdFilters = false,
-            includeHistory = false,
-            includeTabs = false,
-            includeDownloads = false,
-            includeSavedPasswords = false,
-            includeSavedPages = false,
-            includeSearchHistory = false,
+            includeScripts = draft.syncScripts,
+            includeAdFilters = draft.syncAdFilters,
+            includeHistory = draft.syncHistory,
+            includeTabs = draft.syncTabs,
+            includeDownloads = draft.syncDownloads,
+            includeSavedPasswords = draft.syncSavedPasswords,
+            includeSavedPages = draft.syncSavedPages,
+            includeSearchHistory = draft.syncSearchHistory,
         )
+
+    /**
+     * Seals the payload for upload, or a failure when encryption is on but the
+     * passphrase is missing or too short.
+     * @param draft the WebDAV sync settings draft.
+     * @param payload the backup json payload.
+     */
+    private suspend fun sealUploadPayload(draft: WebDavSyncSettings, payload: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            if (!draft.encryptBackup) {
+                return@withContext Result.success(payload)
+            }
+            val passphrase = PasswordCrypto.decrypt(draft.encryptedBackupPassphrase)
+            if (passphrase.length < 8) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("Passphrase enkripsi minimal 8 karakter."),
+                )
+            }
+            BackupCrypto.encrypt(payload, passphrase)
+        }
 
     /**
      * Uploads a backup payload to the WebDAV server.
@@ -114,8 +133,18 @@ internal class WebDavSyncHandler(
         encrypted: String,
     ) {
         val payload = exportWebDavPayload(draft)
-        val res = uploadBackupToWebDav(draft, plainPassword, payload)
+        val sealed = sealUploadPayload(draft, payload)
         val now = System.currentTimeMillis()
+        if (sealed.isFailure) {
+            persistWebDavSyncStatus(
+                draft,
+                encrypted,
+                "Gagal: ${sealed.exceptionOrNull()?.message ?: "enkripsi gagal."}",
+                now,
+            )
+            return
+        }
+        val res = uploadBackupToWebDav(draft, plainPassword, sealed.getOrThrow())
         val status =
             res.fold(
                 onSuccess = { "Unggah berhasil (HTTP $it)" },
@@ -154,18 +183,44 @@ internal class WebDavSyncHandler(
                 importFavorites = draft.syncFavorites,
                 importBookmarks = draft.syncBookmarks,
                 importSettings = draft.syncSettings,
-                // Only the categories the user selected are imported from a
-                // downloaded backup; the rest stay off, as in the local import.
-                importScripts = false,
-                importAdFilters = false,
-                importHistory = false,
-                importTabs = false,
-                importDownloads = false,
-                importSavedPasswords = false,
-                importSavedPages = false,
-                importSearchHistory = false,
+                importScripts = draft.syncScripts,
+                importAdFilters = draft.syncAdFilters,
+                importHistory = draft.syncHistory,
+                importTabs = draft.syncTabs,
+                importDownloads = draft.syncDownloads,
+                importSavedPasswords = draft.syncSavedPasswords,
+                importSavedPages = draft.syncSavedPages,
+                importSearchHistory = draft.syncSearchHistory,
             )
         }.getOrElse { "Format backup tidak valid." }
+
+    /**
+     * Opens a downloaded backup, decrypting it first when it is a post-quantum
+     * envelope, or an error message when it cannot be opened.
+     * @param raw the downloaded backup body.
+     * @param draft the WebDAV sync settings draft.
+     */
+    private suspend fun importDownloadedBackup(raw: String, draft: WebDavSyncSettings): String {
+        if (!BackupCrypto.isEncryptedEnvelope(raw)) {
+            return importWebDavBackup(raw, draft)
+        }
+        if (!draft.encryptBackup) {
+            return "Backup ini terenkripsi. Aktifkan enkripsi dan isi passphrase untuk mengunduhnya."
+        }
+        val plain =
+            withContext(Dispatchers.IO) {
+                val passphrase = PasswordCrypto.decrypt(draft.encryptedBackupPassphrase)
+                if (passphrase.isBlank()) {
+                    null
+                } else {
+                    BackupCrypto.decrypt(raw, passphrase).getOrNull()
+                }
+            }
+        if (plain == null) {
+            return "Gagal membuka backup terenkripsi. Periksa passphrase."
+        }
+        return importWebDavBackup(plain, draft)
+    }
 
     private suspend fun downloadWebDavBackup(
         draft: WebDavSyncSettings,
@@ -179,7 +234,7 @@ internal class WebDavSyncHandler(
         val now = System.currentTimeMillis()
         val status =
             res.fold(
-                onSuccess = { raw -> importWebDavBackup(raw, draft) },
+                onSuccess = { raw -> importDownloadedBackup(raw, draft) },
                 onFailure = { "Gagal: ${it.message ?: "error"}" },
             )
         persistWebDavSyncStatus(draft, encrypted, status, now)

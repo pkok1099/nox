@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxCheckboxRow
 import com.onlasdan.nox.ui.components.NoxRowItem
@@ -80,6 +81,7 @@ private fun WebDavFormFields(form: WebDavForm) {
     WebDavPasswordField(form)
     WebDavAutoSyncRow(form)
     WebDavSyncCheckboxes(form)
+    WebDavEncryptionSection(form)
 }
 
 /** Renders the sync-content checkboxes of the WebDAV form. */
@@ -99,6 +101,96 @@ private fun WebDavSyncCheckboxes(form: WebDavForm) {
         label = "Settings",
         checked = form.flags.syncSettings.value,
         onToggle = { form.flags.syncSettings.value = !form.flags.syncSettings.value },
+    )
+    NoxCheckboxRow(
+        label = "Scripts",
+        checked = form.flags.syncScripts.value,
+        onToggle = { form.flags.syncScripts.value = !form.flags.syncScripts.value },
+    )
+    NoxCheckboxRow(
+        label = "Ad filters",
+        checked = form.flags.syncAdFilters.value,
+        onToggle = { form.flags.syncAdFilters.value = !form.flags.syncAdFilters.value },
+    )
+    NoxCheckboxRow(
+        label = "History",
+        checked = form.flags.syncHistory.value,
+        onToggle = { form.flags.syncHistory.value = !form.flags.syncHistory.value },
+    )
+    NoxCheckboxRow(
+        label = "Tabs",
+        checked = form.flags.syncTabs.value,
+        onToggle = { form.flags.syncTabs.value = !form.flags.syncTabs.value },
+    )
+    NoxCheckboxRow(
+        label = "Downloads",
+        checked = form.flags.syncDownloads.value,
+        onToggle = { form.flags.syncDownloads.value = !form.flags.syncDownloads.value },
+    )
+    NoxCheckboxRow(
+        label = "Saved passwords",
+        checked = form.flags.syncSavedPasswords.value,
+        onToggle = { form.flags.syncSavedPasswords.value = !form.flags.syncSavedPasswords.value },
+    )
+    NoxCheckboxRow(
+        label = "Saved pages",
+        checked = form.flags.syncSavedPages.value,
+        onToggle = { form.flags.syncSavedPages.value = !form.flags.syncSavedPages.value },
+    )
+    NoxCheckboxRow(
+        label = "Search history",
+        checked = form.flags.syncSearchHistory.value,
+        onToggle = { form.flags.syncSearchHistory.value = !form.flags.syncSearchHistory.value },
+    )
+}
+
+/** Renders the post-quantum end-to-end encryption section of the WebDAV form. */
+@Composable
+private fun WebDavEncryptionSection(form: WebDavForm) {
+    NoxRowItem(
+        title = "Enkripsi ujung-ke-ujung (PQE)",
+        subtitle = "ML-KEM-768 + AES-256-GCM, tanda tangan ML-DSA-65. Server hanya melihat ciphertext.",
+        showChevron = false,
+        content = {
+            NoxToggleSwitch(
+                checked = form.flags.encryptBackup.value,
+                onCheckedChange = { form.flags.encryptBackup.value = it },
+            )
+        },
+    )
+    if (form.flags.encryptBackup.value) {
+        WebDavBackupPassphraseField(form)
+    }
+}
+
+/** Renders the backup passphrase field of the WebDAV form. */
+@Composable
+private fun WebDavBackupPassphraseField(form: WebDavForm) {
+    val passphraseState =
+        rememberSyncedTextFieldState(
+            text = form.credentials.backupPassphrase.value,
+            onTextChange = { form.credentials.backupPassphrase.value = it },
+        )
+    OutlinedSecureTextField(
+        state = passphraseState,
+        label = { Text("Passphrase enkripsi (min. 8 karakter)") },
+        textObfuscationMode = obfuscationMode(form.credentials.showBackupPassphrase.value),
+        trailingIcon = {
+            IconButton(onClick = { form.credentials.showBackupPassphrase.value = !form.credentials.showBackupPassphrase.value }) {
+                Icon(
+                    imageVector =
+                        Icons.Outlined.VisibilityOff.takeIf { form.credentials.showBackupPassphrase.value }
+                            ?: Icons.Outlined.Visibility,
+                    contentDescription = "Tampilkan passphrase",
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text(
+        text = "Passphrase ini satu-satunya kunci pemulihan. Simpan salinan file backup di tempat offline sebagai cadangan kunci.",
+        fontSize = 12.sp,
+        color = LocalNoxColors.current.muted,
     )
 }
 

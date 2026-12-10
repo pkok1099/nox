@@ -76,6 +76,8 @@ internal data class WebDavCredentialsStates(
     val username: MutableState<String>,
     val plainPassword: MutableState<String>,
     val showPassword: MutableState<Boolean>,
+    val backupPassphrase: MutableState<String>,
+    val showBackupPassphrase: MutableState<Boolean>,
 )
 
 /** Mutable sync-flag states of the WebDAV form. */
@@ -84,6 +86,15 @@ internal data class WebDavFlagStates(
     val syncFavorites: MutableState<Boolean>,
     val syncBookmarks: MutableState<Boolean>,
     val syncSettings: MutableState<Boolean>,
+    val syncScripts: MutableState<Boolean>,
+    val syncAdFilters: MutableState<Boolean>,
+    val syncHistory: MutableState<Boolean>,
+    val syncTabs: MutableState<Boolean>,
+    val syncDownloads: MutableState<Boolean>,
+    val syncSavedPasswords: MutableState<Boolean>,
+    val syncSavedPages: MutableState<Boolean>,
+    val syncSearchHistory: MutableState<Boolean>,
+    val encryptBackup: MutableState<Boolean>,
 )
 
 /** Mutable form state of the WebDAV sync screen. */
@@ -92,15 +103,35 @@ internal class WebDavForm(
     val flags: WebDavFlagStates,
 ) {
     /** Builds the draft settings from the current form values. */
-    fun currentDraft(cfg: WebDavSyncSettings): WebDavSyncSettings =
-        cfg.copy(
+    fun currentDraft(cfg: WebDavSyncSettings): WebDavSyncSettings {
+        val typedPassphrase = credentials.backupPassphrase.value
+        val encryptedPassphrase =
+            when {
+                typedPassphrase.isBlank() -> ""
+                typedPassphrase == PasswordCrypto.decrypt(cfg.encryptedBackupPassphrase) -> {
+                    cfg.encryptedBackupPassphrase
+                }
+                else -> PasswordCrypto.encrypt(typedPassphrase).getOrNull().orEmpty()
+            }
+        return cfg.copy(
             serverUrl = credentials.serverUrl.value.trim(),
             username = credentials.username.value.trim(),
             autoSync = flags.autoSync.value,
             syncFavorites = flags.syncFavorites.value,
             syncBookmarks = flags.syncBookmarks.value,
             syncSettings = flags.syncSettings.value,
+            syncScripts = flags.syncScripts.value,
+            syncAdFilters = flags.syncAdFilters.value,
+            syncHistory = flags.syncHistory.value,
+            syncTabs = flags.syncTabs.value,
+            syncDownloads = flags.syncDownloads.value,
+            syncSavedPasswords = flags.syncSavedPasswords.value,
+            syncSavedPages = flags.syncSavedPages.value,
+            syncSearchHistory = flags.syncSearchHistory.value,
+            encryptBackup = flags.encryptBackup.value,
+            encryptedBackupPassphrase = encryptedPassphrase,
         )
+    }
 }
 
 /** Launchers of the WebDAV backup section. */
@@ -131,6 +162,11 @@ private fun rememberWebDavForm(cfg: WebDavSyncSettings): WebDavForm {
                     mutableStateOf(PasswordCrypto.decrypt(cfg.encryptedPassword))
                 },
             showPassword = remember { mutableStateOf(false) },
+            backupPassphrase =
+                remember(cfg.encryptedBackupPassphrase) {
+                    mutableStateOf(PasswordCrypto.decrypt(cfg.encryptedBackupPassphrase))
+                },
+            showBackupPassphrase = remember { mutableStateOf(false) },
         )
     val flags =
         WebDavFlagStates(
@@ -138,6 +174,15 @@ private fun rememberWebDavForm(cfg: WebDavSyncSettings): WebDavForm {
             syncFavorites = remember(cfg.syncFavorites) { mutableStateOf(cfg.syncFavorites) },
             syncBookmarks = remember(cfg.syncBookmarks) { mutableStateOf(cfg.syncBookmarks) },
             syncSettings = remember(cfg.syncSettings) { mutableStateOf(cfg.syncSettings) },
+            syncScripts = remember(cfg.syncScripts) { mutableStateOf(cfg.syncScripts) },
+            syncAdFilters = remember(cfg.syncAdFilters) { mutableStateOf(cfg.syncAdFilters) },
+            syncHistory = remember(cfg.syncHistory) { mutableStateOf(cfg.syncHistory) },
+            syncTabs = remember(cfg.syncTabs) { mutableStateOf(cfg.syncTabs) },
+            syncDownloads = remember(cfg.syncDownloads) { mutableStateOf(cfg.syncDownloads) },
+            syncSavedPasswords = remember(cfg.syncSavedPasswords) { mutableStateOf(cfg.syncSavedPasswords) },
+            syncSavedPages = remember(cfg.syncSavedPages) { mutableStateOf(cfg.syncSavedPages) },
+            syncSearchHistory = remember(cfg.syncSearchHistory) { mutableStateOf(cfg.syncSearchHistory) },
+            encryptBackup = remember(cfg.encryptBackup) { mutableStateOf(cfg.encryptBackup) },
         )
     return WebDavForm(credentials, flags)
 }

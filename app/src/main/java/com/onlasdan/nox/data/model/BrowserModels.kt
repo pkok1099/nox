@@ -585,6 +585,46 @@ public data class WebDavSyncSettings(
      */
     val syncSettings: Boolean = true,
     /**
+     * Whether it has sync user scripts.
+     */
+    val syncScripts: Boolean = false,
+    /**
+     * Whether it has sync ad filters.
+     */
+    val syncAdFilters: Boolean = false,
+    /**
+     * Whether it has sync history.
+     */
+    val syncHistory: Boolean = false,
+    /**
+     * Whether it has sync tabs.
+     */
+    val syncTabs: Boolean = false,
+    /**
+     * Whether it has sync downloads.
+     */
+    val syncDownloads: Boolean = false,
+    /**
+     * Whether it has sync saved passwords.
+     */
+    val syncSavedPasswords: Boolean = false,
+    /**
+     * Whether it has sync saved pages.
+     */
+    val syncSavedPages: Boolean = false,
+    /**
+     * Whether it has sync search history.
+     */
+    val syncSearchHistory: Boolean = false,
+    /**
+     * Whether the backup payload is post-quantum end-to-end encrypted.
+     */
+    val encryptBackup: Boolean = false,
+    /**
+     * The backup passphrase, encrypted with the device keystore key.
+     */
+    val encryptedBackupPassphrase: String = "",
+    /**
      * The last sync at of the web dav sync.
      */
     val lastSyncAt: Long = 0L,
