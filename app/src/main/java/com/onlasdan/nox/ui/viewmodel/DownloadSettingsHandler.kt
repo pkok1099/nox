@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.onlasdan.nox.data.local.DownloadEntity
+import com.onlasdan.nox.runQuietly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
@@ -154,7 +155,7 @@ internal class DownloadSettingsHandler(
                 // Only delete files the app itself wrote as a homepage
                 // background; a stored path from an imported backup must never
                 // become a delete target for arbitrary app files.
-                runCatching {
+                runQuietly {
                     val file = java.io.File(oldPath).canonicalFile
                     val filesDir = state.application.filesDir.canonicalFile
                     if (file.parentFile == filesDir && file.name.startsWith("home_background_")) {

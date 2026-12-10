@@ -2,6 +2,7 @@ package com.onlasdan.nox.data.repository
 
 import com.onlasdan.nox.data.local.SavedPageDao
 import com.onlasdan.nox.data.local.SavedPageEntity
+import com.onlasdan.nox.runQuietly
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
@@ -57,7 +58,7 @@ internal class SavedPageStore(
     override suspend fun deleteSavedPage(page: SavedPageEntity) {
         // Only unlink files that are direct children of the saved-pages
         // directory; a foreign path stored in the record must never be deleted.
-        runCatching {
+        runQuietly {
             val file = File(page.filePath).canonicalFile
             if (file.parentFile?.canonicalFile == savedPagesDir.canonicalFile) {
                 file.delete()
