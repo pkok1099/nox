@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -49,7 +47,6 @@ internal data class BrowserWebViewScope(
     val stripHeightPx: Int,
     val statusBarTopPx: Float,
     val currentWebViewExposed: State<Boolean>,
-    val webViewScrollYPx: MutableIntState,
     val refreshIndicatorArgb: Int,
     val refreshBgArgb: Int,
     val webViewBgArgb: Int,
@@ -70,7 +67,6 @@ internal fun rememberBrowserWebViewScope(
     val stripHeightPx = remember(density) { with(density) { 128.dp.roundToPx() } }
     val statusBarTopPx = WindowInsets.statusBars.getTop(density).toFloat()
     val currentWebViewExposed = rememberUpdatedState(isWebViewExposed(state, chrome))
-    val webViewScrollYPx = remember(activeTab.id) { mutableIntStateOf(0) }
     val colors = LocalNoxColors.current
     return BrowserWebViewScope(
         state = state,
@@ -80,7 +76,6 @@ internal fun rememberBrowserWebViewScope(
         stripHeightPx = stripHeightPx,
         statusBarTopPx = statusBarTopPx,
         currentWebViewExposed = currentWebViewExposed,
-        webViewScrollYPx = webViewScrollYPx,
         refreshIndicatorArgb = colors.accent.toArgb(),
         refreshBgArgb = colors.surface.toArgb(),
         webViewBgArgb = colors.background.toArgb(),
@@ -194,7 +189,6 @@ internal class WebViewScrollObserver(
      * Resets the tracked position to the WebView's current scroll offset.
      */
     fun reset() {
-        scope.webViewScrollYPx.intValue = scope.webView.scrollY.coerceAtLeast(0)
         lastScrollX = scope.webView.scrollX
         lastScrollY = scope.webView.scrollY
     }
@@ -207,7 +201,6 @@ internal class WebViewScrollObserver(
         if (sx != lastScrollX || sy != lastScrollY) {
             lastScrollX = sx
             lastScrollY = sy
-            scope.webViewScrollYPx.intValue = sy.coerceAtLeast(0)
             if (scope.chrome.backdropState.isBlurEnabled && scope.currentWebViewExposed.value) {
                 pendingJob?.cancel()
                 pendingJob =

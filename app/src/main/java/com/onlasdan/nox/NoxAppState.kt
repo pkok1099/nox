@@ -85,7 +85,6 @@ internal data class NoxAppState(
     val readerContent: ReaderContent? = null,
     val isLoadingReader: Boolean = false,
     val pendingReaderConfirm: Boolean = false,
-    val toolbarsHidden: Boolean = false,
     val isFullScreen: Boolean = false,
     val sheetStack: List<NoxSheet> = emptyList(),
     val morphStack: List<MorphSheet> = emptyList(),
@@ -258,7 +257,6 @@ internal fun NoxAppState.collectNoxAppStatePartF(viewModel: BrowserViewModel): N
     val readerContent by viewModel.state.readerContent.collectAsStateWithLifecycle()
     val isLoadingReader by viewModel.state.isLoadingReader.collectAsStateWithLifecycle()
     val pendingReaderConfirm by viewModel.state.pendingReaderConfirm.collectAsStateWithLifecycle()
-    val toolbarsHidden by viewModel.state.toolbarsHidden.collectAsStateWithLifecycle()
     val isFullScreen by viewModel.state.isFullScreen.collectAsStateWithLifecycle()
     val sheetStack by viewModel.state.sheetStack.collectAsStateWithLifecycle()
     val morphStack by viewModel.state.morphStack.collectAsStateWithLifecycle()
@@ -268,7 +266,6 @@ internal fun NoxAppState.collectNoxAppStatePartF(viewModel: BrowserViewModel): N
         readerContent = readerContent,
         isLoadingReader = isLoadingReader,
         pendingReaderConfirm = pendingReaderConfirm,
-        toolbarsHidden = toolbarsHidden,
         isFullScreen = isFullScreen,
         sheetStack = sheetStack,
         morphStack = morphStack,
