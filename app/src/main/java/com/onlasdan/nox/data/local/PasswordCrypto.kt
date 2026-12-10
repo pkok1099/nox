@@ -72,13 +72,15 @@ public object PasswordCrypto {
             return ""
         }
         if (!stored.startsWith(PREFIX_ENC)) {
-            return stored
+            // No writer in the app produces legacy plaintext: an un-prefixed
+            // value is not a password, so fail instead of passing it through.
+            return ""
         }
         return runCatching {
             val payload = stored.removePrefix(PREFIX_ENC)
             val parts = payload.split(":", limit = 2)
             if (parts.size != 2) {
-                return stored
+                return ""
             }
             val iv = Base64.decode(parts[0], Base64.NO_WRAP)
             val data = Base64.decode(parts[1], Base64.NO_WRAP)

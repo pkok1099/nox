@@ -40,6 +40,13 @@ internal class WebViewPermissionHandler(
             return
         }
         val currentDomain = state.tabDomains[tab.id] ?: tab.domain
+        // The requesting origin must match the tab's domain; a cross-origin
+        // frame must not inherit the top-level site's location grant.
+        val originHost = origin?.let { Uri.parse(it).host }
+        if (originHost != null && originHost != currentDomain) {
+            callback.invoke(origin, false, false)
+            return
+        }
         val siteCfg = state.currentSettings.effectiveSiteConfigFor(currentDomain)
         if (!siteCfg.locationAllowed) {
             callback.invoke(origin, false, false)
@@ -58,6 +65,13 @@ internal class WebViewPermissionHandler(
             return
         }
         val currentDomain = state.tabDomains[tab.id] ?: tab.domain
+        // The requesting origin must match the tab's domain; a cross-origin
+        // frame must not inherit the top-level site's camera/mic grant.
+        val originHost = request.origin?.host
+        if (originHost != null && originHost != currentDomain) {
+            request.deny()
+            return
+        }
         val siteCfg = state.currentSettings.effectiveSiteConfigFor(currentDomain)
         val (allowedResources, neededPerms) = collectPermissionResources(request, siteCfg)
         if (allowedResources.isEmpty()) {

@@ -159,17 +159,22 @@ internal class AdFilterSubscriptionHandler(
      * Refreshes one ad subscription, true when it was updated.
      * @param sub the subscription to refresh.
      */
-    private suspend fun refreshAdSubscription(sub: AdFilterSubscriptionEntity): Boolean =
-        runCatching { AdBlockerEngine.downloadFilterList(sub.url) }
-            .onSuccess { (text, count) ->
-                repository.saveAdSubscription(
-                    sub.copy(
-                        ruleCount = count,
-                        rulesText = text,
-                        lastUpdatedAt = System.currentTimeMillis(),
-                    ),
-                )
-            }.isSuccess
+    private suspend fun refreshAdSubscription(sub: AdFilterSubscriptionEntity): Boolean {
+        val result = runCatching { AdBlockerEngine.downloadFilterList(sub.url) }.getOrNull() ?: return false
+        val (text, count) = result
+        // A blank body must not wipe the stored ruleset.
+        if (text.isBlank()) {
+            return false
+        }
+        repository.saveAdSubscription(
+            sub.copy(
+                ruleCount = count,
+                rulesText = text,
+                lastUpdatedAt = System.currentTimeMillis(),
+            ),
+        )
+        return true
+    }
 
     /**
      * Updates the all ad subscriptions.

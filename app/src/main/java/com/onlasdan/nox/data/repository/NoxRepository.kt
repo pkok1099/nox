@@ -464,6 +464,8 @@ public data class NoxRepositoryContent(
     val savedPageDao: SavedPageDao,
     /** The ad filter subscription dao. */
     val adFilterSubscriptionDao: AdFilterSubscriptionDao,
+    /** The directory that legitimately holds saved-page archives. */
+    val savedPagesDir: java.io.File,
 )
 
 /**
@@ -513,13 +515,14 @@ public class NoxRepository(
         content.savedPasswordDao,
         content.savedPageDao,
         content.searchHistoryDao,
+        content.savedPagesDir,
     ),
     HistoryOperations by HistoryStore(core.historyDao, content.searchHistoryDao),
     DownloadOperations by DownloadStore(core.downloadDao),
     PasswordOperations by PasswordStore(content.savedPasswordDao),
     PasswordCsvOperations by PasswordCsvImporter(content.savedPasswordDao),
     UserScriptOperations by UserScriptStore(content.userScriptDao),
-    SavedPageOperations by SavedPageStore(content.savedPageDao),
+    SavedPageOperations by SavedPageStore(content.savedPageDao, content.savedPagesDir),
     AdSubscriptionOperations by AdSubscriptionStore(content.adFilterSubscriptionDao) {
     /**
      * Triggers a fresh snapshot pass across local Room tables and prunes saved-page records

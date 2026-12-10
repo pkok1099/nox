@@ -50,6 +50,7 @@ public class MainActivity : ComponentActivity() {
                         userScriptDao = db.userScriptDao(),
                         savedPageDao = db.savedPageDao(),
                         adFilterSubscriptionDao = db.adFilterSubscriptionDao(),
+                        savedPagesDir = java.io.File(applicationContext.filesDir, "saved_pages"),
                     ),
             )
         NoxViewModelFactory(application, repo)

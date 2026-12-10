@@ -8,6 +8,7 @@ private const val CONNECT_TIMEOUT_MS = 10_000
 private const val READ_TIMEOUT_MS = 15_000
 private const val HTTP_SUCCESS_MIN = 200
 private const val HTTP_SUCCESS_MAX = 299
+private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
 
 /**
  * The web dav sync client singleton.
@@ -17,6 +18,10 @@ public object WebDavSyncClient {
 
     private fun resolveTargetUrl(serverUrl: String): String {
         val clean = serverUrl.trim().removeSuffix("/")
+        // Credentials and the full backup must never travel over cleartext http.
+        require(clean.startsWith("https://", ignoreCase = true)) {
+            "WebDAV membutuhkan URL https."
+        }
         return if (clean.endsWith(".json", ignoreCase = true)) {
             clean
         } else {
@@ -142,6 +147,21 @@ public object WebDavSyncClient {
         if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
             error("WebDAV GET gagal (HTTP $code)")
         }
-        return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        // Bound the read so a huge or length-spoofed response cannot exhaust memory.
+        val buffer = ByteArray(8192)
+        val out = java.io.ByteArrayOutputStream()
+        conn.inputStream.use { input ->
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) {
+                    break
+                }
+                if (out.size() + read > MAX_BACKUP_BYTES) {
+                    error("Backup WebDAV melebihi batas 32 MB.")
+                }
+                out.write(buffer, 0, read)
+            }
+        }
+        return out.toString(Charsets.UTF_8.name())
     }
 }

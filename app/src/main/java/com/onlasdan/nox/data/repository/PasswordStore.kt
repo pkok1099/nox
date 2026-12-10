@@ -133,10 +133,18 @@ internal fun normalizePasswordUrl(url: String): String =
 
 /** Escapes one CSV field, quoting it when it contains a separator, quote or newline. */
 internal fun csvEscape(value: String): String {
-    val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')
+    // A field starting with a formula character must read as text in a
+    // spreadsheet, or an imported row could exfiltrate neighbouring cells.
+    val safe =
+        if (value.firstOrNull() in setOf('=', '+', '-', '@', '\t', '\r')) {
+            "'$value"
+        } else {
+            value
+        }
+    val needsQuotes = safe.contains(',') || safe.contains('"') || safe.contains('\n') || safe.contains('\r')
     return if (needsQuotes) {
-        "\"${value.replace("\"", "\"\"")}\""
+        "\"${safe.replace("\"", "\"\"")}\""
     } else {
-        value
+        safe
     }
 }

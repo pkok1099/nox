@@ -33,6 +33,13 @@ internal class SuggestionHandler(
     private val tabAddressHandler: TabAddressHandler,
     private val tabLifecycleHandler: TabLifecycleHandler,
 ) {
+    private data class RemoteSuggestionInput(
+        val input: String,
+        val editing: Boolean,
+        val cfg: NoxSettings,
+        val isIncognito: Boolean,
+    )
+
     /**
      * The current suggestions as a flow.
      */
@@ -259,21 +266,29 @@ internal class SuggestionHandler(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun remoteSuggestionFlow(): Flow<List<String>> =
-        combine(state.addressInputMutable, state.isEditingAddressMutable, state.settings) { input, editing, cfg ->
-            Triple(input, editing, cfg)
+        combine(
+            state.addressInputMutable,
+            state.isEditingAddressMutable,
+            state.settings,
+            state.activeTab,
+        ) { input, editing, cfg, activeTab ->
+            RemoteSuggestionInput(input, editing, cfg, activeTab?.isIncognito == true)
         }.distinctUntilChanged()
-            .flatMapLatest { (input, editing, cfg) ->
-                suggestionsFor(input, editing, cfg)
+            .flatMapLatest { (input, editing, cfg, isIncognito) ->
+                suggestionsFor(input, editing, cfg, isIncognito)
             }
 
     private fun suggestionsFor(
         input: String,
         editing: Boolean,
         cfg: NoxSettings,
+        isIncognito: Boolean,
     ): Flow<List<String>> =
         flow {
             val target =
-                if (editing && cfg.searchSuggestionsEnabled) {
+                // Incognito keystrokes must never leave the device to a
+                // suggestion provider, matching the history suppression.
+                if (editing && !isIncognito && cfg.searchSuggestionsEnabled) {
                     UrlHelper.extractSuggestionQuery(input, cfg)
                 } else {
                     null

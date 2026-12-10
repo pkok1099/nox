@@ -14,6 +14,7 @@ import java.net.URL
 
 private const val FILTER_LIST_CONNECT_TIMEOUT_MS = 10_000
 private const val FILTER_LIST_READ_TIMEOUT_MS = 12_000
+private const val MAX_USER_SCRIPT_BYTES = 5 * 1024 * 1024
 
 /**
  * Saves, refreshes and deletes user scripts, and owns the updating flag.
@@ -36,7 +37,7 @@ internal class UserScriptHandler(
      */
     public fun saveUserScript(script: UserScriptEntity) {
         scope.launch {
-            if (script.code.isBlank() && script.sourceUrl.startsWith("http")) {
+            if (script.code.isBlank() && script.sourceUrl.startsWith("https://")) {
                 _isUpdatingScripts.value = true
                 val fetched = withContext(Dispatchers.IO) { fetchPlainText(script.sourceUrl) }
                 _isUpdatingScripts.value = false
@@ -92,7 +93,7 @@ internal class UserScriptHandler(
         }
         _isUpdatingScripts.value = true
         scope.launch {
-            val all = repository.getUserScriptsSnapshot().filter { it.sourceUrl.startsWith("http") }
+            val all = repository.getUserScriptsSnapshot().filter { it.sourceUrl.startsWith("https://") }
             val ok = withContext(Dispatchers.IO) { refreshUserScripts(all) }
             if (ok > 0) {
                 repository.setLastScriptUpdateAt(System.currentTimeMillis())
@@ -129,7 +130,22 @@ internal class UserScriptHandler(
                 }
             try {
                 if (conn.responseCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    // Bound the read so a huge response cannot exhaust memory.
+                    val buffer = ByteArray(8192)
+                    val out = java.io.ByteArrayOutputStream()
+                    conn.inputStream.use { input ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) {
+                                break
+                            }
+                            if (out.size() + read > MAX_USER_SCRIPT_BYTES) {
+                                return@runCatching null
+                            }
+                            out.write(buffer, 0, read)
+                        }
+                    }
+                    out.toString(Charsets.UTF_8.name())
                 } else {
                     null
                 }

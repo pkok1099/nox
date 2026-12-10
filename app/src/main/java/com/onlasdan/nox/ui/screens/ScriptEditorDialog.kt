@@ -125,7 +125,7 @@ private fun ScriptEditorConfirmButton(
     onSaveScript: (UserScriptEntity) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val canSave = fields.name.isNotBlank() && (fields.code.isNotBlank() || fields.sourceUrl.startsWith("http"))
+    val canSave = fields.name.isNotBlank() && (fields.code.isNotBlank() || fields.sourceUrl.startsWith("https://"))
     TextButton(
         onClick = {
             if (canSave) {

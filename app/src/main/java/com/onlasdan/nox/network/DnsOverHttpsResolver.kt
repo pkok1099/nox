@@ -67,12 +67,12 @@ public class DnsOverHttpsResolver {
         }
     }
 
-    /** Resolves through DoH, falling back to the platform resolver when DoH yields nothing. */
+    /** Resolves through DoH; fails closed when DoH yields nothing instead of leaking to plaintext DNS. */
     private fun resolveViaDohOrFallback(cleanHost: String, endpoint: String): List<InetAddress> {
         val query = DohQuery(cleanHost, endpoint, "$endpoint|$cleanHost", System.currentTimeMillis())
         return cachedAddresses(query.cacheKey, query.now)
             ?: queryDohAddresses(query)
-            ?: InetAddress.getAllByName(cleanHost).toList()
+            ?: emptyList()
     }
 
     /** The inputs needed for one DoH query round. */

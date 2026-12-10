@@ -55,6 +55,7 @@ internal class BackupImporter(
     private val savedPasswordDao: SavedPasswordDao,
     private val savedPageDao: SavedPageDao,
     private val searchHistoryDao: SearchHistoryDao,
+    private val savedPagesDir: java.io.File,
 ) : BackupImportOperations {
     override suspend fun importFullBackupJson(
         raw: String,
@@ -157,7 +158,9 @@ internal class BackupImporter(
                         matchPattern = s.matchPattern.ifBlank { "*://*/*" },
                         code = s.code,
                         sourceUrl = s.sourceUrl,
-                        enabled = s.enabled,
+                        // Restored scripts stay disabled: the backup author must not
+                        // gain code execution in every page until the user enables them.
+                        enabled = false,
                     ),
                 )
                 addedScripts++
@@ -182,13 +185,17 @@ internal class BackupImporter(
     ): Int {
         var addedSubs = 0
         subscriptions.forEach { sub ->
-            val isNewSubscription = sub.url.isNotBlank() && sub.url !in existingUrls
+            val isNewSubscription =
+                sub.url.isNotBlank() && sub.url.startsWith("https://") && sub.url !in existingUrls
             if (isNewSubscription) {
                 adFilterSubscriptionDao.upsert(
                     AdFilterSubscriptionEntity(
                         name = sub.name.ifBlank { sub.url },
                         url = sub.url,
-                        enabled = sub.enabled,
+                        // Restored subscriptions stay disabled and only https sources
+                        // are accepted, so a backup cannot point the blocker at an
+                        // attacker-controlled rule set without the user enabling it.
+                        enabled = false,
                     ),
                 )
                 addedSubs++
@@ -320,7 +327,10 @@ internal class BackupImporter(
                         title = p.title,
                         url = p.url,
                         domain = p.domain.ifBlank { UrlHelper.extractDomain(p.url) },
-                        filePath = p.filePath,
+                        // Only paths inside the app's own saved-pages directory are
+                        // kept; a foreign path from a backup must never become a
+                        // delete target for the saved-page store.
+                        filePath = p.filePath.takeIf { isSavedPagePath(it) }.orEmpty(),
                         sizeBytes = p.sizeBytes,
                         savedAt = resolvedCreatedAt(p.savedAt),
                     ),
@@ -352,4 +362,11 @@ internal class BackupImporter(
         }
         return added
     }
+
+    /** Returns whether a stored path is a direct child of the saved-pages directory. */
+    private fun isSavedPagePath(path: String): Boolean =
+        runCatching {
+            val file = java.io.File(path).canonicalFile
+            file.parentFile?.canonicalFile == savedPagesDir.canonicalFile
+        }.getOrDefault(false)
 }

@@ -31,7 +31,10 @@ public interface SavedPageOperations {
 }
 
 /** Implements [SavedPageOperations] over [SavedPageDao]. */
-internal class SavedPageStore(private val savedPageDao: SavedPageDao) : SavedPageOperations {
+internal class SavedPageStore(
+    private val savedPageDao: SavedPageDao,
+    private val savedPagesDir: File,
+) : SavedPageOperations {
     override val savedPages: Flow<List<SavedPageEntity>> = savedPageDao.observeAll()
 
     override suspend fun recordSavedPage(
@@ -52,9 +55,13 @@ internal class SavedPageStore(private val savedPageDao: SavedPageDao) : SavedPag
         )
 
     override suspend fun deleteSavedPage(page: SavedPageEntity) {
-        try {
-            File(page.filePath).delete()
-        } catch (_: Throwable) {
+        // Only unlink files that are direct children of the saved-pages
+        // directory; a foreign path stored in the record must never be deleted.
+        runCatching {
+            val file = File(page.filePath).canonicalFile
+            if (file.parentFile?.canonicalFile == savedPagesDir.canonicalFile) {
+                file.delete()
+            }
         }
         savedPageDao.deleteById(page.id)
     }

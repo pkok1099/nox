@@ -151,9 +151,15 @@ internal class DownloadSettingsHandler(
         val oldPath = state.settings.value.customization.backgroundImagePath
         state.scope.launch(Dispatchers.IO) {
             if (oldPath.isNotBlank()) {
-                try {
-                    java.io.File(oldPath).delete()
-                } catch (_: Throwable) {
+                // Only delete files the app itself wrote as a homepage
+                // background; a stored path from an imported backup must never
+                // become a delete target for arbitrary app files.
+                runCatching {
+                    val file = java.io.File(oldPath).canonicalFile
+                    val filesDir = state.application.filesDir.canonicalFile
+                    if (file.parentFile == filesDir && file.name.startsWith("home_background_")) {
+                        file.delete()
+                    }
                 }
             }
             state.repository.updateSettings { cfg ->

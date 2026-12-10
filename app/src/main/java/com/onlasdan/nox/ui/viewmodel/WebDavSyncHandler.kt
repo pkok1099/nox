@@ -74,14 +74,16 @@ internal class WebDavSyncHandler(
             includeFavorites = draft.syncFavorites,
             includeBookmarks = draft.syncBookmarks,
             includeSettings = draft.syncSettings,
-            includeScripts = true,
-            includeAdFilters = true,
-            includeHistory = true,
-            includeTabs = true,
-            includeDownloads = true,
-            includeSavedPasswords = true,
-            includeSavedPages = true,
-            includeSearchHistory = true,
+            // Only the categories the user selected in the sync form leave the
+            // device; scripts, history, passwords and the rest default to off.
+            includeScripts = false,
+            includeAdFilters = false,
+            includeHistory = false,
+            includeTabs = false,
+            includeDownloads = false,
+            includeSavedPasswords = false,
+            includeSavedPages = false,
+            includeSearchHistory = false,
         )
 
     /**
@@ -152,14 +154,16 @@ internal class WebDavSyncHandler(
                 importFavorites = draft.syncFavorites,
                 importBookmarks = draft.syncBookmarks,
                 importSettings = draft.syncSettings,
-                importScripts = true,
-                importAdFilters = true,
-                importHistory = true,
-                importTabs = true,
-                importDownloads = true,
-                importSavedPasswords = true,
-                importSavedPages = true,
-                importSearchHistory = true,
+                // Only the categories the user selected are imported from a
+                // downloaded backup; the rest stay off, as in the local import.
+                importScripts = false,
+                importAdFilters = false,
+                importHistory = false,
+                importTabs = false,
+                importDownloads = false,
+                importSavedPasswords = false,
+                importSavedPages = false,
+                importSearchHistory = false,
             )
         }.getOrElse { "Format backup tidak valid." }
 
