@@ -4,15 +4,18 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 /**
  * Top-offset bounds synced into [NoxTopOffsetSwipeRefreshLayout]: the
- * requested minimum and maximum offsets, whether fullscreen, and whether
- * the top toolbar is hidden. The offset follows the toolbar: open (max)
- * while it is shown, closed (min) while it is hidden.
+ * requested minimum and maximum offsets and whether fullscreen. The
+ * offset is pinned at the top (the maximum): it opens to the maximum
+ * when the top zone is first measured so the address bar does not cover
+ * the page at the start, and the finger drag is the only other path
+ * that moves it. It deliberately never follows the toolbar, the page
+ * scroll or recomposition: the toolbar may hide or show over the page,
+ * the WebView stays put.
  */
 internal data class TopOffsetBounds(
     val minOffsetPx: Float,
     val maxOffsetPx: Float,
     val fullScreen: Boolean,
-    val toolbarsHidden: Boolean,
 )
 
 /**
@@ -57,26 +60,32 @@ internal class NoxTopOffsetSwipeRefreshLayout(context: android.content.Context) 
 
     /**
      * Syncs the top-offset bounds from [bounds]: the safe minimum and
-     * maximum, the fullscreen flag and the toolbar state. The offset
-     * follows the toolbar, so the revealed padding is a stable resting
-     * state: open (max) while the toolbar is shown, closed (min) while
-     * it is hidden. It is deliberately not reset from the page scroll
-     * position here: resetting on every recomposition while the page was
-     * scrolled snapped a deliberately revealed padding shut after any
-     * reload or scroll-driven recomposition, even though the toolbar was
-     * still shown. The drag handlers remain the only path that moves the
-     * offset 1:1 with the finger.
+     * maximum and the fullscreen flag. The offset is pinned at the top
+     * and never follows the toolbar: it only opens to the maximum when
+     * the maximum itself grows (the top zone measured for the first
+     * time, or the address edit field opening), and it is clamped when
+     * the maximum shrinks. Otherwise the offset is left exactly where
+     * the finger drag left it, so a scroll-driven toolbar show/hide can
+     * no longer snap the WebView up and down against the drag. The drag
+     * handlers remain the only path that moves the offset 1:1 with the
+     * finger.
      */
     fun syncTopOffsetBounds(bounds: TopOffsetBounds) {
         val (safeMin, safeMax) =
             resolveSafeTopOffsetBounds(bounds.minOffsetPx, bounds.maxOffsetPx, bounds.fullScreen)
+        val previousMaxOffsetPx = maxTopOffsetPx
         minTopOffsetPx = safeMin
         maxTopOffsetPx = safeMax
         isFullScreenMode = bounds.fullScreen
         if (resetTopOffsetForFullscreen(bounds.fullScreen)) {
             return
         }
-        currentTopOffsetPx = if (bounds.toolbarsHidden) safeMin else safeMax
+        currentTopOffsetPx =
+            if (safeMax > previousMaxOffsetPx) {
+                safeMax
+            } else {
+                currentTopOffsetPx.coerceIn(safeMin, safeMax)
+            }
         syncTranslationY()
     }
 

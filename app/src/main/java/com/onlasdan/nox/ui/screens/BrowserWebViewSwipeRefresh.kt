@@ -30,16 +30,16 @@ internal fun isSwipeRefreshChildScrolledUp(layout: NoxTopOffsetSwipeRefreshLayou
 
 /**
  * Top-offset bounds for the swipe refresh layout, derived from the
- * WebView scope: zero minimum, the computed maximum, the fullscreen flag
- * and whether the top toolbar is hidden. The top-zone height is passed in
- * so the caller reads it in composition scope.
+ * WebView scope: zero minimum, the computed maximum and the fullscreen
+ * flag. The top-zone height is passed in so the caller reads it in
+ * composition scope. The bounds deliberately carry no toolbar state:
+ * the offset is pinned at the top and never follows the toolbar.
  */
 internal fun topOffsetBounds(scope: BrowserWebViewScope, topFloatingZoneHeightPx: Int): TopOffsetBounds =
     TopOffsetBounds(
         minOffsetPx = 0f,
         maxOffsetPx = maxTopOffsetPx(scope, topFloatingZoneHeightPx),
         fullScreen = scope.state.isFullScreen,
-        toolbarsHidden = scope.state.toolbarsHidden,
     )
 
 /**
