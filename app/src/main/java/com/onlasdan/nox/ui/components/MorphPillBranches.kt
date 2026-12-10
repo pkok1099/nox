@@ -10,6 +10,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -74,10 +76,40 @@ private fun MorphSubmenuContent(all: MorphPillBranchInput, submenuTransition: Tr
         transitionSpec = morphSubmenuTransitionSpec(all.state.motionScheme),
         modifier = Modifier.fillMaxSize(),
     ) { (targetSheet, _) ->
-        MorphSheetContent(
+        MorphSubmenuContentSheet(
             targetSheet = targetSheet,
             state = all.content.sheetContentState,
             actions = all.content.sheetContentActions,
+        )
+    }
+}
+
+/**
+ * One sheet of the submenu content. On a Solid backdrop the sheet paints its
+ * own opaque backing: without it, the outgoing and incoming sheets draw on
+ * top of each other during a transition with nothing opaque between them, so
+ * the outgoing sheet ghosts transparently over the incoming one instead of
+ * sliding away as an opaque card. Blur and Transparan keep their own
+ * backdrop treatment and are left alone.
+ */
+@Composable
+private fun MorphSubmenuContentSheet(
+    targetSheet: MorphSheet,
+    state: MorphSheetContentState,
+    actions: MorphSheetContentActions,
+) {
+    val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
+    val modifier =
+        if (backdropStyle == "Solid") {
+            Modifier.fillMaxSize().background(pillSurfaceColor())
+        } else {
+            Modifier.fillMaxSize()
+        }
+    Box(modifier = modifier) {
+        MorphSheetContent(
+            targetSheet = targetSheet,
+            state = state,
+            actions = actions,
         )
     }
 }
