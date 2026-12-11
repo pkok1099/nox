@@ -59,9 +59,9 @@ private fun collapsedPillRow(all: MorphPillBranchInput): CollapsedPillRow =
     )
 
 /**
- * Target height of the unified morph sheet. A stacked sub-sheet adds the peek
- * strip on top of the base height, so the card inset cancels the panel growth
- * and the content keeps a constant measured height.
+ * Target height of the unified morph sheet. A stacked sub-sheet adds the
+ * reveal on top of the base height, so the card inset cancels the panel
+ * growth and the content keeps a constant measured height.
  */
 private fun morphUnifiedTargetHeight(all: MorphPillBranchInput, displayedSheet: MorphSheet): Dp {
     val base =
@@ -70,10 +70,10 @@ private fun morphUnifiedTargetHeight(all: MorphPillBranchInput, displayedSheet: 
             availHeight = all.geometry.safePanelAvailHeight,
             activeMenuCount = all.state.settings.activeMenuItems.size,
         )
-    if (morphStackedPeekSheet(all.content) == null) {
+    if (morphStackedParentSheet(all.content) == null) {
         return base
     }
-    return (base + STACK_PEEK_HEIGHT).coerceAtMost(all.geometry.safePanelAvailHeight)
+    return (base + STACK_REVEAL_HEIGHT).coerceAtMost(all.geometry.safePanelAvailHeight)
 }
 
 /**

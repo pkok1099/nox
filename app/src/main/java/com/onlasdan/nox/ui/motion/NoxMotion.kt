@@ -78,7 +78,7 @@ internal class NoxMotion(
 
     /**
      * Spec of the stacked sheet fraction. It is the spatial token of the pill panel height, so the
-     * strip and the panel edge move on one clock.
+     * sheet below, the card and the panel edge move on one clock.
      */
     fun <T> stackFraction(): FiniteAnimationSpec<T> = spatialFast()
 }
