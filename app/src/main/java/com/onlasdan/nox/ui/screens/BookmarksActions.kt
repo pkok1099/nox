@@ -13,7 +13,6 @@ import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.motion.noxMotion
 
 /**
  * Displays the bookmark trailing actions.
@@ -87,6 +87,7 @@ private fun BookmarksSplitMenuTrailingButton(state: BookmarksScreenState) {
  */
 @Composable
 private fun bookmarkSplitChevronRotation(expanded: Boolean): Float {
+    val motion = noxMotion()
     val rotation by animateFloatAsState(
         targetValue =
             if (expanded) {
@@ -94,7 +95,7 @@ private fun bookmarkSplitChevronRotation(expanded: Boolean): Float {
             } else {
                 0f
             },
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = motion.spatialFast(),
         label = "bookmark_split_chevron",
     )
     return rotation

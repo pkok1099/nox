@@ -562,6 +562,7 @@ internal data class BrowserScreenChrome(
     val leftDrawerOpen: MutableState<Boolean>,
     val postEditCooldown: MutableState<Boolean>,
     val topFloatingZoneHeightPx: MutableIntState,
+    val pendingTopZoneHeightPx: MutableIntState,
     val shieldPivotX: MutableFloatState,
     val shieldCenterXInWindowPx: FloatArray,
     val rootWidthPx: FloatArray,
@@ -588,6 +589,7 @@ private fun rememberBrowserScreenChrome(state: BrowserScreenState): BrowserScree
             leftDrawerOpen = mutableStateOf(false),
             postEditCooldown = mutableStateOf(false),
             topFloatingZoneHeightPx = mutableIntStateOf(0),
+            pendingTopZoneHeightPx = mutableIntStateOf(0),
             shieldPivotX = mutableFloatStateOf(DEFAULT_SHIELD_PIVOT_X),
             // K-06: pusat shield dalam koordinat window disimpan di holder biasa (bukan
             // snapshot State) via onPlaced — tulis-di-Layout tanpa recomposition, dan

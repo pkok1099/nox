@@ -8,7 +8,6 @@ package com.onlasdan.nox.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateIntAsState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -16,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.ui.motion.noxMotion
 import kotlin.math.roundToInt
 
 /**
@@ -67,14 +67,12 @@ internal data class PillAnimatedSize(
  * changes (sheet switch), so the container does not snap between sheets.
  */
 @Composable
-private fun rememberPillAnimatedHeightPx(targetHeightPx: Int): State<Int> {
-    val motionScheme = MaterialTheme.motionScheme
-    return animateIntAsState(
+private fun rememberPillAnimatedHeightPx(targetHeightPx: Int): State<Int> =
+    animateIntAsState(
         targetValue = targetHeightPx,
-        animationSpec = motionScheme.fastSpatialSpec<Int>(),
+        animationSpec = noxMotion().spatialFast<Int>(),
         label = "pill_expanded_height",
     )
-}
 
 /**
  * Animated size of the morphing pill sheet from its widths, target height,

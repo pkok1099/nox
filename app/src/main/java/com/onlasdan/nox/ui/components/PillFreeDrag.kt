@@ -8,7 +8,6 @@ package com.onlasdan.nox.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -18,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.ui.motion.noxMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -91,12 +91,13 @@ internal fun rememberPillFreeDragController(
     isMenuSheet: Boolean,
     sheetKey: String,
 ): PillFreeDragController {
+    val motion = noxMotion()
     val dragScope = rememberCoroutineScope()
     val topOffsetAnim = remember(sheetKey) { Animatable(geometry.halfTopOffsetPx) }
     val slideDismissedFiredState = remember(isMenuSheet, sheetKey) { mutableStateOf(false) }
     val isActivelyDraggingState = remember(sheetKey) { mutableStateOf(false) }
     val nonMenuDragAnim = remember(sheetKey) { Animatable(0f) }
-    val expandSpring = remember { spring<Float>(dampingRatio = 1.0f, stiffness = 220f) }
+    val expandSpring = motion.spatialDefault<Float>()
     val dragState = pillMenuDragState(topOffsetAnim, isMenuSheet, geometry)
     val pads = PillSheetPads(geometry.defaultBottomPadPx, geometry.halfHeightPx)
     return PillFreeDragController(

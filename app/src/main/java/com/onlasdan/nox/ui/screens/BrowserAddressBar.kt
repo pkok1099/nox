@@ -21,8 +21,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.FrostedGlassBackdrop
+import com.onlasdan.nox.ui.motion.NoxMotion
+import com.onlasdan.nox.ui.motion.noxMotion
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.theme.NoxPalette
 
@@ -100,13 +100,13 @@ internal fun BrowserDrawerButton(scope: BrowserTopZoneScope) {
  * Animated loading progress of the address bar pill.
  */
 @Composable
-internal fun rememberAddressBarProgress(activeTab: BrowserTab, motionScheme: MotionScheme): Float {
+internal fun rememberAddressBarProgress(activeTab: BrowserTab, motion: NoxMotion): Float {
     val animatedProgress by animateFloatAsState(
         targetValue = (
             activeTab.progress.coerceIn(0, PROGRESS_COMPLETE) /
                 PERCENT_MAX_FLOAT
         ),
-        animationSpec = motionScheme.fastEffectsSpec(),
+        animationSpec = motion.effectsFast(),
         label = "address_bar_loading_progress",
     )
     return animatedProgress
@@ -118,9 +118,9 @@ internal fun rememberAddressBarProgress(activeTab: BrowserTab, motionScheme: Mot
  */
 @Composable
 internal fun RowScope.BrowserAddressBarPill(scope: BrowserTopZoneScope, activeTab: BrowserTab) {
-    val motionScheme = MaterialTheme.motionScheme
+    val motion = noxMotion()
     val isPageLoading = activeTab.isLoading && activeTab.progress < PROGRESS_COMPLETE
-    val animatedProgress = rememberAddressBarProgress(activeTab, motionScheme)
+    val animatedProgress = rememberAddressBarProgress(activeTab, motion)
     Surface(
         modifier =
             Modifier

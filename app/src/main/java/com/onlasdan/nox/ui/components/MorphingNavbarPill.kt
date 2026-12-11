@@ -8,9 +8,9 @@ package com.onlasdan.nox.ui.components
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.onlasdan.nox.ui.motion.rememberNoxMotion
 import com.onlasdan.nox.ui.screens.BrowserScreenActions
 import com.onlasdan.nox.ui.screens.BrowserScreenState
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
@@ -23,8 +23,6 @@ internal const val SCRIM_ALPHA = 0.62f
 internal const val SCRIM_ALPHA_EPSILON = 0.001f
 
 internal const val SCRIM_INPUT_DELAY_MS = 140L
-
-internal const val SLIDE_OFFSET_FRACTION = 0.28f
 
 internal const val MIN_UI_FONT_SCALE_PERCENT = 85
 
@@ -118,7 +116,7 @@ public fun MorphingNavbarPillOverlay(
     val visible = morphOverlayVisible(state, isPillExpanded)
     val topState = morphOverlayTopState(state.morphStack, visible)
     MorphOverlayFocusEffect(topState.currentTop)
-    val motionScheme = MaterialTheme.motionScheme
+    val motion = rememberNoxMotion()
     val predictiveBackProgressProvider = morphPredictiveBackHandler(topState.isExpanded, actions.onPopMorph)
     val extActions = LocalExtendedFeatures.current.actions
     // K-07: the sheet's dismiss fraction is exposed by ExpandedPillContainer as a
@@ -136,7 +134,7 @@ public fun MorphingNavbarPillOverlay(
             modifier = modifier,
             topState = topState,
             scrimState = scrimState,
-            motionScheme = motionScheme,
+            motion = motion,
             settings = state.settings,
             tabCount = state.tabs.size,
             bottomIsHistory = state.settings.addressBarButton == "Tab",
@@ -149,6 +147,7 @@ public fun MorphingNavbarPillOverlay(
             displayedSheet = displayedSheet,
             displayedDepth = displayedDepth,
             showSettingsBack = showSettingsBack,
+            parentSheet = state.morphStack.dropLast(1).lastOrNull(),
         )
 
     fun layoutCallbacks(): MorphPillLayoutCallbacks =

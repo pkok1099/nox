@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -36,6 +34,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.ui.motion.NoxMotion
+import com.onlasdan.nox.ui.motion.noxMotion
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
@@ -140,9 +140,9 @@ public fun NoxToggleSwitch(
     modifier: Modifier = Modifier,
     colors: NoxColors = LocalNoxColors.current,
 ) {
-    val motionScheme = MaterialTheme.motionScheme
-    val trackColorState = switchTrackColor(checked = checked, colors = colors, motionScheme = motionScheme)
-    val knobOffsetState = switchKnobOffset(checked = checked, motionScheme = motionScheme)
+    val motion = noxMotion()
+    val trackColorState = switchTrackColor(checked = checked, colors = colors, motion = motion)
+    val knobOffsetState = switchKnobOffset(checked = checked, motion = motion)
 
     Box(
         modifier =
@@ -165,7 +165,7 @@ public fun NoxToggleSwitch(
 private fun switchTrackColor(
     checked: Boolean,
     colors: NoxColors,
-    motionScheme: MotionScheme,
+    motion: NoxMotion,
 ): State<Color> =
     animateColorAsState(
         targetValue =
@@ -174,7 +174,7 @@ private fun switchTrackColor(
             } else {
                 colors.hairline
             },
-        animationSpec = motionScheme.fastEffectsSpec(),
+        animationSpec = motion.effectsFast(),
         label = "switch_track",
     )
 
@@ -182,7 +182,7 @@ private fun switchTrackColor(
  * Animated knob offset of the toggle switch.
  */
 @Composable
-private fun switchKnobOffset(checked: Boolean, motionScheme: MotionScheme): State<Dp> =
+private fun switchKnobOffset(checked: Boolean, motion: NoxMotion): State<Dp> =
     animateDpAsState(
         targetValue =
             if (checked) {
@@ -190,7 +190,7 @@ private fun switchKnobOffset(checked: Boolean, motionScheme: MotionScheme): Stat
             } else {
                 3.dp
             },
-        animationSpec = motionScheme.fastSpatialSpec(),
+        animationSpec = motion.spatialFast(),
         label = "switch_knob",
     )
 

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -40,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.components.FrostedGlassBackdrop
 import com.onlasdan.nox.ui.components.NoxSheetPanelHeader
+import com.onlasdan.nox.ui.motion.NoxMotion
 import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.theme.NoxPalette
 import com.onlasdan.nox.ui.theme.NoxPillGlassTheme
@@ -51,12 +51,12 @@ import com.onlasdan.nox.ui.theme.NoxPillGlassTheme
 internal fun BrowserPageInfoDim(
     activePageInfo: NoxSheet.PageInfoSheet?,
     actions: BrowserScreenActions,
-    motionScheme: MotionScheme,
+    motion: NoxMotion,
 ) {
     AnimatedVisibility(
         visible = activePageInfo != null,
-        enter = fadeIn(motionScheme.fastEffectsSpec()),
-        exit = fadeOut(motionScheme.fastEffectsSpec()),
+        enter = fadeIn(motion.effectsSlow()),
+        exit = fadeOut(motion.effectsSlow()),
     ) {
         Box(
             modifier =
@@ -76,24 +76,24 @@ internal fun BrowserPageInfoDim(
  * Enter transition of the page info sheet: fade plus scale from the shield
  * pivot.
  */
-internal fun pageInfoSheetEnterTransition(motionScheme: MotionScheme, shieldPivotX: Float): EnterTransition =
-    fadeIn(motionScheme.fastEffectsSpec()) +
+internal fun pageInfoSheetEnterTransition(motion: NoxMotion, shieldPivotX: Float): EnterTransition =
+    fadeIn(motion.effectsDefault()) +
         scaleIn(
             initialScale = 0.14f,
             transformOrigin = TransformOrigin(shieldPivotX, 0f),
-            animationSpec = motionScheme.fastSpatialSpec(),
+            animationSpec = motion.spatialFast(),
         )
 
 /**
  * Exit transition of the page info sheet: fade plus scale back to the shield
  * pivot.
  */
-internal fun pageInfoSheetExitTransition(motionScheme: MotionScheme, shieldPivotX: Float): ExitTransition =
-    fadeOut(motionScheme.fastEffectsSpec()) +
+internal fun pageInfoSheetExitTransition(motion: NoxMotion, shieldPivotX: Float): ExitTransition =
+    fadeOut(motion.effectsDefault()) +
         scaleOut(
             targetScale = 0.14f,
             transformOrigin = TransformOrigin(shieldPivotX, 0f),
-            animationSpec = motionScheme.fastSpatialSpec(),
+            animationSpec = motion.spatialFast(),
         )
 
 /**
@@ -149,7 +149,7 @@ internal data class PageInfoSheetScope(
     val actions: BrowserScreenActions,
     val chrome: BrowserScreenChrome,
     val activePageInfo: NoxSheet.PageInfoSheet?,
-    val motionScheme: MotionScheme,
+    val motion: NoxMotion,
 )
 
 /**
@@ -211,11 +211,11 @@ internal fun BrowserPageInfoSheetContent(scope: PageInfoSheetScope, isTransition
  */
 @Composable
 internal fun BoxScope.BrowserPageInfoSheet(scope: PageInfoSheetScope) {
-    BrowserPageInfoDim(scope.activePageInfo, scope.actions, scope.motionScheme)
+    BrowserPageInfoDim(scope.activePageInfo, scope.actions, scope.motion)
     AnimatedVisibility(
         visible = scope.activePageInfo != null,
-        enter = pageInfoSheetEnterTransition(scope.motionScheme, scope.chrome.shieldPivotX.floatValue),
-        exit = pageInfoSheetExitTransition(scope.motionScheme, scope.chrome.shieldPivotX.floatValue),
+        enter = pageInfoSheetEnterTransition(scope.motion, scope.chrome.shieldPivotX.floatValue),
+        exit = pageInfoSheetExitTransition(scope.motion, scope.chrome.shieldPivotX.floatValue),
         modifier =
             Modifier
                 .align(Alignment.TopCenter)

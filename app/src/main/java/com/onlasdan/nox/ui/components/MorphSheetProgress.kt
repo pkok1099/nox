@@ -7,7 +7,6 @@ package com.onlasdan.nox.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -18,6 +17,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.onlasdan.nox.ui.motion.NoxMotion
 import kotlin.math.roundToInt
 
 /**
@@ -40,16 +40,14 @@ internal const val SHEET_CONTENT_ALPHA_GAIN = 1.25f
  * crossfading through a shared element.
  */
 @Composable
-internal fun rememberMorphSheetProgress(
-    isExpanded: Boolean,
-    motionScheme: MotionScheme,
-): Animatable<Float, AnimationVector1D> {
+internal fun rememberMorphSheetProgress(isExpanded: Boolean, motion: NoxMotion): Animatable<Float, AnimationVector1D> {
     val sheetProgress = remember { Animatable(0f) }
+    val spec = motion.spatialFast<Float>()
     LaunchedEffect(isExpanded) {
         if (isExpanded) {
-            sheetProgress.animateTo(1f, motionScheme.fastSpatialSpec())
+            sheetProgress.animateTo(1f, spec)
         } else {
-            sheetProgress.animateTo(0f, motionScheme.fastSpatialSpec())
+            sheetProgress.animateTo(0f, spec)
         }
     }
     return sheetProgress

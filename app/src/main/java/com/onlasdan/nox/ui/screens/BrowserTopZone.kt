@@ -20,11 +20,10 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,8 +34,13 @@ import com.onlasdan.nox.data.model.UrlFieldContent
 import com.onlasdan.nox.ui.components.FrostedBackdropState
 import com.onlasdan.nox.ui.components.LocalFrostedBackdropState
 import com.onlasdan.nox.ui.components.rememberMorphSheetProgress
+import com.onlasdan.nox.ui.motion.NoxMotion
+import com.onlasdan.nox.ui.motion.noxMotion
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.theme.NoxPalette
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.abs
 
 /**
  * Reports whether the top chrome controls may be interacted with: disabled
@@ -66,16 +70,16 @@ internal data class BrowserTopZoneScope(
 /**
  * Enter transition of the top floating zone: fade plus slide from above.
  */
-internal fun topZoneEnterTransition(motionScheme: MotionScheme): EnterTransition =
-    fadeIn(motionScheme.fastEffectsSpec()) +
-        slideInVertically(motionScheme.fastSpatialSpec()) { -it }
+internal fun topZoneEnterTransition(motion: NoxMotion): EnterTransition =
+    fadeIn(motion.effectsDefault()) +
+        slideInVertically(motion.spatialFast()) { -it }
 
 /**
  * Exit transition of the top floating zone: fade plus slide upwards.
  */
-internal fun topZoneExitTransition(motionScheme: MotionScheme): ExitTransition =
-    fadeOut(motionScheme.fastEffectsSpec()) +
-        slideOutVertically(motionScheme.fastSpatialSpec()) { -it }
+internal fun topZoneExitTransition(motion: NoxMotion): ExitTransition =
+    fadeOut(motion.effectsDefault()) +
+        slideOutVertically(motion.spatialFast()) { -it }
 
 /**
  * Minimum top padding of the floating address zone: one status-bar height.
@@ -84,6 +88,55 @@ internal fun topZoneExitTransition(motionScheme: MotionScheme): ExitTransition =
  * guarantees the bar always sits below the top edge.
  */
 private val TOP_ZONE_MIN_TOP_PADDING = 24.dp
+
+/**
+ * Delay before a measured top-zone height is published to the WebView.
+ */
+private const val TOP_ZONE_SETTLE_DELAY_MS = 120L
+
+/**
+ * Smallest change of the top-zone height that may move the WebView, in pixels.
+ */
+private const val TOP_ZONE_HEIGHT_DELTA_PX = 8
+
+/**
+ * Growth of the top-zone height, in pixels, that publishes without waiting for the settle delay.
+ * A jump this size is a real layout change (home vs. page, toolbars coming back), not morph noise.
+ */
+private const val TOP_ZONE_HEIGHT_JUMP_PX = 24
+
+/**
+ * Publishes the height of the top floating zone to the WebView only once it has settled.
+ *
+ * The zone reports its height from `onSizeChanged`, which fires on every frame of the address-bar
+ * morph and of the window-inset changes while a page loads. The WebView read that value and moved
+ * with it, so the page's top clearance was rewritten frame by frame: the page appeared to breathe
+ * up and down (the reporter's "padding yang selalu mengubah tinggi halaman"). Debouncing the value
+ * and ignoring sub-pixel-scale noise keeps the page still: morph-sized steps are applied once, after
+ * the value settles, while a step big enough to be a real layout change is applied before the next
+ * frame so the page is never left under the address bar.
+ */
+@Composable
+internal fun BrowserTopZoneHeightSettle(chrome: BrowserScreenChrome) {
+    val pending = chrome.pendingTopZoneHeightPx
+    val published = chrome.topFloatingZoneHeightPx
+    // The two state holders are the keys: if the chrome is ever recreated, this effect must observe
+    // the new pair instead of the dead one.
+    LaunchedEffect(pending, published) {
+        snapshotFlow { pending.intValue }.collectLatest { height ->
+            val delta = height - published.intValue
+            if (abs(delta) >= TOP_ZONE_HEIGHT_DELTA_PX) {
+                // A surface that suddenly needs more room publishes before the next frame: keeping
+                // the old, smaller clearance draws the page under the address bar until the delay
+                // ends. Only morph-sized steps wait for the value to settle.
+                if (delta < TOP_ZONE_HEIGHT_JUMP_PX) {
+                    delay(TOP_ZONE_SETTLE_DELAY_MS)
+                }
+                published.intValue = height
+            }
+        }
+    }
+}
 
 /**
  * Modifier of the top zone column: full width, reports its height for the
@@ -99,7 +152,7 @@ internal fun Modifier.browserTopZoneColumnModifier(
     fillMaxWidth()
         .onSizeChanged { size ->
             if (size.height > 0) {
-                scope.chrome.topFloatingZoneHeightPx.intValue = size.height
+                scope.chrome.pendingTopZoneHeightPx.intValue = size.height
             }
         }
         .padding(top = topPadding, bottom = 12.dp)
@@ -119,11 +172,12 @@ internal fun BrowserScreenTopZone(
     chrome: BrowserScreenChrome,
 ) {
     val scope = BrowserTopZoneScope(state, actions, chrome, isTopChromeEnabled(state, chrome))
-    val motionScheme = MaterialTheme.motionScheme
+    val motion = noxMotion()
+    BrowserTopZoneHeightSettle(chrome)
     // Morph progress of the address bar, mirroring the pill dock's
     // sheetProgress: one Animatable 0..1 driving the container's height,
     // radius and content crossfade on the same 220/1.0 spring.
-    val addressMorphProgress = rememberMorphSheetProgress(state.isEditingAddress, motionScheme)
+    val addressMorphProgress = rememberMorphSheetProgress(state.isEditingAddress, motion)
     // The status-bar inset floored at one status-bar height: the inset can
     // read as 0, which used to leave the address bar flush to the top edge
     // by default. Reading it here subscribes to inset changes, so the zone
@@ -141,8 +195,8 @@ internal fun BrowserScreenTopZone(
             BrowserScreenAddressMorph(state, actions, addressMorphProgress)
             AnimatedVisibility(
                 visible = !state.toolbarsHidden,
-                enter = topZoneEnterTransition(motionScheme),
-                exit = topZoneExitTransition(motionScheme),
+                enter = topZoneEnterTransition(motion),
+                exit = topZoneExitTransition(motion),
             ) {
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalFrostedBackdropState provides chrome.backdropState,
@@ -154,11 +208,11 @@ internal fun BrowserScreenTopZone(
                         AnimatedVisibility(
                             visible = !state.isEditingAddress,
                             enter =
-                                fadeIn(motionScheme.fastEffectsSpec()) +
-                                    expandVertically(animationSpec = motionScheme.fastSpatialSpec()),
+                                fadeIn(motion.effectsFast()) +
+                                    expandVertically(animationSpec = motion.spatialFast()),
                             exit =
-                                fadeOut(motionScheme.fastEffectsSpec()) +
-                                    shrinkVertically(animationSpec = motionScheme.fastSpatialSpec()),
+                                fadeOut(motion.effectsFast()) +
+                                    shrinkVertically(animationSpec = motion.spatialFast()),
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 BrowserTabStrip(scope)

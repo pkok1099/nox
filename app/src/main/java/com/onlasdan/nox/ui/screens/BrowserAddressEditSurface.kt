@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,6 +36,7 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.FrostedGlassBackdrop
 import com.onlasdan.nox.ui.components.StagedSheetBody
 import com.onlasdan.nox.ui.components.rememberSyncedTextFieldValueState
+import com.onlasdan.nox.ui.motion.NoxMotion
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
@@ -44,14 +44,15 @@ import com.onlasdan.nox.ui.theme.NoxPillGlassTheme
 
 /**
  * Content of the address edit surface: frosted backdrop, input row and the
- * dropdown. The dropdown is staged (see StagedSheetBody): the input row
- * renders on the first morph frame, the suggestion list follows after
- * ~60ms + fade-in, keeping the morph opening light.
+ * dropdown. Both are drawn from the first morph frame; the dropdown adds no
+ * fade of its own because the surface above it already fades by morph progress
+ * (see BrowserAddressEditOverlay), and two clocks on one opacity kept the rows
+ * dimmer than the surface for the whole morph.
  */
 @Composable
 internal fun AddressEditSurfaceContent(
     editState: AddressEditState,
-    motionScheme: MotionScheme,
+    motion: NoxMotion,
     backdropStyle: String,
     stageKey: Int,
 ) {
@@ -71,11 +72,11 @@ internal fun AddressEditSurfaceContent(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .animateContentSize(animationSpec = motionScheme.fastSpatialSpec()),
+                        .animateContentSize(animationSpec = motion.spatialFast()),
             ) {
                 AddressEditInputRow(editState, glassColors)
-                StagedSheetBody(key = stageKey) {
-                    AddressEditDropdown(editState, glassColors, motionScheme)
+                StagedSheetBody(key = stageKey, fade = false) {
+                    AddressEditDropdown(editState, glassColors, motion)
                 }
             }
         }

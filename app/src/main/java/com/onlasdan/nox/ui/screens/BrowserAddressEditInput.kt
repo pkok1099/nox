@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.motion.NoxMotion
 import com.onlasdan.nox.ui.theme.NoxColors
 
 /**
@@ -93,22 +93,22 @@ internal fun AddressEditInputRow(editState: AddressEditState, glassColors: NoxCo
  * Enter transition of the address edit dropdown: fade plus expand from the
  * top.
  */
-internal fun addressEditDropdownEnterTransition(motionScheme: MotionScheme): EnterTransition =
-    fadeIn(motionScheme.fastEffectsSpec()) +
+internal fun addressEditDropdownEnterTransition(motion: NoxMotion): EnterTransition =
+    fadeIn(motion.effectsFast()) +
         expandVertically(
             expandFrom = Alignment.Top,
-            animationSpec = motionScheme.fastSpatialSpec(),
+            animationSpec = motion.spatialFast(),
         )
 
 /**
  * Exit transition of the address edit dropdown: fade plus shrink towards
  * the top.
  */
-internal fun addressEditDropdownExitTransition(motionScheme: MotionScheme): ExitTransition =
-    fadeOut(motionScheme.fastEffectsSpec()) +
+internal fun addressEditDropdownExitTransition(motion: NoxMotion): ExitTransition =
+    fadeOut(motion.effectsFast()) +
         shrinkVertically(
             shrinkTowards = Alignment.Top,
-            animationSpec = motionScheme.fastSpatialSpec(),
+            animationSpec = motion.spatialFast(),
         )
 
 /**
@@ -119,12 +119,12 @@ internal fun addressEditDropdownExitTransition(motionScheme: MotionScheme): Exit
 internal fun AddressEditDropdown(
     editState: AddressEditState,
     glassColors: NoxColors,
-    motionScheme: MotionScheme,
+    motion: NoxMotion,
 ) {
     AnimatedVisibility(
         visible = editState.hasDropdownContent,
-        enter = addressEditDropdownEnterTransition(motionScheme),
-        exit = addressEditDropdownExitTransition(motionScheme),
+        enter = addressEditDropdownEnterTransition(motion),
+        exit = addressEditDropdownExitTransition(motion),
     ) {
         AddressEditDropdownContent(editState, glassColors)
     }

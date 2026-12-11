@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.ui.motion.LocalNoxMotion
+import com.onlasdan.nox.ui.motion.NoxMotion
 import com.onlasdan.nox.ui.state.MenuSheetAnchor
 import com.onlasdan.nox.ui.state.MorphSheet
 
@@ -33,7 +35,7 @@ internal data class MorphPillLayoutState(
     val modifier: Modifier,
     val topState: MorphOverlayTopState,
     val scrimState: MorphScrimState,
-    val motionScheme: MotionScheme,
+    val motion: NoxMotion,
     val settings: NoxSettings,
     val tabCount: Int,
     val bottomIsHistory: Boolean,
@@ -48,6 +50,8 @@ internal data class MorphPillLayoutContent(
     val displayedSheet: MorphSheet,
     val displayedDepth: Int,
     val showSettingsBack: Boolean,
+    /** Sheet below the displayed one, or null when the displayed sheet is the only one. */
+    val parentSheet: MorphSheet? = null,
 )
 
 /**
@@ -86,9 +90,11 @@ internal fun MorphPillLayout(
     content: MorphPillLayoutContent,
     callbacks: MorphPillLayoutCallbacks,
 ) {
-    Box(modifier = state.modifier.fillMaxSize()) {
-        MorphPillScrim(state, callbacks)
-        MorphPillAnimatedVisibility(state, content, callbacks)
+    CompositionLocalProvider(LocalNoxMotion provides state.motion) {
+        Box(modifier = state.modifier.fillMaxSize()) {
+            MorphPillScrim(state, callbacks)
+            MorphPillAnimatedVisibility(state, content, callbacks)
+        }
     }
 }
 
@@ -123,10 +129,16 @@ private fun MorphPillAnimatedVisibility(
     content: MorphPillLayoutContent,
     callbacks: MorphPillLayoutCallbacks,
 ) {
+    val motion = state.motion
     AnimatedVisibility(
         visible = state.topState.visible,
-        enter = if (state.topState.isExpanded) EnterTransition.None else slideInVertically { it },
-        exit = slideOutVertically { it },
+        enter =
+            if (state.topState.isExpanded) {
+                EnterTransition.None
+            } else {
+                slideInVertically(animationSpec = motion.spatialDefault()) { it }
+            },
+        exit = slideOutVertically(animationSpec = motion.spatialFast()) { it },
         modifier = Modifier.fillMaxSize(),
     ) {
         Box(
@@ -158,7 +170,7 @@ private fun MorphSheetProgressLayout(
     val sheetProgress =
         rememberMorphSheetProgress(
             isExpanded = state.topState.isExpanded,
-            motionScheme = state.motionScheme,
+            motion = state.motion,
         )
     val all = MorphPillBranchInput(state, content, callbacks, geometry)
     MorphUnifiedBranch(all, sheetProgress)

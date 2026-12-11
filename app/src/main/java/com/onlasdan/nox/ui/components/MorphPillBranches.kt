@@ -5,16 +5,11 @@
 
 package com.onlasdan.nox.ui.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.onlasdan.nox.ui.state.MorphSheet
 
@@ -64,65 +59,22 @@ private fun collapsedPillRow(all: MorphPillBranchInput): CollapsedPillRow =
     )
 
 /**
- * Submenu content of the unified pill sheet. The inner content transitions
- * (Menu to Settings fade, Settings stack push/pop, root-tab switch) are
- * preserved: they animate the content inside the growing container, not the
- * container itself.
+ * Target height of the unified morph sheet. A stacked sub-sheet adds the peek
+ * strip on top of the base height, so the card inset cancels the panel growth
+ * and the content keeps a constant measured height.
  */
-@Composable
-private fun MorphSubmenuContent(all: MorphPillBranchInput, submenuTransition: Transition<Pair<MorphSheet, Int>>) {
-    submenuTransition.AnimatedContent(
-        contentKey = { "${it.first.stackKey}_${it.second}" },
-        transitionSpec = morphSubmenuTransitionSpec(all.state.motionScheme),
-        modifier = Modifier.fillMaxSize(),
-    ) { (targetSheet, _) ->
-        MorphSubmenuContentSheet(
-            targetSheet = targetSheet,
-            state = all.content.sheetContentState,
-            actions = all.content.sheetContentActions,
+private fun morphUnifiedTargetHeight(all: MorphPillBranchInput, displayedSheet: MorphSheet): Dp {
+    val base =
+        computeMorphSheetHeight(
+            sheet = displayedSheet,
+            availHeight = all.geometry.safePanelAvailHeight,
+            activeMenuCount = all.state.settings.activeMenuItems.size,
         )
+    if (morphStackedPeekSheet(all.content) == null) {
+        return base
     }
+    return (base + STACK_PEEK_HEIGHT).coerceAtMost(all.geometry.safePanelAvailHeight)
 }
-
-/**
- * One sheet of the submenu content. On a Solid backdrop the sheet paints its
- * own opaque backing: without it, the outgoing and incoming sheets draw on
- * top of each other during a transition with nothing opaque between them, so
- * the outgoing sheet ghosts transparently over the incoming one instead of
- * sliding away as an opaque card. Blur and Transparan keep their own
- * backdrop treatment and are left alone.
- */
-@Composable
-private fun MorphSubmenuContentSheet(
-    targetSheet: MorphSheet,
-    state: MorphSheetContentState,
-    actions: MorphSheetContentActions,
-) {
-    val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
-    val modifier =
-        if (backdropStyle == "Solid") {
-            Modifier.fillMaxSize().background(pillSurfaceColor())
-        } else {
-            Modifier.fillMaxSize()
-        }
-    Box(modifier = modifier) {
-        MorphSheetContent(
-            targetSheet = targetSheet,
-            state = state,
-            actions = actions,
-        )
-    }
-}
-
-/**
- * Target height of the unified morph sheet.
- */
-private fun morphUnifiedTargetHeight(all: MorphPillBranchInput, displayedSheet: MorphSheet): Dp =
-    computeMorphSheetHeight(
-        sheet = displayedSheet,
-        availHeight = all.geometry.safePanelAvailHeight,
-        activeMenuCount = all.state.settings.activeMenuItems.size,
-    )
 
 /**
  * Container sheet of the unified morph pill.

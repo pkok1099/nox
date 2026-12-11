@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -30,17 +28,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.ui.motion.noxMotion
 import com.onlasdan.nox.ui.theme.NoxStandardMotionTheme
 
 /** Renders the menu icon grid with its motion specs and status flags. */
 @Composable
 internal fun MenuPanelGrid(state: MenuPanelState, status: MenuGridStatus) {
     NoxStandardMotionTheme {
-        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-        val fastEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-
-        @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-        val fastTileSpatial = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+        val fastEffects = noxMotion().effectsFast<Float>()
+        val fastTileSpatial = noxMotion().spatialFast<Float>()
         val hasMoreBelow by remember { derivedStateOf { state.dependencies.gridState.canScrollForward } }
         val bottomFadeAlphaState =
             animateFloatAsState(
