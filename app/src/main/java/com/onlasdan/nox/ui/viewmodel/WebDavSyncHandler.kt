@@ -202,6 +202,10 @@ internal class WebDavSyncHandler(
      */
     private suspend fun importDownloadedBackup(raw: String, draft: WebDavSyncSettings): String {
         if (!BackupCrypto.isEncryptedEnvelope(raw)) {
+            if (draft.encryptBackup) {
+                return "Server menyajikan backup tidak terenkripsi padahal enkripsi aktif. " +
+                    "Unduhan ditolak; periksa server atau matikan enkripsi untuk mengimpor backup polos."
+            }
             return importWebDavBackup(raw, draft)
         }
         if (!draft.encryptBackup) {
