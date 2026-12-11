@@ -39,7 +39,7 @@ internal class InteractionCallbacksHandler(private val state: BrowserState) : We
         val shouldIgnorePassword =
             state.activeTab.value?.isIncognito == true ||
                 !cfg.offerToSavePasswords ||
-                domain.lowercase() in cfg.neverSavePasswordDomains.map { it.lowercase() }
+                isNeverSavePasswordHost(domain, cfg.neverSavePasswordDomains)
         if (shouldIgnorePassword) {
             return
         }
@@ -121,5 +121,22 @@ internal class InteractionCallbacksHandler(private val state: BrowserState) : We
      */
     public fun dismissContextMenu() {
         state.contextMenuTargetMutable.value = null
+    }
+}
+
+/**
+ * Returns whether [host] is on the never-save list, or is a subdomain of one of its entries.
+ *
+ * The list used to be compared by exact hostname, so `login.example.com` still captured a
+ * password for a user who had excluded `example.com`.
+ */
+internal fun isNeverSavePasswordHost(host: String, entries: List<String>): Boolean {
+    val target = host.lowercase().trimEnd('.')
+    if (target.isEmpty()) {
+        return false
+    }
+    return entries.any { entry ->
+        val blocked = entry.lowercase().trimEnd('.').trimStart('.')
+        blocked.isNotEmpty() && (target == blocked || target.endsWith(".$blocked"))
     }
 }

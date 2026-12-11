@@ -43,7 +43,7 @@ internal class WebViewPermissionHandler(
         // The requesting origin must match the tab's domain; a cross-origin
         // frame must not inherit the top-level site's location grant.
         val originHost = origin?.let { Uri.parse(it).host }
-        if (originHost != null && originHost != currentDomain) {
+        if (originHost != null && !originMatchesDomain(originHost, currentDomain)) {
             callback.invoke(origin, false, false)
             return
         }
@@ -68,7 +68,7 @@ internal class WebViewPermissionHandler(
         // The requesting origin must match the tab's domain; a cross-origin
         // frame must not inherit the top-level site's camera/mic grant.
         val originHost = request.origin?.host
-        if (originHost != null && originHost != currentDomain) {
+        if (originHost != null && !originMatchesDomain(originHost, currentDomain)) {
             request.deny()
             return
         }
@@ -83,6 +83,25 @@ internal class WebViewPermissionHandler(
             requiredAndroidPermissions = neededPerms.distinct(),
             grantedResources = allowedResources,
         )
+    }
+
+    /**
+     * Returns whether [originHost] belongs to [domain], whose site config is being applied.
+     *
+     * [domain] comes from UrlHelper.extractDomain, which drops a leading `www.`, so the same
+     * normalization is applied to both sides; otherwise the top-level page of a www.* site
+     * would be denied its own camera/mic/location permission.
+     */
+    private fun originMatchesDomain(originHost: String?, domain: String): Boolean {
+        val host = normalizeComparableHost(originHost)
+        val configured = normalizeComparableHost(domain)
+        return configured.isNotBlank() && host == configured
+    }
+
+    /** Lowercases a host, drops one trailing dot and one leading `www.`. */
+    private fun normalizeComparableHost(raw: String?): String {
+        val host = raw.orEmpty().lowercase(java.util.Locale.ROOT)
+        return host.removeSuffix(".").removePrefix("www.")
     }
 
     /** Collects the granted resources and required Android permissions for a request. */

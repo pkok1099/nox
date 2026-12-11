@@ -4,7 +4,11 @@ import android.webkit.WebView
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ReaderContent
+import com.onlasdan.nox.ui.viewmodel.isNeverSavePasswordHost
 import org.json.JSONObject
+
+/** Largest page source kept for view-source, in characters. */
+private const val MAX_VIEW_SOURCE_CHARS = 2 * 1024 * 1024
 
 /** Applies per-page enhancements when a page load finishes. */
 internal class WebViewPageFinishedHandler(
@@ -92,7 +96,7 @@ internal class WebViewPageFinishedHandler(
         pageDomain: String,
     ): Boolean {
         val isSavableDomain =
-            pageDomain.lowercase() !in state.currentSettings.neverSavePasswordDomains.map { it.lowercase() }
+            !isNeverSavePasswordHost(pageDomain, state.currentSettings.neverSavePasswordDomains)
         return state.currentSettings.offerToSavePasswords &&
             !tab.isIncognito &&
             safeUrl.startsWith("http") &&
@@ -239,7 +243,15 @@ internal class UserScriptInjector(private val state: WebViewPoolState) : WebView
                 runCatching {
                     JSONObject("{\"v\":$raw}").getString("v")
                 }.getOrElse { raw ?: "<!-- Sumber kosong -->" }
-            onResult(unescaped)
+            // Cap the extracted HTML: a page with a huge DOM used to be laid out in a
+            // single Compose Text and copied whole to the clipboard.
+            onResult(
+                if (unescaped.length > MAX_VIEW_SOURCE_CHARS) {
+                    unescaped.take(MAX_VIEW_SOURCE_CHARS) + "\n<!-- dipotong -->"
+                } else {
+                    unescaped
+                },
+            )
         }
     }
 
