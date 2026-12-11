@@ -29,6 +29,7 @@ import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+import com.onlasdan.nox.ui.viewmodel.PendingBackupConfirmation
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -249,6 +250,9 @@ public fun WebDavSyncScreen(
     onSaveWebDavConfig: (WebDavSyncSettings, String) -> Unit = { _, _ -> },
     onUploadSync: (WebDavSyncSettings, String) -> Unit = { _, _ -> },
     onDownloadSync: (WebDavSyncSettings, String) -> Unit = { _, _ -> },
+    pendingBackupConfirmation: PendingBackupConfirmation? = null,
+    onConfirmPendingBackupImport: () -> Unit = {},
+    onDismissPendingBackupImport: () -> Unit = {},
     onExportFullDataUri: (Uri, FullBackupSelection) -> Unit = { _, _ -> },
     onImportFullDataUri: (Uri, FullBackupSelection) -> Unit = { _, _ -> },
     inSheet: Boolean = false,
@@ -262,6 +266,9 @@ public fun WebDavSyncScreen(
             onSaveWebDavConfig = onSaveWebDavConfig,
             onUploadSync = onUploadSync,
             onDownloadSync = onDownloadSync,
+            pendingBackupConfirmation = pendingBackupConfirmation,
+            onConfirmPendingBackupImport = onConfirmPendingBackupImport,
+            onDismissPendingBackupImport = onDismissPendingBackupImport,
             onExportFullDataUri = onExportFullDataUri,
             onImportFullDataUri = onImportFullDataUri,
             inSheet = inSheet,

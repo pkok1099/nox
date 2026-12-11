@@ -135,6 +135,7 @@ internal fun ExtendedFeaturesState.buildExtendedFeaturesStatePartB(nav: NoxAppNa
         isUpdatingFilters = state.isUpdatingFilters,
         isUpdatingScripts = state.isUpdatingScripts,
         isSyncingWebDav = state.isSyncingWebDav,
+        pendingBackupConfirmation = state.pendingBackupConfirmation,
         isRefreshingLocalData = state.isRefreshingLocalData,
         isGameMode = state.isGameMode,
         readAloudState = state.readAloudState,

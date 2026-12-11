@@ -28,6 +28,7 @@ internal fun SavedPagesDestination(viewModel: BrowserViewModel, navController: N
 @Composable
 internal fun WebDavSyncDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val isSyncingWebDav by viewModel.webDavSyncHandler.isSyncingWebDav.collectAsStateWithLifecycle()
+    val pendingBackupConfirmation by viewModel.webDavSyncHandler.pendingConfirmation.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
     val context = LocalContext.current
     com.onlasdan.nox.ui.screens.WebDavSyncScreen(
@@ -37,6 +38,9 @@ internal fun WebDavSyncDestination(viewModel: BrowserViewModel, navController: N
         onSaveWebDavConfig = viewModel.backupHandler::saveWebDavConfig,
         onUploadSync = viewModel.webDavSyncHandler::uploadWebDavSync,
         onDownloadSync = viewModel.webDavSyncHandler::downloadWebDavSync,
+        pendingBackupConfirmation = pendingBackupConfirmation,
+        onConfirmPendingBackupImport = viewModel.webDavSyncHandler::confirmPendingImport,
+        onDismissPendingBackupImport = viewModel.webDavSyncHandler::dismissPendingImport,
         onExportFullDataUri = { uri, selection -> viewModel.backupHandler.exportFullBackupToUri(context, uri, selection) },
         onImportFullDataUri = { uri, selection ->
             viewModel.backupHandler.importFullBackupFromUri(context, uri, selection)

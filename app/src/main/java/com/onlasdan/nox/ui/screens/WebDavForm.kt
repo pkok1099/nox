@@ -173,7 +173,7 @@ private fun WebDavBackupPassphraseField(form: WebDavForm) {
         )
     OutlinedSecureTextField(
         state = passphraseState,
-        label = { Text("Passphrase enkripsi (min. 8 karakter)") },
+        label = { Text("Passphrase enkripsi (min. 4 kata)") },
         textObfuscationMode = obfuscationMode(form.credentials.showBackupPassphrase.value),
         trailingIcon = {
             IconButton(onClick = { form.credentials.showBackupPassphrase.value = !form.credentials.showBackupPassphrase.value }) {
@@ -188,7 +188,9 @@ private fun WebDavBackupPassphraseField(form: WebDavForm) {
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
-        text = "Passphrase ini satu-satunya kunci pemulihan. Simpan salinan file backup di tempat offline sebagai cadangan kunci.",
+        text =
+            "Minimal 4 kata dan 8 karakter. Passphrase ini satu-satunya kunci pemulihan; " +
+                "simpan salinan file backup di tempat offline sebagai cadangan kunci.",
         fontSize = 12.sp,
         color = LocalNoxColors.current.muted,
     )

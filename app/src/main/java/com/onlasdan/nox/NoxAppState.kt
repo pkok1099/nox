@@ -32,6 +32,7 @@ import com.onlasdan.nox.ui.state.ReaderContent
 import com.onlasdan.nox.ui.state.SniffedResource
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
+import com.onlasdan.nox.ui.viewmodel.PendingBackupConfirmation
 
 /** The state collected for the app content. */
 internal data class NoxAppState(
@@ -62,6 +63,7 @@ internal data class NoxAppState(
     val isUpdatingFilters: Boolean = false,
     val isUpdatingScripts: Boolean = false,
     val isSyncingWebDav: Boolean = false,
+    val pendingBackupConfirmation: PendingBackupConfirmation? = null,
     val isRefreshingLocalData: Boolean = false,
     val globalLoadingState: GlobalLoadingState = GlobalLoadingState(),
     val isGameMode: Boolean = false,
@@ -180,6 +182,7 @@ internal fun NoxAppState.collectNoxAppStatePartC(viewModel: BrowserViewModel): N
     val isUpdatingFilters by viewModel.adFilterSubscriptionHandler.isUpdatingFilters.collectAsStateWithLifecycle()
     val isUpdatingScripts by viewModel.userScriptHandler.isUpdatingScripts.collectAsStateWithLifecycle()
     val isSyncingWebDav by viewModel.webDavSyncHandler.isSyncingWebDav.collectAsStateWithLifecycle()
+    val pendingBackupConfirmation by viewModel.webDavSyncHandler.pendingConfirmation.collectAsStateWithLifecycle()
     return copy(
         networkLogs = networkLogs,
         sniffedResources = sniffedResources,
@@ -190,6 +193,7 @@ internal fun NoxAppState.collectNoxAppStatePartC(viewModel: BrowserViewModel): N
         isUpdatingFilters = isUpdatingFilters,
         isUpdatingScripts = isUpdatingScripts,
         isSyncingWebDav = isSyncingWebDav,
+        pendingBackupConfirmation = pendingBackupConfirmation,
     )
 }
 

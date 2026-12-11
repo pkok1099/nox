@@ -9,6 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +22,7 @@ import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+import com.onlasdan.nox.ui.viewmodel.PendingBackupConfirmation
 
 /** Arguments of [WebDavSyncScreen]. */
 internal data class WebDavSyncScreenArgs(
@@ -28,6 +32,9 @@ internal data class WebDavSyncScreenArgs(
     val onSaveWebDavConfig: (WebDavSyncSettings, String) -> Unit,
     val onUploadSync: (WebDavSyncSettings, String) -> Unit,
     val onDownloadSync: (WebDavSyncSettings, String) -> Unit,
+    val pendingBackupConfirmation: PendingBackupConfirmation? = null,
+    val onConfirmPendingBackupImport: () -> Unit = {},
+    val onDismissPendingBackupImport: () -> Unit = {},
     val onExportFullDataUri: (Uri, FullBackupSelection) -> Unit,
     val onImportFullDataUri: (Uri, FullBackupSelection) -> Unit,
     val inSheet: Boolean = false,
@@ -50,6 +57,9 @@ internal fun WebDavSyncScreenImpl(args: WebDavSyncScreenArgs) {
                     onImportFullDataUri = args.onImportFullDataUri,
                 ),
             chrome = WebDavSyncChrome(args.inSheet, args.onBack, args.onCloseSheet),
+            pendingBackupConfirmation = args.pendingBackupConfirmation,
+            onConfirmPendingBackupImport = args.onConfirmPendingBackupImport,
+            onDismissPendingBackupImport = args.onDismissPendingBackupImport,
         ),
     )
 }
@@ -230,6 +240,9 @@ internal data class WebDavSyncContentArgs(
     val isSyncing: Boolean,
     val actions: WebDavSyncActions,
     val chrome: WebDavSyncChrome,
+    val pendingBackupConfirmation: PendingBackupConfirmation? = null,
+    val onConfirmPendingBackupImport: () -> Unit = {},
+    val onDismissPendingBackupImport: () -> Unit = {},
 )
 
 /** Renders the body of the WebDAV sync screen. */
@@ -258,4 +271,26 @@ private fun WebDavSyncContent(args: WebDavSyncContentArgs) {
         WebDavSyncHeader(chrome)
         WebDavSyncColumn(form, ops)
     }
+    PendingBackupConfirmationDialog(args)
+}
+
+/** Asks the user to confirm importing a decrypted backup that needs it. */
+@Composable
+private fun PendingBackupConfirmationDialog(args: WebDavSyncContentArgs) {
+    val pending = args.pendingBackupConfirmation ?: return
+    AlertDialog(
+        onDismissRequest = args.onDismissPendingBackupImport,
+        title = { Text("Impor backup?") },
+        text = { Text(pending.message) },
+        confirmButton = {
+            TextButton(onClick = args.onConfirmPendingBackupImport) {
+                Text("Impor")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = args.onDismissPendingBackupImport) {
+                Text("Batal")
+            }
+        },
+    )
 }

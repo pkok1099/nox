@@ -7,4 +7,14 @@
     <issue id="ComposableNaming" severity="error" />
     <issue id="UnrememberedMutableState" severity="error" />
     <issue id="StateFlowValueCalledInComposition" severity="error" />
+
+    <!-- InvalidPackage from the Bouncy Castle jar only: bcprov-jdk18on
+         references javax.naming.directory from
+         org.bouncycastle.jce.provider.CrlCache, a JCE provider class this
+         app never loads (only the lightweight ML-KEM/ML-DSA/HKDF APIs are
+         used, and R8 strips the provider). The ignore is scoped to that
+         jar by path so InvalidPackage stays an error everywhere else. -->
+    <issue id="InvalidPackage">
+        <ignore regexp=".*bcprov-jdk18on.*" />
+    </issue>
 </lint>

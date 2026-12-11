@@ -8,8 +8,6 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import org.bouncycastle.crypto.AsymmetricCipherKeyPair
 import org.bouncycastle.crypto.digests.SHA256Digest
 import org.bouncycastle.crypto.generators.HKDFBytesGenerator
@@ -28,34 +26,80 @@ import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLDSAPublicKeyParameters
 import org.bouncycastle.crypto.signers.MLDSASigner
 
-private const val PBKDF2_ITERATIONS = 210_000
-private const val PBKDF2_KEY_BITS = 256
+private const val SUITE = "nox-pqe-v1.1:MLKEM768/MLDSA65/HKDF-SHA256/AESKW/AES-256-GCM"
+private const val ENVELOPE_VERSION = 2L
+private const val LEGACY_ENVELOPE_VERSION = 1L
+private const val KDF_ID = "PBKDF2-HMAC-SHA256"
+private const val PBKDF2_ITERATIONS = 600_000
+private const val LEGACY_PBKDF2_ITERATIONS = 210_000
+private const val MAX_PBKDF2_ITERATIONS = 5_000_000
 private const val SALT_BYTES = 16
+private const val KEK_BYTES = 32
 private const val FILE_KEY_BYTES = 32
 private const val GCM_NONCE_BYTES = 12
 private const val GCM_TAG_BITS = 128
-private const val ENVELOPE_VERSION = 1
-private const val FILE_KEY_WRAP_INFO = "nox-backup-v1/file-key-wrap"
+private const val DEVICE_ID_BYTES = 16
+private const val MAX_ENVELOPE_CHARS = 32 * 1024 * 1024
+private const val MIN_PASSPHRASE_CHARS = 8
+private const val MIN_PASSPHRASE_WORDS = 4
+private const val FILE_KEY_WRAP_INFO = "nox-backup-v1.1/file-key-wrap"
+private const val LEGACY_FILE_KEY_WRAP_INFO = "nox-backup-v1/file-key-wrap"
+
+/** Why opening a backup envelope failed. */
+public enum class BackupCryptoError {
+    /** The signature verified but the passphrase did not unwrap the private keys. */
+    E_WRONG_PASSPHRASE,
+
+    /** The envelope is malformed, its signature does not verify, or its tag fails. */
+    E_TAMPERED,
+
+    /** The suite or KDF parameters are unknown or below the accepted floor. */
+    E_UNKNOWN_SUITE,
+
+    /** The envelope version is neither the current nor the legacy one. */
+    E_UNKNOWN_VERSION,
+
+    /** The body is above the size limit and was rejected before parsing. */
+    E_TOO_LARGE,
+}
+
+/** A backup envelope failure carrying its [BackupCryptoError] code. */
+public class BackupCryptoException(
+    /** The error code. */
+    public val error: BackupCryptoError,
+    message: String,
+) : Exception(message)
+
+/** What a downloaded backup body is, before any decryption work. */
+public enum class EnvelopeClass {
+    /** Not a post-quantum envelope; a plaintext backup or something else. */
+    NOT_ENVELOPE,
+
+    /** A current or legacy post-quantum envelope. */
+    ENVELOPE,
+
+    /** Envelope-shaped, but with an envelope version this build does not read. */
+    UNKNOWN_VERSION,
+
+    /** Envelope-shaped and above the size limit. */
+    TOO_LARGE,
+}
 
 /**
- * The post-quantum backup envelope: a fresh ML-KEM-768 + ML-DSA-65 keypair per
- * backup, private keys wrapped with a passphrase-derived key, the file key
- * wrapped through ML-KEM + HKDF + AES Key Wrap, the payload under AES-256-GCM
- * with a fresh key and nonce per file, and an ML-DSA signature over the backup.
+ * A decrypted backup payload. Legacy envelopes carry no freshness fields:
+ * [deviceId] and [createdAt] are empty and [counter] is zero.
  */
-@Serializable
-public data class PqBackupEnvelope(
-    val v: Int = ENVELOPE_VERSION,
-    val kdfSalt: String = "",
-    val wrappedMlkemPriv: String = "",
-    val wrappedMldsaPriv: String = "",
-    val mlkemPub: String = "",
-    val mldsaPub: String = "",
-    val kemCt: String = "",
-    val wrappedFileKey: String = "",
-    val nonce: String = "",
-    val data: String = "",
-    val signature: String = "",
+public data class DecryptedBackup(
+    /** The backup json payload. */
+    public val payload: String,
+    /** Whether the envelope was a legacy v1 envelope without identity fields. */
+    public val isLegacy: Boolean,
+    /** The opaque identifier of the device that wrote the backup. */
+    public val deviceId: String,
+    /** The writer's backup counter. */
+    public val counter: Long,
+    /** When the backup was written, ISO-8601 UTC. */
+    public val createdAt: String,
 )
 
 /**
@@ -64,115 +108,314 @@ public data class PqBackupEnvelope(
  * Data is sealed with AES-256-GCM under a fresh random key per file, so a nonce
  * is never reused with the same key. The file key is wrapped with AES Key Wrap
  * (SP 800-38F) under a key derived with HKDF (SP 800-56C) from an ML-KEM-768
- * shared secret. Authenticity comes from an ML-DSA-65 signature, because a KEM
- * alone does not prove who produced the data. The private keys are wrapped with
- * a passphrase-derived key (PBKDF2) and travel inside the envelope, so a backup
- * file plus the passphrase is a complete restore; keeping a copy of any backup
- * file offline is the offline private-key backup.
+ * shared secret. A fresh ML-KEM-768 + ML-DSA-65 keypair is made per backup; the
+ * private keys are wrapped with a passphrase-derived key (PBKDF2) and travel
+ * inside the envelope, so a backup file plus the passphrase is a complete
+ * restore and keeping a copy of any backup file offline is the offline
+ * private-key backup. The ML-DSA signature covers the whole envelope in
+ * canonical form, including the KDF parameters and the freshness fields; it
+ * proves the envelope is self-consistent, not who wrote it — anyone holding
+ * the passphrase can mint an envelope this code accepts.
  */
 public object BackupCrypto {
-    private val envelopeJson = Json { ignoreUnknownKeys = true }
-
     /**
-     * Returns whether the text is a post-quantum backup envelope.
+     * Classifies a downloaded body without decrypting it.
      * @param raw the raw text.
      */
-    public fun isEncryptedEnvelope(raw: String): Boolean =
-        runCatching {
-            val envelope = envelopeJson.decodeFromString<PqBackupEnvelope>(raw.trim())
-            envelope.v == ENVELOPE_VERSION &&
-                envelope.kdfSalt.isNotBlank() &&
-                envelope.wrappedMlkemPriv.isNotBlank() &&
-                envelope.data.isNotBlank()
-        }.getOrDefault(false)
+    public fun classify(raw: String): EnvelopeClass {
+        val trimmed = raw.trim()
+        if (trimmed.length > MAX_ENVELOPE_CHARS) {
+            return if (trimmed.startsWith("{")) EnvelopeClass.TOO_LARGE else EnvelopeClass.NOT_ENVELOPE
+        }
+        val fields = parseEnvelopeJson(trimmed)?.fields ?: return EnvelopeClass.NOT_ENVELOPE
+        if (!hasEnvelopeShape(fields)) {
+            return EnvelopeClass.NOT_ENVELOPE
+        }
+        val version = (fields["v"] as? EnvelopeJsonNumber)?.value ?: return EnvelopeClass.NOT_ENVELOPE
+        return if (version == ENVELOPE_VERSION || version == LEGACY_ENVELOPE_VERSION) {
+            EnvelopeClass.ENVELOPE
+        } else {
+            EnvelopeClass.UNKNOWN_VERSION
+        }
+    }
+
+    /**
+     * Returns whether the passphrase meets the entropy floor: at least four
+     * whitespace-separated words and at least eight characters.
+     * @param passphrase the backup passphrase.
+     */
+    public fun isPassphraseStrongEnough(passphrase: String): Boolean {
+        val words = passphrase.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+        return passphrase.length >= MIN_PASSPHRASE_CHARS && words >= MIN_PASSPHRASE_WORDS
+    }
+
+    /** Returns a fresh opaque device identifier for the freshness fields. */
+    public fun newDeviceId(): String = b64(randomBytes(SecureRandom(), DEVICE_ID_BYTES))
 
     /**
      * Encrypts a backup payload with the passphrase.
      * @param plainJson the backup json.
      * @param passphrase the backup passphrase.
+     * @param deviceId the opaque identifier of this device.
+     * @param counter this device's backup counter for this envelope.
+     * @param createdAt when the backup is written, ISO-8601 UTC.
      */
-    public fun encrypt(plainJson: String, passphrase: String): Result<String> =
+    public fun encrypt(
+        plainJson: String,
+        passphrase: String,
+        deviceId: String,
+        counter: Long,
+        createdAt: String,
+    ): Result<String> =
         runCatching {
-            require(passphrase.length >= 8) { "Passphrase minimal 8 karakter." }
+            require(isPassphraseStrongEnough(passphrase)) {
+                "Passphrase enkripsi minimal 4 kata dan 8 karakter."
+            }
+            require(deviceId.isNotBlank()) { "deviceId kosong." }
             val random = SecureRandom()
             val kemPair = generateKemPair(random)
             val dsaPair = generateDsaPair(random)
-            val kemPub = kemPair.public as MLKEMPublicKeyParameters
-            val kemPriv = kemPair.private as MLKEMPrivateKeyParameters
-            val dsaPriv = dsaPair.private as MLDSAPrivateKeyParameters
-            val dsaPub = dsaPair.public as MLDSAPublicKeyParameters
-
-            val kdfSalt = randomBytes(random, SALT_BYTES)
-            val kekPriv = pbkdf2(passphrase, kdfSalt)
-            val wrappedKemPriv = aesWrap(kekPriv, kemPriv.encoded)
-            val wrappedDsaPriv = aesWrap(kekPriv, dsaPriv.encoded)
-
-            val fileKey = randomBytes(random, FILE_KEY_BYTES)
-            val nonce = randomBytes(random, GCM_NONCE_BYTES)
-            val data = aesGcmEncrypt(fileKey, nonce, plainJson.toByteArray(Charsets.UTF_8))
-
-            val encapsulated = MLKEMGenerator(random).generateEncapsulated(kemPub)
-            val wrapKey = hkdf(encapsulated.secret, FILE_KEY_WRAP_INFO.toByteArray(Charsets.UTF_8))
-            val wrappedFileKey = aesWrap(wrapKey, fileKey)
-
-            val signed = signedBytes(encapsulated.encapsulation, wrappedFileKey, nonce, data)
-            val signature = dsaSign(dsaPriv, signed)
-
-            val envelope =
-                PqBackupEnvelope(
-                    kdfSalt = b64(kdfSalt),
-                    wrappedMlkemPriv = b64(wrappedKemPriv),
-                    wrappedMldsaPriv = b64(wrappedDsaPriv),
-                    mlkemPub = b64(kemPub.encoded),
-                    mldsaPub = b64(dsaPub.encoded),
-                    kemCt = b64(encapsulated.encapsulation),
-                    wrappedFileKey = b64(wrappedFileKey),
-                    nonce = b64(nonce),
-                    data = b64(data),
-                    signature = b64(signature),
+            val fields = sealedFields(plainJson, passphrase, random, kemPair, dsaPair)
+            val unsigned =
+                fields + mapOf(
+                    "v" to EnvelopeJsonNumber(ENVELOPE_VERSION),
+                    "suite" to EnvelopeJsonString(SUITE),
+                    "kdfParams" to kdfParamsValue(),
+                    "createdAt" to EnvelopeJsonString(createdAt),
+                    "counter" to EnvelopeJsonNumber(counter),
+                    "deviceId" to EnvelopeJsonString(deviceId),
                 )
-            envelopeJson.encodeToString(envelope)
+            val signature = dsaSign(dsaPair.private as MLDSAPrivateKeyParameters, canonicalBytes(unsigned))
+            canonicalEnvelopeJson(unsigned + ("signature" to EnvelopeJsonString(b64(signature))))
         }
 
     /**
-     * Decrypts a post-quantum backup envelope with the passphrase.
+     * Decrypts a post-quantum backup envelope with the passphrase. Failures
+     * carry a [BackupCryptoError] in a [BackupCryptoException].
      * @param envelopeJsonText the envelope json.
      * @param passphrase the backup passphrase.
      */
-    public fun decrypt(envelopeJsonText: String, passphrase: String): Result<String> =
+    public fun decrypt(envelopeJsonText: String, passphrase: String): Result<DecryptedBackup> =
         runCatching {
-            val envelope = envelopeJson.decodeFromString<PqBackupEnvelope>(envelopeJsonText.trim())
-            require(envelope.v == ENVELOPE_VERSION) { "Versi envelope tidak dikenal." }
-            val kdfSalt = unb64(envelope.kdfSalt)
-            val kekPriv = pbkdf2(passphrase, kdfSalt)
-            val kemPriv =
-                MLKEMPrivateKeyParameters(
-                    MLKEMParameters.ml_kem_768,
-                    aesUnwrap(kekPriv, unb64(envelope.wrappedMlkemPriv)),
-                )
-            val dsaPriv =
-                MLDSAPrivateKeyParameters(
-                    MLDSAParameters.ml_dsa_65,
-                    aesUnwrap(kekPriv, unb64(envelope.wrappedMldsaPriv)),
-                )
-            val dsaPub =
-                MLDSAPublicKeyParameters(
-                    MLDSAParameters.ml_dsa_65,
-                    unb64(envelope.mldsaPub),
-                )
-            val kemCt = unb64(envelope.kemCt)
-            val wrappedFileKey = unb64(envelope.wrappedFileKey)
-            val nonce = unb64(envelope.nonce)
-            val data = unb64(envelope.data)
-            val signature = unb64(envelope.signature)
-            val signed = signedBytes(kemCt, wrappedFileKey, nonce, data)
-            require(dsaVerify(dsaPub, signed, signature)) { "Tanda tangan backup tidak valid." }
-            val sharedSecret = MLKEMExtractor(kemPriv).extractSecret(kemCt)
-            val wrapKey = hkdf(sharedSecret, FILE_KEY_WRAP_INFO.toByteArray(Charsets.UTF_8))
-            val fileKey = aesUnwrap(wrapKey, wrappedFileKey)
-            val plain = aesGcmDecrypt(fileKey, nonce, data)
-            String(plain, Charsets.UTF_8)
+            val trimmed = envelopeJsonText.trim()
+            if (trimmed.length > MAX_ENVELOPE_CHARS) {
+                fail(BackupCryptoError.E_TOO_LARGE, "Backup melebihi batas ukuran.")
+            }
+            val fields =
+                parseEnvelopeJson(trimmed)?.fields
+                    ?: fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
+            when ((fields["v"] as? EnvelopeJsonNumber)?.value) {
+                ENVELOPE_VERSION -> decryptCurrent(fields, passphrase)
+                LEGACY_ENVELOPE_VERSION -> decryptLegacy(fields, passphrase)
+                null -> fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
+                else -> fail(BackupCryptoError.E_UNKNOWN_VERSION, "Versi envelope tidak dikenal.")
+            }
         }
+
+    private fun sealedFields(
+        plainJson: String,
+        passphrase: String,
+        random: SecureRandom,
+        kemPair: AsymmetricCipherKeyPair,
+        dsaPair: AsymmetricCipherKeyPair,
+    ): Map<String, EnvelopeJsonValue> {
+        val kemPub = kemPair.public as MLKEMPublicKeyParameters
+        val kemPriv = kemPair.private as MLKEMPrivateKeyParameters
+        val dsaPriv = dsaPair.private as MLDSAPrivateKeyParameters
+        val dsaPub = dsaPair.public as MLDSAPublicKeyParameters
+        val kdfSalt = randomBytes(random, SALT_BYTES)
+        val kekPriv = pbkdf2(passphrase, kdfSalt, PBKDF2_ITERATIONS)
+        val fileKey = randomBytes(random, FILE_KEY_BYTES)
+        val nonce = randomBytes(random, GCM_NONCE_BYTES)
+        val data = aesGcmEncrypt(fileKey, nonce, plainJson.toByteArray(Charsets.UTF_8))
+        val encapsulated = MLKEMGenerator(random).generateEncapsulated(kemPub)
+        val wrapKey = hkdf(encapsulated.secret, FILE_KEY_WRAP_INFO.toByteArray(Charsets.UTF_8))
+        return mapOf(
+            "kdfSalt" to EnvelopeJsonString(b64(kdfSalt)),
+            "wrappedMlkemPriv" to EnvelopeJsonString(b64(aesWrap(kekPriv, kemPriv.encoded))),
+            "wrappedMldsaPriv" to EnvelopeJsonString(b64(aesWrap(kekPriv, dsaPriv.encoded))),
+            "mlkemPub" to EnvelopeJsonString(b64(kemPub.encoded)),
+            "mldsaPub" to EnvelopeJsonString(b64(dsaPub.encoded)),
+            "kemCt" to EnvelopeJsonString(b64(encapsulated.encapsulation)),
+            "wrappedFileKey" to EnvelopeJsonString(b64(aesWrap(wrapKey, fileKey))),
+            "nonce" to EnvelopeJsonString(b64(nonce)),
+            "data" to EnvelopeJsonString(b64(data)),
+        )
+    }
+
+    private fun decryptCurrent(fields: Map<String, EnvelopeJsonValue>, passphrase: String): DecryptedBackup {
+        val iterations = validatedIterations(fields)
+        val kdfSalt = decodedField(fields, "kdfSalt")
+        if (kdfSalt.size != SALT_BYTES) {
+            fail(BackupCryptoError.E_TAMPERED, "Salt envelope tidak valid.")
+        }
+        verifyEnvelopeSignature(fields)
+        val kemPriv = unwrapKemPrivateKey(fields, passphrase, kdfSalt, iterations)
+        val payload = openPayload(fields, kemPriv, FILE_KEY_WRAP_INFO)
+        return DecryptedBackup(
+            payload = payload,
+            isLegacy = false,
+            deviceId = stringField(fields, "deviceId"),
+            counter = numberField(fields, "counter"),
+            createdAt = stringField(fields, "createdAt"),
+        )
+    }
+
+    private fun decryptLegacy(fields: Map<String, EnvelopeJsonValue>, passphrase: String): DecryptedBackup {
+        val kemCt = decodedField(fields, "kemCt")
+        val wrappedFileKey = decodedField(fields, "wrappedFileKey")
+        val nonce = decodedField(fields, "nonce")
+        val data = decodedField(fields, "data")
+        val signature = decodedField(fields, "signature")
+        val dsaPub = dsaPublicKey(fields)
+        val signed = legacySignedBytes(kemCt, wrappedFileKey, nonce, data)
+        if (!verifyOrTampered(dsaPub, signed, signature)) {
+            fail(BackupCryptoError.E_TAMPERED, "Tanda tangan backup tidak valid.")
+        }
+        val kdfSalt = decodedField(fields, "kdfSalt")
+        val kemPriv = unwrapKemPrivateKey(fields, passphrase, kdfSalt, LEGACY_PBKDF2_ITERATIONS)
+        val payload = openPayload(fields, kemPriv, LEGACY_FILE_KEY_WRAP_INFO)
+        return DecryptedBackup(payload = payload, isLegacy = true, deviceId = "", counter = 0L, createdAt = "")
+    }
+
+    private fun validatedIterations(fields: Map<String, EnvelopeJsonValue>): Int {
+        if ((fields["suite"] as? EnvelopeJsonString)?.value != SUITE) {
+            fail(BackupCryptoError.E_UNKNOWN_SUITE, "Suite enkripsi backup tidak dikenal.")
+        }
+        val params = (fields["kdfParams"] as? EnvelopeJsonObject)?.fields
+            ?: fail(BackupCryptoError.E_UNKNOWN_SUITE, "Parameter KDF backup tidak dikenal.")
+        val iterations = (params["iterations"] as? EnvelopeJsonNumber)?.value
+        val accepted =
+            (params["kdf"] as? EnvelopeJsonString)?.value == KDF_ID &&
+                (params["saltLen"] as? EnvelopeJsonNumber)?.value == SALT_BYTES.toLong() &&
+                (params["keyLen"] as? EnvelopeJsonNumber)?.value == KEK_BYTES.toLong() &&
+                iterations != null &&
+                iterations >= PBKDF2_ITERATIONS &&
+                iterations <= MAX_PBKDF2_ITERATIONS
+        if (!accepted) {
+            fail(BackupCryptoError.E_UNKNOWN_SUITE, "Parameter KDF backup tidak dikenal.")
+        }
+        return iterations.toInt()
+    }
+
+    private fun verifyEnvelopeSignature(fields: Map<String, EnvelopeJsonValue>) {
+        val signature = decodedField(fields, "signature")
+        val unsigned = fields - "signature"
+        if (!verifyOrTampered(dsaPublicKey(fields), canonicalBytes(unsigned), signature)) {
+            fail(BackupCryptoError.E_TAMPERED, "Tanda tangan backup tidak valid.")
+        }
+    }
+
+    private fun unwrapKemPrivateKey(
+        fields: Map<String, EnvelopeJsonValue>,
+        passphrase: String,
+        kdfSalt: ByteArray,
+        iterations: Int,
+    ): MLKEMPrivateKeyParameters {
+        val kekPriv = pbkdf2(passphrase, kdfSalt, iterations)
+        val kemPrivBytes =
+            try {
+                aesUnwrap(kekPriv, decodedField(fields, "wrappedMlkemPriv"))
+            } catch (e: Exception) {
+                if (e is BackupCryptoException) {
+                    throw e
+                }
+                fail(BackupCryptoError.E_WRONG_PASSPHRASE, "Passphrase tidak membuka backup.")
+            }
+        // The wrapped ML-DSA private key is unwrapped too: a passphrase that
+        // opens only one of the two keys is not the passphrase that sealed it.
+        try {
+            aesUnwrap(kekPriv, decodedField(fields, "wrappedMldsaPriv"))
+        } catch (e: Exception) {
+            if (e is BackupCryptoException) {
+                throw e
+            }
+            fail(BackupCryptoError.E_WRONG_PASSPHRASE, "Passphrase tidak membuka backup.")
+        }
+        return try {
+            MLKEMPrivateKeyParameters(MLKEMParameters.ml_kem_768, kemPrivBytes)
+        } catch (_: Exception) {
+            fail(BackupCryptoError.E_TAMPERED, "Kunci envelope tidak valid.")
+        }
+    }
+
+    private fun openPayload(
+        fields: Map<String, EnvelopeJsonValue>,
+        kemPriv: MLKEMPrivateKeyParameters,
+        wrapInfo: String,
+    ): String =
+        try {
+            val sharedSecret = MLKEMExtractor(kemPriv).extractSecret(decodedField(fields, "kemCt"))
+            val wrapKey = hkdf(sharedSecret, wrapInfo.toByteArray(Charsets.UTF_8))
+            val fileKey = aesUnwrap(wrapKey, decodedField(fields, "wrappedFileKey"))
+            val plain = aesGcmDecrypt(fileKey, decodedField(fields, "nonce"), decodedField(fields, "data"))
+            String(plain, Charsets.UTF_8)
+        } catch (e: Exception) {
+            if (e is BackupCryptoException) {
+                throw e
+            }
+            fail(BackupCryptoError.E_TAMPERED, "Isi backup tidak dapat dibuka.")
+        }
+
+    private fun dsaPublicKey(fields: Map<String, EnvelopeJsonValue>): MLDSAPublicKeyParameters =
+        try {
+            MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_65, decodedField(fields, "mldsaPub"))
+        } catch (e: Exception) {
+            if (e is BackupCryptoException) {
+                throw e
+            }
+            fail(BackupCryptoError.E_TAMPERED, "Kunci envelope tidak valid.")
+        }
+
+    private fun verifyOrTampered(
+        publicKey: MLDSAPublicKeyParameters,
+        message: ByteArray,
+        signature: ByteArray,
+    ): Boolean =
+        try {
+            dsaVerify(publicKey, message, signature)
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun hasEnvelopeShape(fields: Map<String, EnvelopeJsonValue>): Boolean =
+        listOf("kdfSalt", "wrappedMlkemPriv", "data", "signature").all { name ->
+            (fields[name] as? EnvelopeJsonString)?.value?.isNotBlank() == true
+        }
+
+    private fun kdfParamsValue(): EnvelopeJsonObject =
+        EnvelopeJsonObject(
+            mapOf(
+                "kdf" to EnvelopeJsonString(KDF_ID),
+                "iterations" to EnvelopeJsonNumber(PBKDF2_ITERATIONS.toLong()),
+                "saltLen" to EnvelopeJsonNumber(SALT_BYTES.toLong()),
+                "keyLen" to EnvelopeJsonNumber(KEK_BYTES.toLong()),
+            ),
+        )
+
+    private fun canonicalBytes(fields: Map<String, EnvelopeJsonValue>): ByteArray =
+        canonicalEnvelopeJson(fields).toByteArray(Charsets.UTF_8)
+
+    private fun stringField(fields: Map<String, EnvelopeJsonValue>, name: String): String =
+        (fields[name] as? EnvelopeJsonString)?.value
+            ?: fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
+
+    private fun numberField(fields: Map<String, EnvelopeJsonValue>, name: String): Long =
+        (fields[name] as? EnvelopeJsonNumber)?.value
+            ?: fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
+
+    private fun decodedField(fields: Map<String, EnvelopeJsonValue>, name: String): ByteArray =
+        try {
+            unb64(stringField(fields, name))
+        } catch (e: Exception) {
+            if (e is BackupCryptoException) {
+                throw e
+            }
+            fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
+        }
+
+    private fun fail(error: BackupCryptoError, message: String): Nothing =
+        throw BackupCryptoException(error, message)
 
     private fun generateKemPair(random: SecureRandom): AsymmetricCipherKeyPair {
         val generator = MLKEMKeyPairGenerator()
@@ -189,8 +432,8 @@ public object BackupCrypto {
     private fun randomBytes(random: SecureRandom, count: Int): ByteArray =
         ByteArray(count).also { random.nextBytes(it) }
 
-    private fun pbkdf2(passphrase: String, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(passphrase.toCharArray(), salt, PBKDF2_ITERATIONS, PBKDF2_KEY_BITS)
+    private fun pbkdf2(passphrase: String, salt: ByteArray, iterations: Int): ByteArray {
+        val spec = PBEKeySpec(passphrase.toCharArray(), salt, iterations, KEK_BYTES * Byte.SIZE_BITS)
         return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
     }
 
@@ -238,7 +481,12 @@ public object BackupCrypto {
         return signer.verifySignature(signature)
     }
 
-    private fun signedBytes(kemCt: ByteArray, wrappedFileKey: ByteArray, nonce: ByteArray, data: ByteArray): ByteArray {
+    private fun legacySignedBytes(
+        kemCt: ByteArray,
+        wrappedFileKey: ByteArray,
+        nonce: ByteArray,
+        data: ByteArray,
+    ): ByteArray {
         val buffer =
             ByteBuffer.allocate(
                 Int.SIZE_BYTES + kemCt.size +

@@ -625,6 +625,18 @@ public data class WebDavSyncSettings(
      */
     val encryptedBackupPassphrase: String = "",
     /**
+     * The opaque identifier of this device in encrypted backup freshness fields.
+     */
+    val backupDeviceId: String = "",
+    /**
+     * The counter of the last encrypted backup this device uploaded.
+     */
+    val backupCounter: Long = 0L,
+    /**
+     * The highest backup counter successfully decrypted per writer device id.
+     */
+    val lastSeenBackupCounters: Map<String, Long> = emptyMap(),
+    /**
      * The last sync at of the web dav sync.
      */
     val lastSyncAt: Long = 0L,

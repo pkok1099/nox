@@ -12,6 +12,7 @@ import com.onlasdan.nox.data.local.SearchHistoryEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
+import com.onlasdan.nox.ui.viewmodel.PendingBackupConfirmation
 
 /**
  * The extended features state.
@@ -81,6 +82,10 @@ public data class ExtendedFeaturesState(
      * Whether it is syncing web dav.
      */
     val isSyncingWebDav: Boolean = false,
+    /**
+     * The decrypted backup awaiting import confirmation, if any.
+     */
+    val pendingBackupConfirmation: PendingBackupConfirmation? = null,
     /**
      * Whether it is refreshing local data.
      */
@@ -355,6 +360,14 @@ public data class ExtendedFeaturesActions(
      * The on download web dav sync of the extended features actions.
      */
     val onDownloadWebDavSync: (WebDavSyncSettings, String) -> Unit = { _, _ -> },
+    /**
+     * The on confirm pending backup import of the extended features actions.
+     */
+    val onConfirmPendingBackupImport: () -> Unit = {},
+    /**
+     * The on dismiss pending backup import of the extended features actions.
+     */
+    val onDismissPendingBackupImport: () -> Unit = {},
     /**
      * The on export full backup of the extended features actions.
      */
