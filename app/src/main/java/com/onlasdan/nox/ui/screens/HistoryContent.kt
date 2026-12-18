@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.HistoryEntity
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
+import com.onlasdan.nox.ui.components.NoxConfirmAction
+import com.onlasdan.nox.ui.components.NoxConfirmActionArgs
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -174,16 +176,22 @@ private fun rememberGroupedHistory(displayedHistory: List<HistoryEntity>): List<
 @Composable
 private fun HistoryClearAction(onClearAllHistory: () -> Unit) {
     val colors = LocalNoxColors.current
-    TextButton(
-        onClick = onClearAllHistory,
-        modifier = Modifier.testTag("history_clear_button"),
-    ) {
-        Text(
-            text = stringResource(R.string.action_clear),
-            color = colors.accentLabel,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+    val label = stringResource(R.string.action_clear)
+    NoxConfirmAction(
+        args =
+            NoxConfirmActionArgs(
+                title = stringResource(R.string.clear_history_confirm_title),
+                message = stringResource(R.string.clear_history_confirm_message),
+                confirmLabel = label,
+                confirmTestTag = "confirm_clear_history_button",
+                onConfirm = onClearAllHistory,
+            ),
+        trigger = { onClick ->
+            TextButton(onClick = onClick, modifier = Modifier.testTag("history_clear_button")) {
+                Text(text = label, color = colors.accentLabel, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    )
 }
 
 /**

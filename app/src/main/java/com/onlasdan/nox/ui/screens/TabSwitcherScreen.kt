@@ -80,7 +80,7 @@ internal fun TabSwitcherScreenHeader(
             ) {
                 TabCountPill(count = tabs.size)
                 if (tabs.isNotEmpty()) {
-                    TabsCloseAllButton()
+                    TabsCloseAllButton(tabCount = tabs.size)
                 }
                 TabsDoneButton(onDone = actions.onDone)
                 TabReloadIconButton(activeTabId = activeTabId, onReloadActive = actions.onReloadActive)
@@ -152,7 +152,7 @@ internal fun TabSwitcherPanelHeader(
     ) {
         TabSwitcherPanelTitle(tabs)
         if (tabs.isNotEmpty()) {
-            TabsCloseAllButton()
+            TabsCloseAllButton(tabCount = tabs.size)
         }
         TabsDoneButton(onDone = actions.onDone)
         TabReloadIconButton(activeTabId = activeTabId, onReloadActive = actions.onReloadActive)

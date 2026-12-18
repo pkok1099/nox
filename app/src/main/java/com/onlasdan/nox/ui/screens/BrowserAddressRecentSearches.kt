@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.SearchHistoryEntity
+import com.onlasdan.nox.ui.components.NoxConfirmAction
+import com.onlasdan.nox.ui.components.NoxConfirmActionArgs
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.theme.NoxColors
 
@@ -61,21 +63,25 @@ internal fun AddressActivePageCard(editState: AddressEditState, glassColors: Nox
  */
 @Composable
 internal fun AddressClearSearchHistoryButton(editState: AddressEditState, glassColors: NoxColors) {
-    TextButton(
-        onClick = editState.ext.actions.onClearSearchHistory,
-        modifier =
-            Modifier
-                .heightIn(
-                    min = 44.dp,
-                ).testTag("clear_search_history_button"),
-    ) {
-        Text(
-            text = stringResource(R.string.action_clear_all),
-            color = glassColors.accentLabel,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+    val label = stringResource(R.string.action_clear_all)
+    NoxConfirmAction(
+        args =
+            NoxConfirmActionArgs(
+                title = stringResource(R.string.clear_search_history_confirm_title),
+                message = stringResource(R.string.clear_search_history_confirm_message),
+                confirmLabel = stringResource(R.string.action_clear),
+                confirmTestTag = "confirm_clear_search_history_button",
+                onConfirm = editState.ext.actions.onClearSearchHistory,
+            ),
+        trigger = { onClick ->
+            TextButton(
+                onClick = onClick,
+                modifier = Modifier.heightIn(min = 44.dp).testTag("clear_search_history_button"),
+            ) {
+                Text(text = label, color = glassColors.accentLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    )
 }
 
 /**
