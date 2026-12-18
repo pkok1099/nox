@@ -96,20 +96,22 @@ internal class BackupSettingsImporter(
         val dohUrl = incoming.customDohUrl.trim()
         val rejectDoh = dohUrl.isNotBlank() && !isHttpsUrlWithHost(dohUrl)
         return incoming.copy(
-            advanced = incoming.advanced.copy(
-                ignoreSslWarnings = false,
-                enableWebpageDebugging = false,
-                disableSafeBrowsing = false,
-            ),
+            advanced =
+                incoming.advanced.copy(
+                    ignoreSslWarnings = false,
+                    enableWebpageDebugging = false,
+                    disableSafeBrowsing = false,
+                ),
             proxyEnabled = false,
             proxyHost = "",
             proxyPort = NoxSettings().proxyPort,
             customDohUrl = if (rejectDoh) "" else incoming.customDohUrl,
             dnsProvider = if (rejectDoh) DnsProviderMode.SYSTEM else incoming.dnsProvider,
             siteConfig = incoming.siteConfig.withoutPermissionGrants(),
-            siteConfigOverrides = incoming.siteConfigOverrides.mapValues { (_, config) ->
-                config.withoutPermissionGrants()
-            },
+            siteConfigOverrides =
+                incoming.siteConfigOverrides.mapValues { (_, config) ->
+                    config.withoutPermissionGrants()
+                },
         )
     }
 
@@ -119,5 +121,6 @@ internal class BackupSettingsImporter(
             locationAllowed = false,
             cameraAllowed = false,
             microphoneAllowed = false,
+            vibrateAllowed = false,
         )
 }

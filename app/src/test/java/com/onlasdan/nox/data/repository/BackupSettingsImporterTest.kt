@@ -14,14 +14,11 @@ import org.junit.Test
  * untrusted JSON must not enable TLS bypasses, proxies or per-site permission grants,
  * while ordinary settings still come through.
  */
-class BackupSettingsImporterTest {
+public class BackupSettingsImporterTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** Decodes a backup JSON payload and runs it through the settings importer. */
-    private fun importSettings(
-        rawBackupJson: String,
-        initial: NoxSettings = NoxSettings(),
-    ): NoxSettings {
+    private fun importSettings(rawBackupJson: String, initial: NoxSettings = NoxSettings()): NoxSettings {
         var stored = initial
         val importer =
             BackupSettingsImporter { transform ->
@@ -39,7 +36,7 @@ class BackupSettingsImporterTest {
     }
 
     @Test
-    fun `import forces TLS and debugging switches off and keeps safe advanced settings`() {
+    public fun `import forces TLS and debugging switches off and keeps safe advanced settings`() {
         val stored =
             importSettings(
                 """
@@ -64,7 +61,7 @@ class BackupSettingsImporterTest {
     }
 
     @Test
-    fun `import disables proxy and still imports safe settings`() {
+    public fun `import disables proxy and still imports safe settings`() {
         val stored =
             importSettings(
                 """
@@ -91,7 +88,7 @@ class BackupSettingsImporterTest {
     }
 
     @Test
-    fun `import clears permission grants from site overrides but keeps other site settings`() {
+    public fun `import clears permission grants from site overrides but keeps other site settings`() {
         val stored =
             importSettings(
                 """
@@ -103,6 +100,7 @@ class BackupSettingsImporterTest {
                         "locationAllowed": true,
                         "cameraAllowed": true,
                         "microphoneAllowed": true,
+                        "vibrateAllowed": true,
                         "javascriptAllowed": false,
                         "textSizePercent": 120
                       }
@@ -111,6 +109,7 @@ class BackupSettingsImporterTest {
                       "locationAllowed": true,
                       "cameraAllowed": true,
                       "microphoneAllowed": true,
+                      "vibrateAllowed": true,
                       "imagesAllowed": false
                     }
                   }
@@ -122,17 +121,19 @@ class BackupSettingsImporterTest {
         assertFalse(override.locationAllowed)
         assertFalse(override.cameraAllowed)
         assertFalse(override.microphoneAllowed)
+        assertFalse(override.vibrateAllowed)
         assertFalse(override.javascriptAllowed)
         assertEquals(120, override.textSizePercent)
 
         assertFalse(stored.siteConfig.locationAllowed)
         assertFalse(stored.siteConfig.cameraAllowed)
         assertFalse(stored.siteConfig.microphoneAllowed)
+        assertFalse(stored.siteConfig.vibrateAllowed)
         assertFalse(stored.siteConfig.imagesAllowed)
     }
 
     @Test
-    fun `import keeps a valid https DoH endpoint and custom DNS provider`() {
+    public fun `import keeps a valid https DoH endpoint and custom DNS provider`() {
         val stored =
             importSettings(
                 """
@@ -151,7 +152,7 @@ class BackupSettingsImporterTest {
     }
 
     @Test
-    fun `import still rejects a cleartext DoH endpoint`() {
+    public fun `import still rejects a cleartext DoH endpoint`() {
         val stored =
             importSettings(
                 """
