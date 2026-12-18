@@ -15,9 +15,9 @@ import javax.xml.parsers.DocumentBuilderFactory
  * The domain list matches AOSP `FullBackup.getDirectoryForCriteriaDomain`:
  * there is no `device_external` domain, so it must not be added.
  */
-class DataExtractionRulesTest {
+public class DataExtractionRulesTest {
     private companion object {
-        private const val RULES_PATH = "src/main/res/xml/data_extraction_rules.xml"
+        private const val RULES_FILE_NAME = "data_extraction_rules.xml"
         private const val WHOLE_TREE_PATH = "."
 
         private val SECTIONS = listOf("cloud-backup", "device-transfer")
@@ -36,11 +36,30 @@ class DataExtractionRulesTest {
             )
     }
 
-    /** Parses the production XML resource relative to the app module directory. */
+    /** Parses the production XML resource located from the app module or repository root. */
     private fun parseRules(): Element {
         val factory = DocumentBuilderFactory.newInstance()
         factory.isNamespaceAware = true
-        return factory.newDocumentBuilder().parse(File(RULES_PATH)).documentElement
+        return factory.newDocumentBuilder().parse(resolveRulesFile()).documentElement
+    }
+
+    /**
+     * Resolves the XML from the current working directory, accepting both the app
+     * module layout (`src/main/...`) and the repository-root layout (`app/src/main/...`).
+     * Fails with every checked path when the resource is missing.
+     */
+    private fun resolveRulesFile(): File {
+        val workingDir = File(System.getProperty("user.dir", ".")).absoluteFile
+        val candidates =
+            listOf(
+                workingDir.resolve("src/main/res/xml/$RULES_FILE_NAME"),
+                workingDir.resolve("app/src/main/res/xml/$RULES_FILE_NAME"),
+                workingDir.resolve("res/xml/$RULES_FILE_NAME"),
+            )
+        return checkNotNull(candidates.firstOrNull { candidate -> candidate.isFile }) {
+            "$RULES_FILE_NAME not found. Checked: " +
+                candidates.joinToString { candidate -> candidate.absolutePath }
+        }
     }
 
     /** Returns the direct child section element with the given tag name. */
@@ -68,7 +87,7 @@ class DataExtractionRulesTest {
      * including the device-protected variants used by direct transfers.
      */
     @Test
-    fun `both sections exclude path dot for every supported domain`() {
+    public fun `both sections exclude path dot for every supported domain`() {
         val root = parseRules()
         assertEquals("data-extraction-rules", root.tagName)
 
