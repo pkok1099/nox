@@ -17,18 +17,18 @@ public interface PasswordCsvOperations {
 }
 
 /** Implements [PasswordCsvOperations] by saving rows through [PasswordOperations]. */
-internal class PasswordCsvImporter(savedPasswordDao: SavedPasswordDao) : PasswordCsvOperations {
-    private val passwordStore: PasswordOperations = PasswordStore(savedPasswordDao)
+internal class PasswordCsvImporter(private val passwordStore: PasswordOperations) : PasswordCsvOperations {
+    internal constructor(savedPasswordDao: SavedPasswordDao) : this(PasswordStore(savedPasswordDao))
 
     override suspend fun importPasswordsCsv(rawCsv: String): Int {
-        val lines = rawCsv.lines().filter { it.isNotBlank() }
-        if (lines.isEmpty()) {
+        val rows = parseCsvRecords(rawCsv)
+        if (rows.isEmpty()) {
             return 0
         }
-        val startIdx = csvImportStartIndex(lines)
+        val startIdx = csvImportStartIndex(rows)
         var count = 0
-        for (i in startIdx until lines.size) {
-            if (importCsvRow(parseCsvLine(lines[i]))) {
+        for (i in startIdx until rows.size) {
+            if (importCsvRow(rows[i])) {
                 count++
             }
         }
@@ -36,8 +36,8 @@ internal class PasswordCsvImporter(savedPasswordDao: SavedPasswordDao) : Passwor
     }
 
     /** Returns the first data row index, skipping a header row when present. */
-    private fun csvImportStartIndex(lines: List<String>): Int {
-        val header = lines.first().lowercase()
+    private fun csvImportStartIndex(rows: List<List<String>>): Int {
+        val header = rows.first().joinToString(",").lowercase()
         val isPasswordHeader =
             header.contains("url") && header.contains("username") && header.contains("password")
         return if (isPasswordHeader) {

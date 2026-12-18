@@ -88,8 +88,12 @@ internal fun escapeCsvFormulaGuard(value: String): String {
  * Reverses [escapeCsvFormulaGuard].
  *
  * Only apostrophes the guard can have added are removed: a doubled leading apostrophe (`''`)
- * or one immediately followed by a formula character. Other apostrophes are left untouched so
- * values from CSV files that did not use this encoding are not altered.
+ * or one immediately followed by a formula character. Other apostrophes are left untouched.
+ *
+ * Limitation: a third-party CSV value that literally starts with an apostrophe followed by a
+ * formula character (for example `'=abc`) is indistinguishable from a guarded `=abc` and loses
+ * that apostrophe. Nox's own export doubles a leading apostrophe, so its export/import round
+ * trip remains lossless. Distinguishing third-party data would need an extra format marker.
  */
 internal fun unescapeCsvFormulaGuard(value: String): String =
     when {

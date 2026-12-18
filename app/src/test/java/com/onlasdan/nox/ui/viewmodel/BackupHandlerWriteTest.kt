@@ -13,7 +13,7 @@ import java.io.OutputStream
  * output stream or any write, flush or close failure must report a failed
  * export instead of a false success.
  */
-class BackupHandlerWriteTest {
+public class BackupHandlerWriteTest {
     /** Fails on write or close so tests can simulate a provider stream error. */
     private class FailingOutputStream(
         private val failOnWrite: Boolean = false,
@@ -36,13 +36,13 @@ class BackupHandlerWriteTest {
 
     /** Verifies a null stream, as returned by a broken provider, is a failure. */
     @Test
-    fun `null openOutputStream result reports failure`() {
+    public fun `null openOutputStream result reports failure`() {
         assertFalse(writeTextToUri(openOutputStream = { null }, text = "backup"))
     }
 
     /** Verifies an exception while opening the destination is a failure. */
     @Test
-    fun `openOutputStream throwing reports failure`() {
+    public fun `openOutputStream throwing reports failure`() {
         val result =
             writeTextToUri(
                 openOutputStream = { throw IOException("cannot open") },
@@ -53,7 +53,7 @@ class BackupHandlerWriteTest {
 
     /** Verifies an IOException during the write is a failure. */
     @Test
-    fun `write failure reports failure`() {
+    public fun `write failure reports failure`() {
         assertFalse(
             writeTextToUri(
                 openOutputStream = { FailingOutputStream(failOnWrite = true) },
@@ -64,7 +64,7 @@ class BackupHandlerWriteTest {
 
     /** Verifies an IOException while closing the stream is also a failure. */
     @Test
-    fun `close failure reports failure`() {
+    public fun `close failure reports failure`() {
         assertFalse(
             writeTextToUri(
                 openOutputStream = { FailingOutputStream(failOnClose = true) },
@@ -75,7 +75,7 @@ class BackupHandlerWriteTest {
 
     /** Verifies a healthy stream returns success and receives the UTF-8 content. */
     @Test
-    fun `successful write reports success and writes content`() {
+    public fun `successful write reports success and writes content`() {
         val output = ByteArrayOutputStream()
         val result = writeTextToUri(openOutputStream = { output }, text = "nama,kata sandi\n")
         assertTrue(result)
