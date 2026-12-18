@@ -13,7 +13,7 @@ import org.junit.Test
  * high-water mark is a replay, and the local upload counter seeds the
  * baseline for envelopes from this device.
  */
-class WebDavBackupFreshnessTest {
+public class WebDavBackupFreshnessTest {
     private companion object {
         private const val DEVICE_A = "device-a"
         private const val DEVICE_B = "device-b"
@@ -25,7 +25,7 @@ class WebDavBackupFreshnessTest {
 
     /** Verifies a repeat of the last imported counter is parked as a replay. */
     @Test
-    fun `equal counter is treated as replay`() {
+    public fun `equal counter is treated as replay`() {
         val freshness =
             evaluateBackupFreshness(
                 draft(counter = STORED_COUNTER, lastSeen = mapOf(DEVICE_A to STORED_COUNTER)),
@@ -38,7 +38,7 @@ class WebDavBackupFreshnessTest {
 
     /** Verifies an older counter is parked as a replay. */
     @Test
-    fun `older counter is treated as replay`() {
+    public fun `older counter is treated as replay`() {
         val freshness =
             evaluateBackupFreshness(
                 draft(counter = STORED_COUNTER, lastSeen = mapOf(DEVICE_A to STORED_COUNTER)),
@@ -50,7 +50,7 @@ class WebDavBackupFreshnessTest {
 
     /** Verifies only a strictly greater counter imports without confirmation. */
     @Test
-    fun `newer counter imports`() {
+    public fun `newer counter imports`() {
         val freshness =
             evaluateBackupFreshness(
                 draft(counter = STORED_COUNTER, lastSeen = mapOf(DEVICE_A to STORED_COUNTER)),
@@ -66,7 +66,7 @@ class WebDavBackupFreshnessTest {
      * replay even when the per-writer map was never populated.
      */
     @Test
-    fun `local upload counter seeds a missing baseline`() {
+    public fun `local upload counter seeds a missing baseline`() {
         val freshness =
             evaluateBackupFreshness(
                 draft(counter = STORED_COUNTER),
@@ -80,7 +80,7 @@ class WebDavBackupFreshnessTest {
 
     /** Verifies an envelope above the local upload counter imports. */
     @Test
-    fun `counter above the local upload baseline imports`() {
+    public fun `counter above the local upload baseline imports`() {
         val freshness =
             evaluateBackupFreshness(
                 draft(counter = STORED_COUNTER),
@@ -93,7 +93,7 @@ class WebDavBackupFreshnessTest {
 
     /** Verifies the local upload counter only governs the local writer. */
     @Test
-    fun `other writer is not checked against the local upload counter`() {
+    public fun `other writer is not checked against the local upload counter`() {
         val freshness =
             evaluateBackupFreshness(
                 draft(counter = STORED_COUNTER),

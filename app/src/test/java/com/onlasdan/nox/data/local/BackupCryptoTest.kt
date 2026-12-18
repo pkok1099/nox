@@ -19,12 +19,12 @@ import java.util.Base64
 
 /**
  * Regression tests for the PQE envelope: current envelopes hide their
- * freshness metadata inside the GCM ciphertext, legacy v2 envelopes still
- * decrypt, and a swapped ML-DSA keypair cannot be used to re-sign metadata.
+ * freshness metadata inside the GCM ciphertext, legacy v1 and v2 envelopes
+ * still decrypt, and a swapped ML-DSA keypair cannot be used to re-sign metadata.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class BackupCryptoTest {
+public class BackupCryptoTest {
     private companion object {
         private const val PASSPHRASE = "correct horse battery staple"
         private const val DEVICE_A = "device-a"
@@ -40,7 +40,7 @@ class BackupCryptoTest {
      * creation time outside the authenticated ciphertext and still round-trip.
      */
     @Test
-    fun `current envelope seals freshness metadata inside ciphertext`() {
+    public fun `current envelope seals freshness metadata inside ciphertext`() {
         val encrypted =
             BackupCrypto.encrypt(
                 plainJson = PAYLOAD,
@@ -70,7 +70,7 @@ class BackupCryptoTest {
      * keeps exposing its outer freshness metadata.
      */
     @Test
-    fun `legacy v2 envelope still decrypts with its metadata`() {
+    public fun `legacy v2 envelope still decrypts with its metadata`() {
         val encrypted =
             BackupCrypto.decrypt(
                 LegacyBackupFixture.envelope,
@@ -85,11 +85,60 @@ class BackupCryptoTest {
     }
 
     /**
+     * Verifies a v1 envelope written before the metadata fields still
+     * classifies as an envelope, decrypts, and reports no freshness metadata.
+     */
+    @Test
+    public fun `legacy v1 envelope is classified and decrypts as legacy`() {
+        val classified = BackupCrypto.classify(LegacyBackupFixture.legacyV1Envelope)
+        assertEquals(EnvelopeClass.ENVELOPE, classified)
+        val decrypted =
+            BackupCrypto
+                .decrypt(
+                    LegacyBackupFixture.legacyV1Envelope,
+                    LegacyBackupFixture.passphrase,
+                ).getOrThrow()
+        assertEquals(LegacyBackupFixture.legacyV1Payload, decrypted.payload)
+        assertTrue(decrypted.isLegacy)
+        assertEquals("", decrypted.deviceId)
+        assertEquals(0L, decrypted.counter)
+        assertEquals("", decrypted.createdAt)
+    }
+
+    /**
+     * Verifies changing ciphertext inside a v1 envelope still breaks the
+     * legacy signature and is reported as tampering.
+     */
+    @Test
+    public fun `rewriting a legacy v1 envelope is rejected`() {
+        val original = LegacyBackupFixture.legacyV1Envelope
+        val fields = parseEnvelopeJson(original)?.fields ?: error(PARSE_ERROR)
+        val data = (fields["data"] as EnvelopeJsonString).value
+        val tampered =
+            original.replace(
+                "\"data\":\"$data\"",
+                "\"data\":\"${flipFirstCharacter(data)}\"",
+            )
+        assertTrue("fixture must contain the data field", tampered != original)
+        assertDecryptFailsWith(BackupCryptoError.E_TAMPERED, tampered, LegacyBackupFixture.passphrase)
+    }
+
+    /** Verifies a v1 envelope with the wrong passphrase reports E_WRONG_PASSPHRASE. */
+    @Test
+    public fun `legacy v1 wrong passphrase is rejected as wrong passphrase`() {
+        assertDecryptFailsWith(
+            BackupCryptoError.E_WRONG_PASSPHRASE,
+            LegacyBackupFixture.legacyV1Envelope,
+            "wrong horse battery staple",
+        )
+    }
+
+    /**
      * Verifies changing v2 metadata without the wrapped signing key breaks
      * the signature and is reported as tampering.
      */
     @Test
-    fun `rewriting metadata of a legacy v2 envelope is rejected`() {
+    public fun `rewriting metadata of a legacy v2 envelope is rejected`() {
         val original = LegacyBackupFixture.envelope
         val tampered =
             original.replace(
@@ -107,7 +156,7 @@ class BackupCryptoTest {
      * reject the envelope instead of trusting the attacker's signature.
      */
     @Test
-    fun `swapping the ML-DSA keypair and re-signing is rejected`() {
+    public fun `swapping the ML-DSA keypair and re-signing is rejected`() {
         val attacked =
             resignWithAttackerKey(LegacyBackupFixture.envelope) { fields ->
                 fields["deviceId"] = EnvelopeJsonString(ATTACKER_DEVICE)
@@ -121,7 +170,7 @@ class BackupCryptoTest {
      * envelope too.
      */
     @Test
-    fun `swapping the ML-DSA keypair on a current envelope is rejected`() {
+    public fun `swapping the ML-DSA keypair on a current envelope is rejected`() {
         val encrypted =
             BackupCrypto.encrypt(
                 plainJson = "{}",
@@ -137,7 +186,7 @@ class BackupCryptoTest {
 
     /** Verifies a wrong passphrase still reports E_WRONG_PASSPHRASE. */
     @Test
-    fun `wrong passphrase is still reported as such`() {
+    public fun `wrong passphrase is still reported as such`() {
         val encrypted =
             BackupCrypto.encrypt(
                 plainJson = "{}",
@@ -152,6 +201,12 @@ class BackupCryptoTest {
             valid,
             "wrong horse battery staple",
         )
+    }
+
+    /** Flips the first base64 character while keeping the value decodable. */
+    private fun flipFirstCharacter(value: String): String {
+        val replacement = if (value.first() == 'A') "B" else "A"
+        return replacement + value.drop(1)
     }
 
     /**

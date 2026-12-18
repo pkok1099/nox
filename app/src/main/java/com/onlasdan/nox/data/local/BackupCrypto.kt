@@ -19,6 +19,7 @@ import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
 import org.bouncycastle.crypto.signers.MLDSASigner
 import java.nio.ByteBuffer
+import java.security.GeneralSecurityException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -47,6 +48,9 @@ private const val MIN_PASSPHRASE_CHARS = 8
 private const val MIN_PASSPHRASE_WORDS = 4
 private const val FILE_KEY_WRAP_INFO = "nox-backup-v1.1/file-key-wrap"
 private const val LEGACY_FILE_KEY_WRAP_INFO = "nox-backup-v1/file-key-wrap"
+private const val INVALID_SIGNING_KEY_MESSAGE = "Kunci tanda tangan envelope tidak valid."
+private const val INVALID_ENVELOPE_KEY_MESSAGE = "Kunci envelope tidak valid."
+private const val PASSPHRASE_REJECTED_MESSAGE = "Passphrase tidak membuka backup."
 
 /** Why opening a backup envelope failed. */
 public enum class BackupCryptoError {
@@ -363,39 +367,40 @@ public object BackupCrypto {
     ): UnwrappedPrivateKeys {
         val kekPriv = pbkdf2(passphrase, kdfSalt, iterations)
         val kemPrivBytes =
-            try {
+            mapCryptoFailure(BackupCryptoError.E_WRONG_PASSPHRASE, PASSPHRASE_REJECTED_MESSAGE) {
                 aesUnwrap(kekPriv, decodedField(fields, "wrappedMlkemPriv"))
-            } catch (e: Exception) {
-                if (e is BackupCryptoException) {
-                    throw e
-                }
-                fail(BackupCryptoError.E_WRONG_PASSPHRASE, "Passphrase tidak membuka backup.")
             }
         // The passphrase is proven by unwrapping the KEM key; failing to open
         // the ML-DSA key now means the envelope was altered, not a typo.
         val dsaPrivBytes =
-            try {
+            mapCryptoFailure(BackupCryptoError.E_TAMPERED, INVALID_SIGNING_KEY_MESSAGE) {
                 aesUnwrap(kekPriv, decodedField(fields, "wrappedMldsaPriv"))
-            } catch (e: Exception) {
-                if (e is BackupCryptoException) {
-                    throw e
-                }
-                fail(BackupCryptoError.E_TAMPERED, "Kunci tanda tangan envelope tidak valid.")
             }
         val kemPriv =
-            try {
+            mapCryptoFailure(BackupCryptoError.E_TAMPERED, INVALID_ENVELOPE_KEY_MESSAGE) {
                 MLKEMPrivateKeyParameters(MLKEMParameters.ml_kem_768, kemPrivBytes)
-            } catch (_: Exception) {
-                fail(BackupCryptoError.E_TAMPERED, "Kunci envelope tidak valid.")
             }
         val dsaPriv =
-            try {
+            mapCryptoFailure(BackupCryptoError.E_TAMPERED, INVALID_SIGNING_KEY_MESSAGE) {
                 MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_65, dsaPrivBytes)
-            } catch (_: Exception) {
-                fail(BackupCryptoError.E_TAMPERED, "Kunci tanda tangan envelope tidak valid.")
             }
         return UnwrappedPrivateKeys(kemPriv, dsaPriv)
     }
+
+    private fun <T> mapCryptoFailure(
+        error: BackupCryptoError,
+        message: String,
+        block: () -> T,
+    ): T =
+        try {
+            block()
+        } catch (_: GeneralSecurityException) {
+            fail(error, message)
+        } catch (_: IllegalArgumentException) {
+            fail(error, message)
+        } catch (_: IllegalStateException) {
+            fail(error, message)
+        }
 
     private fun verifyDsaKeyMatchesEnvelope(
         fields: Map<String, EnvelopeJsonValue>,
@@ -403,15 +408,9 @@ public object BackupCrypto {
     ) {
         val envelopePublic = decodedField(fields, "mldsaPub")
         val derivedPublic =
-            try {
+            mapCryptoFailure(BackupCryptoError.E_TAMPERED, INVALID_SIGNING_KEY_MESSAGE) {
                 dsaPriv.getPublicKeyParameters()?.encoded
-                    ?: fail(BackupCryptoError.E_TAMPERED, "Kunci tanda tangan envelope tidak valid.")
-            } catch (e: Exception) {
-                if (e is BackupCryptoException) {
-                    throw e
-                }
-                fail(BackupCryptoError.E_TAMPERED, "Kunci tanda tangan envelope tidak valid.")
-            }
+            } ?: fail(BackupCryptoError.E_TAMPERED, INVALID_SIGNING_KEY_MESSAGE)
         if (!MessageDigest.isEqual(derivedPublic, envelopePublic)) {
             fail(BackupCryptoError.E_TAMPERED, "Kunci tanda tangan envelope tidak cocok.")
         }
@@ -442,7 +441,7 @@ public object BackupCrypto {
             if (e is BackupCryptoException) {
                 throw e
             }
-            fail(BackupCryptoError.E_TAMPERED, "Kunci envelope tidak valid.")
+            fail(BackupCryptoError.E_TAMPERED, INVALID_ENVELOPE_KEY_MESSAGE)
         }
 
     private fun verifyOrTampered(
