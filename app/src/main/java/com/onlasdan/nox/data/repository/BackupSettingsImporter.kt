@@ -95,6 +95,8 @@ internal class BackupSettingsImporter(
     internal fun sanitizeIncomingSettings(incoming: NoxSettings): NoxSettings {
         val dohUrl = incoming.customDohUrl.trim()
         val rejectDoh = dohUrl.isNotBlank() && !isHttpsUrlWithHost(dohUrl)
+        val acceptedDohUrl = incoming.customDohUrl.takeUnless { rejectDoh }.orEmpty()
+        val acceptedDnsProvider = incoming.dnsProvider.takeUnless { rejectDoh } ?: DnsProviderMode.SYSTEM
         return incoming.copy(
             advanced =
                 incoming.advanced.copy(
@@ -105,8 +107,8 @@ internal class BackupSettingsImporter(
             proxyEnabled = false,
             proxyHost = "",
             proxyPort = NoxSettings().proxyPort,
-            customDohUrl = if (rejectDoh) "" else incoming.customDohUrl,
-            dnsProvider = if (rejectDoh) DnsProviderMode.SYSTEM else incoming.dnsProvider,
+            customDohUrl = acceptedDohUrl,
+            dnsProvider = acceptedDnsProvider,
             siteConfig = incoming.siteConfig.withoutPermissionGrants(),
             siteConfigOverrides =
                 incoming.siteConfigOverrides.mapValues { (_, config) ->

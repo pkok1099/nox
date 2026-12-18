@@ -16,6 +16,31 @@ import org.junit.Test
  */
 public class BackupSettingsImporterTest {
     private val json = Json { ignoreUnknownKeys = true }
+    private val permissionGrantsBackupJson =
+        """
+        {
+          "version": 2,
+          "settings": {
+            "siteConfigOverrides": {
+              "grants.example": {
+                "locationAllowed": true,
+                "cameraAllowed": true,
+                "microphoneAllowed": true,
+                "vibrateAllowed": true,
+                "javascriptAllowed": false,
+                "textSizePercent": 120
+              }
+            },
+            "siteConfig": {
+              "locationAllowed": true,
+              "cameraAllowed": true,
+              "microphoneAllowed": true,
+              "vibrateAllowed": true,
+              "imagesAllowed": false
+            }
+          }
+        }
+        """.trimIndent()
 
     /** Decodes a backup JSON payload and runs it through the settings importer. */
     private fun importSettings(rawBackupJson: String, initial: NoxSettings = NoxSettings()): NoxSettings {
@@ -89,33 +114,7 @@ public class BackupSettingsImporterTest {
 
     @Test
     public fun `import clears permission grants from site overrides but keeps other site settings`() {
-        val stored =
-            importSettings(
-                """
-                {
-                  "version": 2,
-                  "settings": {
-                    "siteConfigOverrides": {
-                      "grants.example": {
-                        "locationAllowed": true,
-                        "cameraAllowed": true,
-                        "microphoneAllowed": true,
-                        "vibrateAllowed": true,
-                        "javascriptAllowed": false,
-                        "textSizePercent": 120
-                      }
-                    },
-                    "siteConfig": {
-                      "locationAllowed": true,
-                      "cameraAllowed": true,
-                      "microphoneAllowed": true,
-                      "vibrateAllowed": true,
-                      "imagesAllowed": false
-                    }
-                  }
-                }
-                """.trimIndent(),
-            )
+        val stored = importSettings(permissionGrantsBackupJson)
 
         val override = stored.siteConfigOverrides.getValue("grants.example")
         assertFalse(override.locationAllowed)
