@@ -138,10 +138,7 @@ internal fun BrowserTopZoneHeightSettle(chrome: BrowserScreenChrome) {
  * growth publish immediately. Kept separate from the Compose effect so the
  * timing behaviour can be unit tested with a test dispatcher.
  */
-internal suspend fun settleTopZoneHeight(
-    heights: Flow<Int>,
-    published: MutableIntState,
-) {
+internal suspend fun settleTopZoneHeight(heights: Flow<Int>, published: MutableIntState) {
     heights.collectLatest { height ->
         val delta = height - published.intValue
         if (abs(delta) >= TOP_ZONE_HEIGHT_DELTA_PX) {

@@ -23,18 +23,19 @@ public class BrowserTopZoneHeightSettleTest {
      * 560 on the next frame, with no extra 120 ms settle delay.
      */
     @Test
-    public fun `large shrink publishes immediately without settle delay`() = runTest {
-        val heights = MutableStateFlow(800)
-        val published = mutableIntStateOf(800)
-        backgroundScope.launch { settleTopZoneHeight(heights, published) }
-        runCurrent()
+    public fun `large shrink publishes immediately without settle delay`() =
+        runTest {
+            val heights = MutableStateFlow(800)
+            val published = mutableIntStateOf(800)
+            backgroundScope.launch { settleTopZoneHeight(heights, published) }
+            runCurrent()
 
-        heights.value = 560
-        runCurrent()
+            heights.value = 560
+            runCurrent()
 
-        assertEquals(560, published.intValue)
-        assertEquals(0L, currentTime)
-    }
+            assertEquals(560, published.intValue)
+            assertEquals(0L, currentTime)
+        }
 
     /**
      * A shrink step smaller than the jump threshold (as seen on each frame
@@ -42,38 +43,40 @@ public class BrowserTopZoneHeightSettleTest {
      * delayed and re-armed by the next frame.
      */
     @Test
-    public fun `small shrink publishes immediately`() = runTest {
-        val heights = MutableStateFlow(800)
-        val published = mutableIntStateOf(800)
-        backgroundScope.launch { settleTopZoneHeight(heights, published) }
-        runCurrent()
+    public fun `small shrink publishes immediately`() =
+        runTest {
+            val heights = MutableStateFlow(800)
+            val published = mutableIntStateOf(800)
+            backgroundScope.launch { settleTopZoneHeight(heights, published) }
+            runCurrent()
 
-        heights.value = 790
-        runCurrent()
+            heights.value = 790
+            runCurrent()
 
-        assertEquals(790, published.intValue)
-        assertEquals(0L, currentTime)
-    }
+            assertEquals(790, published.intValue)
+            assertEquals(0L, currentTime)
+        }
 
     /**
      * Small growth still waits for the settle delay, so a morphing address
      * bar does not rewrite the page clearance every frame.
      */
     @Test
-    public fun `small growth waits for settle delay`() = runTest {
-        val heights = MutableStateFlow(800)
-        val published = mutableIntStateOf(800)
-        backgroundScope.launch { settleTopZoneHeight(heights, published) }
-        runCurrent()
+    public fun `small growth waits for settle delay`() =
+        runTest {
+            val heights = MutableStateFlow(800)
+            val published = mutableIntStateOf(800)
+            backgroundScope.launch { settleTopZoneHeight(heights, published) }
+            runCurrent()
 
-        heights.value = 810
-        runCurrent()
-        advanceTimeBy(119)
-        runCurrent()
-        assertEquals(800, published.intValue)
+            heights.value = 810
+            runCurrent()
+            advanceTimeBy(119)
+            runCurrent()
+            assertEquals(800, published.intValue)
 
-        advanceTimeBy(1)
-        runCurrent()
-        assertEquals(810, published.intValue)
-    }
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(810, published.intValue)
+        }
 }
