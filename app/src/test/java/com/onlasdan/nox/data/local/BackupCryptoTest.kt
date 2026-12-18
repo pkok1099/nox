@@ -205,7 +205,12 @@ public class BackupCryptoTest {
 
     /** Flips the first base64 character while keeping the value decodable. */
     private fun flipFirstCharacter(value: String): String {
-        val replacement = if (value.first() == 'A') "B" else "A"
+        val replacement =
+            if (value.first() == 'A') {
+                "B"
+            } else {
+                "A"
+            }
         return replacement + value.drop(1)
     }
 

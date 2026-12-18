@@ -25,6 +25,25 @@ public data class PendingBackupConfirmation(
     public val message: String,
 )
 
+private const val INVALID_BACKUP_FORMAT_MESSAGE = "Format backup tidak valid."
+
+private data class PendingImport(
+    val payload: String,
+    val draft: WebDavSyncSettings,
+    val encrypted: String,
+)
+
+private data class DownloadOutcome(
+    val status: String?,
+    val draftToPersist: WebDavSyncSettings,
+)
+
+private data class SealedUpload(
+    val body: String,
+    val deviceId: String,
+    val counter: Long,
+)
+
 /** The freshness verdict for a decrypted envelope before importing it. */
 internal data class BackupFreshness(
     /** The highest counter previously imported for the writer, if any. */
@@ -107,6 +126,32 @@ internal fun draftAfterBackupUpload(
 }
 
 /**
+ * Imports a downloaded WebDAV backup, returning the repository status or
+ * the failure so callers can distinguish a real import from an error.
+ */
+private suspend fun importFullBackup(
+    repository: NoxRepository,
+    raw: String,
+    draft: WebDavSyncSettings,
+): Result<String> =
+    runCatching {
+        repository.importFullBackupJson(
+            raw = raw,
+            importFavorites = draft.syncFavorites,
+            importBookmarks = draft.syncBookmarks,
+            importSettings = draft.syncSettings,
+            importScripts = draft.syncScripts,
+            importAdFilters = draft.syncAdFilters,
+            importHistory = draft.syncHistory,
+            importTabs = draft.syncTabs,
+            importDownloads = draft.syncDownloads,
+            importSavedPasswords = draft.syncSavedPasswords,
+            importSavedPages = draft.syncSavedPages,
+            importSearchHistory = draft.syncSearchHistory,
+        )
+    }
+
+/**
  * Uploads and downloads full backups over WebDAV and owns the syncing flag.
  */
 internal class WebDavSyncHandler(
@@ -127,23 +172,6 @@ internal class WebDavSyncHandler(
     public val pendingConfirmation: StateFlow<PendingBackupConfirmation?> = _pendingConfirmation.asStateFlow()
 
     private var pendingImport: PendingImport? = null
-
-    private data class PendingImport(
-        val payload: String,
-        val draft: WebDavSyncSettings,
-        val encrypted: String,
-    )
-
-    private data class DownloadOutcome(
-        val status: String?,
-        val draftToPersist: WebDavSyncSettings,
-    )
-
-    private data class SealedUpload(
-        val body: String,
-        val deviceId: String,
-        val counter: Long,
-    )
 
     /**
      * Encrypts a WebDAV password, or null when encryption failed.
@@ -303,29 +331,8 @@ internal class WebDavSyncHandler(
         }
     }
 
-    /**
-     * Imports a downloaded WebDAV backup, returning the repository status or
-     * the failure so callers can distinguish a real import from an error.
-     * @param raw the downloaded backup json.
-     * @param draft the WebDAV sync settings draft.
-     */
     private suspend fun importWebDavBackup(raw: String, draft: WebDavSyncSettings): Result<String> =
-        runCatching {
-            repository.importFullBackupJson(
-                raw = raw,
-                importFavorites = draft.syncFavorites,
-                importBookmarks = draft.syncBookmarks,
-                importSettings = draft.syncSettings,
-                importScripts = draft.syncScripts,
-                importAdFilters = draft.syncAdFilters,
-                importHistory = draft.syncHistory,
-                importTabs = draft.syncTabs,
-                importDownloads = draft.syncDownloads,
-                importSavedPasswords = draft.syncSavedPasswords,
-                importSavedPages = draft.syncSavedPages,
-                importSearchHistory = draft.syncSearchHistory,
-            )
-        }
+        importFullBackup(repository, raw, draft)
 
     /**
      * Opens a downloaded backup and imports it. The outcome status is null
@@ -367,7 +374,7 @@ internal class WebDavSyncHandler(
             return "Server menyajikan backup tidak terenkripsi padahal enkripsi aktif. " +
                 "Unduhan ditolak; periksa server atau matikan enkripsi untuk mengimpor backup polos."
         }
-        return importWebDavBackup(raw, draft).getOrElse { "Format backup tidak valid." }
+        return importWebDavBackup(raw, draft).getOrElse { INVALID_BACKUP_FORMAT_MESSAGE }
     }
 
     private suspend fun openEnvelopeBackup(
@@ -440,7 +447,7 @@ internal class WebDavSyncHandler(
             },
             onFailure = {
                 DownloadOutcome(
-                    "Format backup tidak valid.",
+                    INVALID_BACKUP_FORMAT_MESSAGE,
                     draftAfterBackupImport(draft, decrypted, imported = false),
                 )
             },
@@ -463,7 +470,8 @@ internal class WebDavSyncHandler(
         pendingImport = null
         _pendingConfirmation.value = null
         scope.launch {
-            val status = importWebDavBackup(pending.payload, pending.draft).getOrElse { "Format backup tidak valid." }
+            val status =
+                importWebDavBackup(pending.payload, pending.draft).getOrElse { INVALID_BACKUP_FORMAT_MESSAGE }
             persistWebDavSyncStatus(pending.draft, pending.encrypted, status)
         }
     }

@@ -48,9 +48,15 @@ private const val MIN_PASSPHRASE_CHARS = 8
 private const val MIN_PASSPHRASE_WORDS = 4
 private const val FILE_KEY_WRAP_INFO = "nox-backup-v1.1/file-key-wrap"
 private const val LEGACY_FILE_KEY_WRAP_INFO = "nox-backup-v1/file-key-wrap"
+private const val FIELD_DEVICE_ID = "deviceId"
+private const val FIELD_COUNTER = "counter"
+private const val FIELD_CREATED_AT = "createdAt"
+private const val FIELD_MLDSA_PUB = "mldsaPub"
 private const val INVALID_SIGNING_KEY_MESSAGE = "Kunci tanda tangan envelope tidak valid."
 private const val INVALID_ENVELOPE_KEY_MESSAGE = "Kunci envelope tidak valid."
 private const val PASSPHRASE_REJECTED_MESSAGE = "Passphrase tidak membuka backup."
+private val SUPPORTED_ENVELOPE_VERSIONS =
+    setOf(ENVELOPE_VERSION, METADATA_OUTER_ENVELOPE_VERSION, LEGACY_ENVELOPE_VERSION)
 
 /** Why opening a backup envelope failed. */
 public enum class BackupCryptoError {
@@ -143,11 +149,7 @@ public object BackupCrypto {
             return EnvelopeClass.NOT_ENVELOPE
         }
         val version = (fields["v"] as? EnvelopeJsonNumber)?.value ?: return EnvelopeClass.NOT_ENVELOPE
-        return if (
-            version == ENVELOPE_VERSION ||
-            version == METADATA_OUTER_ENVELOPE_VERSION ||
-            version == LEGACY_ENVELOPE_VERSION
-        ) {
+        return if (version in SUPPORTED_ENVELOPE_VERSIONS) {
             EnvelopeClass.ENVELOPE
         } else {
             EnvelopeClass.UNKNOWN_VERSION
@@ -194,20 +196,14 @@ public object BackupCrypto {
                 canonicalEnvelopeJson(
                     mapOf(
                         "v" to EnvelopeJsonNumber(INNER_PAYLOAD_VERSION),
-                        "deviceId" to EnvelopeJsonString(deviceId),
-                        "counter" to EnvelopeJsonNumber(counter),
-                        "createdAt" to EnvelopeJsonString(createdAt),
+                        FIELD_DEVICE_ID to EnvelopeJsonString(deviceId),
+                        FIELD_COUNTER to EnvelopeJsonNumber(counter),
+                        FIELD_CREATED_AT to EnvelopeJsonString(createdAt),
                         "payload" to EnvelopeJsonString(plainJson),
                     ),
                 )
             val fields = sealedFields(innerPlaintext, passphrase, random, kemPair, dsaPair)
-            val extraFields =
-                mapOf(
-                    "v" to EnvelopeJsonNumber(ENVELOPE_VERSION),
-                    "suite" to EnvelopeJsonString(SUITE),
-                    "kdfParams" to kdfParamsValue(),
-                )
-            val unsigned = fields + extraFields
+            val unsigned = fields + currentEnvelopeFields()
             val signature = dsaSign(dsaPair.private as MLDSAPrivateKeyParameters, canonicalBytes(unsigned))
             canonicalEnvelopeJson(unsigned + ("signature" to EnvelopeJsonString(b64(signature))))
         }
@@ -227,14 +223,24 @@ public object BackupCrypto {
             val fields =
                 parseEnvelopeJson(trimmed)?.fields
                     ?: fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
-            when ((fields["v"] as? EnvelopeJsonNumber)?.value) {
-                ENVELOPE_VERSION -> decryptCurrent(fields, passphrase)
-                METADATA_OUTER_ENVELOPE_VERSION -> decryptMetadataOuter(fields, passphrase)
-                LEGACY_ENVELOPE_VERSION -> decryptLegacy(fields, passphrase)
-                null -> fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
-                else -> fail(BackupCryptoError.E_UNKNOWN_VERSION, "Versi envelope tidak dikenal.")
-            }
+            decryptByVersion(fields, passphrase)
         }
+
+    private fun decryptByVersion(fields: Map<String, EnvelopeJsonValue>, passphrase: String): DecryptedBackup =
+        when ((fields["v"] as? EnvelopeJsonNumber)?.value) {
+            ENVELOPE_VERSION -> decryptCurrent(fields, passphrase)
+            METADATA_OUTER_ENVELOPE_VERSION -> decryptMetadataOuter(fields, passphrase)
+            LEGACY_ENVELOPE_VERSION -> decryptLegacy(fields, passphrase)
+            null -> fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
+            else -> fail(BackupCryptoError.E_UNKNOWN_VERSION, "Versi envelope tidak dikenal.")
+        }
+
+    private fun currentEnvelopeFields(): Map<String, EnvelopeJsonValue> =
+        mapOf(
+            "v" to EnvelopeJsonNumber(ENVELOPE_VERSION),
+            "suite" to EnvelopeJsonString(SUITE),
+            "kdfParams" to kdfParamsValue(),
+        )
 
     private fun sealedFields(
         plainJson: String,
@@ -259,7 +265,7 @@ public object BackupCrypto {
             "wrappedMlkemPriv" to EnvelopeJsonString(b64(aesWrap(kekPriv, kemPriv.encoded))),
             "wrappedMldsaPriv" to EnvelopeJsonString(b64(aesWrap(kekPriv, dsaPriv.encoded))),
             "mlkemPub" to EnvelopeJsonString(b64(kemPub.encoded)),
-            "mldsaPub" to EnvelopeJsonString(b64(dsaPub.encoded)),
+            FIELD_MLDSA_PUB to EnvelopeJsonString(b64(dsaPub.encoded)),
             "kemCt" to EnvelopeJsonString(b64(encapsulated.encapsulation)),
             "wrappedFileKey" to EnvelopeJsonString(b64(aesWrap(wrapKey, fileKey))),
             "nonce" to EnvelopeJsonString(b64(nonce)),
@@ -278,9 +284,9 @@ public object BackupCrypto {
         return DecryptedBackup(
             payload = stringField(innerFields, "payload"),
             isLegacy = false,
-            deviceId = stringField(innerFields, "deviceId"),
-            counter = numberField(innerFields, "counter"),
-            createdAt = stringField(innerFields, "createdAt"),
+            deviceId = stringField(innerFields, FIELD_DEVICE_ID),
+            counter = numberField(innerFields, FIELD_COUNTER),
+            createdAt = stringField(innerFields, FIELD_CREATED_AT),
         )
     }
 
@@ -289,9 +295,9 @@ public object BackupCrypto {
         return DecryptedBackup(
             payload = payload,
             isLegacy = false,
-            deviceId = stringField(fields, "deviceId"),
-            counter = numberField(fields, "counter"),
-            createdAt = stringField(fields, "createdAt"),
+            deviceId = stringField(fields, FIELD_DEVICE_ID),
+            counter = numberField(fields, FIELD_COUNTER),
+            createdAt = stringField(fields, FIELD_CREATED_AT),
         )
     }
 
@@ -406,7 +412,7 @@ public object BackupCrypto {
         fields: Map<String, EnvelopeJsonValue>,
         dsaPriv: MLDSAPrivateKeyParameters,
     ) {
-        val envelopePublic = decodedField(fields, "mldsaPub")
+        val envelopePublic = decodedField(fields, FIELD_MLDSA_PUB)
         val derivedPublic =
             mapCryptoFailure(BackupCryptoError.E_TAMPERED, INVALID_SIGNING_KEY_MESSAGE) {
                 dsaPriv.getPublicKeyParameters()?.encoded
@@ -436,7 +442,7 @@ public object BackupCrypto {
 
     private fun dsaPublicKey(fields: Map<String, EnvelopeJsonValue>): MLDSAPublicKeyParameters =
         try {
-            MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_65, decodedField(fields, "mldsaPub"))
+            MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_65, decodedField(fields, FIELD_MLDSA_PUB))
         } catch (e: Exception) {
             if (e is BackupCryptoException) {
                 throw e
