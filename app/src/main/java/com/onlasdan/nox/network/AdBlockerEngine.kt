@@ -785,7 +785,7 @@ public class AdBlockerEngine {
          * Returns the trimmed rule lines of a filter-list body, excluding comments, headers and
          * blank lines, capped at [MAX_FILTER_LINES].
          */
-        private fun ruleLines(text: String): Sequence<String> =
+        internal fun ruleLines(text: String): Sequence<String> =
             text
                 .lineSequence()
                 .map { it.trim() }
