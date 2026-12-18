@@ -121,28 +121,30 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
             ?: WebSettings.getDefaultUserAgent(webView.context).replace("; wv)", ")")
     }
 
-    /** Applies algorithmic darkening or legacy force-dark for a tab. */
+    /**
+     * Applies algorithmic darkening on Android 13+ when supported, falling back to the
+     * legacy force-dark API. Only [UnsupportedOperationException] is caught: some
+     * WebViewCompat implementations report a feature as supported while rejecting the
+     * call, and other failures must not be silently swallowed.
+     */
     private fun configureDarkMode(ws: WebSettings, shouldForceDark: Boolean) {
-        // Robolectric/WebViewCompat can report a feature as supported while the compat
-        // call itself throws UnsupportedOperationException; fall back to force-dark and
-        // never crash the WebView pool.
-        val algorithmicApplied =
+        if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING) &&
-                runCatching {
-                    WebSettingsCompat.setAlgorithmicDarkeningAllowed(ws, shouldForceDark)
-                }.isSuccess
-        if (!algorithmicApplied && WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-            runCatching {
+            WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)
+        ) {
+            try {
+                WebSettingsCompat.setAlgorithmicDarkeningAllowed(ws, shouldForceDark)
+                return
+            } catch (_: UnsupportedOperationException) {
+                // Feature reported as supported yet rejected; try the FORCE_DARK fallback.
+            }
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            try {
                 @Suppress("DEPRECATION")
-                WebSettingsCompat.setForceDark(
-                    ws,
-                    if (shouldForceDark) {
-                        WebSettingsCompat.FORCE_DARK_ON
-                    } else {
-                        WebSettingsCompat.FORCE_DARK_OFF
-                    },
-                )
+                WebSettingsCompat.setForceDark(ws, legacyForceDark(shouldForceDark))
+            } catch (_: UnsupportedOperationException) {
+                // The fallback may also be unsupported by the WebView implementation; ignore.
             }
         }
     }
@@ -188,3 +190,12 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 }
+
+/** Resolves the legacy FORCE_DARK constant for the requested dark-mode state. */
+@Suppress("DEPRECATION")
+private fun legacyForceDark(shouldForceDark: Boolean): Int =
+    if (shouldForceDark) {
+        WebSettingsCompat.FORCE_DARK_ON
+    } else {
+        WebSettingsCompat.FORCE_DARK_OFF
+    }
