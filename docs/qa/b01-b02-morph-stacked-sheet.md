@@ -2,7 +2,11 @@
 
 Catatan ini menutup celah test perilaku untuk perubahan `f841d04` (touch barrier B-01 dan
 clip + backdrop B-02) yang belum bisa diuji otomatis tanpa menambah ketergantungan Compose UI
-test. Semua angka di bawah diukur pada perangkat nyata; jangan diganti dengan "terlihat benar".
+test. **Dokumen ini adalah prosedur verifikasi manual yang belum dieksekusi**; tidak ada hasil
+pengukuran perangkat nyata di dalamnya. Status B-01/B-02: **pending verifikasi manual**.
+Semua angka di bawah adalah target atau ekspektasi yang diturunkan dari rumus/spesifikasi,
+bukan hasil pengukuran. Jalankan prosedur ini dan catat observasi nyata sebelum menyatakan
+B-01/B-02 lulus; jangan menggantinya dengan "terlihat benar".
 
 ## Alat dan persiapan
 
@@ -33,8 +37,9 @@ Ulangi untuk gaya backdrop **Blur**, **Solid**, dan **Transparan**
 
 1. Rekam layar saat Settings → Toolbars dibuka (push) dan ditutup (pop).
 2. Pada frame tengah animasi (fraksi ≈ 0,5), ukur tinggi pita Settings yang terlihat di atas
-   tepi atas kartu. Rumus: `tinggi = 16 dp × fraksi × density`.
-   Contoh 440 dpi, fraksi 0,5: `16 × 0,5 × 2,75 = 22 px` (≈ 8 dp). Pada stack penuh: 44 px.
+   tepi atas kartu, lalu bandingkan dengan target. Rumus target: `tinggi = 16 dp × fraksi × density`.
+   Contoh target untuk 440 dpi, fraksi 0,5: `16 × 0,5 × 2,75 = 22 px` (≈ 8 dp). Target pada
+   stack penuh: 44 px.
 3. Toleransi ±2 px untuk anti-alias batas clip. Pita harus tumbuh/menyusut mulus mengikuti
    kartu; tidak boleh ada lompatan dan tidak boleh ada isi Settings di bawah batas pita.
 4. Ulangi untuk ketiga gaya backdrop. Pada Blur/Transparan isi Settings di bawah batas clip
@@ -74,5 +79,5 @@ bisa dikompilasi/diverifikasi di sini. Menambahkannya tanpa verifikasi berisiko 
 `compileDebugUnitTestKotlin`/`testDebugUnitTest` untuk seluruh branch. Test logika yang ada
 (`MorphStackedSheetTest`) mengunci aturan murni yang diuji: hanya backdrop Solid yang mengecat
 badan kartu, tinggi clip dibagi skala lembar bawah, clamp fraksi stack, dan fraksi tertutup.
-Verifikasi B-01/B-02 tetap manual sesuai langkah di atas sampai lingkungan bisa menjalankan
-Compose UI test dengan aman.
+Verifikasi B-01/B-02 masih **pending verifikasi manual** dan harus dilakukan sesuai langkah di
+atas sampai lingkungan bisa menjalankan Compose UI test dengan aman.
