@@ -195,7 +195,7 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
 
 /** Resolves the legacy FORCE_DARK constant for the requested dark-mode state. */
 @Suppress("DEPRECATION")
-private fun legacyForceDark(shouldForceDark: Boolean): Int =
+internal fun legacyForceDark(shouldForceDark: Boolean): Int =
     if (shouldForceDark) {
         WebSettingsCompat.FORCE_DARK_ON
     } else {

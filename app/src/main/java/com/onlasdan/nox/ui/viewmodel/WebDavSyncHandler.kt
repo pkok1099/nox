@@ -432,7 +432,7 @@ internal class WebDavSyncHandler(
     }
 }
 
-private fun decryptFailureMessage(error: Throwable): String =
+internal fun decryptFailureMessage(error: Throwable): String =
     when ((error as? BackupCryptoException)?.error) {
         BackupCryptoError.E_WRONG_PASSPHRASE -> {
             "Passphrase salah. Backup tidak dapat dibuka."
