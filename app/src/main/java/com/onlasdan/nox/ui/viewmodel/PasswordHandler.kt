@@ -53,6 +53,10 @@ internal class PasswordHandler(private val state: BrowserState) {
                 .removePrefix(HTTPS_SCHEME_PREFIX)
                 .removePrefix(HTTP_SCHEME_PREFIX)
                 .substringBefore("/")
+                .trim()
+                .trimEnd('.')
+                .trimStart('.')
+                .removePrefix("www.")
         if (clean.isEmpty()) {
             return
         }
