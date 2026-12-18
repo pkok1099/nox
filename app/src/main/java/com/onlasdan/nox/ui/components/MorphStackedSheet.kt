@@ -80,12 +80,12 @@ private const val STACK_BELOW_ORIGIN_Y = 0f
 /**
  * Stack fraction: no sheet stacked, and a fully stacked sub-sheet.
  */
-private const val STACK_NONE = 0f
+internal const val STACK_NONE = 0f
 
 /**
  * Stack fraction of a fully stacked sub-sheet.
  */
-private const val STACK_FULL = 1f
+internal const val STACK_FULL = 1f
 
 /**
  * Distance below which the stack fraction counts as settled.
@@ -212,25 +212,6 @@ private fun MorphStackedSheetContent(
 }
 
 /**
- * Height, in the below sheet's own (unscaled) coordinate space, of the reveal strip that stays
- * visible above the card. The below sheet is scaled by [belowScale], so the screen reveal
- * [revealPx] has to be divided by that scale; it also shrinks with [fraction] while the stack
- * forms or unforms.
- */
-internal fun stackedBelowVisibleHeightPx(
-    revealPx: Float,
-    fraction: Float,
-    belowScale: Float,
-): Float {
-    val clampedFraction = fraction.coerceIn(STACK_NONE, STACK_FULL)
-    return if (clampedFraction <= STACK_NONE || belowScale <= 0f) {
-        0f
-    } else {
-        revealPx * clampedFraction / belowScale
-    }
-}
-
-/**
  * Sheet below a stacked sub-sheet: the whole sheet, scaled down and dimmed with the stack
  * fraction, so it shrinks away behind the card on a push and grows back on a pop. It only draws
  * its reveal strip and never takes input; going back uses the affordances the sub-sheet itself
@@ -306,13 +287,6 @@ private fun MorphStackedBelow(
         )
     }
 }
-
-/**
- * Whether the stacked card paints its own opaque body on the given backdrop style. Only a Solid
- * backdrop needs it: Blur and Transparan keep the shared surface backdrop visible through the
- * card, and an opaque body would cover that backdrop (and the blur) inside the sub-sheet.
- */
-internal fun stackedCardPaintsBody(backdropStyle: String): Boolean = backdropStyle == "Solid"
 
 /**
  * Card of the sub-menu content: while a sub-sheet is stacked it leaves the top edge of the sheet
