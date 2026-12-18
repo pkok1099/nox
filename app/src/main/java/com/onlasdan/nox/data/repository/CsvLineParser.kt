@@ -81,7 +81,11 @@ private const val CSV_FORMULA_PREFIX_CHARS = "=+-@\t\r"
  */
 internal fun escapeCsvFormulaGuard(value: String): String {
     val first = value.firstOrNull() ?: return value
-    return if (first == '\'' || first in CSV_FORMULA_PREFIX_CHARS) "'$value" else value
+    return if (first == '\'' || first in CSV_FORMULA_PREFIX_CHARS) {
+        "'$value"
+    } else {
+        value
+    }
 }
 
 /**

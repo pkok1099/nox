@@ -14,6 +14,10 @@ import java.io.OutputStream
  * export instead of a false success.
  */
 public class BackupHandlerWriteTest {
+    private companion object {
+        private const val BACKUP_TEXT = "backup"
+    }
+
     /** Fails on write or close so tests can simulate a provider stream error. */
     private class FailingOutputStream(
         private val failOnWrite: Boolean = false,
@@ -37,7 +41,7 @@ public class BackupHandlerWriteTest {
     /** Verifies a null stream, as returned by a broken provider, is a failure. */
     @Test
     public fun `null openOutputStream result reports failure`() {
-        assertFalse(writeTextToUri(openOutputStream = { null }, text = "backup"))
+        assertFalse(writeTextToUri(openOutputStream = { null }, text = BACKUP_TEXT))
     }
 
     /** Verifies an exception while opening the destination is a failure. */
@@ -46,7 +50,7 @@ public class BackupHandlerWriteTest {
         val result =
             writeTextToUri(
                 openOutputStream = { throw IOException("cannot open") },
-                text = "backup",
+                text = BACKUP_TEXT,
             )
         assertFalse(result)
     }
@@ -57,7 +61,7 @@ public class BackupHandlerWriteTest {
         assertFalse(
             writeTextToUri(
                 openOutputStream = { FailingOutputStream(failOnWrite = true) },
-                text = "backup",
+                text = BACKUP_TEXT,
             ),
         )
     }
@@ -68,7 +72,7 @@ public class BackupHandlerWriteTest {
         assertFalse(
             writeTextToUri(
                 openOutputStream = { FailingOutputStream(failOnClose = true) },
-                text = "backup",
+                text = BACKUP_TEXT,
             ),
         )
     }

@@ -103,6 +103,10 @@ private class CsvRecordParser(private val rawCsv: String) {
     private fun consumeLineEnding(index: Int, ch: Char): Int {
         val next = index + 1
         val isCrLf = ch == '\r' && next < rawCsv.length && rawCsv[next] == '\n'
-        return if (isCrLf) next + 1 else next
+        return if (isCrLf) {
+            next + 1
+        } else {
+            next
+        }
     }
 }

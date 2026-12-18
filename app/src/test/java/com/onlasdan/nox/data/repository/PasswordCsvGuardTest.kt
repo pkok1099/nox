@@ -23,21 +23,24 @@ public class PasswordCsvGuardTest {
     private companion object {
         private const val CSV_HEADER = "name,url,username,password\n"
         private const val COLUMN_COUNT = 4
+        private const val APOSTROPHE_FORMULA = "'=abc"
+        private const val CARRIAGE_RETURN = "\rabc"
+        private const val APOSTROPHE_CARRIAGE_RETURN = "'\rabc"
     }
 
     private val roundTripValues =
         listOf(
-            "'=abc",
+            APOSTROPHE_FORMULA,
             "'-x",
             "'@y",
             "'\tz",
-            "'\rabc",
+            APOSTROPHE_CARRIAGE_RETURN,
             "=abc",
             "-abc",
             "+abc",
             "@abc",
             "\tabc",
-            "\rabc",
+            CARRIAGE_RETURN,
             "normal",
             "'normal",
             "'",
@@ -58,7 +61,7 @@ public class PasswordCsvGuardTest {
      */
     @Test
     public fun `round trip preserves literal apostrophe before formula characters`() {
-        assertEquals("'=abc", roundTrip("'=abc"))
+        assertEquals(APOSTROPHE_FORMULA, roundTrip(APOSTROPHE_FORMULA))
         assertEquals("'-x", roundTrip("'-x"))
         assertEquals("'@y", roundTrip("'@y"))
         assertEquals("'\tz", roundTrip("'\tz"))
@@ -93,8 +96,8 @@ public class PasswordCsvGuardTest {
     @Test
     public fun `real import preserves carriage returns`() {
         runTest {
-            assertEquals("\rabc", importSingleValue("\rabc").password)
-            assertEquals("'\rabc", importSingleValue("'\rabc").password)
+            assertEquals(CARRIAGE_RETURN, importSingleValue(CARRIAGE_RETURN).password)
+            assertEquals(APOSTROPHE_CARRIAGE_RETURN, importSingleValue(APOSTROPHE_CARRIAGE_RETURN).password)
         }
     }
 
@@ -131,25 +134,30 @@ public class PasswordCsvGuardTest {
             val imported = PasswordCsvImporter(operations).importPasswordsCsv(csv)
 
             assertEquals(2, imported)
-            assertEquals(
-                ImportedPassword(
-                    title = "App, one",
-                    url = "https://example.com/a,b",
-                    username = "user\"name",
-                    password = "p,a\"ss",
-                ),
-                operations.saved.first(),
-            )
-            assertEquals(
-                ImportedPassword(
-                    title = "two",
-                    url = "https://two.example",
-                    username = "user2",
-                    password = "p2",
-                ),
-                operations.saved.last(),
-            )
+            assertQuotedRows(operations)
         }
+    }
+
+    /** Verifies the quoted rows saved by the header import test. */
+    private fun assertQuotedRows(operations: RecordingPasswordOperations) {
+        assertEquals(
+            ImportedPassword(
+                title = "App, one",
+                url = "https://example.com/a,b",
+                username = "user\"name",
+                password = "p,a\"ss",
+            ),
+            operations.saved.first(),
+        )
+        assertEquals(
+            ImportedPassword(
+                title = "two",
+                url = "https://two.example",
+                username = "user2",
+                password = "p2",
+            ),
+            operations.saved.last(),
+        )
     }
 
     /** Exports [value] in every column through `csvEscape` and imports it for real. */
