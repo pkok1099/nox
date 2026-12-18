@@ -60,7 +60,7 @@ internal fun isSameOriginUrl(currentUrl: URL, candidateUrl: URL): Boolean {
 }
 
 /** Writes [body] to [conn] when the request method carries a payload. */
-private fun sendRequestBody(conn: HttpURLConnection, body: ByteArray?) {
+internal fun sendRequestBody(conn: HttpURLConnection, body: ByteArray?) {
     if (body != null) {
         conn.setFixedLengthStreamingMode(body.size)
         conn.outputStream.use { it.write(body) }
@@ -94,7 +94,7 @@ private fun appendChunk(
 }
 
 /** Returns the bounded body of a successful GET and null for other requests. */
-private fun readResponseBody(
+internal fun readResponseBody(
     conn: HttpURLConnection,
     method: String,
     status: Int,
