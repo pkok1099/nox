@@ -179,7 +179,6 @@ internal fun buildRootBackInputs(nav: NoxAppNavScope): RootBackInputs =
         viewSourceHtml = nav.scope.state.viewSourceHtml,
         readerContent = nav.scope.state.readerContent,
         activeTab = nav.scope.state.activeTab,
-        clearDataOnExitEnabled = nav.scope.theme.settings.clearDataOnExitEnabled,
     )
 
 /**

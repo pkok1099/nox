@@ -1,7 +1,6 @@
 package com.onlasdan.nox
 
 import androidx.compose.runtime.Composable
-import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.components.NoxBottomSheetStack
 import com.onlasdan.nox.ui.components.SheetConfirmCallbacks
@@ -51,7 +50,7 @@ private fun sheetStackConfirmCallbacks(viewModel: BrowserViewModel, onFinish: ()
     SheetConfirmCallbacks(
         onDismissTop = viewModel.sheetHandler::popSheet,
         onConfirmPadam = viewModel.clearDataHandler::confirmPadam,
-        onConfirmClearOnExit = { confirmClearOnExit(viewModel, onFinish, it) },
+        onConfirmClearOnExit = { onFinish() },
     )
 
 /** The user-agent sheet callbacks for the bottom sheet stack overlay. */
@@ -94,17 +93,6 @@ private fun sheetStackDisplayCallbacks(viewModel: BrowserViewModel): SheetDispla
         onPickLanguage = viewModel.displaySettingsHandler::selectLanguage,
         onPickFont = viewModel.displaySettingsHandler::selectFont,
     )
-
-/** Confirms the clear-on-exit sheet: clears data, closes sheets and finishes the activity. */
-internal fun confirmClearOnExit(
-    viewModel: BrowserViewModel,
-    onFinish: () -> Unit,
-    selection: ClearDataSelection,
-) {
-    viewModel.clearDataHandler.executeClearData(selection)
-    viewModel.sheetHandler.clearSheets()
-    onFinish()
-}
 
 /** Applies the ad-block picker choice, toggling ad blocking when it changes. */
 internal fun handleSheetAdBlockPick(

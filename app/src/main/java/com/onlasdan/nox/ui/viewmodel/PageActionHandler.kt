@@ -11,6 +11,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import com.onlasdan.nox.MainActivity
 import com.onlasdan.nox.R
+import com.onlasdan.nox.markExternalLaunch
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
@@ -130,6 +131,7 @@ internal class PageActionHandler(
             return
         }
         val shortcut = buildHomeScreenShortcut(context, tab)
+        markExternalLaunch(context as? Activity)
         ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
         state.showToast("Permintaan pintasan dikirim ke layar utama.")
     }

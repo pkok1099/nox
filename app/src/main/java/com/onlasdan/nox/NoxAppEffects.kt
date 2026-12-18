@@ -150,8 +150,6 @@ internal data class RootBackInputs(
     val readerContent: ReaderContent?,
     /** The active tab, or null when none. */
     val activeTab: BrowserTab?,
-    /** Whether clear-on-exit is enabled. */
-    val clearDataOnExitEnabled: Boolean,
 )
 
 /** Returns whether the root back gesture handler is enabled. */
@@ -171,8 +169,9 @@ internal fun hasNoRootBackUiBlockers(inputs: RootBackInputs): Boolean =
         !inputs.isFindOpen
 
 /**
- * Handles the root back gesture on Homepage: prompts clear-on-exit when enabled,
- * otherwise requires a double-back within 2s so accidental gestures don't close the app.
+ * Handles the root back gesture on Homepage: requires a double-back within 2s
+ * so accidental gestures don't close the app. Clearing data when the user
+ * leaves is handled by the activity lifecycle instead.
  */
 @Composable
 internal fun RootBackHandler(
@@ -182,16 +181,12 @@ internal fun RootBackHandler(
 ) {
     val lastRootBackPressMs = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     BackHandler(enabled = isRootBackEnabled(inputs)) {
-        if (inputs.clearDataOnExitEnabled) {
-            viewModel.sheetHandler.pushSheet(NoxSheet.ClearOnExit())
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastRootBackPressMs.longValue <= DOUBLE_BACK_PRESS_WINDOW_MS) {
+            onFinish()
         } else {
-            val now = android.os.SystemClock.uptimeMillis()
-            if (now - lastRootBackPressMs.longValue <= DOUBLE_BACK_PRESS_WINDOW_MS) {
-                onFinish()
-            } else {
-                lastRootBackPressMs.longValue = now
-                viewModel.toastManager.showToast("Tekan kembali sekali lagi untuk keluar")
-            }
+            lastRootBackPressMs.longValue = now
+            viewModel.toastManager.showToast("Tekan kembali sekali lagi untuk keluar")
         }
     }
 }
