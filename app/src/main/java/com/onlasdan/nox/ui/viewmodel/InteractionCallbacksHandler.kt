@@ -136,7 +136,13 @@ internal fun isNeverSavePasswordHost(host: String, entries: List<String>): Boole
         return false
     }
     return entries.any { entry ->
-        val blocked = entry.lowercase().trimEnd('.').trimStart('.')
+        val blocked =
+            entry
+                .lowercase()
+                .trim()
+                .trimEnd('.')
+                .trimStart('.')
+                .removePrefix("www.")
         blocked.isNotEmpty() && (target == blocked || target.endsWith(".$blocked"))
     }
 }
