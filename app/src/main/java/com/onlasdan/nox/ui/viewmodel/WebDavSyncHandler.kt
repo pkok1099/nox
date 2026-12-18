@@ -25,6 +25,87 @@ public data class PendingBackupConfirmation(
     public val message: String,
 )
 
+/** The freshness verdict for a decrypted envelope before importing it. */
+internal data class BackupFreshness(
+    /** The highest counter previously imported for the writer, if any. */
+    val stored: Long?,
+    /** The highest counter this device already knows for the writer. */
+    val baseline: Long,
+    /** Whether the envelope's counter is not newer than [baseline]. */
+    val isReplay: Boolean,
+    /** Whether this is the first import ever recorded for the writer. */
+    val isFirstFromWriter: Boolean,
+)
+
+/**
+ * Decides whether a decrypted envelope is newer than what this device has
+ * already uploaded or imported for its writer. Importing silently requires a
+ * strictly greater counter, so replayed or reordered snapshots are parked for
+ * confirmation. The device's own upload counter seeds the baseline for
+ * envelopes written before the per-writer map was populated.
+ */
+internal fun evaluateBackupFreshness(draft: WebDavSyncSettings, decrypted: DecryptedBackup): BackupFreshness {
+    val stored = draft.lastSeenBackupCounters[decrypted.deviceId]
+    val localCounter =
+        if (decrypted.deviceId.isNotBlank() && decrypted.deviceId == draft.backupDeviceId) {
+            draft.backupCounter
+        } else {
+            0L
+        }
+    val baseline = maxOf(stored ?: 0L, localCounter)
+    return BackupFreshness(
+        stored = stored,
+        baseline = baseline,
+        isReplay = decrypted.counter <= baseline,
+        isFirstFromWriter = stored == null && baseline == 0L,
+    )
+}
+
+/**
+ * Returns the draft after a backup import attempt. The freshness baseline is
+ * advanced only when the import succeeded; a failed import must not poison the
+ * counter map for later downloads.
+ */
+internal fun draftAfterBackupImport(
+    draft: WebDavSyncSettings,
+    decrypted: DecryptedBackup,
+    imported: Boolean,
+): WebDavSyncSettings =
+    if (imported) {
+        val recorded =
+            maxOf(draft.lastSeenBackupCounters[decrypted.deviceId] ?: 0L, decrypted.counter)
+        draft.copy(
+            lastSeenBackupCounters =
+                draft.lastSeenBackupCounters + (decrypted.deviceId to recorded),
+        )
+    } else {
+        draft
+    }
+
+/**
+ * Returns the draft after a successful upload, recording the uploaded counter
+ * as the replay baseline for this device. Plaintext uploads carry no envelope
+ * and therefore seed nothing.
+ */
+internal fun draftAfterBackupUpload(
+    draft: WebDavSyncSettings,
+    deviceId: String,
+    counter: Long,
+): WebDavSyncSettings {
+    val counters =
+        if (draft.encryptBackup && deviceId.isNotBlank()) {
+            draft.lastSeenBackupCounters +
+                (deviceId to maxOf(draft.lastSeenBackupCounters[deviceId] ?: 0L, counter))
+        } else {
+            draft.lastSeenBackupCounters
+        }
+    return draft.copy(
+        backupDeviceId = deviceId,
+        backupCounter = counter,
+        lastSeenBackupCounters = counters,
+    )
+}
+
 /**
  * Uploads and downloads full backups over WebDAV and owns the syncing flag.
  */
@@ -197,7 +278,7 @@ internal class WebDavSyncHandler(
             )
         val persistedDraft =
             if (res.isSuccess) {
-                draft.copy(backupDeviceId = sealedUpload.deviceId, backupCounter = sealedUpload.counter)
+                draftAfterBackupUpload(draft, sealedUpload.deviceId, sealedUpload.counter)
             } else {
                 draft
             }
@@ -223,11 +304,12 @@ internal class WebDavSyncHandler(
     }
 
     /**
-     * Imports a downloaded WebDAV backup, or an error message when invalid.
+     * Imports a downloaded WebDAV backup, returning the repository status or
+     * the failure so callers can distinguish a real import from an error.
      * @param raw the downloaded backup json.
      * @param draft the WebDAV sync settings draft.
      */
-    private suspend fun importWebDavBackup(raw: String, draft: WebDavSyncSettings): String =
+    private suspend fun importWebDavBackup(raw: String, draft: WebDavSyncSettings): Result<String> =
         runCatching {
             repository.importFullBackupJson(
                 raw = raw,
@@ -243,7 +325,7 @@ internal class WebDavSyncHandler(
                 importSavedPages = draft.syncSavedPages,
                 importSearchHistory = draft.syncSearchHistory,
             )
-        }.getOrElse { "Format backup tidak valid." }
+        }
 
     /**
      * Opens a downloaded backup and imports it. The outcome status is null
@@ -285,7 +367,7 @@ internal class WebDavSyncHandler(
             return "Server menyajikan backup tidak terenkripsi padahal enkripsi aktif. " +
                 "Unduhan ditolak; periksa server atau matikan enkripsi untuk mengimpor backup polos."
         }
-        return importWebDavBackup(raw, draft)
+        return importWebDavBackup(raw, draft).getOrElse { "Format backup tidak valid." }
     }
 
     private suspend fun openEnvelopeBackup(
@@ -313,9 +395,9 @@ internal class WebDavSyncHandler(
 
     /**
      * Imports a decrypted backup, or parks it for confirmation when it is a
-     * legacy envelope or older than the last restore from its writer. The
-     * freshness record is merged into the draft that gets persisted either
-     * way, because decryption already succeeded.
+     * legacy envelope or not newer than the last restore/upload from its
+     * writer. The freshness record is advanced only after the import actually
+     * succeeds, so a broken payload cannot poison the baseline.
      */
     private suspend fun handleDecryptedBackup(
         decrypted: DecryptedBackup,
@@ -332,28 +414,37 @@ internal class WebDavSyncHandler(
             )
             return DownloadOutcome(null, draft)
         }
-        val stored = draft.lastSeenBackupCounters[decrypted.deviceId]
-        val recorded = maxOf(stored ?: decrypted.counter, decrypted.counter)
-        val updatedDraft =
-            draft.copy(lastSeenBackupCounters = draft.lastSeenBackupCounters + (decrypted.deviceId to recorded))
-        if (stored != null && decrypted.counter < stored) {
+        val freshness = evaluateBackupFreshness(draft, decrypted)
+        if (freshness.isReplay) {
             parkPendingImport(
                 decrypted.payload,
-                updatedDraft,
+                draft,
                 encrypted,
-                "Backup ini lebih lama dari yang terakhir dipulihkan " +
-                    "(dibuat ${decrypted.createdAt}, counter ${decrypted.counter} dari $stored). Tetap impor?",
+                "Backup ini tidak lebih baru dari yang terakhir dipulihkan " +
+                    "(dibuat ${decrypted.createdAt}, counter ${decrypted.counter} dari ${freshness.baseline}). " +
+                    "Tetap impor?",
             )
-            return DownloadOutcome(null, updatedDraft)
+            return DownloadOutcome(null, draft)
         }
-        val status = importWebDavBackup(decrypted.payload, updatedDraft)
-        val notedStatus =
-            if (stored == null) {
-                "$status (backup pertama dari perangkat penulis ini)"
-            } else {
-                status
-            }
-        return DownloadOutcome(notedStatus, updatedDraft)
+        val importResult = importWebDavBackup(decrypted.payload, draft)
+        return importResult.fold(
+            onSuccess = { status ->
+                val updatedDraft = draftAfterBackupImport(draft, decrypted, imported = true)
+                val notedStatus =
+                    if (freshness.isFirstFromWriter) {
+                        "$status (backup pertama dari perangkat penulis ini)"
+                    } else {
+                        status
+                    }
+                DownloadOutcome(notedStatus, updatedDraft)
+            },
+            onFailure = {
+                DownloadOutcome(
+                    "Format backup tidak valid.",
+                    draftAfterBackupImport(draft, decrypted, imported = false),
+                )
+            },
+        )
     }
 
     private fun parkPendingImport(
@@ -372,7 +463,7 @@ internal class WebDavSyncHandler(
         pendingImport = null
         _pendingConfirmation.value = null
         scope.launch {
-            val status = importWebDavBackup(pending.payload, pending.draft)
+            val status = importWebDavBackup(pending.payload, pending.draft).getOrElse { "Format backup tidak valid." }
             persistWebDavSyncStatus(pending.draft, pending.encrypted, status)
         }
     }
