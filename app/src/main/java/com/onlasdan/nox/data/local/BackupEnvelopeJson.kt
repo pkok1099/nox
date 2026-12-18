@@ -245,18 +245,12 @@ private class EnvelopeJsonParser(private val text: String) {
     private fun parseNumber(): Long {
         val start = index
         consume('-')
-        when {
-            consume('0') -> {
-                Unit
-            }
-
-            peek()?.isDigit() == true -> {
+        if (!consume('0')) {
+            if (peek()?.isDigit() == true) {
                 while (peek()?.isDigit() == true) {
                     index++
                 }
-            }
-
-            else -> {
+            } else {
                 fail()
             }
         }
