@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class ReaderExtractorTest {
+public class ReaderExtractorTest {
     private companion object {
         private const val EXPECTED_STRIPPED_CLUTTER_COUNT = 12
         private const val EXPECTED_BLOCK_COUNT = 5
@@ -77,7 +77,7 @@ class ReaderExtractorTest {
      * with their metadata, word count and read-time estimate.
      */
     @Test
-    fun `parseResult extracts structured article blocks and metadata`() {
+    public fun `parseResult extracts structured article blocks and metadata`() {
         // WebView.evaluateJavascript wraps string results in JSON string quotes
         val evalWrapped = JSONObject.quote(buildArticleJson())
 
@@ -96,7 +96,7 @@ class ReaderExtractorTest {
      * using the supplied title and the page host as the site name.
      */
     @Test
-    fun `parseResult returns fallback when eval result is null or empty`() {
+    public fun `parseResult returns fallback when eval result is null or empty`() {
         val result =
             ReaderExtractor.parseResult(
                 rawEvalResult = "null",
@@ -115,7 +115,7 @@ class ReaderExtractorTest {
      * and page host are used instead.
      */
     @Test
-    fun `parseResult handles malformed JSON gracefully`() {
+    public fun `parseResult handles malformed JSON gracefully`() {
         val result =
             ReaderExtractor.parseResult(
                 rawEvalResult = "\"{broken_json\"",
@@ -133,7 +133,7 @@ class ReaderExtractorTest {
      * regex and serialises its result as JSON.
      */
     @Test
-    fun `extractionScript contains core clutter filtering logic`() {
+    public fun `extractionScript contains core clutter filtering logic`() {
         assertTrue(ReaderExtractor.extractionScript.contains("clutterRe"))
         assertTrue(ReaderExtractor.extractionScript.contains("JSON.stringify"))
     }

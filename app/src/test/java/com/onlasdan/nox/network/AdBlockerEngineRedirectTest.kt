@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class AdBlockerEngineRedirectTest {
+public class AdBlockerEngineRedirectTest {
     private val engine: AdBlockerEngine by lazy { AdBlockerEngine() }
 
     /** Rebuilds the engine with the redirect, removeparam and regex filter set. */
@@ -39,7 +39,7 @@ class AdBlockerEngineRedirectTest {
      * resolves its replacement target.
      */
     @Test
-    fun `redirect rules resolve the redirect target`() {
+    public fun `redirect rules resolve the redirect target`() {
         rebuildWithRedirectFilters()
 
         val gaUri = Uri.parse("https://analytics.example.com/ga.js")
@@ -52,7 +52,7 @@ class AdBlockerEngineRedirectTest {
      * while keeping its other query parameters intact.
      */
     @Test
-    fun `removeparam rules strip tracking parameters`() {
+    public fun `removeparam rules strip tracking parameters`() {
         rebuildWithRedirectFilters()
 
         val trackedUri = Uri.parse("https://example.com/article?id=42&utm_source=twitter&fbclid=abc")
@@ -65,7 +65,7 @@ class AdBlockerEngineRedirectTest {
      * pattern, including a hyphenated subdomain.
      */
     @Test
-    fun `regex rules block matching URLs`() {
+    public fun `regex rules block matching URLs`() {
         rebuildWithRedirectFilters()
 
         assertTrue(

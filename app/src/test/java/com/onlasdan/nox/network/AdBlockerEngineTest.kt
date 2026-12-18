@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class AdBlockerEngineTest {
+public class AdBlockerEngineTest {
     private val engine: AdBlockerEngine by lazy { AdBlockerEngine() }
 
     /**
@@ -23,7 +23,7 @@ class AdBlockerEngineTest {
      * navigating to that same domain as the main frame is allowed.
      */
     @Test
-    fun `builtin rules block known ad domains on subresources but never main frame`() {
+    public fun `builtin rules block known ad domains on subresources but never main frame`() {
         engine.rebuild(
             enabled = true,
             includeBuiltin = true,

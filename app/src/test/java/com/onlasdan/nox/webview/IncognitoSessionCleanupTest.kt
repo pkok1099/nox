@@ -43,7 +43,7 @@ private fun noOpWebViewCallbacks(): WebViewCallbacks {
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class IncognitoSessionCleanupTest {
+public class IncognitoSessionCleanupTest {
     /**
      * Records only the custom-view callbacks the cleanup tests assert on
      * and ignores the rest via [noOpWebViewCallbacks].
@@ -51,7 +51,7 @@ class IncognitoSessionCleanupTest {
     private class RecordingCallbacks : WebViewCallbacks by noOpWebViewCallbacks() {
         var hideCustomViewCalls = 0
 
-        override fun onHideCustomView(tabId: Long) {
+        public override fun onHideCustomView(tabId: Long) {
             hideCustomViewCalls++
         }
     }
@@ -73,7 +73,7 @@ class IncognitoSessionCleanupTest {
      * custom view.
      */
     @Test
-    fun `incognito tab disables persistent storage and uses no-cache mode`() {
+    public fun `incognito tab disables persistent storage and uses no-cache mode`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val callbacks = RecordingCallbacks()
         val pool = WebViewPool(context, callbacks)
@@ -101,7 +101,7 @@ class IncognitoSessionCleanupTest {
      * that destroying all views leaves no active view behind.
      */
     @Test
-    fun `normal tab enables DOM storage and cleans up cleanly on destroyAll`() {
+    public fun `normal tab enables DOM storage and cleans up cleanly on destroyAll`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val callbacks = RecordingCallbacks()
         val pool = WebViewPool(context, callbacks)

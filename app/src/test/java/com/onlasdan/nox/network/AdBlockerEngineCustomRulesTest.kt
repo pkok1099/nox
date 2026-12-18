@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class AdBlockerEngineCustomRulesTest {
+public class AdBlockerEngineCustomRulesTest {
     private val engine: AdBlockerEngine by lazy { AdBlockerEngine() }
 
     private companion object {
@@ -67,7 +67,7 @@ class AdBlockerEngineCustomRulesTest {
      * subdomain request.
      */
     @Test
-    fun `custom Adblock Plus rules block matching ad domains`() {
+    public fun `custom Adblock Plus rules block matching ad domains`() {
         rebuildWithCustomFilters()
         assertBlocked("https://sub.ads.example.net/banner.js", PAGE_DOMAIN_NEWS)
     }
@@ -77,7 +77,7 @@ class AdBlockerEngineCustomRulesTest {
      * even though the broader domain rule would block it.
      */
     @Test
-    fun `exception rules allow safelisted domains`() {
+    public fun `exception rules allow safelisted domains`() {
         rebuildWithCustomFilters()
         assertNotBlocked("https://safe.ads.example.net/widget.js", PAGE_DOMAIN_NEWS)
     }
@@ -87,7 +87,7 @@ class AdBlockerEngineCustomRulesTest {
      * domain differs from the tracker domain, not on its own site.
      */
     @Test
-    fun `third-party rules apply only to third-party requests`() {
+    public fun `third-party rules apply only to third-party requests`() {
         rebuildWithCustomFilters()
         assertBlocked("https://tracker.thirdparty.io/pixel.gif", PAGE_DOMAIN_NEWS)
         assertNotBlocked("https://tracker.thirdparty.io/pixel.gif", "thirdparty.io")
@@ -98,7 +98,7 @@ class AdBlockerEngineCustomRulesTest {
      * host.
      */
     @Test
-    fun `hosts rules block listed bad hosts`() {
+    public fun `hosts rules block listed bad hosts`() {
         rebuildWithCustomFilters()
         assertBlocked("https://metrics.badhost.org/collect", PAGE_DOMAIN_NEWS)
     }

@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class AdBlockerEngineSiteOverrideTest {
+public class AdBlockerEngineSiteOverrideTest {
     private val engine: AdBlockerEngine by lazy { AdBlockerEngine() }
 
     /** Rebuilds the engine with the site-override filter and the given master switch. */
@@ -34,7 +34,7 @@ class AdBlockerEngineSiteOverrideTest {
      * switch that is on, so the ad request is allowed on that site.
      */
     @Test
-    fun `site override disables blocking when the master switch is on`() {
+    public fun `site override disables blocking when the master switch is on`() {
         rebuildWithSiteOverrideFilter(enabled = true)
 
         assertFalse(
@@ -52,7 +52,7 @@ class AdBlockerEngineSiteOverrideTest {
      * switch that is off, so the ad request is blocked on that site.
      */
     @Test
-    fun `site override enables blocking when the master switch is off`() {
+    public fun `site override enables blocking when the master switch is off`() {
         rebuildWithSiteOverrideFilter(enabled = false)
 
         assertTrue(

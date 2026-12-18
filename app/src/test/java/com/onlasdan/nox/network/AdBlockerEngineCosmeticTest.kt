@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class AdBlockerEngineCosmeticTest {
+public class AdBlockerEngineCosmeticTest {
     private val engine: AdBlockerEngine by lazy { AdBlockerEngine() }
 
     private companion object {
@@ -25,7 +25,7 @@ class AdBlockerEngineCosmeticTest {
      * root-domain rule and the custom rule registered for its host.
      */
     @Test
-    fun `cosmetic selectors merge global, root domain, and custom rules`() {
+    public fun `cosmetic selectors merge global, root domain, and custom rules`() {
         engine.rebuild(
             enabled = true,
             includeBuiltin = false,
