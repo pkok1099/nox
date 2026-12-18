@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,10 +38,6 @@ import com.onlasdan.nox.ui.motion.NoxMotion
 import com.onlasdan.nox.ui.motion.noxMotion
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.theme.NoxPalette
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
-import kotlin.math.abs
 
 /**
  * Reports whether the top chrome controls may be interacted with: disabled
@@ -92,22 +87,6 @@ internal fun topZoneExitTransition(motion: NoxMotion): ExitTransition =
 private val TOP_ZONE_MIN_TOP_PADDING = 24.dp
 
 /**
- * Delay before a measured top-zone height is published to the WebView.
- */
-private const val TOP_ZONE_SETTLE_DELAY_MS = 120L
-
-/**
- * Smallest change of the top-zone height that may move the WebView, in pixels.
- */
-private const val TOP_ZONE_HEIGHT_DELTA_PX = 8
-
-/**
- * Growth of the top-zone height, in pixels, that publishes without waiting for the settle delay.
- * A jump this size is a real layout change (home vs. page, toolbars coming back), not morph noise.
- */
-private const val TOP_ZONE_HEIGHT_JUMP_PX = 24
-
-/**
  * Publishes the height of the top floating zone to the WebView.
  *
  * Growth is the direction that needs debouncing: while the address bar morphs or the window insets
@@ -129,26 +108,6 @@ internal fun BrowserTopZoneHeightSettle(chrome: BrowserScreenChrome) {
     // the new pair instead of the dead one.
     LaunchedEffect(pending, published) {
         settleTopZoneHeight(snapshotFlow { pending.intValue }, published)
-    }
-}
-
-/**
- * Applies the top-zone height-settle policy to a stream of measured heights:
- * small growth waits for [TOP_ZONE_SETTLE_DELAY_MS], while shrinking and large
- * growth publish immediately. Kept separate from the Compose effect so the
- * timing behaviour can be unit tested with a test dispatcher.
- */
-internal suspend fun settleTopZoneHeight(heights: Flow<Int>, published: MutableIntState) {
-    heights.collectLatest { height ->
-        val delta = height - published.intValue
-        if (abs(delta) >= TOP_ZONE_HEIGHT_DELTA_PX) {
-            // Only small growth waits for the value to settle; shrink must reach the WebView at
-            // once or the page keeps the old, larger clearance and shows a blank band.
-            if (delta > 0 && delta < TOP_ZONE_HEIGHT_JUMP_PX) {
-                delay(TOP_ZONE_SETTLE_DELAY_MS)
-            }
-            published.intValue = height
-        }
     }
 }
 
