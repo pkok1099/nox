@@ -38,7 +38,7 @@ private fun noOpWebViewCallbacks(): WebViewCallbacks {
 
 /**
  * Tests that [WebViewPool] applies incognito storage and cache settings to
- * incognito tabs, enables persistent storage for normal tabs, and removes
+ * incognito tabs, enables DOM storage for normal tabs, and removes
  * every view on destroy so no incognito state survives the session.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -68,9 +68,9 @@ public class IncognitoSessionCleanupTest {
         )
 
     /**
-     * Verifies an incognito tab gets DOM and database storage disabled and
-     * no-cache mode, and that destroying it removes its view and hides its
-     * custom view.
+     * Verifies an incognito tab gets DOM storage disabled (database storage is
+     * never enabled) and no-cache mode, and that destroying it removes its view
+     * and hides its custom view.
      */
     @Test
     @Suppress("DEPRECATION")
@@ -98,8 +98,8 @@ public class IncognitoSessionCleanupTest {
     }
 
     /**
-     * Verifies a normal tab gets DOM and database storage enabled, and
-     * that destroying all views leaves no active view behind.
+     * Verifies a normal tab gets DOM storage enabled while database storage
+     * stays disabled, and that destroying all views leaves no active view behind.
      */
     @Test
     @Suppress("DEPRECATION")
@@ -120,7 +120,10 @@ public class IncognitoSessionCleanupTest {
 
         val webView = pool.getOrCreateWebView(normalTab, NoxSettings())
         assertTrue(webView.settings.domStorageEnabled)
-        assertTrue(webView.settings.databaseEnabled)
+        // Web SQL/databaseEnabled stays disabled on purpose: it is legacy and
+        // deprecated, and commit 79a4635 removed the assignment that enabled it.
+        // Modern web storage relies on domStorageEnabled above.
+        assertFalse(webView.settings.databaseEnabled)
         assertTrue(pool.hasActiveViews())
 
         pool.destroyAll()

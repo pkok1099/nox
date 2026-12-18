@@ -74,8 +74,10 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
         val ws = webView.settings
         val site = settings.effectiveSiteConfigFor(tab.domain)
         ws.javaScriptEnabled = site.javascriptAllowed
-        // DOM storage, Web SQL/IndexedDB database storage, and offline-aware HTTP/ServiceWorker
-        // caching for offline reading (note: legacy WebSettings.setAppCacheEnabled was removed in API 33).
+        // DOM storage for normal tabs; the offline-aware ServiceWorker cache mode is
+        // configured separately. Web SQL/IndexedDB database storage (databaseEnabled)
+        // is intentionally not enabled: it is legacy and deprecated. The legacy
+        // WebSettings.setAppCacheEnabled API was removed in API 33.
         ws.domStorageEnabled = !tab.isIncognito
         ws.loadsImagesAutomatically = settings.showImages && site.imagesAllowed
         ws.blockNetworkImage = !(settings.showImages && site.imagesAllowed)
