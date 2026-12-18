@@ -86,28 +86,4 @@ internal class PasswordCsvImporter(savedPasswordDao: SavedPasswordDao) : Passwor
                 plainPassword = pass,
             ).isSuccess
     }
-
-    /**
-     * Removes the apostrophe that [csvEscape] adds in front of a formula-like value.
-     *
-     * Without this an exported vault re-imported into this app would keep the escape character in
-     * the stored password.
-     */
-    private fun unescapeCsvFormulaGuard(value: String): String =
-        if (isFormulaEscaped(value)) {
-            value.drop(1)
-        } else {
-            value
-        }
-
-    /** Returns whether [value] carries the leading apostrophe added by [csvEscape]. */
-    private fun isFormulaEscaped(value: String): Boolean {
-        if (value.length < 2) {
-            return false
-        }
-        if (value[0] != '\'') {
-            return false
-        }
-        return value[1] in "=+-@\t\r"
-    }
 }

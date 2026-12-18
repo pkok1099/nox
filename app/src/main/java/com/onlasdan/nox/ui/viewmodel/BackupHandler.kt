@@ -9,9 +9,29 @@ import com.onlasdan.nox.data.repository.readTextLimited
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.OutputStream
 
 /** Largest imported file accepted, in characters. */
 private const val MAX_IMPORTED_TEXT_CHARS = 4 * 1024 * 1024
+
+/**
+ * Writes [text] as UTF-8 to the stream returned by [openOutputStream].
+ *
+ * Returns false when opening fails (including a null stream) or when writing, flushing or
+ * closing fails, so callers never report a false success for an empty or missing file.
+ */
+internal fun writeTextToUri(openOutputStream: () -> OutputStream?, text: String): Boolean {
+    val stream =
+        runCatching { openOutputStream() }
+            .getOrNull()
+            ?: return false
+    return runCatching {
+        stream.use { out ->
+            out.write(text.toByteArray(Charsets.UTF_8))
+            out.flush()
+        }
+    }.isSuccess
+}
 
 /**
  * Exports and imports the full backup, WebDAV config and passwords.
@@ -70,12 +90,10 @@ internal class BackupHandler(
                             includeSearchHistory = selection.searchHistory,
                         )
                     withContext(Dispatchers.IO) {
-                        runCatching {
-                            context.contentResolver
-                                .openOutputStream(
-                                    uri,
-                                )?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-                        }.isSuccess
+                        writeTextToUri(
+                            openOutputStream = { context.contentResolver.openOutputStream(uri) },
+                            text = json,
+                        )
                     }
                 }
             state.showToast(
@@ -180,12 +198,10 @@ internal class BackupHandler(
                 localDataRefreshHandler.withGlobalLoading("Mengekspor kata sandi…") {
                     val csv = state.repository.exportPasswordsCsv()
                     withContext(Dispatchers.IO) {
-                        runCatching {
-                            context.contentResolver
-                                .openOutputStream(
-                                    uri,
-                                )?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
-                        }.isSuccess
+                        writeTextToUri(
+                            openOutputStream = { context.contentResolver.openOutputStream(uri) },
+                            text = csv,
+                        )
                     }
                 }
             state.showToast(

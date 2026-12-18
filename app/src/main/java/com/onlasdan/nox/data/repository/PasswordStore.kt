@@ -135,12 +135,8 @@ internal fun normalizePasswordUrl(url: String): String =
 internal fun csvEscape(value: String): String {
     // A field starting with a formula character must read as text in a
     // spreadsheet, or an imported row could exfiltrate neighbouring cells.
-    val safe =
-        if (value.firstOrNull() in setOf('=', '+', '-', '@', '\t', '\r')) {
-            "'$value"
-        } else {
-            value
-        }
+    // A literal leading apostrophe is doubled by the guard so it stays lossless.
+    val safe = escapeCsvFormulaGuard(value)
     val needsQuotes = safe.contains(',') || safe.contains('"') || safe.contains('\n') || safe.contains('\r')
     return if (needsQuotes) {
         "\"${safe.replace("\"", "\"\"")}\""
