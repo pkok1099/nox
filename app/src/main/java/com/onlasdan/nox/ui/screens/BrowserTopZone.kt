@@ -145,17 +145,13 @@ internal fun BrowserTopZoneHeightSettle(chrome: BrowserScreenChrome) {
  * so the address bar is never flush to the top edge even when the inset
  * is not delivered.
  */
-internal fun Modifier.browserTopZoneColumnModifier(
-    scope: BrowserTopZoneScope,
-    topPadding: Dp,
-): Modifier =
+internal fun Modifier.browserTopZoneColumnModifier(scope: BrowserTopZoneScope, topPadding: Dp): Modifier =
     fillMaxWidth()
         .onSizeChanged { size ->
             if (size.height > 0) {
                 scope.chrome.pendingTopZoneHeightPx.intValue = size.height
             }
-        }
-        .padding(top = topPadding, bottom = 12.dp)
+        }.padding(top = topPadding, bottom = 12.dp)
         .padding(horizontal = 16.dp)
 
 /**

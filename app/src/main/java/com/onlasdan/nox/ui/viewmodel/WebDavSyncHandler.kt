@@ -9,8 +9,6 @@ import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.network.WebDavSyncClient
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /** A decrypted backup waiting for the user to confirm its import. */
 public data class PendingBackupConfirmation(
@@ -144,7 +144,8 @@ internal class WebDavSyncHandler(
             val deviceId = draft.backupDeviceId.ifBlank { BackupCrypto.newDeviceId() }
             val counter = draft.backupCounter + 1
             val createdAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
-            BackupCrypto.encrypt(payload, passphrase, deviceId, counter, createdAt)
+            BackupCrypto
+                .encrypt(payload, passphrase, deviceId, counter, createdAt)
                 .map { SealedUpload(it, deviceId, counter) }
         }
 
@@ -260,11 +261,21 @@ internal class WebDavSyncHandler(
         val envelopeClass = withContext(Dispatchers.IO) { BackupCrypto.classify(raw) }
         val status =
             when (envelopeClass) {
-                EnvelopeClass.TOO_LARGE -> "Backup melebihi batas ukuran 32 MB. Unduhan ditolak."
-                EnvelopeClass.UNKNOWN_VERSION ->
+                EnvelopeClass.TOO_LARGE -> {
+                    "Backup melebihi batas ukuran 32 MB. Unduhan ditolak."
+                }
+
+                EnvelopeClass.UNKNOWN_VERSION -> {
                     "Versi envelope backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
-                EnvelopeClass.NOT_ENVELOPE -> importPlaintextBackup(raw, draft)
-                EnvelopeClass.ENVELOPE -> return openEnvelopeBackup(raw, draft, encrypted)
+                }
+
+                EnvelopeClass.NOT_ENVELOPE -> {
+                    importPlaintextBackup(raw, draft)
+                }
+
+                EnvelopeClass.ENVELOPE -> {
+                    return openEnvelopeBackup(raw, draft, encrypted)
+                }
             }
         return DownloadOutcome(status, draft)
     }
@@ -378,14 +389,29 @@ internal class WebDavSyncHandler(
 
     private fun decryptFailureMessage(error: Throwable): String =
         when ((error as? BackupCryptoException)?.error) {
-            BackupCryptoError.E_WRONG_PASSPHRASE -> "Passphrase salah. Backup tidak dapat dibuka."
-            BackupCryptoError.E_TAMPERED -> "Backup rusak atau telah diubah. Unduhan ditolak."
-            BackupCryptoError.E_UNKNOWN_SUITE ->
+            BackupCryptoError.E_WRONG_PASSPHRASE -> {
+                "Passphrase salah. Backup tidak dapat dibuka."
+            }
+
+            BackupCryptoError.E_TAMPERED -> {
+                "Backup rusak atau telah diubah. Unduhan ditolak."
+            }
+
+            BackupCryptoError.E_UNKNOWN_SUITE -> {
                 "Parameter enkripsi backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
-            BackupCryptoError.E_UNKNOWN_VERSION ->
+            }
+
+            BackupCryptoError.E_UNKNOWN_VERSION -> {
                 "Versi envelope backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
-            BackupCryptoError.E_TOO_LARGE -> "Backup melebihi batas ukuran 32 MB. Unduhan ditolak."
-            null -> "Gagal membuka backup terenkripsi."
+            }
+
+            BackupCryptoError.E_TOO_LARGE -> {
+                "Backup melebihi batas ukuran 32 MB. Unduhan ditolak."
+            }
+
+            null -> {
+                "Gagal membuka backup terenkripsi."
+            }
         }
 
     private suspend fun downloadWebDavBackup(

@@ -46,10 +46,7 @@ internal data class PillContainerCallbacks(
  * Menu drag effects of the unified pill container: anchor, lower, and dismiss.
  */
 @Composable
-private fun PillMenuDragEffects(
-    controller: PillFreeDragController,
-    callbacks: PillContainerCallbacks,
-) {
+private fun PillMenuDragEffects(controller: PillFreeDragController, callbacks: PillContainerCallbacks) {
     PillMenuAnchorEffect(controller.isMenuSheet, controller.dragState.topOffsetAnim, callbacks.onMenuAnchorChanged)
     PillMenuLowerEffect(controller.dragState, callbacks.menuLowerToHalfTrigger, controller.expandSpring)
     PillMenuDismissEffect(controller.isMenuSheet, callbacks.menuDismissTrigger, callbacks.onCollapseAll)

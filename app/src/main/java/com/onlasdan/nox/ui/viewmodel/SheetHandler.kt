@@ -7,9 +7,7 @@ import com.onlasdan.nox.ui.state.NoxSheet
 /**
  * Pushes and pops bottom sheets and morph sheets.
  */
-internal class SheetHandler(
-    private val state: BrowserState,
-) {
+internal class SheetHandler(private val state: BrowserState) {
     /**
      * Performs the push sheet operation.
      * @param sheet the sheet.

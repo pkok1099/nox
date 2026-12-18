@@ -117,11 +117,17 @@ internal class WebDavForm(
         val typedPassphrase = credentials.backupPassphrase.value
         val encryptedPassphrase =
             when {
-                typedPassphrase.isBlank() -> ""
+                typedPassphrase.isBlank() -> {
+                    ""
+                }
+
                 typedPassphrase == PasswordCrypto.decrypt(cfg.encryptedBackupPassphrase) -> {
                     cfg.encryptedBackupPassphrase
                 }
-                else -> PasswordCrypto.encrypt(typedPassphrase).getOrNull().orEmpty()
+
+                else -> {
+                    PasswordCrypto.encrypt(typedPassphrase).getOrNull().orEmpty()
+                }
             }
         return cfg.copy(
             serverUrl = credentials.serverUrl.value.trim(),

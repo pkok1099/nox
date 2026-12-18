@@ -157,6 +157,16 @@ internal fun ExtendedFeaturesActions.withWebDavBackupActions(
         onDownloadWebDavSync = viewModel.webDavSyncHandler::downloadWebDavSync,
         onConfirmPendingBackupImport = viewModel.webDavSyncHandler::confirmPendingImport,
         onDismissPendingBackupImport = viewModel.webDavSyncHandler::dismissPendingImport,
-        onExportFullBackup = { uri, selection -> viewModel.backupHandler.exportFullBackupToUri(deps.context, uri, selection) },
-        onImportFullBackup = { uri, selection -> viewModel.backupHandler.importFullBackupFromUri(deps.context, uri, selection) },
+        onExportFullBackup = {
+            uri,
+            selection,
+            ->
+            viewModel.backupHandler.exportFullBackupToUri(deps.context, uri, selection)
+        },
+        onImportFullBackup = {
+            uri,
+            selection,
+            ->
+            viewModel.backupHandler.importFullBackupFromUri(deps.context, uri, selection)
+        },
     )

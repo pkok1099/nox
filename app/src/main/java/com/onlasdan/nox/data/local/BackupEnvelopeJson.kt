@@ -14,19 +14,13 @@ private const val CONTROL_CHAR_LIMIT = 0x20
 internal sealed interface EnvelopeJsonValue
 
 /** A string value in a backup envelope. */
-internal data class EnvelopeJsonString(
-    val value: String,
-) : EnvelopeJsonValue
+internal data class EnvelopeJsonString(val value: String) : EnvelopeJsonValue
 
 /** An integer value in a backup envelope. */
-internal data class EnvelopeJsonNumber(
-    val value: Long,
-) : EnvelopeJsonValue
+internal data class EnvelopeJsonNumber(val value: Long) : EnvelopeJsonValue
 
 /** An object value in a backup envelope. */
-internal data class EnvelopeJsonObject(
-    val fields: Map<String, EnvelopeJsonValue>,
-) : EnvelopeJsonValue
+internal data class EnvelopeJsonObject(val fields: Map<String, EnvelopeJsonValue>) : EnvelopeJsonValue
 
 private class MalformedEnvelopeJson : Exception()
 
@@ -87,13 +81,34 @@ private fun appendCanonicalString(out: StringBuilder, text: String) {
 
 private fun appendCanonicalChar(out: StringBuilder, char: Char) {
     when (char) {
-        '"' -> out.append("\\\"")
-        '\\' -> out.append("\\\\")
-        '\b' -> out.append("\\b")
-        '\u000C' -> out.append("\\f")
-        '\n' -> out.append("\\n")
-        '\r' -> out.append("\\r")
-        '\t' -> out.append("\\t")
+        '"' -> {
+            out.append("\\\"")
+        }
+
+        '\\' -> {
+            out.append("\\\\")
+        }
+
+        '\b' -> {
+            out.append("\\b")
+        }
+
+        '\u000C' -> {
+            out.append("\\f")
+        }
+
+        '\n' -> {
+            out.append("\\n")
+        }
+
+        '\r' -> {
+            out.append("\\r")
+        }
+
+        '\t' -> {
+            out.append("\\t")
+        }
+
         else -> {
             if (char.code < CONTROL_CHAR_LIMIT) {
                 out.append("\\u")
@@ -105,9 +120,7 @@ private fun appendCanonicalChar(out: StringBuilder, char: Char) {
     }
 }
 
-private class EnvelopeJsonParser(
-    private val text: String,
-) {
+private class EnvelopeJsonParser(private val text: String) {
     private var index = 0
 
     fun parse(): EnvelopeJsonObject {
@@ -147,14 +160,20 @@ private class EnvelopeJsonParser(
 
     private fun parseValue(depth: Int): EnvelopeJsonValue =
         when (peek()) {
-            '"' -> EnvelopeJsonString(parseString())
+            '"' -> {
+                EnvelopeJsonString(parseString())
+            }
+
             '{' -> {
                 if (depth >= MAX_JSON_DEPTH) {
                     fail()
                 }
                 parseObject(depth)
             }
-            else -> EnvelopeJsonNumber(parseNumber())
+
+            else -> {
+                EnvelopeJsonNumber(parseNumber())
+            }
         }
 
     private fun parseString(): String {
@@ -227,13 +246,19 @@ private class EnvelopeJsonParser(
         val start = index
         consume('-')
         when {
-            consume('0') -> Unit
+            consume('0') -> {
+                Unit
+            }
+
             peek()?.isDigit() == true -> {
                 while (peek()?.isDigit() == true) {
                     index++
                 }
             }
-            else -> fail()
+
+            else -> {
+                fail()
+            }
         }
         val nextChar = peek()
         if (nextChar == '.' || nextChar == 'e' || nextChar == 'E') {

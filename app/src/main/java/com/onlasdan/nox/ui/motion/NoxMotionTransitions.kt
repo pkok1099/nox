@@ -23,7 +23,9 @@ import androidx.compose.animation.togetherWith
  */
 internal fun NoxMotion.contentTransform(pattern: NoxMotionPattern, push: Boolean): ContentTransform =
     when (pattern) {
-        NoxMotionPattern.FADE_THROUGH -> fadeThroughTransform()
+        NoxMotionPattern.FADE_THROUGH -> {
+            fadeThroughTransform()
+        }
 
         NoxMotionPattern.FORWARD_BACKWARD -> {
             if (push) {
@@ -33,7 +35,9 @@ internal fun NoxMotion.contentTransform(pattern: NoxMotionPattern, push: Boolean
             }
         }
 
-        NoxMotionPattern.CONTAINER_TRANSFORM -> risingStepTransform()
+        NoxMotionPattern.CONTAINER_TRANSFORM -> {
+            risingStepTransform()
+        }
     }
 
 /**

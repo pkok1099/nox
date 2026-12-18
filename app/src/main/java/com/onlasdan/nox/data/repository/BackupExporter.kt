@@ -148,7 +148,16 @@ internal class BackupExporter(
     private suspend fun exportedBackupTabs(includeTabs: Boolean): List<ExportedTab> =
         if (includeTabs) {
             tabDao.getAllSnapshot().filter { !it.isIncognito }.map {
-                ExportedTab(it.id, it.title, it.url, it.domain, it.isHomepage, it.isActive, it.isDesktopSite, it.position)
+                ExportedTab(
+                    it.id,
+                    it.title,
+                    it.url,
+                    it.domain,
+                    it.isHomepage,
+                    it.isActive,
+                    it.isDesktopSite,
+                    it.position,
+                )
             }
         } else {
             emptyList()
@@ -171,7 +180,15 @@ internal class BackupExporter(
     private suspend fun exportedBackupSavedPasswords(includeSavedPasswords: Boolean): List<ExportedSavedPassword> =
         if (includeSavedPasswords) {
             savedPasswordDao.getAllSnapshot().map {
-                ExportedSavedPassword(it.title, it.domain, it.url, it.username, it.encryptedPassword, it.createdAt, it.updatedAt)
+                ExportedSavedPassword(
+                    it.title,
+                    it.domain,
+                    it.url,
+                    it.username,
+                    it.encryptedPassword,
+                    it.createdAt,
+                    it.updatedAt,
+                )
             }
         } else {
             emptyList()

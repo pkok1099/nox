@@ -84,8 +84,8 @@ private fun morphUnifiedSheet(
     displayedSheet: MorphSheet,
     submenuTransition: Transition<Pair<MorphSheet, Int>>,
     sheetProgress: Animatable<Float, AnimationVector1D>,
-): PillContainerSheet {
-    return PillContainerSheet(
+): PillContainerSheet =
+    PillContainerSheet(
         sheetKey = displayedSheet.stackKey,
         availHeight = all.geometry.availHeight,
         panelWidth = all.geometry.expandedWidth,
@@ -95,7 +95,6 @@ private fun morphUnifiedSheet(
         showDockBar = displayedSheet.isRootDockTab,
         morphSettled = !sheetProgress.isRunning && !submenuTransition.isRunning,
     )
-}
 
 /**
  * Container callbacks of the unified morph pill.
@@ -123,10 +122,7 @@ private fun morphUnifiedCallbacks(
  * row all live in the same growing container.
  */
 @Composable
-internal fun MorphUnifiedBranch(
-    all: MorphPillBranchInput,
-    sheetProgress: Animatable<Float, AnimationVector1D>,
-) {
+internal fun MorphUnifiedBranch(all: MorphPillBranchInput, sheetProgress: Animatable<Float, AnimationVector1D>) {
     val displayedSheet = all.content.displayedSheet
     val displayedDepth = all.content.displayedDepth
     val submenuTransition =

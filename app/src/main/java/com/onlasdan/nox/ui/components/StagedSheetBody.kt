@@ -20,7 +20,7 @@ private const val STAGED_BODY_DELAY_MS = 60L
 private const val STAGED_BODY_FADE_MS = 120
 
 /**
- * Mounts [body] after the morph spring has run a few frames, then fades it in.
+ * Mounts [content] after the morph spring has run a few frames, then fades it in.
  * The [key] restarts the delay every time the sheet opens. Pass `fade = false`
  * where the parent already fades the surface: the mount is still staged, but two
  * clocks on one opacity would keep the rows dimmer than the surface.
@@ -30,7 +30,7 @@ internal fun StagedSheetBody(
     key: Any?,
     modifier: Modifier = Modifier,
     fade: Boolean = true,
-    body: @Composable () -> Unit,
+    content: @Composable () -> Unit,
 ) {
     var mounted by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key) {
@@ -45,7 +45,7 @@ internal fun StagedSheetBody(
     )
     Box(modifier = modifier.graphicsLayer { this.alpha = alpha }) {
         if (mounted) {
-            body()
+            content()
         }
     }
 }

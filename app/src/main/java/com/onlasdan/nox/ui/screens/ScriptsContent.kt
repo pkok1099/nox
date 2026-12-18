@@ -210,7 +210,7 @@ private fun ColumnScope.ScriptsBodyColumn(args: ScriptsColumnArgs) {
     ) {
         item { ScriptsTopRows(data, actions) }
         item { Spacer(modifier = Modifier.height(8.dp)) }
-        ScriptsListItems(data.scripts, actions) { editor.openEditor(it) }
+        scriptsListItems(data.scripts, actions) { editor.openEditor(it) }
     }
 }
 

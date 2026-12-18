@@ -145,7 +145,11 @@ private fun pillSurfaceOpenHeightPx(inputs: PillSurfaceLayoutInputs, bottomPadPx
  * Height of the pill surface in px: the sheetProgress lerp from the pill
  * height to the open height.
  */
-internal fun pillSurfaceHeightPx(inputs: PillSurfaceLayoutInputs, bottomPadPx: Int, progress: Float): Int =
+internal fun pillSurfaceHeightPx(
+    inputs: PillSurfaceLayoutInputs,
+    bottomPadPx: Int,
+    progress: Float,
+): Int =
     morphProgressHeightPx(
         pillHeightPx = inputs.pillHeightPx,
         openHeightPx = pillSurfaceOpenHeightPx(inputs, bottomPadPx),

@@ -33,7 +33,7 @@ import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /** Renders the script list of the scripts screen, or an empty state when there is none. */
-internal fun LazyListScope.ScriptsListItems(
+internal fun LazyListScope.scriptsListItems(
     scripts: List<UserScriptEntity>,
     actions: ScriptsScreenActions,
     onEditScript: (UserScriptEntity) -> Unit,

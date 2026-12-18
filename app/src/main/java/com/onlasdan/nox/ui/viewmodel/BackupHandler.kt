@@ -47,7 +47,11 @@ internal class BackupHandler(
      * @param uri the uri.
      * @param selection the per-type selection of the backup.
      */
-    public fun exportFullBackupToUri(context: Context, uri: Uri, selection: FullBackupSelection = FullBackupSelection()) {
+    public fun exportFullBackupToUri(
+        context: Context,
+        uri: Uri,
+        selection: FullBackupSelection = FullBackupSelection(),
+    ) {
         state.scope.launch {
             val ok =
                 localDataRefreshHandler.withGlobalLoading("Membuat backup penuh…") {
@@ -90,7 +94,11 @@ internal class BackupHandler(
      * @param uri the uri.
      * @param selection the per-type selection of the restore.
      */
-    public fun importFullBackupFromUri(context: Context, uri: Uri, selection: FullBackupSelection = FullBackupSelection()) {
+    public fun importFullBackupFromUri(
+        context: Context,
+        uri: Uri,
+        selection: FullBackupSelection = FullBackupSelection(),
+    ) {
         state.scope.launch {
             var importedTabs = false
             val summary =

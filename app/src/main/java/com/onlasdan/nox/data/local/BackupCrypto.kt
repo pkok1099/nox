@@ -1,6 +1,23 @@
 package com.onlasdan.nox.data.local
 
 import android.util.Base64
+import org.bouncycastle.crypto.AsymmetricCipherKeyPair
+import org.bouncycastle.crypto.digests.SHA256Digest
+import org.bouncycastle.crypto.generators.HKDFBytesGenerator
+import org.bouncycastle.crypto.generators.MLDSAKeyPairGenerator
+import org.bouncycastle.crypto.generators.MLKEMKeyPairGenerator
+import org.bouncycastle.crypto.kems.MLKEMExtractor
+import org.bouncycastle.crypto.kems.MLKEMGenerator
+import org.bouncycastle.crypto.params.HKDFParameters
+import org.bouncycastle.crypto.params.MLDSAKeyGenerationParameters
+import org.bouncycastle.crypto.params.MLDSAParameters
+import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLDSAPublicKeyParameters
+import org.bouncycastle.crypto.params.MLKEMKeyGenerationParameters
+import org.bouncycastle.crypto.params.MLKEMParameters
+import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
+import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
+import org.bouncycastle.crypto.signers.MLDSASigner
 import java.nio.ByteBuffer
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -8,23 +25,6 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
-import org.bouncycastle.crypto.AsymmetricCipherKeyPair
-import org.bouncycastle.crypto.digests.SHA256Digest
-import org.bouncycastle.crypto.generators.HKDFBytesGenerator
-import org.bouncycastle.crypto.generators.MLKEMKeyPairGenerator
-import org.bouncycastle.crypto.generators.MLDSAKeyPairGenerator
-import org.bouncycastle.crypto.kems.MLKEMExtractor
-import org.bouncycastle.crypto.kems.MLKEMGenerator
-import org.bouncycastle.crypto.params.HKDFParameters
-import org.bouncycastle.crypto.params.MLKEMKeyGenerationParameters
-import org.bouncycastle.crypto.params.MLKEMParameters
-import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
-import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
-import org.bouncycastle.crypto.params.MLDSAKeyGenerationParameters
-import org.bouncycastle.crypto.params.MLDSAParameters
-import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
-import org.bouncycastle.crypto.params.MLDSAPublicKeyParameters
-import org.bouncycastle.crypto.signers.MLDSASigner
 
 private const val SUITE = "nox-pqe-v1.1:MLKEM768/MLDSA65/HKDF-SHA256/AESKW/AES-256-GCM"
 private const val ENVELOPE_VERSION = 2L
@@ -177,14 +177,15 @@ public object BackupCrypto {
             val dsaPair = generateDsaPair(random)
             val fields = sealedFields(plainJson, passphrase, random, kemPair, dsaPair)
             val unsigned =
-                fields + mapOf(
-                    "v" to EnvelopeJsonNumber(ENVELOPE_VERSION),
-                    "suite" to EnvelopeJsonString(SUITE),
-                    "kdfParams" to kdfParamsValue(),
-                    "createdAt" to EnvelopeJsonString(createdAt),
-                    "counter" to EnvelopeJsonNumber(counter),
-                    "deviceId" to EnvelopeJsonString(deviceId),
-                )
+                fields +
+                    mapOf(
+                        "v" to EnvelopeJsonNumber(ENVELOPE_VERSION),
+                        "suite" to EnvelopeJsonString(SUITE),
+                        "kdfParams" to kdfParamsValue(),
+                        "createdAt" to EnvelopeJsonString(createdAt),
+                        "counter" to EnvelopeJsonNumber(counter),
+                        "deviceId" to EnvelopeJsonString(deviceId),
+                    )
             val signature = dsaSign(dsaPair.private as MLDSAPrivateKeyParameters, canonicalBytes(unsigned))
             canonicalEnvelopeJson(unsigned + ("signature" to EnvelopeJsonString(b64(signature))))
         }
@@ -282,8 +283,9 @@ public object BackupCrypto {
         if ((fields["suite"] as? EnvelopeJsonString)?.value != SUITE) {
             fail(BackupCryptoError.E_UNKNOWN_SUITE, "Suite enkripsi backup tidak dikenal.")
         }
-        val params = (fields["kdfParams"] as? EnvelopeJsonObject)?.fields
-            ?: fail(BackupCryptoError.E_UNKNOWN_SUITE, "Parameter KDF backup tidak dikenal.")
+        val params =
+            (fields["kdfParams"] as? EnvelopeJsonObject)?.fields
+                ?: fail(BackupCryptoError.E_UNKNOWN_SUITE, "Parameter KDF backup tidak dikenal.")
         val iterations = (params["iterations"] as? EnvelopeJsonNumber)?.value
         val accepted =
             (params["kdf"] as? EnvelopeJsonString)?.value == KDF_ID &&
@@ -414,8 +416,7 @@ public object BackupCrypto {
             fail(BackupCryptoError.E_TAMPERED, "Format envelope tidak valid.")
         }
 
-    private fun fail(error: BackupCryptoError, message: String): Nothing =
-        throw BackupCryptoException(error, message)
+    private fun fail(error: BackupCryptoError, message: String): Nothing = throw BackupCryptoException(error, message)
 
     private fun generateKemPair(random: SecureRandom): AsymmetricCipherKeyPair {
         val generator = MLKEMKeyPairGenerator()
@@ -432,7 +433,11 @@ public object BackupCrypto {
     private fun randomBytes(random: SecureRandom, count: Int): ByteArray =
         ByteArray(count).also { random.nextBytes(it) }
 
-    private fun pbkdf2(passphrase: String, salt: ByteArray, iterations: Int): ByteArray {
+    private fun pbkdf2(
+        passphrase: String,
+        salt: ByteArray,
+        iterations: Int,
+    ): ByteArray {
         val spec = PBEKeySpec(passphrase.toCharArray(), salt, iterations, KEK_BYTES * Byte.SIZE_BITS)
         return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
     }
@@ -455,13 +460,21 @@ public object BackupCrypto {
         return cipher.unwrap(wrapped, "AES", Cipher.SECRET_KEY).encoded
     }
 
-    private fun aesGcmEncrypt(key: ByteArray, nonce: ByteArray, plain: ByteArray): ByteArray {
+    private fun aesGcmEncrypt(
+        key: ByteArray,
+        nonce: ByteArray,
+        plain: ByteArray,
+    ): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, nonce))
         return cipher.doFinal(plain)
     }
 
-    private fun aesGcmDecrypt(key: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray {
+    private fun aesGcmDecrypt(
+        key: ByteArray,
+        nonce: ByteArray,
+        ciphertext: ByteArray,
+    ): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(GCM_TAG_BITS, nonce))
         return cipher.doFinal(ciphertext)
@@ -474,7 +487,11 @@ public object BackupCrypto {
         return signer.generateSignature()
     }
 
-    private fun dsaVerify(publicKey: MLDSAPublicKeyParameters, message: ByteArray, signature: ByteArray): Boolean {
+    private fun dsaVerify(
+        publicKey: MLDSAPublicKeyParameters,
+        message: ByteArray,
+        signature: ByteArray,
+    ): Boolean {
         val signer = MLDSASigner()
         signer.init(false, publicKey)
         signer.update(message, 0, message.size)
@@ -489,10 +506,14 @@ public object BackupCrypto {
     ): ByteArray {
         val buffer =
             ByteBuffer.allocate(
-                Int.SIZE_BYTES + kemCt.size +
-                    Int.SIZE_BYTES + wrappedFileKey.size +
-                    Int.SIZE_BYTES + nonce.size +
-                    Int.SIZE_BYTES + data.size,
+                Int.SIZE_BYTES +
+                    kemCt.size +
+                    Int.SIZE_BYTES +
+                    wrappedFileKey.size +
+                    Int.SIZE_BYTES +
+                    nonce.size +
+                    Int.SIZE_BYTES +
+                    data.size,
             )
         buffer.putInt(kemCt.size).put(kemCt)
         buffer.putInt(wrappedFileKey.size).put(wrappedFileKey)

@@ -135,7 +135,9 @@ internal fun WebDavBackupSection(ops: WebDavSyncOps) {
         color = colors.ink,
     )
     Text(
-        text = "Pilih jenis data yang disertakan dalam satu file JSON. Kata sandi tersimpan hanya dalam bentuk terenkripsi.",
+        text =
+            "Pilih jenis data yang disertakan dalam satu file JSON. " +
+                "Kata sandi tersimpan hanya dalam bentuk terenkripsi.",
         fontSize = 12.sp,
         color = colors.muted,
     )

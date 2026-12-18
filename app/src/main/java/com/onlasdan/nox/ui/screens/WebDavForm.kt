@@ -1,7 +1,6 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -176,7 +175,10 @@ private fun WebDavBackupPassphraseField(form: WebDavForm) {
         label = { Text("Passphrase enkripsi (min. 4 kata)") },
         textObfuscationMode = obfuscationMode(form.credentials.showBackupPassphrase.value),
         trailingIcon = {
-            IconButton(onClick = { form.credentials.showBackupPassphrase.value = !form.credentials.showBackupPassphrase.value }) {
+            IconButton(onClick = {
+                form.credentials.showBackupPassphrase.value =
+                    !form.credentials.showBackupPassphrase.value
+            }) {
                 Icon(
                     imageVector =
                         Icons.Outlined.VisibilityOff.takeIf { form.credentials.showBackupPassphrase.value }

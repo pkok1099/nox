@@ -119,9 +119,7 @@ internal fun Modifier.addressMorphLayoutModifier(
  * the pill capsule radius when collapsed, the sheet radius when open.
  */
 @Composable
-private fun rememberAddressMorphCornerRadius(
-    morphProgress: Animatable<Float, AnimationVector1D>,
-): State<Dp> =
+private fun rememberAddressMorphCornerRadius(morphProgress: Animatable<Float, AnimationVector1D>): State<Dp> =
     remember(morphProgress) {
         derivedStateOf { morphProgressCornerRadius(morphProgress.value.coerceIn(0f, 1f)) }
     }
@@ -134,10 +132,7 @@ private fun rememberAddressMorphCornerRadius(
  * growing container.
  */
 @Composable
-internal fun AddressMorphRow(
-    scope: BrowserTopZoneScope,
-    morphProgress: Animatable<Float, AnimationVector1D>,
-) {
+internal fun AddressMorphRow(scope: BrowserTopZoneScope, morphProgress: Animatable<Float, AnimationVector1D>) {
     val state = scope.state
     val activeTab = state.activeTab
     val hasPill = activeTab != null && !activeTab.isHomepage

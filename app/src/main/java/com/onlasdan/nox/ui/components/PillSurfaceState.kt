@@ -53,10 +53,7 @@ internal fun rememberPillBlurEnabled(
  * morphSettled.
  */
 @Composable
-internal fun rememberPillIsResizing(
-    targetHeightPx: Int,
-    animatedHeightPx: State<Int>,
-): State<Boolean> =
+internal fun rememberPillIsResizing(targetHeightPx: Int, animatedHeightPx: State<Int>): State<Boolean> =
     remember(targetHeightPx) {
         derivedStateOf { animatedHeightPx.value != targetHeightPx }
     }

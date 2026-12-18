@@ -235,21 +235,22 @@ internal class BackupImporter(
         }
         val existingIds = tabDao.getAllSnapshot().map { it.id }.toSet()
         val newTabs =
-            payload.tabs.filter { t ->
-                t.url.isNotBlank() && t.id !in existingIds
-            }.map { t ->
-                TabEntity(
-                    id = t.id,
-                    title = t.title,
-                    url = t.url,
-                    domain = t.domain.ifBlank { UrlHelper.extractDomain(t.url) },
-                    isHomepage = t.isHomepage,
-                    isActive = t.isActive,
-                    isIncognito = false,
-                    isDesktopSite = t.isDesktopSite,
-                    position = t.position,
-                )
-            }
+            payload.tabs
+                .filter { t ->
+                    t.url.isNotBlank() && t.id !in existingIds
+                }.map { t ->
+                    TabEntity(
+                        id = t.id,
+                        title = t.title,
+                        url = t.url,
+                        domain = t.domain.ifBlank { UrlHelper.extractDomain(t.url) },
+                        isHomepage = t.isHomepage,
+                        isActive = t.isActive,
+                        isIncognito = false,
+                        isDesktopSite = t.isDesktopSite,
+                        position = t.position,
+                    )
+                }
         if (newTabs.isNotEmpty()) {
             tabDao.upsertAll(newTabs)
         }

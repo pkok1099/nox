@@ -58,9 +58,7 @@ internal const val NOX_FADE_THROUGH_SCALE: Float = 0.92f
  * makes a transition feel slow.
  */
 @Immutable
-internal class NoxMotion(
-    private val scheme: MotionScheme,
-) {
+internal class NoxMotion(private val scheme: MotionScheme) {
     /** Spatial spec of a small control (switch knob, press feedback). */
     fun <T> spatialFast(): FiniteAnimationSpec<T> = scheme.fastSpatialSpec()
 

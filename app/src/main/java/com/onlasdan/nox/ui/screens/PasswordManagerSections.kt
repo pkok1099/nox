@@ -40,18 +40,22 @@ internal fun PasswordManagerSections(
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
         item { PasswordManagerToggles(model, importLauncher, showers.onShowExport) }
-        PasswordListItems(model)
+        passwordListItems(model)
         item {
             HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
         }
         item {
-            NeverSaveSection(model.data.neverSaveDomains, model.vaultActions.onRemoveNeverSaveDomain, showers.onShowNever)
+            NeverSaveSection(
+                model.data.neverSaveDomains,
+                model.vaultActions.onRemoveNeverSaveDomain,
+                showers.onShowNever,
+            )
         }
     }
 }
 
 /** Renders the saved-password rows of the password manager screen, lazily. */
-private fun LazyListScope.PasswordListItems(model: PasswordManagerModel) {
+private fun LazyListScope.passwordListItems(model: PasswordManagerModel) {
     if (model.data.passwords.isEmpty()) {
         item {
             Text(

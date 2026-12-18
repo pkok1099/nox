@@ -77,8 +77,11 @@ internal fun morphProgressWidthPx(
  * Height of the morphing container in px: the pill height at progress 0, the
  * open sheet height at progress 1.
  */
-internal fun morphProgressHeightPx(pillHeightPx: Int, openHeightPx: Int, progress: Float): Int =
-    pillHeightPx + ((openHeightPx - pillHeightPx) * progress).roundToInt()
+internal fun morphProgressHeightPx(
+    pillHeightPx: Int,
+    openHeightPx: Int,
+    progress: Float,
+): Int = pillHeightPx + ((openHeightPx - pillHeightPx) * progress).roundToInt()
 
 /**
  * Corner radius of the morphing container: the pill capsule radius when

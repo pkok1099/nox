@@ -20,6 +20,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.net.toUri
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.data.repository.UrlHelper
@@ -42,7 +43,7 @@ internal class WebViewPermissionHandler(
         val currentDomain = state.tabDomains[tab.id] ?: tab.domain
         // The requesting origin must match the tab's domain; a cross-origin
         // frame must not inherit the top-level site's location grant.
-        val originHost = origin?.let { Uri.parse(it).host }
+        val originHost = origin?.let { it.toUri().host }
         if (originHost != null && !originMatchesDomain(originHost, currentDomain)) {
             callback.invoke(origin, false, false)
             return

@@ -41,7 +41,12 @@ internal fun WebDavSyncDestination(viewModel: BrowserViewModel, navController: N
         pendingBackupConfirmation = pendingBackupConfirmation,
         onConfirmPendingBackupImport = viewModel.webDavSyncHandler::confirmPendingImport,
         onDismissPendingBackupImport = viewModel.webDavSyncHandler::dismissPendingImport,
-        onExportFullDataUri = { uri, selection -> viewModel.backupHandler.exportFullBackupToUri(context, uri, selection) },
+        onExportFullDataUri = {
+            uri,
+            selection,
+            ->
+            viewModel.backupHandler.exportFullBackupToUri(context, uri, selection)
+        },
         onImportFullDataUri = { uri, selection ->
             viewModel.backupHandler.importFullBackupFromUri(context, uri, selection)
         },

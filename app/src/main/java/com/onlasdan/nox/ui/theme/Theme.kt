@@ -809,25 +809,26 @@ private const val NOX_SPRING_STIFFNESS = 220f
  * uses damping 1.0 and stiffness 220, so animations feel identical everywhere.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-public val NoxMotionScheme: MotionScheme = object : MotionScheme {
-    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> =
-        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+public val NoxMotionScheme: MotionScheme =
+    object : MotionScheme {
+        override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> =
+            spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
 
-    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
-        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+        override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
+            spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
 
-    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> =
-        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+        override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> =
+            spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
 
-    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> =
-        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+        override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> =
+            spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
 
-    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> =
-        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+        override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> =
+            spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
 
-    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> =
-        spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
-}
+        override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> =
+            spring(dampingRatio = NOX_SPRING_DAMPING_RATIO, stiffness = NOX_SPRING_STIFFNESS)
+    }
 
 /**
  * Displays the nox theme.
