@@ -1,9 +1,11 @@
 <?xml version="1.0" ?>
 <!--
-  Detekt baseline generated 2026-12-19: 106 unique debt IDs.
+  Detekt baseline regenerated 2026-12-19: 101 unique debt IDs.
   Ratchet policy: new findings must still fail the build; do not
-  regenerate this baseline without review. This debt is tracked
-  in ROADMAP.
+  regenerate this baseline without review.
+  Five formatting-induced IDs were removed via refactors:
+  LongMethod appendCanonicalChar, parseNumber, WebDavSyncDestination,
+  withWebDavBackupActions; and LargeClass WebDavSyncHandler.
 -->
 <SmellBaseline>
   <ManuallySuppressedIssues/>
@@ -35,11 +37,8 @@
     <ID>LabeledExpression:UserScriptHandler.kt$UserScriptHandler$@runCatching</ID>
     <ID>LabeledExpression:WebDavSyncHandler.kt$WebDavSyncHandler$@withContext</ID>
     <ID>LargeClass:BackupCrypto.kt$BackupCrypto</ID>
-    <ID>LargeClass:WebDavSyncHandler.kt$WebDavSyncHandler</ID>
     <ID>LongMethod:AdBlockerEngine.kt$AdBlockerEngine.Companion$public fun downloadFilterList(url: String): Pair&lt;String, Int&gt;</ID>
     <ID>LongMethod:BackupCrypto.kt$BackupCrypto$private fun unwrapKemPrivateKey( fields: Map&lt;String, EnvelopeJsonValue&gt;, passphrase: String, kdfSalt: ByteArray, iterations: Int, ): MLKEMPrivateKeyParameters</ID>
-    <ID>LongMethod:BackupEnvelopeJson.kt$EnvelopeJsonParser$private fun parseNumber(): Long</ID>
-    <ID>LongMethod:BackupEnvelopeJson.kt$private fun appendCanonicalChar(out: StringBuilder, char: Char)</ID>
     <ID>LongMethod:BackupHandler.kt$BackupHandler$public fun exportFullBackupToUri( context: Context, uri: Uri, selection: FullBackupSelection = FullBackupSelection(), )</ID>
     <ID>LongMethod:BackupHandler.kt$BackupHandler$public fun importFullBackupFromUri( context: Context, uri: Uri, selection: FullBackupSelection = FullBackupSelection(), )</ID>
     <ID>LongMethod:BackupImporter.kt$BackupImporter$override suspend fun importFullBackupJson( raw: String, importFavorites: Boolean, importBookmarks: Boolean, importSettings: Boolean, importScripts: Boolean, importAdFilters: Boolean, importHistory: Boolean, importTabs: Boolean, importDownloads: Boolean, importSavedPasswords: Boolean, importSavedPages: Boolean, importSearchHistory: Boolean, ): String</ID>
@@ -50,8 +49,6 @@
     <ID>LongMethod:BrowserTopZone.kt$@Composable internal fun BrowserScreenTopZone( state: BrowserScreenState, actions: BrowserScreenActions, chrome: BrowserScreenChrome, )</ID>
     <ID>LongMethod:MorphPillLayout.kt$@Composable private fun MorphPillAnimatedVisibility( state: MorphPillLayoutState, content: MorphPillLayoutContent, callbacks: MorphPillLayoutCallbacks, )</ID>
     <ID>LongMethod:MorphStackedSheet.kt$@Composable private fun MorphStackedBelow( sheet: MorphSheet, all: MorphPillBranchInput, stack: State&lt;Float&gt;, )</ID>
-    <ID>LongMethod:NoxDestinationsMore.kt$@Composable internal fun WebDavSyncDestination(viewModel: BrowserViewModel, navController: NavHostController)</ID>
-    <ID>LongMethod:NoxExtendedActionsAd.kt$internal fun ExtendedFeaturesActions.withWebDavBackupActions( viewModel: BrowserViewModel, deps: ExtendedActionsDeps, ): ExtendedFeaturesActions</ID>
     <ID>LongMethod:PasswordManagerSections.kt$private fun LazyListScope.passwordListItems(model: PasswordManagerModel)</ID>
     <ID>LongMethod:SettingsPanelContent.kt$@Composable internal fun SettingsPanelBody( state: SettingsScreenState, actions: SettingsScreenActions, modifier: Modifier = Modifier, stageKey: Any? = Unit, )</ID>
     <ID>LongMethod:SettingsSubEntries.kt$@Composable private fun webDavSubEntries(): List&lt;SettingEntry&gt;</ID>
