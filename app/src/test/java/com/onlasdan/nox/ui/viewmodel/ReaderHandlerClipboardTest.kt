@@ -1,6 +1,7 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,6 +35,22 @@ public class ReaderHandlerClipboardTest {
 
         assertEquals(MAX_VIEW_SOURCE_CLIPBOARD_CHARS, result.length)
         assertEquals(html.take(MAX_VIEW_SOURCE_CLIPBOARD_CHARS), result)
+    }
+
+    /** Verifies a source at the limit is not reported as truncated. */
+    @Test
+    public fun `source at clipboard limit is not reported as truncated`() {
+        val html = "A".repeat(MAX_VIEW_SOURCE_CLIPBOARD_CHARS)
+
+        assertFalse(isViewSourceTruncated(html))
+    }
+
+    /** Verifies a source over the limit is reported as truncated. */
+    @Test
+    public fun `source over clipboard limit is reported as truncated`() {
+        val html = "A".repeat(MAX_VIEW_SOURCE_CLIPBOARD_CHARS + 1)
+
+        assertTrue(isViewSourceTruncated(html))
     }
 
     /** Verifies the clipboard limit stays within the documented safe budget. */

@@ -3,6 +3,7 @@ package com.onlasdan.nox.ui.viewmodel
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
 
@@ -17,10 +18,13 @@ internal const val MAX_VIEW_SOURCE_CLIPBOARD_CHARS = 200_000
  * Caps view-source before it is placed on the clipboard. Values at or below
  * [maxChars] are kept as-is; larger values are truncated to [maxChars].
  */
-internal fun capViewSourceForClipboard(
-    html: String,
-    maxChars: Int = MAX_VIEW_SOURCE_CLIPBOARD_CHARS,
-): String = html.take(maxChars)
+internal fun capViewSourceForClipboard(html: String, maxChars: Int = MAX_VIEW_SOURCE_CLIPBOARD_CHARS): String =
+    html.take(maxChars)
+
+/**
+ * Returns whether [html] exceeds the clipboard cap and will be truncated when copied.
+ */
+internal fun isViewSourceTruncated(html: String): Boolean = html.length > MAX_VIEW_SOURCE_CLIPBOARD_CHARS
 
 /**
  * Opens the reader mode, the view source and the find-in-page state.
@@ -123,7 +127,13 @@ internal class ReaderHandler(private val state: BrowserState) {
                 clipboard.setPrimaryClip(ClipData.newPlainText("HTML Source", text))
             }
         if (copied.isSuccess) {
-            state.showToast("Sumber halaman disalin.")
+            val message =
+                if (isViewSourceTruncated(html)) {
+                    context.getString(R.string.view_source_copied_truncated)
+                } else {
+                    "Sumber halaman disalin."
+                }
+            state.showToast(message)
         } else {
             state.showToast("Gagal menyalin sumber halaman.")
         }
