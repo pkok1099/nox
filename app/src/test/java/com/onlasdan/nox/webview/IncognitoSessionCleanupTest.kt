@@ -73,6 +73,7 @@ public class IncognitoSessionCleanupTest {
      * custom view.
      */
     @Test
+    @Suppress("DEPRECATION")
     public fun `incognito tab disables persistent storage and uses no-cache mode`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val callbacks = RecordingCallbacks()
@@ -101,6 +102,7 @@ public class IncognitoSessionCleanupTest {
      * that destroying all views leaves no active view behind.
      */
     @Test
+    @Suppress("DEPRECATION")
     public fun `normal tab enables DOM storage and cleans up cleanly on destroyAll`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val callbacks = RecordingCallbacks()

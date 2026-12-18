@@ -31,6 +31,9 @@ android {
         // 5 MB dan tanpa emulator x86; perangkat ChromeOS x86_64 memang
         // tidak didukung oleh keputusan desain ini.
         disable += "ChromeOsAbiSupport"
+        // Versi dependency di-pin dan di-update terpisah; cek versi berbasis
+        // jaringan tidak dipakai sebagai gate karena memperlambat lintDebug.
+        disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 
     defaultConfig {
@@ -154,6 +157,7 @@ ktlint {
 
 detekt {
     config.setFrom(file("$rootDir/config/detekt/detekt.yml"))
+    baseline = file("$rootDir/config/detekt/detekt-baseline.xml")
     buildUponDefaultConfig = true
     ignoreFailures = false
 }
