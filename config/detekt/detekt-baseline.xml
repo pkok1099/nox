@@ -1,4 +1,118 @@
+<?xml version="1.0" ?>
+<!--
+  Detekt baseline generated 2026-12-19: 106 unique debt IDs.
+  Ratchet policy: new findings must still fail the build; do not
+  regenerate this baseline without review. This debt is tracked
+  in ROADMAP.
+-->
 <SmellBaseline>
-    <ManuallySuppressedIssues/>
-    <CurrentIssues/>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>BracesOnIfStatements:BackupCrypto.kt$BackupCrypto$if</ID>
+    <ID>BracesOnIfStatements:MorphPillBranches.kt$if</ID>
+    <ID>BracesOnIfStatements:MorphSheetProgress.kt$if</ID>
+    <ID>BracesOnIfStatements:SettingsPanelContent.kt$else</ID>
+    <ID>BracesOnIfStatements:SettingsPanelContent.kt$if</ID>
+    <ID>BracesOnIfStatements:StagedSheetBody.kt$else</ID>
+    <ID>BracesOnIfStatements:StagedSheetBody.kt$if</ID>
+    <ID>CognitiveComplexMethod:UserScriptHandler.kt$UserScriptHandler$private fun fetchPlainText(urlStr: String): String?</ID>
+    <ID>ComplexCondition:BackupEnvelopeJson.kt$EnvelopeJsonParser$nextChar == '.' || nextChar == 'e' || nextChar == 'E'</ID>
+    <ID>ComplexCondition:BackupEnvelopeJson.kt$EnvelopeJsonParser$peek() == ' ' || peek() == '\t' || peek() == '\n' || peek() == '\r'</ID>
+    <ID>ComplexCondition:SuggestionHandler.kt$SuggestionHandler$editing &amp;&amp; !isIncognito &amp;&amp; cfg.searchSuggestionsEnabled</ID>
+    <ID>ComplexCondition:WebViewNavigationController.kt$WebViewNavigationController$currentUrl.isNullOrBlank() || currentUrl == ABOUT_BLANK_URL || currentUrl == url</ID>
+    <ID>CyclomaticComplexMethod:BackupCrypto.kt$BackupCrypto$private fun validatedIterations(fields: Map&lt;String, EnvelopeJsonValue&gt;): Int</ID>
+    <ID>CyclomaticComplexMethod:BackupCrypto.kt$BackupCrypto$public fun classify(raw: String): EnvelopeClass</ID>
+    <ID>CyclomaticComplexMethod:BackupEnvelopeJson.kt$EnvelopeJsonParser$private fun parseEscape(): String</ID>
+    <ID>CyclomaticComplexMethod:BackupEnvelopeJson.kt$EnvelopeJsonParser$private fun parseNumber(): Long</ID>
+    <ID>CyclomaticComplexMethod:BackupEnvelopeJson.kt$EnvelopeJsonParser$private fun parseString(): String</ID>
+    <ID>CyclomaticComplexMethod:BackupEnvelopeJson.kt$private fun appendCanonicalChar(out: StringBuilder, char: Char)</ID>
+    <ID>CyclomaticComplexMethod:BrowserAddressEditOverlay.kt$@Composable internal fun AddressMorphRow(scope: BrowserTopZoneScope, morphProgress: Animatable&lt;Float, AnimationVector1D&gt;)</ID>
+    <ID>CyclomaticComplexMethod:UserScriptHandler.kt$UserScriptHandler$private fun fetchPlainText(urlStr: String): String?</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:SuggestionHandler.kt$SuggestionHandler$(input, editing, cfg, isIncognito)</ID>
+    <ID>InstanceOfCheckForException:BackupCrypto.kt$BackupCrypto$e is BackupCryptoException</ID>
+    <ID>LabeledExpression:AdBlockerEngine.kt$AdBlockerEngine.CosmeticRuleCollector$@forEach</ID>
+    <ID>LabeledExpression:BrowserState.kt$BrowserState$@withLock</ID>
+    <ID>LabeledExpression:UserScriptHandler.kt$UserScriptHandler$@runCatching</ID>
+    <ID>LabeledExpression:WebDavSyncHandler.kt$WebDavSyncHandler$@withContext</ID>
+    <ID>LargeClass:BackupCrypto.kt$BackupCrypto</ID>
+    <ID>LargeClass:WebDavSyncHandler.kt$WebDavSyncHandler</ID>
+    <ID>LongMethod:AdBlockerEngine.kt$AdBlockerEngine.Companion$public fun downloadFilterList(url: String): Pair&lt;String, Int&gt;</ID>
+    <ID>LongMethod:BackupCrypto.kt$BackupCrypto$private fun unwrapKemPrivateKey( fields: Map&lt;String, EnvelopeJsonValue&gt;, passphrase: String, kdfSalt: ByteArray, iterations: Int, ): MLKEMPrivateKeyParameters</ID>
+    <ID>LongMethod:BackupEnvelopeJson.kt$EnvelopeJsonParser$private fun parseNumber(): Long</ID>
+    <ID>LongMethod:BackupEnvelopeJson.kt$private fun appendCanonicalChar(out: StringBuilder, char: Char)</ID>
+    <ID>LongMethod:BackupHandler.kt$BackupHandler$public fun exportFullBackupToUri( context: Context, uri: Uri, selection: FullBackupSelection = FullBackupSelection(), )</ID>
+    <ID>LongMethod:BackupHandler.kt$BackupHandler$public fun importFullBackupFromUri( context: Context, uri: Uri, selection: FullBackupSelection = FullBackupSelection(), )</ID>
+    <ID>LongMethod:BackupImporter.kt$BackupImporter$override suspend fun importFullBackupJson( raw: String, importFavorites: Boolean, importBookmarks: Boolean, importSettings: Boolean, importScripts: Boolean, importAdFilters: Boolean, importHistory: Boolean, importTabs: Boolean, importDownloads: Boolean, importSavedPasswords: Boolean, importSavedPages: Boolean, importSearchHistory: Boolean, ): String</ID>
+    <ID>LongMethod:BackupImporter.kt$BackupImporter$private suspend fun importBackupSavedPasswords(payload: FullBackupPayload, importSavedPasswords: Boolean): Int</ID>
+    <ID>LongMethod:BackupImporter.kt$BackupImporter$private suspend fun importBackupTabs(payload: FullBackupPayload, importTabs: Boolean): Int</ID>
+    <ID>LongMethod:BrowserAddressEditOverlay.kt$@Composable internal fun AddressMorphRow(scope: BrowserTopZoneScope, morphProgress: Animatable&lt;Float, AnimationVector1D&gt;)</ID>
+    <ID>LongMethod:BrowserAddressEditSurface.kt$@Composable internal fun AddressEditSurfaceContent( editState: AddressEditState, motion: NoxMotion, backdropStyle: String, stageKey: Int, )</ID>
+    <ID>LongMethod:BrowserTopZone.kt$@Composable internal fun BrowserScreenTopZone( state: BrowserScreenState, actions: BrowserScreenActions, chrome: BrowserScreenChrome, )</ID>
+    <ID>LongMethod:MorphPillLayout.kt$@Composable private fun MorphPillAnimatedVisibility( state: MorphPillLayoutState, content: MorphPillLayoutContent, callbacks: MorphPillLayoutCallbacks, )</ID>
+    <ID>LongMethod:MorphStackedSheet.kt$@Composable private fun MorphStackedBelow( sheet: MorphSheet, all: MorphPillBranchInput, stack: State&lt;Float&gt;, )</ID>
+    <ID>LongMethod:NoxDestinationsMore.kt$@Composable internal fun WebDavSyncDestination(viewModel: BrowserViewModel, navController: NavHostController)</ID>
+    <ID>LongMethod:NoxExtendedActionsAd.kt$internal fun ExtendedFeaturesActions.withWebDavBackupActions( viewModel: BrowserViewModel, deps: ExtendedActionsDeps, ): ExtendedFeaturesActions</ID>
+    <ID>LongMethod:PasswordManagerSections.kt$private fun LazyListScope.passwordListItems(model: PasswordManagerModel)</ID>
+    <ID>LongMethod:SettingsPanelContent.kt$@Composable internal fun SettingsPanelBody( state: SettingsScreenState, actions: SettingsScreenActions, modifier: Modifier = Modifier, stageKey: Any? = Unit, )</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$@Composable private fun webDavSubEntries(): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun advancedSubEntries(actions: SystemMoreActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun clearDataSubEntries(actions: StorageActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun customizationSubEntries(actions: InterfaceActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun fontSubEntries(actions: SystemMoreActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun privacySubEntries(actions: StorageActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun proxySubEntries(actions: SystemActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun readerSubEntries(actions: BrowserActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun siteConfigSubEntries(actions: BrowserActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun themeSubEntries(actions: PreferenceActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:SettingsSubEntries.kt$private fun toolbarsSubEntries(actions: InterfaceActions): List&lt;SettingEntry&gt;</ID>
+    <ID>LongMethod:UserScriptHandler.kt$UserScriptHandler$private fun fetchPlainText(urlStr: String): String?</ID>
+    <ID>LongMethod:WebDavActions.kt$@Composable private fun WebDavBackupSelectionCheckboxes(ops: WebDavSyncOps)</ID>
+    <ID>LongMethod:WebDavContent.kt$@Composable private fun WebDavSyncContent(args: WebDavSyncContentArgs)</ID>
+    <ID>LongMethod:WebDavContent.kt$@Composable private fun rememberWebDavForm(cfg: WebDavSyncSettings): WebDavForm</ID>
+    <ID>LongMethod:WebDavContent.kt$WebDavForm$fun currentDraft(cfg: WebDavSyncSettings): WebDavSyncSettings</ID>
+    <ID>LongMethod:WebDavForm.kt$@Composable private fun WebDavBackupPassphraseField(form: WebDavForm)</ID>
+    <ID>LongMethod:WebDavForm.kt$@Composable private fun WebDavSyncCheckboxes(form: WebDavForm)</ID>
+    <ID>LongMethod:WebDavSyncHandler.kt$WebDavSyncHandler$private suspend fun handleDecryptedBackup( decrypted: DecryptedBackup, draft: WebDavSyncSettings, encrypted: String, ): DownloadOutcome</ID>
+    <ID>LongMethod:WebDavSyncHandler.kt$WebDavSyncHandler$private suspend fun uploadWebDavBackup( draft: WebDavSyncSettings, plainPassword: String, encrypted: String, )</ID>
+    <ID>LongParameterList:BackupCrypto.kt$BackupCrypto$( fields: Map&lt;String, EnvelopeJsonValue&gt;, passphrase: String, kdfSalt: ByteArray, iterations: Int, )</ID>
+    <ID>LongParameterList:BackupCrypto.kt$BackupCrypto$( kemCt: ByteArray, wrappedFileKey: ByteArray, nonce: ByteArray, data: ByteArray, )</ID>
+    <ID>LongParameterList:BackupCrypto.kt$BackupCrypto$( plainJson: String, passphrase: String, deviceId: String, counter: Long, createdAt: String, )</ID>
+    <ID>LongParameterList:BackupCrypto.kt$BackupCrypto$( plainJson: String, passphrase: String, random: SecureRandom, kemPair: AsymmetricCipherKeyPair, dsaPair: AsymmetricCipherKeyPair, )</ID>
+    <ID>LongParameterList:BackupExporter.kt$BackupExporter$( private val bookmarkDao: BookmarkDao, private val userScriptDao: UserScriptDao, private val adFilterSubscriptionDao: AdFilterSubscriptionDao, private val settingsRepository: SettingsRepository, private val json: Json, private val historyDao: HistoryDao, private val tabDao: TabDao, private val downloadDao: DownloadDao, private val savedPasswordDao: SavedPasswordDao, private val savedPageDao: SavedPageDao, private val searchHistoryDao: SearchHistoryDao, )</ID>
+    <ID>LongParameterList:BackupImporter.kt$BackupImporter$( private val bookmarkDao: BookmarkDao, private val userScriptDao: UserScriptDao, private val adFilterSubscriptionDao: AdFilterSubscriptionDao, private val json: Json, private val settingsImporter: BackupSettingsImporter, private val historyDao: HistoryDao, private val tabDao: TabDao, private val downloadDao: DownloadDao, private val savedPasswordDao: SavedPasswordDao, private val savedPageDao: SavedPageDao, private val searchHistoryDao: SearchHistoryDao, private val savedPagesDir: java.io.File, )</ID>
+    <ID>LongParameterList:BrowserAddressEditSurface.kt$( editState: AddressEditState, motion: NoxMotion, backdropStyle: String, stageKey: Int, )</ID>
+    <ID>LongParameterList:BrowserWebViewSwipeRefresh.kt$( swipeRefresh: NoxTopOffsetSwipeRefreshLayout, scope: BrowserWebViewScope, isPullRefreshing: Boolean, topFloatingZoneHeightPx: Int, )</ID>
+    <ID>LongParameterList:ExpandedPillContainer.kt$( sheetProgress: Animatable&lt;Float, AnimationVector1D&gt;, sheet: PillContainerSheet, callbacks: PillContainerCallbacks, collapsedRow: CollapsedPillRow, )</ID>
+    <ID>LongParameterList:MorphPillBranches.kt$( all: MorphPillBranchInput, displayedSheet: MorphSheet, submenuTransition: Transition&lt;Pair&lt;MorphSheet, Int&gt;&gt;, sheetProgress: Animatable&lt;Float, AnimationVector1D&gt;, )</ID>
+    <ID>LongParameterList:MorphSheetProgress.kt$( widths: PillPanelWidths, isMenuSheet: Boolean, expandFraction: Float, progress: Float, )</ID>
+    <ID>LongParameterList:MorphUnifiedRows.kt$( sheetProgress: Animatable&lt;Float, AnimationVector1D&gt;, pillContentState: PillContentState, pillHeightPx: Int, collapsedRow: CollapsedPillRow, )</ID>
+    <ID>LongParameterList:SuggestionHandler.kt$SuggestionHandler$( input: String, editing: Boolean, cfg: NoxSettings, isIncognito: Boolean, )</ID>
+    <ID>LongParameterList:WebDavSyncHandler.kt$WebDavSyncHandler$( payload: String, draft: WebDavSyncSettings, encrypted: String, message: String, )</ID>
+    <ID>MagicNumber:BrowserAddressEditOverlay.kt$0.01f</ID>
+    <ID>MagicNumber:UserScriptHandler.kt$UserScriptHandler$8192</ID>
+    <ID>MagicNumber:WebDavSyncClient.kt$WebDavSyncClient$8192</ID>
+    <ID>MatchingDeclarationName:PillDockBarSection.kt$PillContentState</ID>
+    <ID>NestedBlockDepth:WebDavSyncClient.kt$WebDavSyncClient$private fun readBackupBody(conn: HttpURLConnection): String</ID>
+    <ID>ReturnCount:BackupCrypto.kt$BackupCrypto$public fun classify(raw: String): EnvelopeClass</ID>
+    <ID>StringLiteralDuplication:BackupCrypto.kt$BackupCrypto$"Format envelope tidak valid."</ID>
+    <ID>StringLiteralDuplication:BackupCrypto.kt$BackupCrypto$"kdfSalt"</ID>
+    <ID>StringLiteralDuplication:BackupCrypto.kt$BackupCrypto$"kemCt"</ID>
+    <ID>StringLiteralDuplication:BackupCrypto.kt$BackupCrypto$"nonce"</ID>
+    <ID>StringLiteralDuplication:BackupCrypto.kt$BackupCrypto$"signature"</ID>
+    <ID>StringLiteralDuplication:BackupCrypto.kt$BackupCrypto$"wrappedFileKey"</ID>
+    <ID>StringLiteralDuplication:BackupCrypto.kt$BackupCrypto$"wrappedMlkemPriv"</ID>
+    <ID>StringLiteralDuplication:SettingsSubEntries.kt$"Downloads &amp; system"</ID>
+    <ID>StringLiteralDuplication:SettingsSubEntries.kt$"Storage &amp; privacy"</ID>
+    <ID>TooGenericExceptionCaught:BackupCrypto.kt$BackupCrypto$e: Exception</ID>
+    <ID>TooManyFunctions:BackupCrypto.kt$BackupCrypto</ID>
+    <ID>TooManyFunctions:BackupEnvelopeJson.kt$EnvelopeJsonParser</ID>
+    <ID>TooManyFunctions:BackupExporter.kt$BackupExporter : BackupExportOperations</ID>
+    <ID>TooManyFunctions:BackupImporter.kt$BackupImporter : BackupImportOperations</ID>
+    <ID>TooManyFunctions:BrowserState.kt$BrowserState</ID>
+    <ID>TooManyFunctions:FileChooserDeps.kt$com.onlasdan.nox.FileChooserDeps.kt</ID>
+    <ID>TooManyFunctions:PillSurfaceModifiers.kt$com.onlasdan.nox.ui.components.PillSurfaceModifiers.kt</ID>
+    <ID>TooManyFunctions:SettingsSubEntries.kt$com.onlasdan.nox.ui.screens.SettingsSubEntries.kt</ID>
+    <ID>TooManyFunctions:WebDavForm.kt$com.onlasdan.nox.ui.screens.WebDavForm.kt</ID>
+    <ID>TooManyFunctions:WebDavSyncHandler.kt$WebDavSyncHandler</ID>
+  </CurrentIssues>
 </SmellBaseline>
