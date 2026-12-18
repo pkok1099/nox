@@ -387,33 +387,6 @@ internal class WebDavSyncHandler(
         }
     }
 
-    private fun decryptFailureMessage(error: Throwable): String =
-        when ((error as? BackupCryptoException)?.error) {
-            BackupCryptoError.E_WRONG_PASSPHRASE -> {
-                "Passphrase salah. Backup tidak dapat dibuka."
-            }
-
-            BackupCryptoError.E_TAMPERED -> {
-                "Backup rusak atau telah diubah. Unduhan ditolak."
-            }
-
-            BackupCryptoError.E_UNKNOWN_SUITE -> {
-                "Parameter enkripsi backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
-            }
-
-            BackupCryptoError.E_UNKNOWN_VERSION -> {
-                "Versi envelope backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
-            }
-
-            BackupCryptoError.E_TOO_LARGE -> {
-                "Backup melebihi batas ukuran 32 MB. Unduhan ditolak."
-            }
-
-            null -> {
-                "Gagal membuka backup terenkripsi."
-            }
-        }
-
     private suspend fun downloadWebDavBackup(
         draft: WebDavSyncSettings,
         plainPassword: String,
@@ -458,3 +431,30 @@ internal class WebDavSyncHandler(
         }
     }
 }
+
+private fun decryptFailureMessage(error: Throwable): String =
+    when ((error as? BackupCryptoException)?.error) {
+        BackupCryptoError.E_WRONG_PASSPHRASE -> {
+            "Passphrase salah. Backup tidak dapat dibuka."
+        }
+
+        BackupCryptoError.E_TAMPERED -> {
+            "Backup rusak atau telah diubah. Unduhan ditolak."
+        }
+
+        BackupCryptoError.E_UNKNOWN_SUITE -> {
+            "Parameter enkripsi backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
+        }
+
+        BackupCryptoError.E_UNKNOWN_VERSION -> {
+            "Versi envelope backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
+        }
+
+        BackupCryptoError.E_TOO_LARGE -> {
+            "Backup melebihi batas ukuran 32 MB. Unduhan ditolak."
+        }
+
+        null -> {
+            "Gagal membuka backup terenkripsi."
+        }
+    }

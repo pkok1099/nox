@@ -143,8 +143,10 @@ internal fun ExtendedFeaturesActions.withPasswordsActions(
 internal fun ExtendedFeaturesActions.withWebDavBackupActions(
     viewModel: BrowserViewModel,
     deps: ExtendedActionsDeps,
-): ExtendedFeaturesActions =
-    copy(
+): ExtendedFeaturesActions {
+    val backupHandler = viewModel.backupHandler
+    val context = deps.context
+    return copy(
         onOpenWebDavSync = {
             if (deps.currentIsAtBrowserRoot.value) {
                 viewModel.sheetHandler.pushMorph(MorphSheet.WebDavSync)
@@ -152,21 +154,12 @@ internal fun ExtendedFeaturesActions.withWebDavBackupActions(
                 deps.navController.navigate(NoxRoute.WebDavSync) { launchSingleTop = true }
             }
         },
-        onSaveWebDavConfig = viewModel.backupHandler::saveWebDavConfig,
+        onSaveWebDavConfig = backupHandler::saveWebDavConfig,
         onUploadWebDavSync = viewModel.webDavSyncHandler::uploadWebDavSync,
         onDownloadWebDavSync = viewModel.webDavSyncHandler::downloadWebDavSync,
         onConfirmPendingBackupImport = viewModel.webDavSyncHandler::confirmPendingImport,
         onDismissPendingBackupImport = viewModel.webDavSyncHandler::dismissPendingImport,
-        onExportFullBackup = {
-            uri,
-            selection,
-            ->
-            viewModel.backupHandler.exportFullBackupToUri(deps.context, uri, selection)
-        },
-        onImportFullBackup = {
-            uri,
-            selection,
-            ->
-            viewModel.backupHandler.importFullBackupFromUri(deps.context, uri, selection)
-        },
+        onExportFullBackup = { uri, selection -> backupHandler.exportFullBackupToUri(context, uri, selection) },
+        onImportFullBackup = { uri, selection -> backupHandler.importFullBackupFromUri(context, uri, selection) },
     )
+}

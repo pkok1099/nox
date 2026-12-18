@@ -31,25 +31,19 @@ internal fun WebDavSyncDestination(viewModel: BrowserViewModel, navController: N
     val pendingBackupConfirmation by viewModel.webDavSyncHandler.pendingConfirmation.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
     val context = LocalContext.current
+    val backupHandler = viewModel.backupHandler
     com.onlasdan.nox.ui.screens.WebDavSyncScreen(
         settings = effectiveSettings,
         isSyncing = isSyncingWebDav,
         onBack = { navController.popBackStack() },
-        onSaveWebDavConfig = viewModel.backupHandler::saveWebDavConfig,
+        onSaveWebDavConfig = backupHandler::saveWebDavConfig,
         onUploadSync = viewModel.webDavSyncHandler::uploadWebDavSync,
         onDownloadSync = viewModel.webDavSyncHandler::downloadWebDavSync,
         pendingBackupConfirmation = pendingBackupConfirmation,
         onConfirmPendingBackupImport = viewModel.webDavSyncHandler::confirmPendingImport,
         onDismissPendingBackupImport = viewModel.webDavSyncHandler::dismissPendingImport,
-        onExportFullDataUri = {
-            uri,
-            selection,
-            ->
-            viewModel.backupHandler.exportFullBackupToUri(context, uri, selection)
-        },
-        onImportFullDataUri = { uri, selection ->
-            viewModel.backupHandler.importFullBackupFromUri(context, uri, selection)
-        },
+        onExportFullDataUri = { uri, selection -> backupHandler.exportFullBackupToUri(context, uri, selection) },
+        onImportFullDataUri = { uri, selection -> backupHandler.importFullBackupFromUri(context, uri, selection) },
     )
 }
 

@@ -81,42 +81,23 @@ private fun appendCanonicalString(out: StringBuilder, text: String) {
 
 private fun appendCanonicalChar(out: StringBuilder, char: Char) {
     when (char) {
-        '"' -> {
-            out.append("\\\"")
-        }
+        '"' -> out.append("\\\"")
+        '\\' -> out.append("\\\\")
+        '\b' -> out.append("\\b")
+        '\u000C' -> out.append("\\f")
+        '\n' -> out.append("\\n")
+        '\r' -> out.append("\\r")
+        '\t' -> out.append("\\t")
+        else -> appendControlChar(out, char)
+    }
+}
 
-        '\\' -> {
-            out.append("\\\\")
-        }
-
-        '\b' -> {
-            out.append("\\b")
-        }
-
-        '\u000C' -> {
-            out.append("\\f")
-        }
-
-        '\n' -> {
-            out.append("\\n")
-        }
-
-        '\r' -> {
-            out.append("\\r")
-        }
-
-        '\t' -> {
-            out.append("\\t")
-        }
-
-        else -> {
-            if (char.code < CONTROL_CHAR_LIMIT) {
-                out.append("\\u")
-                out.append(char.code.toString(HEX_RADIX).padStart(UNICODE_ESCAPE_LENGTH, '0'))
-            } else {
-                out.append(char)
-            }
-        }
+private fun appendControlChar(out: StringBuilder, char: Char) {
+    if (char.code < CONTROL_CHAR_LIMIT) {
+        out.append("\\u")
+        out.append(char.code.toString(HEX_RADIX).padStart(UNICODE_ESCAPE_LENGTH, '0'))
+    } else {
+        out.append(char)
     }
 }
 
@@ -245,14 +226,8 @@ private class EnvelopeJsonParser(private val text: String) {
     private fun parseNumber(): Long {
         val start = index
         consume('-')
-        if (!consume('0')) {
-            if (peek()?.isDigit() == true) {
-                while (peek()?.isDigit() == true) {
-                    index++
-                }
-            } else {
-                fail()
-            }
+        if (!consume('0') && !consumeDigits()) {
+            fail()
         }
         val nextChar = peek()
         if (nextChar == '.' || nextChar == 'e' || nextChar == 'E') {
@@ -263,6 +238,14 @@ private class EnvelopeJsonParser(private val text: String) {
             fail()
         }
         return value
+    }
+
+    private fun consumeDigits(): Boolean {
+        val start = index
+        while (peek()?.isDigit() == true) {
+            index++
+        }
+        return index > start
     }
 
     private fun skipWhitespace() {
