@@ -342,10 +342,6 @@ public data class BrowserScreenActions(
      */
     public val onOpenSearchEngine: () -> Unit = {},
     /**
-     * Callback invoked when open download manager.
-     */
-    public val onOpenDownloadManager: () -> Unit = {},
-    /**
      * Callback invoked when open download location.
      */
     public val onOpenDownloadLocation: () -> Unit = {},
@@ -361,10 +357,6 @@ public data class BrowserScreenActions(
      * Callback invoked when toggle clear on exit.
      */
     public val onToggleClearOnExit: () -> Unit = {},
-    /**
-     * Callback invoked when open language.
-     */
-    public val onOpenLanguage: () -> Unit = {},
     /**
      * Callback invoked when open orientation.
      */
@@ -518,10 +510,6 @@ public data class BrowserScreenActions(
      */
     public val onSaveCustomHomepageUrl: (String) -> Unit = { _ -> },
     /**
-     * Callback invoked when pick download manager.
-     */
-    public val onPickDownloadManager: (String) -> Unit = { _ -> },
-    /**
      * Callback invoked when pick download location.
      */
     public val onPickDownloadLocation: (String) -> Unit = { _ -> },
@@ -541,10 +529,6 @@ public data class BrowserScreenActions(
      * Callback invoked when pick orientation.
      */
     public val onPickOrientation: (String) -> Unit = { _ -> },
-    /**
-     * Callback invoked when pick language.
-     */
-    public val onPickLanguage: (String) -> Unit = { _ -> },
     /**
      * Callback invoked when pick font.
      */

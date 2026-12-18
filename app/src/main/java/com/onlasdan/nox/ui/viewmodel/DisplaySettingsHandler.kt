@@ -3,7 +3,7 @@ package com.onlasdan.nox.ui.viewmodel
 import kotlinx.coroutines.launch
 
 /**
- * Selects text size, orientation, language, font and display toggles.
+ * Selects text size, orientation, font and display toggles.
  */
 internal class DisplaySettingsHandler(
     private val state: BrowserState,
@@ -30,17 +30,6 @@ internal class DisplaySettingsHandler(
     public fun selectOrientation(choice: String) {
         state.scope.launch {
             state.repository.updateSettings { it.copy(orientation = choice) }
-        }
-        sheetHandler.popSheet()
-    }
-
-    /**
-     * Performs the select language operation.
-     * @param choice the choice.
-     */
-    public fun selectLanguage(choice: String) {
-        state.scope.launch {
-            state.repository.updateSettings { it.copy(language = choice) }
         }
         sheetHandler.popSheet()
     }

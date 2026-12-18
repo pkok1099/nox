@@ -11,7 +11,6 @@ import androidx.compose.material.icons.automirrored.outlined.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -149,7 +148,6 @@ private val MENU_ICONS: Map<String, ImageVector> =
         TOGGLE_LABEL_READ_ALOUD to Icons.AutoMirrored.Outlined.VolumeUp,
         "Reload" to Icons.Outlined.Refresh,
         "Reader mode" to Icons.Outlined.Book,
-        "AI" to Icons.Outlined.AutoAwesome,
         "Save" to Icons.Outlined.Save,
         "Saved pages" to Icons.Outlined.Bookmarks,
         "Text size" to Icons.Outlined.FormatSize,

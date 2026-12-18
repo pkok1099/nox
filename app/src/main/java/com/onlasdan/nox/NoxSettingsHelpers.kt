@@ -25,14 +25,12 @@ internal fun toggleAdvancedSetting(advanced: AdvancedSettings, key: String): Adv
         "saveData" -> advanced.copy(saveData = !advanced.saveData)
         "sniffer" -> advanced.copy(showSnifferButton = !advanced.showSnifferButton)
         "webdebug" -> advanced.copy(enableWebpageDebugging = !advanced.enableWebpageDebugging)
-        "predBack" -> advanced.copy(disablePredictiveBackGesture = !advanced.disablePredictiveBackGesture)
         else -> toggleAdvancedSettingMore(advanced, key)
     }
 
 /** Toggles the remaining advanced settings keys. */
 internal fun toggleAdvancedSettingMore(advanced: AdvancedSettings, key: String): AdvancedSettings =
     when (key) {
-        "customTabs" -> advanced.copy(disableCustomTabs = !advanced.disableCustomTabs)
         "safeBrowsing" -> advanced.copy(disableSafeBrowsing = !advanced.disableSafeBrowsing)
         "sslWarn" -> advanced.copy(ignoreSslWarnings = !advanced.ignoreSslWarnings)
         else -> advanced

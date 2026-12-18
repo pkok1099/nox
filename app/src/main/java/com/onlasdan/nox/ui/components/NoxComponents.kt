@@ -96,7 +96,6 @@ internal data class SheetInputCallbacks(
  * Picker callbacks for download, video, ad block and text size sheets.
  */
 internal data class SheetOptionCallbacks(
-    val onPickDownloadManager: (String) -> Unit,
     val onPickDownloadLocation: (String) -> Unit,
     val onPickVideoPlayer: (String) -> Unit,
     val onPickAdBlock: (String) -> Unit,
@@ -108,7 +107,6 @@ internal data class SheetOptionCallbacks(
  */
 internal data class SheetDisplayCallbacks(
     val onPickOrientation: (String) -> Unit,
-    val onPickLanguage: (String) -> Unit,
     val onPickFont: (String) -> Unit,
 )
 

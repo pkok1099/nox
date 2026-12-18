@@ -49,7 +49,6 @@ internal fun withSettingsNavActions(
     screenActions: BrowserScreenActions,
 ): MorphSheetContentActions =
     sheetActions.copy(
-        onOpenDownloadManager = screenActions.onOpenDownloadManager,
         onOpenDownloadLocation = screenActions.onOpenDownloadLocation,
         onOpenVideoPlayer = screenActions.onOpenVideoPlayer,
         onToggleUndoCloseTab = screenActions.onToggleUndoCloseTab,
@@ -58,7 +57,6 @@ internal fun withSettingsNavActions(
         onOpenAdvanced = { screenActions.onPushMorph(MorphSheet.Advanced) },
         onOpenProxy = { screenActions.onPushMorph(MorphSheet.ProxySettings) },
         onOpenDns = { screenActions.onPushMorph(MorphSheet.DnsSettings) },
-        onOpenLanguage = screenActions.onOpenLanguage,
         onOpenOrientation = screenActions.onOpenOrientation,
         onOpenFont = { screenActions.onPushMorph(MorphSheet.FontSettings) },
         onOpenTheme = { screenActions.onPushMorph(MorphSheet.ThemeSettings) },
@@ -124,13 +122,11 @@ internal fun withPickerActions(
         onSaveCustomSearchEngine = screenActions.onSaveCustomSearchEngine,
         onPickHomepage = screenActions.onPickHomepage,
         onSaveCustomHomepageUrl = screenActions.onSaveCustomHomepageUrl,
-        onPickDownloadManager = screenActions.onPickDownloadManager,
         onPickDownloadLocation = screenActions.onPickDownloadLocation,
         onPickVideoPlayer = screenActions.onPickVideoPlayer,
         onPickAdBlock = screenActions.onPickAdBlock,
         onPickTextSize = screenActions.onPickTextSize,
         onPickOrientation = screenActions.onPickOrientation,
-        onPickLanguage = screenActions.onPickLanguage,
         onPickFont = screenActions.onPickFont,
     )
 

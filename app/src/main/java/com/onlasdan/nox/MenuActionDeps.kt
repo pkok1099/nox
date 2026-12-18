@@ -57,7 +57,6 @@ internal val SIMPLE_MENU_ACTIONS: Map<String, (MenuActionDeps) -> Unit> =
         "Read aloud" to { deps -> deps.viewModel.readAloudHandler.startReadAloud() },
         "Save" to { deps -> deps.viewModel.savedPageHandler.saveActivePageOffline() },
         "Game mode" to { deps -> deps.viewModel.uiModeHandler.toggleGameMode() },
-        "AI" to { deps -> deps.viewModel.toastManager.showToast("Fitur AI dinonaktifkan sesuai preferensi.") },
         "History" to { deps ->
             if (deps.isAtBrowserRoot) {
                 deps.viewModel.sheetHandler.selectMorphRoot(MorphSheet.History)

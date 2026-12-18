@@ -17,9 +17,6 @@ internal fun withToggleActions1(
         onCycleUrlFieldContent = {
             screenActions.onUpdateSettings { it.copy(urlFieldContent = nextUrlFieldContent(it.urlFieldContent)) }
         },
-        onToggleColorMode = {
-            screenActions.onUpdateSettings { it.copy(colorModeAutoAdjust = !it.colorModeAutoAdjust) }
-        },
     )
 
 /** Adds the do-not-track and WebRTC toggle actions to the sheet actions. */

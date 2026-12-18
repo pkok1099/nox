@@ -49,7 +49,6 @@ internal data class InterfaceActions(
  * System actions of the settings panel body.
  */
 internal data class SystemActions(
-    val onOpenDownloadManager: () -> Unit = {},
     val onOpenDownloadLocation: () -> Unit = {},
     val onOpenVideoPlayer: () -> Unit = {},
     val onOpenDns: () -> Unit = {},
@@ -61,7 +60,6 @@ internal data class SystemActions(
  */
 internal data class SystemMoreActions(
     val onOpenAdvanced: () -> Unit = {},
-    val onOpenLanguage: () -> Unit = {},
     val onOpenOrientation: () -> Unit = {},
     val onOpenFont: () -> Unit = {},
     val onOpenAbout: () -> Unit = {},
@@ -131,7 +129,6 @@ internal fun interfaceActions(actions: SettingsScreenActions): InterfaceActions 
  */
 private fun systemActions(actions: SettingsScreenActions): SystemActions =
     SystemActions(
-        onOpenDownloadManager = actions.onOpenDownloadManager,
         onOpenDownloadLocation = actions.onOpenDownloadLocation,
         onOpenVideoPlayer = actions.onOpenVideoPlayer,
         onOpenDns = actions.onOpenDns,
@@ -144,7 +141,6 @@ private fun systemActions(actions: SettingsScreenActions): SystemActions =
 private fun systemMoreActions(actions: SettingsScreenActions): SystemMoreActions =
     SystemMoreActions(
         onOpenAdvanced = actions.onOpenAdvanced,
-        onOpenLanguage = actions.onOpenLanguage,
         onOpenOrientation = actions.onOpenOrientation,
         onOpenFont = actions.onOpenFont,
         onOpenAbout = actions.onOpenAbout,

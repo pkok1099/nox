@@ -44,19 +44,6 @@ private fun ToolbarsMiddleRows(
 }
 
 /**
- * Color mode row of the toolbars screen.
- */
-@Composable
-private fun ToolbarsColorModeRow(settings: NoxSettings, onToggleColorMode: () -> Unit) {
-    SettingsToggleRow(
-        title = "Color mode",
-        checked = settings.colorModeAutoAdjust,
-        onToggle = onToggleColorMode,
-        subtitle = "Auto-adjust warna toolbar",
-    )
-}
-
-/**
  * Displays the toolbars screen.
  */
 @Composable
@@ -66,7 +53,6 @@ public fun ToolbarsScreen(
     onToggleAutoHide: () -> Unit,
     onToggleTabBar: () -> Unit = {},
     onCycleUrlFieldContent: () -> Unit = {},
-    onToggleColorMode: () -> Unit = {},
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,
 ) {
@@ -77,7 +63,6 @@ public fun ToolbarsScreen(
             onToggleAutoHide = onToggleAutoHide,
             onToggleTabBar = onToggleTabBar,
             onCycleUrlFieldContent = onCycleUrlFieldContent,
-            onToggleColorMode = onToggleColorMode,
             inSheet = inSheet,
             onCloseSheet = onCloseSheet,
         ),
@@ -91,7 +76,6 @@ internal data class ToolbarsScreenArgs(
     val onToggleAutoHide: () -> Unit,
     val onToggleTabBar: () -> Unit,
     val onCycleUrlFieldContent: () -> Unit,
-    val onToggleColorMode: () -> Unit,
     val inSheet: Boolean = false,
     val onCloseSheet: (() -> Unit)? = null,
 )
@@ -113,6 +97,5 @@ internal fun ToolbarsScreenImpl(args: ToolbarsScreenArgs) {
                 onCycleUrlFieldContent = args.onCycleUrlFieldContent,
             )
         }
-        item { ToolbarsColorModeRow(settings = args.settings, onToggleColorMode = args.onToggleColorMode) }
     }
 }

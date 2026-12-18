@@ -120,18 +120,6 @@ internal fun CustomHomepageUrlInputContent(sheet: NoxSheet.CustomHomepageUrlInpu
 }
 
 /**
- * Content of the download manager picker sheet.
- */
-@Composable
-internal fun DownloadManagerPickerContent(sheet: NoxSheet.DownloadManagerPicker, options: SheetOptionCallbacks) {
-    OptionPickerRows(
-        options = listOf("Bawaan", "Sistem", "1DM"),
-        current = sheet.current,
-        onPick = options.onPickDownloadManager,
-    )
-}
-
-/**
  * Handles a picked custom download folder: keeps its permission and stores it.
  */
 private fun handleDownloadFolderPicked(

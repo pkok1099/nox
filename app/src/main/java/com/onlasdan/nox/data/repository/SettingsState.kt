@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import com.onlasdan.nox.data.model.DEFAULT_CONTEXT_MENU_ITEMS
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.data.model.sanitizeActiveMenuItems
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
@@ -85,11 +86,21 @@ internal class SettingsState(val dataStore: DataStore<Preferences>) {
                 runCatching { json.decodeFromString<NoxSettings>(raw) }
                     .getOrDefault(NoxSettings())
             }
-        val mergedContext = mergeMissingContextItems(base)
+        val mergedContext = sanitizeMenuItems(mergeMissingContextItems(base))
         return if (mergedContext.dynamicColorEnabled == resolvedDynamicColor) {
             mergedContext
         } else {
             mergedContext.copy(dynamicColorEnabled = resolvedDynamicColor)
+        }
+    }
+
+    /** Removes unavailable and duplicate active menu items from [settings]. */
+    private fun sanitizeMenuItems(settings: NoxSettings): NoxSettings {
+        val sanitized = sanitizeActiveMenuItems(settings.activeMenuItems)
+        return if (sanitized == settings.activeMenuItems) {
+            settings
+        } else {
+            settings.copy(activeMenuItems = sanitized)
         }
     }
 
@@ -110,11 +121,12 @@ internal class SettingsState(val dataStore: DataStore<Preferences>) {
             } else {
                 false
             }
+        val effectiveSettings = sanitizeMenuItems(settings)
         val normalized =
-            if (settings.dynamicColorEnabled == effectiveDynamic) {
-                settings
+            if (effectiveSettings.dynamicColorEnabled == effectiveDynamic) {
+                effectiveSettings
             } else {
-                settings.copy(dynamicColorEnabled = effectiveDynamic)
+                effectiveSettings.copy(dynamicColorEnabled = effectiveDynamic)
             }
         prefs[SettingsRepository.Keys.SCHEMA_VERSION] = CURRENT_SCHEMA_VERSION
         prefs[SettingsRepository.Keys.SETTINGS_JSON] = json.encodeToString(NoxSettings.serializer(), normalized)

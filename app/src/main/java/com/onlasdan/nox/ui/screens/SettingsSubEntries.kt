@@ -168,22 +168,6 @@ private fun advancedSubEntries(actions: SystemMoreActions): List<SettingEntry> =
             onClick = actions.onOpenAdvanced,
         ),
         SettingEntry(
-            id = "sub_advanced_pred_back",
-            icon = Icons.Outlined.History,
-            title = "Disable predictive back gesture",
-            keywords = "gestur kembali prediktif back",
-            testTag = "setting_sub_advanced_pred_back",
-            onClick = actions.onOpenAdvanced,
-        ),
-        SettingEntry(
-            id = "sub_advanced_custom_tabs",
-            icon = Icons.Outlined.Devices,
-            title = "Disable Custom Tabs",
-            keywords = "custom tabs",
-            testTag = "setting_sub_advanced_custom_tabs",
-            onClick = actions.onOpenAdvanced,
-        ),
-        SettingEntry(
             id = "sub_advanced_safe_browsing",
             icon = Icons.Outlined.Shield,
             title = "Disable safe browsing",
@@ -477,14 +461,6 @@ private fun toolbarsSubEntries(actions: InterfaceActions): List<SettingEntry> =
             title = "URL field content",
             keywords = "isi kolom url address bar",
             testTag = "setting_sub_toolbars_url_content",
-            onClick = actions.onOpenToolbars,
-        ),
-        SettingEntry(
-            id = "sub_toolbars_color",
-            icon = Icons.Outlined.Palette,
-            title = "Color mode",
-            keywords = "warna toolbar mode",
-            testTag = "setting_sub_toolbars_color",
             onClick = actions.onOpenToolbars,
         ),
     ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }

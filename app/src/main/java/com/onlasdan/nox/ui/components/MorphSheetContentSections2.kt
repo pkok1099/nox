@@ -97,7 +97,6 @@ internal fun MorphSheetToolbarsContent(state: MorphSheetContentState, actions: M
         onToggleAutoHide = actions.onToggleAutoHide,
         onToggleTabBar = actions.onToggleTabBar,
         onCycleUrlFieldContent = actions.onCycleUrlFieldContent,
-        onToggleColorMode = actions.onToggleColorMode,
         inSheet = true,
         onCloseSheet = actions.onCollapseAll,
     )
