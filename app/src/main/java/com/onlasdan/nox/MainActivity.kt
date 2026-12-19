@@ -123,6 +123,9 @@ public class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    // Legacy override is required to intercept external launches;
+    // the Activity Result API still routes through this method.
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun startActivityForResult(intent: Intent, requestCode: Int) {
         val external =
             clearOnExit.markExternalIntent(
@@ -140,6 +143,9 @@ public class MainActivity : ComponentActivity() {
         }
     }
 
+    // Legacy override is required to intercept external launches;
+    // the Activity Result API still routes through this method.
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun startActivityForResult(
         intent: Intent,
         requestCode: Int,
