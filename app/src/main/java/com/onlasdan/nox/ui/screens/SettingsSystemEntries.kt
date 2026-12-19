@@ -4,7 +4,6 @@ package com.onlasdan.nox.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dns
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Public
@@ -33,18 +32,10 @@ private fun proxyLabel(settings: NoxSettings): String =
     }
 
 /**
- * Download manager and location entries of the downloads section.
+ * Download location entry of the downloads section.
  */
-private fun systemDownloadManagerEntries(settings: NoxSettings, actions: SystemActions): List<SettingEntry> =
+private fun systemDownloadLocationEntries(settings: NoxSettings, actions: SystemActions): List<SettingEntry> =
     listOf(
-        SettingEntry(
-            id = "download_manager",
-            icon = Icons.Outlined.Download,
-            title = "Download manager",
-            value = settings.downloadManager,
-            testTag = "setting_download_manager",
-            onClick = actions.onOpenDownloadManager,
-        ),
         SettingEntry(
             id = "download_location",
             icon = Icons.Outlined.Folder,
@@ -99,7 +90,7 @@ private fun systemProxyEntry(settings: NoxSettings, actions: SystemActions): Lis
  */
 internal fun systemDownloadEntries(settings: NoxSettings, actions: SystemActions): List<SettingEntry> =
     (
-        systemDownloadManagerEntries(settings = settings, actions = actions) +
+        systemDownloadLocationEntries(settings = settings, actions = actions) +
             systemMediaEntries(settings = settings, actions = actions) +
             systemProxyEntry(settings = settings, actions = actions)
     ).map { it.copy(section = "Downloads & system") }

@@ -826,18 +826,6 @@ public sealed interface NoxSheet {
     ) : NoxSheet
 
     /**
-     * The download manager picker.
-     */
-    public data class DownloadManagerPicker(
-        /**
-         * The current of the download manager picker.
-         */
-        val current: String,
-        override val title: String = "Download manager",
-        override val subtitle: String? = null,
-    ) : NoxSheet
-
-    /**
      * The download location picker.
      */
     public data class DownloadLocationPicker(
@@ -926,18 +914,6 @@ public sealed interface NoxSheet {
          */
         val current: String,
         override val title: String = "Orientation",
-        override val subtitle: String? = null,
-    ) : NoxSheet
-
-    /**
-     * The language picker.
-     */
-    public data class LanguagePicker(
-        /**
-         * The current of the language picker.
-         */
-        val current: String,
-        override val title: String = "Language",
         override val subtitle: String? = null,
     ) : NoxSheet
 

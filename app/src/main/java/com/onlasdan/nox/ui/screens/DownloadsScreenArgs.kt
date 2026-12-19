@@ -138,7 +138,7 @@ private fun ColumnScope.DownloadsList(state: DownloadsScreenState) {
                 .padding(horizontal = 16.dp),
     ) {
         Text(
-            text = "Pengelola unduhan: ${state.settings.downloadManager} · Lokasi: ${state.settings.downloadLocation}",
+            text = "Lokasi: ${state.settings.downloadLocation}",
             style = MaterialTheme.typography.bodyMedium,
             color = colors.muted,
             modifier = Modifier.padding(bottom = 8.dp),

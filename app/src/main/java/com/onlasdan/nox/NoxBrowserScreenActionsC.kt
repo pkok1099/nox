@@ -77,7 +77,6 @@ internal fun BrowserScreenActions.withPickersAActions(viewModel: BrowserViewMode
             )
         },
         onSaveCustomSearchEngine = viewModel.searchSettingsHandler::addCustomSearchEngine,
-        onPickDownloadManager = viewModel.downloadSettingsHandler::selectDownloadManager,
     )
 
 @Composable
@@ -95,7 +94,6 @@ internal fun BrowserScreenActions.withPickersBActions(viewModel: BrowserViewMode
         },
         onPickTextSize = viewModel.displaySettingsHandler::selectTextSizePercent,
         onPickOrientation = viewModel.displaySettingsHandler::selectOrientation,
-        onPickLanguage = viewModel.displaySettingsHandler::selectLanguage,
         onPickFont = viewModel.displaySettingsHandler::selectFont,
     )
 }

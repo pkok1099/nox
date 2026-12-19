@@ -159,13 +159,12 @@ private fun MorphSheetPickerBody(
                     inputs = SheetInputCallbacks(onSaveCustomSearchEngine, onSaveCustomHomepageUrl, onPickHomepage),
                     options =
                         SheetOptionCallbacks(
-                            onPickDownloadManager,
                             onPickDownloadLocation,
                             onPickVideoPlayer,
                             onPickAdBlock,
                             onPickTextSize,
                         ),
-                    display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
+                    display = SheetDisplayCallbacks(onPickOrientation, onPickFont),
                 )
             },
     )

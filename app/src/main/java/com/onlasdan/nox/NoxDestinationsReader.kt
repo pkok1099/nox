@@ -40,9 +40,6 @@ internal fun ToolbarsDestination(viewModel: BrowserViewModel, navController: Nav
         onCycleUrlFieldContent = {
             viewModel.state.updateSettings { it.copy(urlFieldContent = cycleUrlFieldContent(it.urlFieldContent)) }
         },
-        onToggleColorMode = {
-            viewModel.state.updateSettings { it.copy(colorModeAutoAdjust = !it.colorModeAutoAdjust) }
-        },
     )
 }
 

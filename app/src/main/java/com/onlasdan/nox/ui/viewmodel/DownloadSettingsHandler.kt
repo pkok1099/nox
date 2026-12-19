@@ -18,17 +18,6 @@ internal class DownloadSettingsHandler(
     private val sheetHandler: SheetHandler,
 ) {
     /**
-     * Performs the select download manager operation.
-     * @param choice the choice.
-     */
-    public fun selectDownloadManager(choice: String) {
-        state.scope.launch {
-            state.repository.updateSettings { it.copy(downloadManager = choice) }
-        }
-        sheetHandler.popSheet()
-    }
-
-    /**
      * Performs the select download location operation.
      * @param choice the choice.
      */

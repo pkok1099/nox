@@ -304,7 +304,7 @@ public data class SiteConfig(
      */
     val adBlocking: Boolean = true,
     /**
-     * Whether it has clipboard allowed.
+     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
      */
     val clipboardAllowed: Boolean = true,
     /**
@@ -328,7 +328,7 @@ public data class SiteConfig(
      */
     val pageRedirectionMode: String = POPUP_MODE_ASK_FIRST_LABEL,
     /**
-     * Whether it has vibrate allowed.
+     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
      */
     val vibrateAllowed: Boolean = false,
     /**
@@ -374,11 +374,11 @@ public data class AdvancedSettings(
      */
     val enableWebpageDebugging: Boolean = false,
     /**
-     * Whether it has disable predictive back gesture.
+     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
      */
     val disablePredictiveBackGesture: Boolean = true,
     /**
-     * Whether it has disable custom tabs.
+     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
      */
     val disableCustomTabs: Boolean = false,
     /**
@@ -527,7 +527,7 @@ public data class CustomizationSettings(
      */
     val searchPartShow: Boolean = true,
     /**
-     * The custom css of the customization.
+     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
      */
     val customCss: String = "",
 )
@@ -739,7 +739,7 @@ public data class NoxSettings(
      */
     val customHomepageUrl: String = "https://developer.android.com",
     /**
-     * The download manager of the nox.
+     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
      */
     val downloadManager: String = "Bawaan",
     /**
@@ -791,7 +791,7 @@ public data class NoxSettings(
      */
     val urlFieldContent: UrlFieldContent = UrlFieldContent.DOMAIN,
     /**
-     * Whether it has color mode auto adjust.
+     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
      */
     val colorModeAutoAdjust: Boolean = true,
     /**
@@ -895,9 +895,9 @@ public data class NoxSettings(
      */
     val customDohUrl: String = "",
     /**
-     * The language of the nox.
+     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
      */
-    val language: String = "English",
+    val language: String = "Indonesian",
     /**
      * The orientation of the nox.
      */
@@ -1049,7 +1049,6 @@ public object NoxDefaults {
             "Read aloud",
             "Reload",
             "Reader mode",
-            "AI",
             "Save",
             "Saved pages",
             "Text size",
@@ -1084,6 +1083,18 @@ public val DEFAULT_MVP_MENU_ITEMS: List<String> =
         "Tools",
         "Settings",
     )
+
+/**
+ * Removes unknown and duplicate menu labels from [items], falling back to
+ * [DEFAULT_MVP_MENU_ITEMS] when nothing valid remains.
+ * @param items the active menu labels to sanitize.
+ * @return the sanitized active menu labels.
+ */
+public fun sanitizeActiveMenuItems(items: List<String>): List<String> {
+    val knownItems = NoxDefaults.allCustomizeMenuItems.toSet()
+    val sanitized = items.filter { it in knownItems }.distinct()
+    return sanitized.ifEmpty { DEFAULT_MVP_MENU_ITEMS }
+}
 
 /**
  * The list of default context menu items.

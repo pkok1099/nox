@@ -103,11 +103,6 @@ internal fun SettingsScreenActions.withNavigationDActions(
                 ),
             )
         },
-        onOpenDownloadManager = {
-            viewModel.sheetHandler.pushSheet(
-                NoxSheet.DownloadManagerPicker(settings.downloadManager),
-            )
-        },
     )
 
 internal fun SettingsScreenActions.withNavigationEActions(
@@ -138,9 +133,6 @@ internal fun SettingsScreenActions.withNavigationFActions(
     settings: NoxSettings,
 ): SettingsScreenActions =
     copy(
-        onOpenLanguage = {
-            viewModel.sheetHandler.pushSheet(NoxSheet.LanguagePicker(settings.language))
-        },
         onOpenOrientation = {
             viewModel.sheetHandler.pushSheet(NoxSheet.OrientationPicker(settings.orientation))
         },

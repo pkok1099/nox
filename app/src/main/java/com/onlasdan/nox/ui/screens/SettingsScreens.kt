@@ -150,10 +150,6 @@ public data class SettingsScreenActions(
      */
     public val onOpenSearchEngine: () -> Unit = {},
     /**
-     * Callback invoked when open download manager.
-     */
-    public val onOpenDownloadManager: () -> Unit = {},
-    /**
      * Callback invoked when open download location.
      */
     public val onOpenDownloadLocation: () -> Unit = {},
@@ -185,10 +181,6 @@ public data class SettingsScreenActions(
      * Callback invoked when open dns.
      */
     public val onOpenDns: () -> Unit = {},
-    /**
-     * Callback invoked when open language.
-     */
-    public val onOpenLanguage: () -> Unit = {},
     /**
      * Callback invoked when open orientation.
      */
@@ -244,8 +236,6 @@ private fun AdvancedToggleRows(settings: NoxSettings, onToggle: (String) -> Unit
         listOf(
             Triple("saveData", "Save data", adv.saveData),
             Triple("webdebug", "Enable webpage debugging", adv.enableWebpageDebugging),
-            Triple("predBack", "Disable predictive back gesture", adv.disablePredictiveBackGesture),
-            Triple("customTabs", "Disable Custom Tabs", adv.disableCustomTabs),
             Triple("safeBrowsing", "Disable safe browsing", adv.disableSafeBrowsing),
             Triple("sslWarn", "Ignore SSL certificate warnings", adv.ignoreSslWarnings),
         )

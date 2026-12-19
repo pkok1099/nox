@@ -80,7 +80,6 @@ private fun sheetStackInputCallbacks(viewModel: BrowserViewModel): SheetInputCal
 /** The option sheet callbacks for the bottom sheet stack overlay. */
 private fun sheetStackOptionCallbacks(viewModel: BrowserViewModel, settings: NoxSettings): SheetOptionCallbacks =
     SheetOptionCallbacks(
-        onPickDownloadManager = viewModel.downloadSettingsHandler::selectDownloadManager,
         onPickDownloadLocation = viewModel.downloadSettingsHandler::selectDownloadLocation,
         onPickVideoPlayer = viewModel.downloadSettingsHandler::selectVideoPlayer,
         onPickAdBlock = { choice -> handleSheetAdBlockPick(viewModel, choice, settings) },
@@ -91,7 +90,6 @@ private fun sheetStackOptionCallbacks(viewModel: BrowserViewModel, settings: Nox
 private fun sheetStackDisplayCallbacks(viewModel: BrowserViewModel): SheetDisplayCallbacks =
     SheetDisplayCallbacks(
         onPickOrientation = viewModel.displaySettingsHandler::selectOrientation,
-        onPickLanguage = viewModel.displaySettingsHandler::selectLanguage,
         onPickFont = viewModel.displaySettingsHandler::selectFont,
     )
 

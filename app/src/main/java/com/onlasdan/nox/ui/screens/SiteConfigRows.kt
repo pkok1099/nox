@@ -42,16 +42,11 @@ private fun SiteConfigCookieRows(siteConfig: SiteConfig, actions: SiteConfigActi
 }
 
 /**
- * Clipboard and open-app rows of the site config screen.
+ * Open-app row of the site config screen.
  */
 @Composable
-private fun SiteConfigClipboardRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
+private fun SiteConfigOpenAppRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     val updateConfig = actions.onUpdateSiteConfig
-    SettingsValueRow(
-        title = "Clipboard",
-        value = allowedLabel(siteConfig.clipboardAllowed),
-        onClick = { updateConfig { it.copy(clipboardAllowed = !it.clipboardAllowed) } },
-    )
     SettingsValueRow(
         title = "Open app",
         value = siteConfig.openAppMode,
@@ -65,7 +60,7 @@ private fun SiteConfigClipboardRows(siteConfig: SiteConfig, actions: SiteConfigA
 @Composable
 internal fun SiteConfigPrivacyRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     SiteConfigCookieRows(siteConfig = siteConfig, actions = actions)
-    SiteConfigClipboardRows(siteConfig = siteConfig, actions = actions)
+    SiteConfigOpenAppRows(siteConfig = siteConfig, actions = actions)
 }
 
 /**
@@ -103,11 +98,6 @@ private fun SiteConfigPagePermissionRows(siteConfig: SiteConfig, actions: SiteCo
         onClick = {
             updateConfig { it.copy(pageRedirectionMode = nextMode(it.pageRedirectionMode, SITE_CONFIG_ASK_MODES)) }
         },
-    )
-    SettingsValueRow(
-        title = "Vibrate",
-        value = allowedLabel(siteConfig.vibrateAllowed),
-        onClick = { updateConfig { it.copy(vibrateAllowed = !it.vibrateAllowed) } },
     )
     SettingsValueRow(
         title = "Go back without reloading",

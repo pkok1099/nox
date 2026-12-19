@@ -5,7 +5,6 @@ package com.onlasdan.nox.ui.screens
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Verified
@@ -16,9 +15,9 @@ import com.onlasdan.nox.BuildConfig
 import com.onlasdan.nox.data.model.NoxSettings
 
 /**
- * Advanced and language entries of the downloads section.
+ * Advanced entry of the downloads section.
  */
-private fun systemAdvancedEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
+private fun systemAdvancedEntries(actions: SystemMoreActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "advanced",
@@ -27,15 +26,6 @@ private fun systemAdvancedEntries(settings: NoxSettings, actions: SystemMoreActi
             keywords = "lanjutan sniffer developer",
             testTag = "setting_advanced",
             onClick = actions.onOpenAdvanced,
-        ),
-        SettingEntry(
-            id = "language",
-            icon = Icons.Outlined.Language,
-            title = "Language",
-            value = settings.language,
-            keywords = "bahasa",
-            testTag = "setting_language",
-            onClick = actions.onOpenLanguage,
         ),
     )
 
@@ -69,7 +59,7 @@ private fun systemAppearanceEntries(settings: NoxSettings, actions: SystemMoreAc
  */
 internal fun systemGeneralEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
     (
-        systemAdvancedEntries(settings = settings, actions = actions) +
+        systemAdvancedEntries(actions = actions) +
             systemAppearanceEntries(settings = settings, actions = actions)
     ).map { it.copy(section = "Downloads & system") }
 

@@ -85,18 +85,6 @@ internal fun OrientationPickerContent(sheet: NoxSheet.OrientationPicker, display
 }
 
 /**
- * Content of the language picker sheet.
- */
-@Composable
-internal fun LanguagePickerContent(sheet: NoxSheet.LanguagePicker, display: SheetDisplayCallbacks) {
-    OptionPickerRows(
-        options = listOf("Indonesian", "English"),
-        current = sheet.current,
-        onPick = display.onPickLanguage,
-    )
-}
-
-/**
  * Content of the font picker sheet.
  */
 @Composable
