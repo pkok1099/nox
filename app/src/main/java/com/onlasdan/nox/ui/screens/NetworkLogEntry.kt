@@ -107,7 +107,7 @@ private fun NetworkLogEntryMethodText(entry: NetworkLogEntry) {
     Text(
         text =
             if (entry.blocked) {
-                stringResource(R.string.data_network_log_blocked_badge)
+                stringResource(R.string.data_network_log_blocked_badge).uppercase()
             } else {
                 entry.method
             },
