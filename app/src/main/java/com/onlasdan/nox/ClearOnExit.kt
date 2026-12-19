@@ -1,5 +1,6 @@
 package com.onlasdan.nox
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -206,7 +207,13 @@ internal class ClearOnExitCoordinator {
         return true
     }
 
-    /** Returns whether [intent] targets another app or the system resolver. */
+    /**
+     * Returns whether [intent] targets another app or the system resolver.
+     *
+     * Package visibility may return null; null is treated as external (fail-safe) so clear never
+     * runs for unresolved launches. We deliberately avoid broad `<queries>` declarations.
+     */
+    @SuppressLint("QueryPermissionsNeeded")
     private fun isExternalIntent(
         intent: Intent,
         packageName: String,
