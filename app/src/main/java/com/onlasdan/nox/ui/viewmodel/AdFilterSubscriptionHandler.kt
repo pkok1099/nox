@@ -26,7 +26,7 @@ private const val ONE_WEEK_MILLIS = 7L * 24L * 60 * 60 * 1000
 private const val ONE_HOUR_MILLIS = 60L * 60 * 1000
 private const val FILTER_AUTO_UPDATE_INITIAL_DELAY_MS = 10_000L
 
-private fun isOnUnmeteredWifi(application: Application): Boolean {
+internal fun isOnUnmeteredWifi(application: Application): Boolean {
     val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     val network = cm?.activeNetwork
     val caps = network?.let { cm.getNetworkCapabilities(it) }
