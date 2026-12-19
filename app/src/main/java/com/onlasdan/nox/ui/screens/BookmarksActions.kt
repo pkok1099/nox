@@ -108,9 +108,10 @@ private fun bookmarkSplitChevronRotation(expanded: Boolean): Float {
 @Composable
 private fun Modifier.bookmarkSplitMenuButtonModifier(expanded: Boolean): Modifier {
     val stateLabel = stringResource(expandedStateLabelRes(expanded = expanded))
+    val moreOptionsLabel = stringResource(R.string.data_bookmarks_more_options)
     return semantics {
         stateDescription = stateLabel
-        contentDescription = "Opsi bookmark lainnya"
+        contentDescription = moreOptionsLabel
     }.testTag("bookmarks_split_menu_button")
 }
 
@@ -135,7 +136,7 @@ private fun BookmarksSplitMenu(state: BookmarksScreenState) {
 @Composable
 private fun BookmarksSplitMenuAddItem(state: BookmarksScreenState) {
     DropdownMenuItem(
-        text = { Text("Tambah URL favorit") },
+        text = { Text(stringResource(R.string.drawer_add_favorite_url)) },
         leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
         onClick = {
             state.splitMenuExpanded.value = false

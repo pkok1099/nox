@@ -119,7 +119,11 @@ private fun DownloadsSysAction() {
             }
         },
     ) {
-        Text("Sistem", color = colors.accentLabel, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(R.string.data_downloads_system),
+            color = colors.accentLabel,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -128,7 +132,6 @@ private fun DownloadsSysAction() {
  */
 @Composable
 private fun ColumnScope.DownloadsList(state: DownloadsScreenState) {
-    val colors = LocalNoxColors.current
     Column(
         modifier =
             Modifier
@@ -137,14 +140,30 @@ private fun ColumnScope.DownloadsList(state: DownloadsScreenState) {
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
     ) {
-        Text(
-            text = "Lokasi: ${state.settings.downloadLocation}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.muted,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
+        DownloadsLocationText(state.settings.downloadLocation)
         DownloadsRefreshList(state)
     }
+}
+
+/**
+ * Displays the download location line of the downloads screen.
+ */
+@Composable
+private fun DownloadsLocationText(location: String) {
+    val colors = LocalNoxColors.current
+    val locationRes = downloadLocationLabelRes(location)
+    val locationLabel =
+        if (locationRes != null) {
+            stringResource(locationRes)
+        } else {
+            location
+        }
+    Text(
+        text = stringResource(R.string.data_downloads_location, locationLabel),
+        style = MaterialTheme.typography.bodyMedium,
+        color = colors.muted,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }
 
 /**
@@ -153,9 +172,10 @@ private fun ColumnScope.DownloadsList(state: DownloadsScreenState) {
 @Composable
 private fun ColumnScope.DownloadsRefreshList(state: DownloadsScreenState) {
     val ext = LocalExtendedFeatures.current
+    val refreshLabel = stringResource(R.string.downloads_title)
     PullToRefreshBox(
         isRefreshing = ext.state.isRefreshingLocalData,
-        onRefresh = { ext.actions.onRefreshLocalData("Unduhan") },
+        onRefresh = { ext.actions.onRefreshLocalData(refreshLabel) },
         modifier =
             Modifier
                 .weight(1f)
@@ -199,13 +219,13 @@ private fun DownloadsEmptyList() {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "Belum ada unduhan",
+            stringResource(R.string.data_downloads_empty_title),
             style = MaterialTheme.typography.titleMedium,
             color = colors.ink,
             textAlign = TextAlign.Center,
         )
         Text(
-            "File yang diunduh dari halaman web akan tampil di sini.",
+            stringResource(R.string.data_downloads_empty_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.muted,
             textAlign = TextAlign.Center,
@@ -219,10 +239,17 @@ private fun DownloadsEmptyList() {
 @Composable
 private fun DownloadsListItem(dl: DownloadEntity, state: DownloadsScreenState) {
     val colors = LocalNoxColors.current
+    val statusRes = downloadStatusLabelRes(dl.status)
+    val statusLabel =
+        if (statusRes != null) {
+            stringResource(statusRes)
+        } else {
+            dl.status
+        }
     NoxRowItem(
         title = dl.fileName,
         subtitle = UrlHelper.formatBytes(dl.sizeBytes),
-        value = dl.status,
+        value = statusLabel,
         leadingIcon = Icons.Outlined.Description,
         onClick = { state.onDownloadClick(dl) },
         colors = colors,

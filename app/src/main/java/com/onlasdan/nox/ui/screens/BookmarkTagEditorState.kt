@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.BookmarkEntity
 
 /**
@@ -44,12 +46,21 @@ internal fun rememberBookmarkCurrentTags(rawInput: String): List<String> =
  * Remembers the bookmark tag suggestions.
  */
 @Composable
-internal fun rememberBookmarkTagSuggestions(existingTags: List<String>): List<String> =
-    remember(existingTags) {
-        val presets = listOf("Kerja", "Belajar", "Berita", "Referensi", "Hiburan", "Belanja")
+internal fun rememberBookmarkTagSuggestions(existingTags: List<String>): List<String> {
+    val presets =
+        listOf(
+            stringResource(R.string.data_tag_preset_work),
+            stringResource(R.string.data_tag_preset_study),
+            stringResource(R.string.data_tag_preset_news),
+            stringResource(R.string.data_tag_preset_reference),
+            stringResource(R.string.data_tag_preset_entertainment),
+            stringResource(R.string.data_tag_preset_shopping),
+        )
+    return remember(existingTags, presets) {
         com.onlasdan.nox.data.local
             .normalizeBookmarkTags(existingTags + presets)
     }
+}
 
 /**
  * Displays the bookmark tag editor content.
@@ -65,7 +76,7 @@ internal fun BookmarkTagEditorContent(bookmark: BookmarkEntity, editorState: Boo
         )
         BookmarkTagInputField(editorState)
         Text(
-            text = "Pilih cepat",
+            text = stringResource(R.string.data_bookmarks_tag_editor_quick_pick),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -81,8 +92,8 @@ private fun BookmarkTagInputField(editorState: BookmarkTagEditorState) {
     OutlinedTextField(
         value = editorState.rawInput,
         onValueChange = { editorState.onRawInputChange(it) },
-        label = { Text("Pisahkan dengan koma") },
-        placeholder = { Text("mis. Kerja, Referensi") },
+        label = { Text(stringResource(R.string.data_bookmarks_tag_editor_input_label)) },
+        placeholder = { Text(stringResource(R.string.data_bookmarks_tag_editor_input_placeholder)) },
         singleLine = false,
         maxLines = 3,
         modifier =
@@ -115,7 +126,7 @@ private fun BookmarkTagSuggestionChips(editorState: BookmarkTagEditorState) {
                         }
                     editorState.onRawInputChange(next.joinToString(", "))
                 },
-                label = { Text("#$tag") },
+                label = { Text(stringResource(R.string.data_bookmarks_tag_label, tag)) },
             )
         }
     }
@@ -130,7 +141,7 @@ internal fun BookmarkTagEditorConfirmButton(editorState: BookmarkTagEditorState,
         onClick = { onSave(editorState.currentTags) },
         modifier = Modifier.testTag("bookmark_tags_save_button"),
     ) {
-        Text("Simpan")
+        Text(stringResource(R.string.action_save))
     }
 }
 
@@ -140,6 +151,6 @@ internal fun BookmarkTagEditorConfirmButton(editorState: BookmarkTagEditorState,
 @Composable
 internal fun BookmarkTagEditorDismissButton(onDismiss: () -> Unit) {
     TextButton(onClick = onDismiss) {
-        Text("Batal")
+        Text(stringResource(R.string.action_cancel))
     }
 }

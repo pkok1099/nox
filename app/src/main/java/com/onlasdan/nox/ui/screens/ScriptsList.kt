@@ -105,6 +105,7 @@ private fun ScriptsEmptyTexts() {
 @Composable
 private fun ScriptCard(script: UserScriptEntity, actions: ScriptCardActions) {
     val colors = LocalNoxColors.current
+    val deleteLabel = stringResource(R.string.data_scripts_delete)
     Surface(
         shape = RoundedCornerShape(4.dp),
         color = colors.softSurface,
@@ -121,7 +122,7 @@ private fun ScriptCard(script: UserScriptEntity, actions: ScriptCardActions) {
                 modifier = Modifier.weight(1f),
             )
             ScriptCardToggle(script = script, actions = actions)
-            DeleteIconButton(description = "Hapus script", onClick = actions.onDeleteScript)
+            DeleteIconButton(description = deleteLabel, onClick = actions.onDeleteScript)
         }
     }
 }
@@ -153,7 +154,7 @@ private fun ScriptCardTexts(
             color = colors.ink,
         )
         Text(
-            text = "@match ${script.matchPattern}",
+            text = stringResource(R.string.data_scripts_match_meta, script.matchPattern),
             fontFamily = JetBrainsMono,
             fontSize = 12.sp,
             color = colors.muted,

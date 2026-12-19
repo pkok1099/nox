@@ -17,10 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.SniffedCategory
 import com.onlasdan.nox.ui.state.SniffedResource
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -29,13 +31,14 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 @Composable
 internal fun SniffedResourceCardHeader(item: SniffedResource) {
     val colors = LocalNoxColors.current
+    val fallbackTitle = stringResource(sniffedCategoryLabelRes(item.category))
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SniffedCategoryChip(item.category)
         Text(
-            text = item.title.ifBlank { item.category.label },
+            text = item.title.ifBlank { fallbackTitle },
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = colors.ink,
@@ -50,12 +53,13 @@ internal fun SniffedResourceCardHeader(item: SniffedResource) {
 @Composable
 private fun SniffedCategoryChip(category: SniffedCategory) {
     val colors = LocalNoxColors.current
+    val label = stringResource(sniffedCategoryLabelRes(category))
     Surface(
         shape = RoundedCornerShape(4.dp),
         color = colors.accentSoft,
     ) {
         Text(
-            text = category.label.uppercase(),
+            text = label.uppercase(),
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = colors.accentLabel,
@@ -68,22 +72,22 @@ private fun SniffedCategoryChip(category: SniffedCategory) {
 @Composable
 internal fun SniffedResourceCardActions(item: SniffedResource, actions: SnifferResourceActions) {
     val colors = LocalNoxColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.End,
-    ) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         if (item.category == SniffedCategory.VIDEO || item.category == SniffedCategory.AUDIO) {
-            SniffedAccentActionButton(Icons.Outlined.PlayCircle, "Putar eksternal") { actions.onPlayExternal(item) }
+            SniffedAccentActionButton(
+                Icons.Outlined.PlayCircle,
+                stringResource(R.string.data_sniffer_play_external),
+            ) { actions.onPlayExternal(item) }
         }
         SniffedPlainActionButton(
             Icons.Outlined.ContentCopy,
-            "Salin URL",
+            stringResource(R.string.data_sniffer_copy_url),
             onClick = { actions.onCopyUrl(item.url) },
             iconSize = 18.dp,
         )
         SniffedPlainActionButton(
             Icons.Outlined.Download,
-            "Unduh",
+            stringResource(R.string.data_webdav_download),
             onClick = { actions.onDownloadResource(item) },
         )
     }

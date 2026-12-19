@@ -20,9 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.network.AdBlockerEngine
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
@@ -43,7 +45,7 @@ private fun AdBlockingSubscriptionsHeaderRow(onShowAddSubDialog: () -> Unit, col
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Filter subscriptions (Adblock Plus)",
+            text = stringResource(R.string.data_adblocking_subscriptions_title),
             style = MaterialTheme.typography.titleSmall,
             color = colors.ink,
             fontWeight = FontWeight.SemiBold,
@@ -53,7 +55,11 @@ private fun AdBlockingSubscriptionsHeaderRow(onShowAddSubDialog: () -> Unit, col
             onClick = onShowAddSubDialog,
             modifier = Modifier.testTag("adblock_add_subscription_button"),
         ) {
-            Text("+ Tambah URL", color = colors.accentLabel, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(R.string.data_adblocking_add_url),
+                color = colors.accentLabel,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -63,7 +69,7 @@ private fun AdBlockingSubscriptionsHeaderRow(onShowAddSubDialog: () -> Unit, col
 private fun AdBlockingUpdatingText(state: AdBlockingScreenState, colors: NoxColors) {
     if (state.isUpdatingFilters) {
         Text(
-            text = "Mengunduh daftar filter…",
+            text = stringResource(R.string.data_adblocking_downloading_filters),
             fontSize = 12.sp,
             color = colors.accentLabel,
             fontWeight = FontWeight.Medium,
@@ -116,8 +122,11 @@ private fun AdBlockingPresetChip(preset: AdBlockingPreset, onAdd: () -> Unit) {
 /** The label of an ad blocking preset chip. */
 @Composable
 private fun AdBlockingPresetChipLabel(preset: AdBlockingPreset, textColor: Color) {
+    val labelRes =
+        R.string.data_adblocking_preset_added.takeIf { preset.alreadyAdded }
+            ?: R.string.data_adblocking_preset_add
     Text(
-        text = "✓ ${preset.name}".takeIf { preset.alreadyAdded } ?: "+ ${preset.name}",
+        text = stringResource(labelRes, preset.name),
         fontSize = 12.sp,
         color = textColor,
         modifier =

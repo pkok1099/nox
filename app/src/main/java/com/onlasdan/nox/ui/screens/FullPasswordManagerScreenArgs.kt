@@ -178,9 +178,10 @@ private fun ColumnScope.PasswordManagerRefreshBox(
     showers: PasswordDialogShowers,
 ) {
     val ext = LocalExtendedFeatures.current
+    val refreshLabel = stringResource(R.string.vault_password_label)
     PullToRefreshBox(
         isRefreshing = ext.state.isRefreshingLocalData,
-        onRefresh = { ext.actions.onRefreshLocalData("Kata sandi") },
+        onRefresh = { ext.actions.onRefreshLocalData(refreshLabel) },
         modifier =
             Modifier
                 .weight(1f)
@@ -198,7 +199,7 @@ private fun ColumnScope.PasswordManagerRefreshBox(
 private fun PasswordManagerHeader(chrome: ScreenChrome, showers: PasswordDialogShowers) {
     NoxAdaptiveHeader(
         inSheet = chrome.inSheet,
-        title = "Password manager",
+        title = stringResource(R.string.data_password_manager_title),
         onBack = chrome.onBack,
         onCloseSheet = chrome.onCloseSheet,
         content = { PasswordAddButton(showers.onShowAdd) },

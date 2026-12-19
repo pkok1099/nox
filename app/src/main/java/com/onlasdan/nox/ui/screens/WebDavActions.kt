@@ -26,9 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
 import com.onlasdan.nox.ui.components.NoxCheckboxRow
@@ -52,7 +54,7 @@ internal fun ColumnScope.WebDavFormActions(form: WebDavForm, ops: WebDavSyncOps)
         },
         modifier = Modifier.align(Alignment.End),
     ) {
-        Text("Simpan pengaturan WebDAV", color = LocalNoxColors.current.accentLabel)
+        Text(stringResource(R.string.data_webdav_save_config), color = LocalNoxColors.current.accentLabel)
     }
 }
 
@@ -60,9 +62,20 @@ internal fun ColumnScope.WebDavFormActions(form: WebDavForm, ops: WebDavSyncOps)
 @Composable
 private fun WebDavStatusText(cfg: WebDavSyncSettings) {
     val colors = LocalNoxColors.current
-    val syncTime = " · ${formatTimestamp(cfg.lastSyncAt)}".takeIf { cfg.lastSyncAt > 0L } ?: ""
+    val statusLabel =
+        lastSyncStatusLabelRes(cfg.lastSyncStatus)?.let { stringResource(it) } ?: cfg.lastSyncStatus
+    val statusText =
+        if (cfg.lastSyncAt > 0L) {
+            stringResource(
+                R.string.data_webdav_status_with_time,
+                statusLabel,
+                formatTimestamp(cfg.lastSyncAt),
+            )
+        } else {
+            stringResource(R.string.data_webdav_status, statusLabel)
+        }
     Text(
-        text = "Status: ${cfg.lastSyncStatus}$syncTime",
+        text = statusText,
         fontSize = 12.sp,
         color = colors.muted,
     )
@@ -98,9 +111,9 @@ private fun WebDavUploadButtonLabel(isSyncing: Boolean) {
     Text(
         text =
             if (isSyncing) {
-                "Sync…"
+                stringResource(R.string.data_webdav_syncing)
             } else {
-                "Unggah"
+                stringResource(R.string.data_webdav_upload)
             },
     )
 }
@@ -120,7 +133,7 @@ private fun RowScope.WebDavDownloadButton(form: WebDavForm, ops: WebDavSyncOps) 
     ) {
         Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Unduh")
+        Text(stringResource(R.string.data_webdav_download))
     }
 }
 
@@ -129,15 +142,13 @@ private fun RowScope.WebDavDownloadButton(form: WebDavForm, ops: WebDavSyncOps) 
 internal fun WebDavBackupSection(ops: WebDavSyncOps) {
     val colors = LocalNoxColors.current
     Text(
-        text = "Backup & Restore Lokal",
+        text = stringResource(R.string.data_webdav_local_backup_title),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
         color = colors.ink,
     )
     Text(
-        text =
-            "Pilih jenis data yang disertakan dalam satu file JSON. " +
-                "Kata sandi tersimpan hanya dalam bentuk terenkripsi.",
+        text = stringResource(R.string.data_webdav_local_backup_subtitle),
         fontSize = 12.sp,
         color = colors.muted,
     )
@@ -152,57 +163,57 @@ private fun WebDavBackupSelectionCheckboxes(ops: WebDavSyncOps) {
     val selection = ops.backupSelection.value
     val update = { next: FullBackupSelection -> ops.backupSelection.value = next }
     NoxCheckboxRow(
-        label = "Favorites",
+        label = stringResource(R.string.section_favorites),
         checked = selection.favorites,
         onToggle = { update(selection.copy(favorites = !selection.favorites)) },
     )
     NoxCheckboxRow(
-        label = "Bookmarks",
+        label = stringResource(R.string.bookmarks_bookmark),
         checked = selection.bookmarks,
         onToggle = { update(selection.copy(bookmarks = !selection.bookmarks)) },
     )
     NoxCheckboxRow(
-        label = "Settings",
+        label = stringResource(R.string.action_settings),
         checked = selection.settings,
         onToggle = { update(selection.copy(settings = !selection.settings)) },
     )
     NoxCheckboxRow(
-        label = "Scripts",
+        label = stringResource(R.string.data_scripts_title),
         checked = selection.scripts,
         onToggle = { update(selection.copy(scripts = !selection.scripts)) },
     )
     NoxCheckboxRow(
-        label = "Ad filters",
+        label = stringResource(R.string.data_webdav_ad_filters),
         checked = selection.adFilters,
         onToggle = { update(selection.copy(adFilters = !selection.adFilters)) },
     )
     NoxCheckboxRow(
-        label = "History",
+        label = stringResource(R.string.history_title),
         checked = selection.history,
         onToggle = { update(selection.copy(history = !selection.history)) },
     )
     NoxCheckboxRow(
-        label = "Tabs",
+        label = stringResource(R.string.tabs_title),
         checked = selection.tabs,
         onToggle = { update(selection.copy(tabs = !selection.tabs)) },
     )
     NoxCheckboxRow(
-        label = "Downloads",
+        label = stringResource(R.string.downloads_title),
         checked = selection.downloads,
         onToggle = { update(selection.copy(downloads = !selection.downloads)) },
     )
     NoxCheckboxRow(
-        label = "Saved passwords",
+        label = stringResource(R.string.data_webdav_saved_passwords),
         checked = selection.savedPasswords,
         onToggle = { update(selection.copy(savedPasswords = !selection.savedPasswords)) },
     )
     NoxCheckboxRow(
-        label = "Saved pages",
+        label = stringResource(R.string.data_saved_pages_title),
         checked = selection.savedPages,
         onToggle = { update(selection.copy(savedPages = !selection.savedPages)) },
     )
     NoxCheckboxRow(
-        label = "Search history",
+        label = stringResource(R.string.data_webdav_search_history),
         checked = selection.searchHistory,
         onToggle = { update(selection.copy(searchHistory = !selection.searchHistory)) },
     )
@@ -212,8 +223,8 @@ private fun WebDavBackupSelectionCheckboxes(ops: WebDavSyncOps) {
 @Composable
 private fun WebDavExportRow(ops: WebDavSyncOps) {
     NoxRowItem(
-        title = "Export data",
-        subtitle = "Simpan bookmarks, settings, scripts, ad filters",
+        title = stringResource(R.string.data_webdav_export_title),
+        subtitle = stringResource(R.string.data_webdav_export_subtitle),
         leadingIcon = Icons.Outlined.Upload,
         onClick = { ops.exportLauncher.launch("nox-backup.json") },
         modifier = Modifier.testTag("export_full_data_row"),
@@ -224,8 +235,8 @@ private fun WebDavExportRow(ops: WebDavSyncOps) {
 @Composable
 private fun WebDavImportRow(ops: WebDavSyncOps) {
     NoxRowItem(
-        title = "Import data",
-        subtitle = "Pulihkan dari file backup JSON Nox",
+        title = stringResource(R.string.data_webdav_import_title),
+        subtitle = stringResource(R.string.data_webdav_import_subtitle),
         leadingIcon = Icons.Outlined.Download,
         onClick = { ops.importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
         modifier = Modifier.testTag("import_full_data_row"),

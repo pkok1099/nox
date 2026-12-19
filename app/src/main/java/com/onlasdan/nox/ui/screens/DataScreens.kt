@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.BookmarkEntity
 import com.onlasdan.nox.data.local.DownloadEntity
 import com.onlasdan.nox.data.local.HistoryEntity
@@ -89,7 +91,7 @@ internal fun BookmarkTagEditorDialog(args: BookmarkTagEditorDialogArgs) {
         )
     AlertDialog(
         onDismissRequest = args.onDismiss,
-        title = { Text("Tag bookmark") },
+        title = { Text(stringResource(R.string.data_bookmark_tag_editor_title)) },
         text = {
             BookmarkTagEditorContent(args.bookmark, editorState)
         },

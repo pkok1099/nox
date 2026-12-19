@@ -128,7 +128,7 @@ private fun AddPasswordUrlField(fields: AddPasswordFields, onFieldsChange: (AddP
         value = fields.url,
         onValueChange = { onFieldsChange(fields.copy(url = it)) },
         label = { Text(stringResource(R.string.vault_url_label)) },
-        placeholder = { Text("https://example.com") },
+        placeholder = { Text(stringResource(R.string.bookmarks_url_placeholder)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )

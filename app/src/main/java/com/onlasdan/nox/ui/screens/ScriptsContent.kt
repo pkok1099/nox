@@ -181,7 +181,7 @@ private fun ScriptsColumn(args: ScriptsColumnArgs) {
     Column(modifier = Modifier.scriptsOuterModifier(chrome.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,
-            title = "Scripts",
+            title = stringResource(R.string.data_scripts_title),
             onBack = chrome.onBack,
             onCloseSheet = chrome.onCloseSheet,
             content = {
@@ -223,24 +223,41 @@ private fun ScriptsHeaderTrailing(
 ) {
     val colors = LocalNoxColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(
-            onClick = actions.onUpdateAllScripts,
-            enabled = !data.isUpdatingScripts,
-            modifier = Modifier.testTag("scripts_update_button"),
-        ) {
-            Text(
-                text = "…".takeIf { data.isUpdatingScripts } ?: "UPDATE",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.accentLabel,
-            )
-        }
+        ScriptsUpdateButton(data, actions)
         IconButton(
             onClick = onAddScript,
             modifier = Modifier.testTag("scripts_add_button"),
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = "Tambah userscript", tint = colors.ink)
+            Icon(
+                Icons.Outlined.Add,
+                contentDescription = stringResource(R.string.scripts_editor_add_title),
+                tint = colors.ink,
+            )
         }
+    }
+}
+
+/** Renders the update button of the scripts header. */
+@Composable
+private fun ScriptsUpdateButton(data: ScriptsScreenData, actions: ScriptsScreenActions) {
+    val colors = LocalNoxColors.current
+    val updateLabel =
+        if (data.isUpdatingScripts) {
+            stringResource(R.string.data_scripts_updating)
+        } else {
+            stringResource(R.string.data_scripts_update_button)
+        }
+    TextButton(
+        onClick = actions.onUpdateAllScripts,
+        enabled = !data.isUpdatingScripts,
+        modifier = Modifier.testTag("scripts_update_button"),
+    ) {
+        Text(
+            text = updateLabel,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.accentLabel,
+        )
     }
 }
 
@@ -248,8 +265,8 @@ private fun ScriptsHeaderTrailing(
 @Composable
 private fun ScriptsTopRows(data: ScriptsScreenData, actions: ScriptsScreenActions) {
     NoxRowItem(
-        title = "Enable scripts",
-        subtitle = "Jalankan userscript JavaScript yang cocok di setiap halaman",
+        title = stringResource(R.string.data_scripts_enable_title),
+        subtitle = stringResource(R.string.data_scripts_enable_subtitle),
         leadingIcon = Icons.Outlined.Code,
         showChevron = false,
         onClick = { actions.onToggleScriptsEnabled() },
@@ -262,9 +279,22 @@ private fun ScriptsTopRows(data: ScriptsScreenData, actions: ScriptsScreenAction
         },
         modifier = Modifier.testTag("scripts_master_toggle"),
     )
+    ScriptsIntervalRow(data, actions)
+}
+
+/** Renders the update-interval row of the scripts screen. */
+@Composable
+private fun ScriptsIntervalRow(data: ScriptsScreenData, actions: ScriptsScreenActions) {
+    val intervalRes = scriptsIntervalLabelRes(data.settings.scriptsUpdateInterval)
+    val intervalLabel =
+        if (intervalRes != null) {
+            stringResource(intervalRes)
+        } else {
+            data.settings.scriptsUpdateInterval
+        }
     NoxRowItem(
         title = stringResource(R.string.scripts_update_interval),
-        value = data.settings.scriptsUpdateInterval,
+        value = intervalLabel,
         leadingIcon = Icons.Outlined.Refresh,
         onClick = actions.onCycleUpdateInterval,
         modifier = Modifier.testTag("scripts_interval_row"),

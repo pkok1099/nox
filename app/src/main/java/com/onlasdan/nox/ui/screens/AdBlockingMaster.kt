@@ -122,11 +122,15 @@ private fun RowScope.AdBlockingTotalChip(state: AdBlockingScreenState) {
 /** Renders the built-in filters row of the ad blocking screen. */
 @Composable
 internal fun AdBlockingBuiltinRow(state: AdBlockingScreenState, actions: AdBlockingScreenActions) {
+    val builtinRuleCount = AdBlockerEngine.BUILTIN_AD_HOSTS.size + AdBlockerEngine.BUILTIN_URL_PATTERNS.size
     NoxRowItem(
-        title = "Enable built-in filters",
+        title = stringResource(R.string.data_adblocking_builtin_title),
         subtitle =
-            "Blokir iklan & pelacak umum " +
-                "(${AdBlockerEngine.BUILTIN_AD_HOSTS.size + AdBlockerEngine.BUILTIN_URL_PATTERNS.size} aturan)",
+            pluralStringResource(
+                R.plurals.data_adblocking_builtin_subtitle,
+                builtinRuleCount,
+                builtinRuleCount,
+            ),
         leadingIcon = Icons.Outlined.Block,
         showChevron = false,
         onClick = { actions.onToggleBuiltin() },
@@ -145,8 +149,8 @@ internal fun AdBlockingBuiltinRow(state: AdBlockingScreenState, actions: AdBlock
 @Composable
 internal fun AdBlockingMarkAsAdRow(actions: AdBlockingScreenActions) {
     NoxRowItem(
-        title = "Mark as ad (pilih elemen di halaman)",
-        subtitle = "Ketuk langsung elemen iklan pada tab aktif untuk menyembunyikannya",
+        title = stringResource(R.string.data_adblocking_mark_as_ad_title),
+        subtitle = stringResource(R.string.data_adblocking_mark_as_ad_subtitle),
         leadingIcon = Icons.Outlined.Edit,
         onClick = actions.onStartMarkAsAd,
         modifier = Modifier.testTag("adblock_mark_as_ad_row"),

@@ -3,6 +3,7 @@ package com.onlasdan.nox.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.SavedPageEntity
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxRowItem
@@ -67,24 +70,31 @@ private fun SavedPagesContent(
     Column(modifier = Modifier.inspectorOuterModifier(chrome.inSheet)) {
         NoxAdaptiveHeader(
             inSheet = chrome.inSheet,
-            title = "Saved pages",
+            title = stringResource(R.string.data_saved_pages_title),
             onBack = chrome.onBack,
             onCloseSheet = chrome.onCloseSheet,
         )
-        val ext = LocalExtendedFeatures.current
-        PullToRefreshBox(
-            isRefreshing = ext.state.isRefreshingLocalData,
-            onRefresh = { ext.actions.onRefreshLocalData("Halaman tersimpan") },
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .widthIn(max = 600.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .fillMaxWidth()
-                    .testTag("saved_pages_pull_refresh"),
-        ) {
-            SavedPagesList(savedPages = savedPages, actions = actions)
-        }
+        SavedPagesRefreshBox(savedPages = savedPages, actions = actions)
+    }
+}
+
+/** Renders the pull-to-refresh list box of the saved pages screen. */
+@Composable
+private fun ColumnScope.SavedPagesRefreshBox(savedPages: List<SavedPageEntity>, actions: SavedPageActions) {
+    val ext = LocalExtendedFeatures.current
+    val refreshLabel = stringResource(R.string.data_saved_pages_title)
+    PullToRefreshBox(
+        isRefreshing = ext.state.isRefreshingLocalData,
+        onRefresh = { ext.actions.onRefreshLocalData(refreshLabel) },
+        modifier =
+            Modifier
+                .weight(1f)
+                .widthIn(max = 600.dp)
+                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
+                .testTag("saved_pages_pull_refresh"),
+    ) {
+        SavedPagesList(savedPages = savedPages, actions = actions)
     }
 }
 
@@ -100,8 +110,8 @@ private fun SavedPagesList(savedPages: List<SavedPageEntity>, actions: SavedPage
             item(key = "saved_empty", contentType = "saved_empty") {
                 BoxEmptyState(
                     icon = Icons.Outlined.Bookmarks,
-                    title = "Belum ada halaman tersimpan",
-                    subtitle = "Gunakan aksi Save di Menu untuk menyimpan halaman web agar bisa dibaca offline.",
+                    title = stringResource(R.string.data_saved_pages_empty_title),
+                    subtitle = stringResource(R.string.data_saved_pages_empty_hint),
                 )
             }
         } else {
@@ -125,7 +135,7 @@ private fun SavedPageRow(
     val dateStr = dateFmt.format(Date(page.savedAt))
     NoxRowItem(
         title = page.title,
-        subtitle = "${page.domain} · $sizeKb KB · $dateStr",
+        subtitle = stringResource(R.string.data_saved_pages_meta, page.domain, sizeKb, dateStr),
         leadingLetter = page.domain.firstOrNull()?.uppercase() ?: "S",
         showChevron = false,
         onClick = { actions.onOpenSavedPage(page) },
@@ -134,7 +144,7 @@ private fun SavedPageRow(
             IconButton(onClick = { actions.onDeleteSavedPage(page) }) {
                 Icon(
                     Icons.Outlined.DeleteOutline,
-                    contentDescription = "Hapus halaman tersimpan",
+                    contentDescription = stringResource(R.string.data_saved_pages_delete),
                     tint = colors.muted,
                 )
             }

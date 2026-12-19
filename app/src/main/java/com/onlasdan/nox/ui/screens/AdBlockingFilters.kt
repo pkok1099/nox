@@ -33,7 +33,7 @@ internal fun AdBlockingCustomFiltersSection(
 ) {
     val colors = LocalNoxColors.current
     Text(
-        text = "Custom filters & marked ads",
+        text = stringResource(R.string.data_adblocking_custom_filters_title),
         style = MaterialTheme.typography.titleSmall,
         color = colors.ink,
         fontWeight = FontWeight.SemiBold,
@@ -103,7 +103,7 @@ private fun AdBlockingCustomFilterRow(rule: String, onRemove: (String) -> Unit) 
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        DeleteIconButton(description = "Hapus filter") { onRemove(rule) }
+        DeleteIconButton(description = stringResource(R.string.data_adblocking_delete_filter)) { onRemove(rule) }
     }
 }
 
@@ -128,7 +128,9 @@ private fun AdBlockingCosmeticFilterRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        DeleteIconButton(description = "Hapus marked ad") { onRemove(domain, selector) }
+        DeleteIconButton(
+            description = stringResource(R.string.data_adblocking_delete_marked_ad),
+        ) { onRemove(domain, selector) }
     }
 }
 

@@ -17,6 +17,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.WebDavSyncSettings
@@ -286,16 +288,16 @@ private fun PendingBackupConfirmationDialog(args: WebDavSyncContentArgs) {
     val pending = args.pendingBackupConfirmation ?: return
     AlertDialog(
         onDismissRequest = args.onDismissPendingBackupImport,
-        title = { Text("Impor backup?") },
+        title = { Text(stringResource(R.string.data_webdav_import_confirm_title)) },
         text = { Text(pending.message) },
         confirmButton = {
             TextButton(onClick = args.onConfirmPendingBackupImport) {
-                Text("Impor")
+                Text(stringResource(R.string.action_import))
             }
         },
         dismissButton = {
             TextButton(onClick = args.onDismissPendingBackupImport) {
-                Text("Batal")
+                Text(stringResource(R.string.action_cancel))
             }
         },
     )

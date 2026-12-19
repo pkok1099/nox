@@ -131,7 +131,7 @@ private fun ResourceSnifferHeader(
 ) {
     NoxAdaptiveHeader(
         inSheet = chrome.inSheet,
-        title = "Resource sniffer (${resources.size})",
+        title = stringResource(R.string.data_sniffer_title, resources.size),
         onBack = chrome.onBack,
         onCloseSheet = chrome.onCloseSheet,
         content = { SnifferHeaderTrailing(resources.isNotEmpty(), actions.onRescan, actions.onClear) },
@@ -158,11 +158,19 @@ private fun SnifferHeaderTrailing(
     val colors = LocalNoxColors.current
     Row {
         IconButton(onClick = onRescan) {
-            Icon(Icons.Outlined.Refresh, contentDescription = "Pindai ulang media", tint = colors.ink)
+            Icon(
+                Icons.Outlined.Refresh,
+                contentDescription = stringResource(R.string.data_sniffer_rescan),
+                tint = colors.ink,
+            )
         }
         if (hasResources) {
             IconButton(onClick = onClear) {
-                Icon(Icons.Outlined.DeleteSweep, contentDescription = "Bersihkan daftar", tint = colors.muted)
+                Icon(
+                    Icons.Outlined.DeleteSweep,
+                    contentDescription = stringResource(R.string.data_sniffer_clear),
+                    tint = colors.muted,
+                )
             }
         }
     }
@@ -203,10 +211,15 @@ private fun SnifferFilterRow(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterPillChip("Semua (${resources.size})", selectedCategory == null) { onSelectCategory(null) }
+        FilterPillChip(
+            stringResource(R.string.bookmarks_filter_all, resources.size),
+            selectedCategory == null,
+        ) { onSelectCategory(null) }
         SniffedCategory.entries.forEach { cat ->
             val count = resources.count { it.category == cat }
-            FilterPillChip("${cat.label} ($count)", selectedCategory == cat) { onSelectCategory(cat) }
+            val categoryLabel = stringResource(sniffedCategoryLabelRes(cat))
+            val chipLabel = stringResource(R.string.data_sniffer_category_count, categoryLabel, count)
+            FilterPillChip(chipLabel, selectedCategory == cat) { onSelectCategory(cat) }
         }
     }
 }
@@ -217,8 +230,8 @@ private fun SnifferListBody(filtered: List<SniffedResource>, actions: SnifferRes
     if (filtered.isEmpty()) {
         BoxEmptyState(
             icon = Icons.Outlined.Layers,
-            title = "Belum ada resource terdeteksi",
-            subtitle = "Buka halaman berisi video, audio, atau gambar lalu ketuk tombol pindai ulang.",
+            title = stringResource(R.string.data_sniffer_empty_title),
+            subtitle = stringResource(R.string.data_sniffer_empty_hint),
         )
     } else {
         LazyColumn(

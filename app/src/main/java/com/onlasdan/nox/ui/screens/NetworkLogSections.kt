@@ -16,7 +16,9 @@ import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NetworkLogEntry
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -32,16 +34,35 @@ internal fun NetworkLogFilterRow(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FilterPillChip("Semua (${entries.size})", filterMode == "ALL") { onFilterModeChange("ALL") }
-        FilterPillChip("Diblokir (${entries.count { it.blocked }})", filterMode == NETWORK_LOG_MODE_BLOCKED) {
-            onFilterModeChange(NETWORK_LOG_MODE_BLOCKED)
-        }
-        FilterPillChip(
-            "Script/API",
-            filterMode == NETWORK_LOG_MODE_SCRIPT,
-        ) { onFilterModeChange(NETWORK_LOG_MODE_SCRIPT) }
-        FilterPillChip("Media", filterMode == NETWORK_LOG_MODE_MEDIA) { onFilterModeChange(NETWORK_LOG_MODE_MEDIA) }
+        NetworkLogFilterChips(entries, filterMode, onFilterModeChange)
     }
+}
+
+/** Renders the individual filter chips of the network log screen. */
+@Composable
+private fun NetworkLogFilterChips(
+    entries: List<NetworkLogEntry>,
+    filterMode: String,
+    onFilterModeChange: (String) -> Unit,
+) {
+    FilterPillChip(
+        stringResource(R.string.bookmarks_filter_all, entries.size),
+        filterMode == "ALL",
+    ) { onFilterModeChange("ALL") }
+    FilterPillChip(
+        stringResource(R.string.data_network_log_filter_blocked, entries.count { it.blocked }),
+        filterMode == NETWORK_LOG_MODE_BLOCKED,
+    ) {
+        onFilterModeChange(NETWORK_LOG_MODE_BLOCKED)
+    }
+    FilterPillChip(
+        stringResource(R.string.data_network_log_filter_script),
+        filterMode == NETWORK_LOG_MODE_SCRIPT,
+    ) { onFilterModeChange(NETWORK_LOG_MODE_SCRIPT) }
+    FilterPillChip(
+        stringResource(R.string.data_network_log_filter_media),
+        filterMode == NETWORK_LOG_MODE_MEDIA,
+    ) { onFilterModeChange(NETWORK_LOG_MODE_MEDIA) }
 }
 
 /** Renders the network log list, or an empty state when there is none. */
@@ -50,8 +71,8 @@ internal fun NetworkLogListBody(filtered: List<NetworkLogEntry>, actions: Networ
     if (filtered.isEmpty()) {
         BoxEmptyState(
             icon = Icons.Outlined.Terminal,
-            title = "Log jaringan kosong",
-            subtitle = "Permintaan HTTP/HTTPS dari tab aktif akan tercatat di sini secara langsung.",
+            title = stringResource(R.string.data_network_log_empty_title),
+            subtitle = stringResource(R.string.data_network_log_empty_hint),
         )
     } else {
         val timeFmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }

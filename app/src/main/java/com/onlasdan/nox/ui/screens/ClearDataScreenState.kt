@@ -102,7 +102,7 @@ private fun ColumnScope.ClearDataOptions(state: ClearDataScreenState) {
 private fun ClearDataIntroText() {
     val colors = LocalNoxColors.current
     Text(
-        text = "Pilih data yang akan dihapus dari perangkat ini.",
+        text = stringResource(R.string.data_clear_data_intro),
         style = MaterialTheme.typography.bodyMedium,
         color = colors.muted,
         modifier = Modifier.padding(bottom = 8.dp),
@@ -144,7 +144,7 @@ private fun RowScope.ClearDataCancelButton(onBack: () -> Unit) {
                 .height(48.dp)
                 .testTag("cleardata_cancel_button"),
     ) {
-        Text("Batal", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.action_cancel), fontWeight = FontWeight.Bold)
     }
 }
 
@@ -175,6 +175,6 @@ private fun RowScope.ClearDataConfirmButton(
                 .height(48.dp)
                 .testTag("cleardata_ok_button"),
     ) {
-        Text("OK", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.data_clear_data_confirm), fontWeight = FontWeight.Bold)
     }
 }

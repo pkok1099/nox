@@ -22,9 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxCheckboxRow
 import com.onlasdan.nox.ui.components.NoxRowItem
@@ -60,7 +62,7 @@ internal fun ColumnScope.WebDavSyncColumn(form: WebDavForm, ops: WebDavSyncOps) 
 internal fun WebDavSyncHeader(chrome: WebDavSyncChrome) {
     NoxAdaptiveHeader(
         inSheet = chrome.inSheet,
-        title = "Sync & Backup",
+        title = stringResource(R.string.data_webdav_title),
         onBack = chrome.onBack,
         onCloseSheet = chrome.onCloseSheet,
     )
@@ -70,7 +72,7 @@ internal fun WebDavSyncHeader(chrome: WebDavSyncChrome) {
 @Composable
 private fun WebDavFormFields(form: WebDavForm) {
     Text(
-        text = "WebDAV Sync",
+        text = stringResource(R.string.data_webdav_section_title),
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
         color = LocalNoxColors.current.ink,
@@ -87,57 +89,57 @@ private fun WebDavFormFields(form: WebDavForm) {
 @Composable
 private fun WebDavSyncCheckboxes(form: WebDavForm) {
     NoxCheckboxRow(
-        label = "Favorites",
+        label = stringResource(R.string.section_favorites),
         checked = form.flags.syncFavorites.value,
         onToggle = { form.flags.syncFavorites.value = !form.flags.syncFavorites.value },
     )
     NoxCheckboxRow(
-        label = "Bookmarks",
+        label = stringResource(R.string.bookmarks_bookmark),
         checked = form.flags.syncBookmarks.value,
         onToggle = { form.flags.syncBookmarks.value = !form.flags.syncBookmarks.value },
     )
     NoxCheckboxRow(
-        label = "Settings",
+        label = stringResource(R.string.action_settings),
         checked = form.flags.syncSettings.value,
         onToggle = { form.flags.syncSettings.value = !form.flags.syncSettings.value },
     )
     NoxCheckboxRow(
-        label = "Scripts",
+        label = stringResource(R.string.data_scripts_title),
         checked = form.flags.syncScripts.value,
         onToggle = { form.flags.syncScripts.value = !form.flags.syncScripts.value },
     )
     NoxCheckboxRow(
-        label = "Ad filters",
+        label = stringResource(R.string.data_webdav_ad_filters),
         checked = form.flags.syncAdFilters.value,
         onToggle = { form.flags.syncAdFilters.value = !form.flags.syncAdFilters.value },
     )
     NoxCheckboxRow(
-        label = "History",
+        label = stringResource(R.string.history_title),
         checked = form.flags.syncHistory.value,
         onToggle = { form.flags.syncHistory.value = !form.flags.syncHistory.value },
     )
     NoxCheckboxRow(
-        label = "Tabs",
+        label = stringResource(R.string.tabs_title),
         checked = form.flags.syncTabs.value,
         onToggle = { form.flags.syncTabs.value = !form.flags.syncTabs.value },
     )
     NoxCheckboxRow(
-        label = "Downloads",
+        label = stringResource(R.string.downloads_title),
         checked = form.flags.syncDownloads.value,
         onToggle = { form.flags.syncDownloads.value = !form.flags.syncDownloads.value },
     )
     NoxCheckboxRow(
-        label = "Saved passwords",
+        label = stringResource(R.string.data_webdav_saved_passwords),
         checked = form.flags.syncSavedPasswords.value,
         onToggle = { form.flags.syncSavedPasswords.value = !form.flags.syncSavedPasswords.value },
     )
     NoxCheckboxRow(
-        label = "Saved pages",
+        label = stringResource(R.string.data_saved_pages_title),
         checked = form.flags.syncSavedPages.value,
         onToggle = { form.flags.syncSavedPages.value = !form.flags.syncSavedPages.value },
     )
     NoxCheckboxRow(
-        label = "Search history",
+        label = stringResource(R.string.data_webdav_search_history),
         checked = form.flags.syncSearchHistory.value,
         onToggle = { form.flags.syncSearchHistory.value = !form.flags.syncSearchHistory.value },
     )
@@ -147,8 +149,8 @@ private fun WebDavSyncCheckboxes(form: WebDavForm) {
 @Composable
 private fun WebDavEncryptionSection(form: WebDavForm) {
     NoxRowItem(
-        title = "Enkripsi ujung-ke-ujung (PQE)",
-        subtitle = "ML-KEM-768 + AES-256-GCM, tanda tangan ML-DSA-65. Server hanya melihat ciphertext.",
+        title = stringResource(R.string.data_webdav_e2e_title),
+        subtitle = stringResource(R.string.data_webdav_e2e_subtitle),
         showChevron = false,
         onClick = { form.flags.encryptBackup.value = !form.flags.encryptBackup.value },
         toggleChecked = form.flags.encryptBackup.value,
@@ -174,7 +176,7 @@ private fun WebDavBackupPassphraseField(form: WebDavForm) {
         )
     OutlinedSecureTextField(
         state = passphraseState,
-        label = { Text("Passphrase enkripsi (min. 4 kata)") },
+        label = { Text(stringResource(R.string.data_webdav_passphrase_label)) },
         textObfuscationMode = obfuscationMode(form.credentials.showBackupPassphrase.value),
         trailingIcon = {
             IconButton(onClick = {
@@ -185,16 +187,14 @@ private fun WebDavBackupPassphraseField(form: WebDavForm) {
                     imageVector =
                         Icons.Outlined.VisibilityOff.takeIf { form.credentials.showBackupPassphrase.value }
                             ?: Icons.Outlined.Visibility,
-                    contentDescription = "Tampilkan passphrase",
+                    contentDescription = stringResource(R.string.data_webdav_show_passphrase),
                 )
             }
         },
         modifier = Modifier.fillMaxWidth(),
     )
     Text(
-        text =
-            "Minimal 4 kata dan 8 karakter. Passphrase ini satu-satunya kunci pemulihan; " +
-                "simpan salinan file backup di tempat offline sebagai cadangan kunci.",
+        text = stringResource(R.string.data_webdav_passphrase_hint),
         fontSize = 12.sp,
         color = LocalNoxColors.current.muted,
     )
@@ -206,7 +206,7 @@ private fun WebDavServerUrlField(form: WebDavForm) {
     OutlinedTextField(
         value = form.credentials.serverUrl.value,
         onValueChange = { form.credentials.serverUrl.value = it },
-        label = { Text("Server URL WebDAV") },
+        label = { Text(stringResource(R.string.data_webdav_url_label)) },
         placeholder = { Text("https://cloud.example.com/remote.php/dav/files/user/Nox") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth().testTag("webdav_url_input"),
@@ -219,7 +219,7 @@ private fun WebDavUsernameField(form: WebDavForm) {
     OutlinedTextField(
         value = form.credentials.username.value,
         onValueChange = { form.credentials.username.value = it },
-        label = { Text("Username") },
+        label = { Text(stringResource(R.string.vault_copy_username)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -235,7 +235,7 @@ private fun WebDavPasswordField(form: WebDavForm) {
         )
     OutlinedSecureTextField(
         state = passwordState,
-        label = { Text("Password / App token") },
+        label = { Text(stringResource(R.string.data_webdav_password_label)) },
         textObfuscationMode = obfuscationMode(form.credentials.showPassword.value),
         trailingIcon = {
             IconButton(onClick = { form.credentials.showPassword.value = !form.credentials.showPassword.value }) {
@@ -243,7 +243,7 @@ private fun WebDavPasswordField(form: WebDavForm) {
                     imageVector =
                         Icons.Outlined.VisibilityOff.takeIf { form.credentials.showPassword.value }
                             ?: Icons.Outlined.Visibility,
-                    contentDescription = "Tampilkan password",
+                    contentDescription = stringResource(R.string.data_webdav_show_password),
                 )
             }
         },
@@ -255,8 +255,8 @@ private fun WebDavPasswordField(form: WebDavForm) {
 @Composable
 private fun WebDavAutoSyncRow(form: WebDavForm) {
     NoxRowItem(
-        title = "Auto sync",
-        subtitle = "Sinkronkan otomatis saat konfigurasi WebDAV terisi",
+        title = stringResource(R.string.data_webdav_auto_sync_title),
+        subtitle = stringResource(R.string.data_webdav_auto_sync_subtitle),
         showChevron = false,
         onClick = { form.flags.autoSync.value = !form.flags.autoSync.value },
         toggleChecked = form.flags.autoSync.value,

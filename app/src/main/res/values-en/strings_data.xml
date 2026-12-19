@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ad blocking -->
+    <string name="data_adblocking_title">Ad blocking</string>
+    <string name="data_adblocking_refresh_filters">Refresh filters</string>
+    <string name="data_adblocking_custom_filters_title">Custom filters &amp; marked ads</string>
+    <string name="data_adblocking_delete_filter">Delete filter</string>
+    <string name="data_adblocking_delete_marked_ad">Remove marked ad</string>
+    <string name="data_adblocking_builtin_title">Enable built-in filters</string>
+    <plurals name="data_adblocking_builtin_subtitle">
+        <item quantity="one">Block common ads &amp; trackers (%1$d rule)</item>
+        <item quantity="other">Block common ads &amp; trackers (%1$d rules)</item>
+    </plurals>
+    <string name="data_adblocking_mark_as_ad_title">Mark as ad (pick an element on the page)</string>
+    <string name="data_adblocking_mark_as_ad_subtitle">Tap the ad element directly on the active tab to hide it</string>
+    <string name="data_adblocking_delete_subscription">Delete subscription</string>
+    <plurals name="data_adblocking_subscription_meta">
+        <item quantity="one">%1$d rule · %2$s</item>
+        <item quantity="other">%1$d rules · %2$s</item>
+    </plurals>
+    <string name="data_adblocking_add_subscription_title">Add filter subscription</string>
+    <string name="data_adblocking_download_and_save">Download &amp; save</string>
+    <string name="data_adblocking_default_list_name">Custom List</string>
+    <string name="data_adblocking_list_name_label">List name</string>
+    <string name="data_adblocking_list_url_label">URL (.txt Adblock Plus / hosts)</string>
+    <string name="data_adblocking_subscriptions_title">Filter subscriptions (Adblock Plus)</string>
+    <string name="data_adblocking_add_url">+ Add URL</string>
+    <string name="data_adblocking_downloading_filters">Downloading filter lists…</string>
+    <string name="data_adblocking_preset_added">✓ %1$s</string>
+    <string name="data_adblocking_preset_add">+ %1$s</string>
+    <string name="data_timestamp_never_updated">Not updated yet</string>
+
+    <!-- Bookmarks -->
+    <string name="data_bookmarks_more_options">More bookmark options</string>
+    <string name="data_bookmarks_edit_tags">Edit bookmark tags</string>
+    <string name="data_bookmarks_filter_tag">#%1$s (%2$d)</string>
+    <string name="data_bookmarks_filter_untagged">Untagged (%1$d)</string>
+    <string name="data_bookmarks_empty_title">No bookmarks yet</string>
+    <string name="data_bookmarks_empty_filtered_title">No bookmarks in this filter</string>
+    <string name="data_bookmarks_empty_hint">Save pages with the bookmark icon or Import JSON.</string>
+    <string name="data_bookmarks_empty_filtered_hint">Choose another filter or add a tag to the bookmark.</string>
+    <string name="data_bookmarks_show_all">Show all</string>
+    <string name="data_bookmark_tag_editor_title">Bookmark tags</string>
+    <string name="data_bookmarks_tag_editor_quick_pick">Quick pick</string>
+    <string name="data_bookmarks_tag_editor_input_label">Separate with commas</string>
+    <string name="data_bookmarks_tag_editor_input_placeholder">e.g. Work, Reference</string>
+    <string name="data_bookmarks_tag_label">#%1$s</string>
+    <string name="data_tag_preset_work">Work</string>
+    <string name="data_tag_preset_study">Study</string>
+    <string name="data_tag_preset_news">News</string>
+    <string name="data_tag_preset_reference">Reference</string>
+    <string name="data_tag_preset_entertainment">Entertainment</string>
+    <string name="data_tag_preset_shopping">Shopping</string>
+
+    <!-- Clear data -->
+    <string name="data_clear_data_intro">Choose the data to delete from this device.</string>
+    <string name="data_clear_data_confirm">OK</string>
+
+    <!-- Downloads -->
+    <string name="data_downloads_system">System</string>
+    <string name="data_downloads_location">Location: %1$s</string>
+    <string name="data_downloads_empty_title">No downloads yet</string>
+    <string name="data_downloads_empty_hint">Files you download from web pages will appear here.</string>
+    <string name="data_download_status_failed">Failed</string>
+    <string name="data_download_status_paused">Paused</string>
+    <string name="data_download_status_downloading">Downloading</string>
+
+    <!-- History -->
+    <string name="data_history_today">Today</string>
+    <string name="data_history_yesterday">Yesterday</string>
+    <string name="data_history_last_week">Last 7 days</string>
+    <string name="data_history_older">Older</string>
+    <string name="data_history_search_placeholder">Search history…</string>
+    <string name="data_history_delete_entry">Delete entry</string>
+
+    <!-- Network log -->
+    <string name="data_network_log_title">Network log (%1$d)</string>
+    <string name="data_network_log_clear">Clear log</string>
+    <string name="data_network_log_filter_placeholder">Filter domain or URL…</string>
+    <string name="data_network_log_empty_title">Network log is empty</string>
+    <string name="data_network_log_empty_hint">HTTP/HTTPS requests from the active tab appear here live.</string>
+    <string name="data_network_log_filter_blocked">Blocked (%1$d)</string>
+    <string name="data_network_log_filter_script">Script/API</string>
+    <string name="data_network_log_filter_media">Media</string>
+    <string name="data_network_log_block_domain">Block %1$s</string>
+    <string name="data_network_log_blocked_badge">BLOCKED</string>
+
+    <!-- Password manager -->
+    <string name="data_password_manager_title">Password manager</string>
+    <string name="data_vault_offer_to_save_title">Offer to save passwords</string>
+    <string name="data_vault_offer_to_save_subtitle">Encrypted locally with Android Keystore (AES-GCM)</string>
+
+    <!-- Resource sniffer -->
+    <string name="data_sniffer_title">Resource sniffer (%1$d)</string>
+    <string name="data_sniffer_rescan">Rescan media</string>
+    <string name="data_sniffer_clear">Clear list</string>
+    <string name="data_sniffer_play_external">Play externally</string>
+    <string name="data_sniffer_copy_url">Copy URL</string>
+    <string name="data_sniffer_category_count">%1$s (%2$d)</string>
+    <string name="data_sniffer_category_video">Video</string>
+    <string name="data_sniffer_category_audio">Audio</string>
+    <string name="data_sniffer_category_image">Image</string>
+    <string name="data_sniffer_empty_title">No resources detected yet</string>
+    <string name="data_sniffer_empty_hint">Open a page with video, audio, or images, then tap rescan.</string>
+
+    <!-- Saved pages -->
+    <string name="data_saved_pages_title">Saved pages</string>
+    <string name="data_saved_pages_empty_title">No saved pages yet</string>
+    <string name="data_saved_pages_empty_hint">Use the Save action in the Menu to save web pages for offline reading.</string>
+    <string name="data_saved_pages_meta">%1$s · %2$d KB · %3$s</string>
+    <string name="data_saved_pages_delete">Delete saved page</string>
+
+    <!-- Scripts -->
+    <string name="data_scripts_title">Scripts</string>
+    <string name="data_scripts_update_button">UPDATE</string>
+    <string name="data_scripts_updating">…</string>
+    <string name="data_scripts_enable_title">Enable scripts</string>
+    <string name="data_scripts_enable_subtitle">Run matching JavaScript userscripts on every page</string>
+    <string name="data_scripts_delete">Delete script</string>
+    <string name="data_scripts_match_meta">@match %1$s</string>
+    <string name="data_scripts_interval_daily">Every day</string>
+    <string name="data_scripts_interval_three_days">Every 3 days</string>
+    <string name="data_scripts_interval_weekly">Every week</string>
+    <string name="data_scripts_interval_manual">Manual</string>
+
+    <!-- Tools -->
+    <string name="data_tools_translate">Translate</string>
+    <string name="data_tools_translate_subtitle">Translate the active page</string>
+    <string name="data_tools_view_source">View source</string>
+    <string name="data_tools_read_aloud_active">Reading aloud…</string>
+    <string name="data_tools_read_aloud_subtitle">Read the article with device TTS</string>
+    <string name="data_tools_show_images_on">Images shown</string>
+    <string name="data_tools_show_images_off">Images hidden</string>
+    <string name="data_tools_resource_sniffer">Resource sniffer</string>
+    <string name="data_tools_resource_sniffer_subtitle">Detect video, audio, and images</string>
+    <string name="data_tools_network_log">Network log</string>
+    <string name="data_tools_network_log_subtitle">Network request &amp; ad blocking log</string>
+    <string name="data_tools_mark_as_ad">Mark as ad</string>
+    <string name="data_tools_mark_as_ad_subtitle">Pick an element on the page to hide</string>
+    <plurals name="data_tools_scripts_active">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <plurals name="data_tools_adblocking_blocked">
+        <item quantity="one">%1$d blocked this session</item>
+        <item quantity="other">%1$d blocked this session</item>
+    </plurals>
+    <string name="data_status_inactive">Off</string>
+    <string name="data_tools_save_subtitle">Save the page for offline reading</string>
+    <string name="data_tools_user_agent">User-agent</string>
+    <string name="data_tools_site_config_subtitle">All sites &amp; per site</string>
+
+    <!-- WebDAV -->
+    <string name="data_webdav_title">Sync &amp; Backup</string>
+    <string name="data_webdav_section_title">WebDAV Sync</string>
+    <string name="data_webdav_save_config">Save WebDAV settings</string>
+    <string name="data_webdav_status">Status: %1$s</string>
+    <string name="data_webdav_status_with_time">Status: %1$s · %2$s</string>
+    <string name="data_webdav_status_never_synced">Never synced</string>
+    <string name="data_webdav_status_invalid_backup">Invalid backup format.</string>
+    <string name="data_webdav_status_import_cancelled">Backup import cancelled.</string>
+    <string name="data_webdav_status_backup_too_large">Backup exceeds the 32 MB size limit. Download rejected.</string>
+    <string name="data_webdav_status_unknown_envelope_version">Unknown backup envelope version. Update the app to import it.</string>
+    <string name="data_webdav_status_plaintext_rejected">Server served an unencrypted backup while encryption is enabled. Download rejected; check the server or disable encryption to import a plaintext backup.</string>
+    <string name="data_webdav_status_encryption_required">This backup is encrypted. Enable encryption and enter the passphrase to download it.</string>
+    <string name="data_webdav_status_passphrase_missing">Encryption passphrase is empty.</string>
+    <string name="data_webdav_status_wrong_passphrase">Wrong passphrase. The backup cannot be opened.</string>
+    <string name="data_webdav_status_tampered_backup">Backup is corrupted or has been modified. Download rejected.</string>
+    <string name="data_webdav_status_unknown_encryption_suite">Unknown backup encryption parameters. Update the app to import it.</string>
+    <string name="data_webdav_status_decrypt_failed">Failed to open encrypted backup.</string>
+    <string name="data_webdav_syncing">Syncing…</string>
+    <string name="data_webdav_upload">Upload</string>
+    <string name="data_webdav_download">Download</string>
+    <string name="data_webdav_local_backup_title">Local Backup &amp; Restore</string>
+    <string name="data_webdav_local_backup_subtitle">Choose which data types are included in a single JSON file. Saved passwords are included only in encrypted form.</string>
+    <string name="data_webdav_ad_filters">Ad filters</string>
+    <string name="data_webdav_saved_passwords">Saved passwords</string>
+    <string name="data_webdav_search_history">Search history</string>
+    <string name="data_webdav_export_title">Export data</string>
+    <string name="data_webdav_export_subtitle">Save bookmarks, settings, scripts, ad filters</string>
+    <string name="data_webdav_import_title">Import data</string>
+    <string name="data_webdav_import_subtitle">Restore from a Nox JSON backup file</string>
+    <string name="data_webdav_e2e_title">End-to-end encryption (PQE)</string>
+    <string name="data_webdav_e2e_subtitle">ML-KEM-768 + AES-256-GCM, ML-DSA-65 signatures. The server only sees ciphertext.</string>
+    <string name="data_webdav_passphrase_label">Encryption passphrase (min. 4 words)</string>
+    <string name="data_webdav_show_passphrase">Show passphrase</string>
+    <string name="data_webdav_passphrase_hint">At least 4 words and 8 characters. This passphrase is the only recovery key; keep a copy of the backup file offline as a key backup.</string>
+    <string name="data_webdav_url_label">WebDAV server URL</string>
+    <string name="data_webdav_password_label">Password / App token</string>
+    <string name="data_webdav_show_password">Show password</string>
+    <string name="data_webdav_auto_sync_title">Auto sync</string>
+    <string name="data_webdav_auto_sync_subtitle">Sync automatically once WebDAV configuration is filled in</string>
+    <string name="data_webdav_import_confirm_title">Import backup?</string>
+</resources>
