@@ -31,7 +31,10 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 @Composable
 internal fun UserAgentPickerContent(sheet: NoxSheet.UserAgentPicker, userAgent: SheetUserAgentCallbacks) {
     OptionPickerRows(options = sheet.options, current = sheet.current, onPick = userAgent.onPickUserAgent)
-    NoxRowItem(title = "Tambah user-agent kustom…", onClick = userAgent.onOpenCustomUserAgent)
+    NoxRowItem(
+        title = stringResource(R.string.browser_add_custom_user_agent),
+        onClick = userAgent.onOpenCustomUserAgent,
+    )
 }
 
 /**
@@ -43,7 +46,9 @@ internal fun CustomUserAgentInputContent(userAgent: SheetUserAgentCallbacks) {
     OutlinedTextField(
         value = input,
         onValueChange = { input = it },
-        placeholder = { Text("Mozilla/5.0 …", color = LocalNoxColors.current.muted) },
+        placeholder = {
+            Text(stringResource(R.string.browser_custom_user_agent_placeholder), color = LocalNoxColors.current.muted)
+        },
         singleLine = true,
         colors = sheetTextFieldColors(),
         modifier =

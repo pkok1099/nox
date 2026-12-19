@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.onlasdan.nox.data.model.ContextMenuItem
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
-import java.util.Locale
 
 internal data class ContextActionRow(
     /**
@@ -17,13 +16,17 @@ internal data class ContextActionRow(
      */
     val id: String,
     /**
-     * The label of the context action row.
+     * The stored fallback label of the context action row.
      */
     val label: String,
     /**
      * The icon of the context action row.
      */
     val icon: ImageVector,
+    /**
+     * The display string resource of the context action row, or null for a stored fallback.
+     */
+    val labelRes: Int? = null,
 )
 
 internal const val ACTION_COPY_LINK = "copy_link"
@@ -46,6 +49,8 @@ internal data class ContextMenuData(
     val previewUrl: String,
     /** The quick copy action id. */
     val quickCopyActionId: String?,
+    /** The localized hit type label. */
+    val hitTypeLabel: String,
 )
 
 /** The web context menu dialog callbacks. */
@@ -96,7 +101,8 @@ internal fun rememberContextMenuData(
     val previewTitle = contextMenuPreviewTitle(target, flags.isPlainPage)
     val previewUrl = target.linkUrl ?: target.imageUrl ?: target.pageUrl ?: ""
     val quickCopyActionId = contextMenuQuickCopyActionId(flags)
-    return ContextMenuData(target, actions, headerIcon, previewTitle, previewUrl, quickCopyActionId)
+    val hitTypeLabel = hitTypeLabelText(target.hitTypeLabel)
+    return ContextMenuData(target, actions, headerIcon, previewTitle, previewUrl, quickCopyActionId, hitTypeLabel)
 }
 
 /** Returns the visibility flags for a context menu target. */
@@ -148,7 +154,14 @@ private fun buildContextActions(
             addAll(specialSchemeActions(target))
         } else {
             if (filter.flags.isPlainPage && filter.flags.hasExtraText) {
-                add(ContextActionRow("copy_text", "Salin teks", Icons.Outlined.ContentCopy))
+                add(
+                    ContextActionRow(
+                        "copy_text",
+                        "",
+                        Icons.Outlined.ContentCopy,
+                        contextMenuLabelRes("copy_text"),
+                    ),
+                )
             }
             contextItems.forEach { item ->
                 addVisibleContextItem(this, item, filter)
@@ -159,13 +172,19 @@ private fun buildContextActions(
 /** Returns the actions for a special scheme context menu target. */
 private fun specialSchemeActions(target: WebContextMenuTarget): List<ContextActionRow> =
     listOf(
-        ContextActionRow("open_external", "Buka dengan aplikasi", Icons.Outlined.OpenInBrowser),
+        ContextActionRow(
+            "open_external",
+            "",
+            Icons.Outlined.OpenInBrowser,
+            contextMenuLabelRes("open_external"),
+        ),
         ContextActionRow(
             ACTION_COPY_LINK,
-            "Salin ${target.hitTypeLabel.lowercase(Locale.ROOT)}",
+            "",
             Icons.Outlined.ContentCopy,
+            contextCopyLabelRes(target.hitTypeLabel),
         ),
-        ContextActionRow("share", "Bagikan", Icons.Outlined.Share),
+        ContextActionRow("share", "", Icons.Outlined.Share, contextMenuLabelRes("share")),
     )
 
 /** Adds a context menu item to the list when it is enabled and visible. */
@@ -178,7 +197,14 @@ private fun addVisibleContextItem(
         return
     }
     if (isContextItemVisible(item, filter.flags)) {
-        actions.add(ContextActionRow(item.id, item.label, iconForContextAction(item.id)))
+        actions.add(
+            ContextActionRow(
+                item.id,
+                item.label,
+                iconForContextAction(item.id),
+                contextMenuLabelRes(item.id),
+            ),
+        )
     }
 }
 

@@ -135,7 +135,7 @@ private fun ReaderTopBarBookmarkButton(state: ReaderModeOverlayState, theme: Rea
     ) {
         Icon(
             imageVector = readerBookmarkIcon(state.isBookmarked),
-            contentDescription = readerBookmarkDescription(state.isBookmarked),
+            contentDescription = stringResource(readerBookmarkDescriptionRes(state.isBookmarked)),
             tint = readerBookmarkTint(state.isBookmarked, state.colors, theme.fg),
         )
     }
@@ -154,11 +154,11 @@ private fun readerBookmarkIcon(isBookmarked: Boolean): ImageVector =
 /**
  * Returns the reader bookmark content description.
  */
-private fun readerBookmarkDescription(isBookmarked: Boolean): String =
+private fun readerBookmarkDescriptionRes(isBookmarked: Boolean): Int =
     if (isBookmarked) {
-        "Hapus bookmark"
+        R.string.bookmarks_delete
     } else {
-        "Simpan bookmark"
+        R.string.browser_reader_save_bookmark
     }
 
 /**

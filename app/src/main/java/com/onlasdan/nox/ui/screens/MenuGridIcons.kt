@@ -65,7 +65,7 @@ import com.onlasdan.nox.ui.theme.NoxPalette
 @Composable
 internal fun MenuTileLabelText(label: String) {
     Text(
-        text = displayLabelForMenuItem(label),
+        text = menuShortLabelText(label),
         color = Color.White.copy(alpha = 0.88f),
         fontSize = 11.sp,
         lineHeight = 13.sp,
@@ -85,7 +85,8 @@ private fun Density.menuTooltipOffset(state: MenuPanelState): IntOffset {
 /** Renders the drag tooltip of the menu grid. */
 @Composable
 internal fun MenuGridTooltip(state: MenuPanelState) {
-    val tooltipLabel = state.activeTooltipLabel ?: return
+    val tooltipKey = state.activeTooltipLabel ?: return
+    val tooltipLabel = state.menuLabels[tooltipKey] ?: tooltipKey
     Surface(
         color = NoxPalette.NightElevated,
         contentColor = Color.White,
@@ -113,14 +114,6 @@ internal fun isToggleMenuItem(label: String): Boolean =
         label == TOGGLE_LABEL_AD_BLOCKING ||
         label == TOGGLE_LABEL_GAME_MODE ||
         label == TOGGLE_LABEL_READ_ALOUD
-
-/** Label pendek untuk grid menu (kunci item tetap label penuh, hanya tampilan dipendekkan). */
-private fun displayLabelForMenuItem(label: String): String =
-    when (label) {
-        "Add to home screen" -> "Add to home"
-        MENU_ITEM_SITE_CONFIGURATION -> "Site config"
-        else -> label
-    }
 
 /** Icons of the menu items by label. */
 private val MENU_ICONS: Map<String, ImageVector> =

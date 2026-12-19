@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.screens.AboutScreen
 import com.onlasdan.nox.ui.screens.CustomizeContextMenuScreen
@@ -21,6 +22,8 @@ import com.onlasdan.nox.ui.screens.FontSettingsScreen
 import com.onlasdan.nox.ui.screens.ProxySettingsScreen
 import com.onlasdan.nox.ui.screens.ThemeSettingsScreen
 import com.onlasdan.nox.ui.state.NoxSheet
+import com.onlasdan.nox.ui.state.sheetSubtitleRes
+import com.onlasdan.nox.ui.state.sheetTitleRes
 
 /**
  * Customize context menu sheet content.
@@ -120,9 +123,10 @@ private fun MorphSheetPickerHeader(
     stackDepth: Int,
     actions: MorphSheetContentActions,
 ) {
+    val subtitleRes = sheetSubtitleRes(sheet = sheet)
     NoxSheetPanelHeader(
-        title = sheet.title,
-        subtitle = sheet.subtitle,
+        title = stringResource(sheetTitleRes(sheet = sheet)),
+        subtitle = subtitleRes?.let { resource -> stringResource(resource) },
         onBack =
             if (stackDepth > 1) {
                 actions.onPopMorph

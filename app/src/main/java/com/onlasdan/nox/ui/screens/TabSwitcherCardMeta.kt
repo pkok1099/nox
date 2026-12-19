@@ -66,7 +66,7 @@ internal fun TabCardCloseButton(tabId: Long, onClose: () -> Unit) {
     ) {
         Icon(
             imageVector = Icons.Default.Close,
-            contentDescription = "Tutup tab",
+            contentDescription = stringResource(R.string.sidebar_close_tab),
             tint = colors.muted,
         )
     }

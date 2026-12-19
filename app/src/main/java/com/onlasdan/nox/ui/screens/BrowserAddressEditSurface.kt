@@ -152,7 +152,7 @@ internal fun AddressEditClearButton(editState: AddressEditState) {
     ) {
         Icon(
             imageVector = Icons.Default.Close,
-            contentDescription = "Hapus alamat",
+            contentDescription = stringResource(R.string.browser_address_clear),
             tint = Color.White,
             modifier = Modifier.size(18.dp),
         )
@@ -173,7 +173,7 @@ internal fun AddressEditExpandButton(editState: AddressEditState) {
     ) {
         Icon(
             imageVector = Icons.Default.UnfoldMore,
-            contentDescription = "Perluas URL",
+            contentDescription = stringResource(R.string.browser_address_expand),
             tint = Color.White,
             modifier = Modifier.size(18.dp),
         )

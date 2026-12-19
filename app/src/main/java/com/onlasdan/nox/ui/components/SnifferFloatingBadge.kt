@@ -19,10 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
 
@@ -59,12 +62,12 @@ private fun SnifferBadgeContent(mediaCount: Int) {
     ) {
         Icon(
             imageVector = Icons.Outlined.Layers,
-            contentDescription = "Resource sniffer",
+            contentDescription = stringResource(R.string.browser_menu_resource_sniffer),
             tint = LocalNoxColors.current.accentTextOnDark,
             modifier = Modifier.size(16.dp),
         )
         Text(
-            text = "$mediaCount media",
+            text = pluralStringResource(R.plurals.browser_sniffer_media_count, mediaCount, mediaCount),
             color = Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,

@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
@@ -42,20 +45,7 @@ import com.onlasdan.nox.ui.theme.NoxColors
  */
 @Composable
 public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDataSelection) -> Unit) {
-    val items =
-        listOf(
-            Triple("Cache", selection.cache) { s: ClearDataSelection -> s.copy(cache = !s.cache) },
-            Triple("Form data", selection.formData) { s: ClearDataSelection -> s.copy(formData = !s.formData) },
-            Triple(MENU_LABEL_HISTORY, selection.history) { s: ClearDataSelection -> s.copy(history = !s.history) },
-            Triple("Closed tabs", selection.closedTabs) { s: ClearDataSelection -> s.copy(closedTabs = !s.closedTabs) },
-            Triple("Web storage", selection.webStorage) { s: ClearDataSelection -> s.copy(webStorage = !s.webStorage) },
-            Triple(
-                "Cookies / Login status",
-                selection.cookies,
-            ) { s: ClearDataSelection -> s.copy(cookies = !s.cookies) },
-            Triple("App cache", selection.appCache) { s: ClearDataSelection -> s.copy(appCache = !s.appCache) },
-        )
-    items.forEach { (label, checked, toggle) ->
+    clearDataChecklistItems(selection).forEach { (label, checked, toggle) ->
         NoxCheckboxRow(
             label = label,
             checked = checked,
@@ -63,6 +53,33 @@ public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDat
         )
     }
 }
+
+/** Builds the label, checked state, and toggle callback of each clear-data checklist row. */
+@Composable
+private fun clearDataChecklistItems(
+    selection: ClearDataSelection,
+): List<Triple<String, Boolean, (ClearDataSelection) -> ClearDataSelection>> =
+    listOf(
+        Triple(stringResource(R.string.browser_clear_data_cache), selection.cache) { s -> s.copy(cache = !s.cache) },
+        Triple(
+            stringResource(R.string.browser_clear_data_form),
+            selection.formData,
+        ) { s -> s.copy(formData = !s.formData) },
+        Triple(stringResource(R.string.history_title), selection.history) { s -> s.copy(history = !s.history) },
+        Triple(stringResource(R.string.browser_clear_data_closed_tabs), selection.closedTabs) { s ->
+            s.copy(closedTabs = !s.closedTabs)
+        },
+        Triple(stringResource(R.string.browser_clear_data_web_storage), selection.webStorage) { s ->
+            s.copy(webStorage = !s.webStorage)
+        },
+        Triple(stringResource(R.string.browser_clear_data_cookies), selection.cookies) { s ->
+            s.copy(cookies = !s.cookies)
+        },
+        Triple(
+            stringResource(R.string.browser_clear_data_app_cache),
+            selection.appCache,
+        ) { s -> s.copy(appCache = !s.appCache) },
+    )
 
 /**
  * Displays the nox checkbox row.
@@ -150,12 +167,13 @@ public fun TabCountGlyphIcon(
 ) {
     val label = tabCountLabel(tabCount = tabCount)
     val fontSize = tabCountFontSize(tabCount = tabCount)
+    val tabDescription = pluralStringResource(R.plurals.sidebar_tab_count, tabCount, tabCount)
     Box(
         modifier =
             modifier
                 .size(21.dp)
                 .border(width = 1.8.dp, color = tint, shape = RoundedCornerShape(5.dp))
-                .semantics { contentDescription = "Tab ($tabCount)" },
+                .semantics { contentDescription = tabDescription },
         contentAlignment = Alignment.Center,
     ) {
         Text(

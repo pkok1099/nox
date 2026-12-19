@@ -119,7 +119,7 @@ private fun HomeSearchBarRow() {
     ) {
         Icon(
             imageVector = Icons.Outlined.Search,
-            contentDescription = "Cari",
+            contentDescription = stringResource(R.string.browser_search),
             tint = homeColors.muted,
             modifier = Modifier.size(18.dp),
         )
@@ -175,7 +175,7 @@ private fun HomeRecentSearchesHeader(state: HomepageContentState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Pencarian terbaru",
+            text = stringResource(R.string.recent_searches_title),
             style = MaterialTheme.typography.labelLarge,
             color = homeColors.muted,
             modifier = Modifier.weight(1f),

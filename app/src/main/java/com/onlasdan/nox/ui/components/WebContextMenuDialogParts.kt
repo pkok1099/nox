@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -98,7 +100,7 @@ private fun ContextMenuHeader(data: ContextMenuData, callbacks: ContextMenuCallb
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ContextMenuHeaderBadge(data.headerIcon, data.target.hitTypeLabel)
+        ContextMenuHeaderBadge(data.headerIcon, data.hitTypeLabel)
         ContextMenuHeaderTexts(data)
         if (data.quickCopyActionId != null) {
             ContextMenuQuickCopyButton(data.quickCopyActionId, data.target, callbacks)
@@ -136,7 +138,7 @@ private fun RowScope.ContextMenuHeaderTexts(data: ContextMenuData) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = data.previewTitle ?: data.target.hitTypeLabel,
+            text = data.previewTitle ?: data.hitTypeLabel,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = colors.ink,
@@ -163,7 +165,7 @@ private fun ContextMenuHeaderUrl(data: ContextMenuData) {
         )
     } else {
         Text(
-            text = data.target.hitTypeLabel,
+            text = data.hitTypeLabel,
             style = MaterialTheme.typography.labelSmall,
             color = colors.muted,
         )
@@ -187,7 +189,7 @@ private fun ContextMenuQuickCopyButton(
     ) {
         Icon(
             imageVector = Icons.Outlined.ContentCopy,
-            contentDescription = "Salin alamat",
+            contentDescription = stringResource(R.string.browser_context_copy_address),
             tint = colors.muted,
             modifier = Modifier.size(18.dp),
         )

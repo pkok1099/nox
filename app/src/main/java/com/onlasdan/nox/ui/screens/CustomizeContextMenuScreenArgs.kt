@@ -25,6 +25,7 @@ import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
+import com.onlasdan.nox.ui.components.contextMenuLabelText
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
@@ -136,7 +137,7 @@ private fun ColumnScope.CustomizeContextMenuList(state: CustomizeContextMenuScre
 @Composable
 private fun CustomizeContextMenuItem(item: ContextMenuItem, state: CustomizeContextMenuScreenState) {
     NoxRowItem(
-        title = item.label,
+        title = contextMenuLabelText(item.id, item.label),
         colors = state.colors,
         showChevron = false,
         onClick = { state.onToggleItem(item.id) },

@@ -33,6 +33,16 @@ internal data class MenuTileInput(
     val motion: MenuTileMotion,
 )
 
+/** Returns whether a menu tile key or its localized label matches the active search query. */
+private fun menuTileMatchesSearch(state: MenuPanelState, label: String): Boolean {
+    if (!state.isFiltering) {
+        return false
+    }
+    val query = state.searchQuery.trim()
+    val displayLabel = state.menuLabels[label] ?: label
+    return label.contains(query, ignoreCase = true) || displayLabel.contains(query, ignoreCase = true)
+}
+
 /** Builds the visual state of a menu grid tile. */
 @Composable
 private fun menuTileState(input: MenuTileInput): MenuTileState {
@@ -41,8 +51,7 @@ private fun menuTileState(input: MenuTileInput): MenuTileState {
     val label = input.label
     val motion = input.motion
     val isStatusActive = toggleStatusActive(status, label)
-    val trimmedQuery = state.searchQuery.trim()
-    val isSearchMatch = state.isFiltering && label.contains(trimmedQuery, ignoreCase = true)
+    val isSearchMatch = menuTileMatchesSearch(state, label)
     val isDragging = label == state.draggedItemKey
     return MenuTileState(
         isToggleItem = isToggleMenuItem(label),

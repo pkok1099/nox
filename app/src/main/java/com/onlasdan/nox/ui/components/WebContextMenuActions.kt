@@ -21,10 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /** Displays the web context menu actions list. */
@@ -58,7 +60,7 @@ internal fun ContextMenuActionsList(data: ContextMenuData, callbacks: ContextMen
 @Composable
 private fun ContextMenuEmptyState() {
     Text(
-        text = "Semua item menu dinonaktifkan di Customize context menu.",
+        text = stringResource(R.string.browser_web_context_empty),
         style = MaterialTheme.typography.bodyMedium,
         color = LocalNoxColors.current.muted,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
@@ -114,8 +116,9 @@ private fun RowScope.ContextMenuActionRowContent(action: ContextActionRow) {
         tint = LocalNoxColors.current.muted,
         modifier = Modifier.size(20.dp),
     )
+    val label = action.labelRes?.let { resource -> stringResource(resource) } ?: action.label
     Text(
-        text = action.label,
+        text = label,
         style = MaterialTheme.typography.bodyLarge,
         color = LocalNoxColors.current.ink,
         maxLines = 1,
@@ -136,7 +139,7 @@ internal fun ContextMenuFooter(callbacks: ContextMenuCallbacks) {
             modifier = Modifier.height(44.dp).testTag("context_menu_close_button"),
         ) {
             Text(
-                text = "Tutup",
+                text = stringResource(R.string.action_close),
                 color = LocalNoxColors.current.accentLabel,
                 fontWeight = FontWeight.SemiBold,
             )

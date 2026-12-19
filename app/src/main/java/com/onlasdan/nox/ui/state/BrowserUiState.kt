@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.state
 
+import com.onlasdan.nox.R
 import kotlinx.serialization.Serializable
 
 private const val DEFAULT_PROGRESS = 100
@@ -730,6 +731,16 @@ public sealed interface NoxSheet {
     public val subtitle: String?
 
     /**
+     * The title string resource that is rendered for this sheet.
+     */
+    public val titleRes: Int
+
+    /**
+     * The subtitle string resource that is rendered for this sheet, or null when it has none.
+     */
+    public val subtitleRes: Int?
+
+    /**
      * The padam confirm.
      */
     public data class PadamConfirm(
@@ -739,7 +750,11 @@ public sealed interface NoxSheet {
         val tabCount: Int,
         override val title: String = "Padam sesi?",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_padam_title
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The clear on exit.
@@ -747,7 +762,11 @@ public sealed interface NoxSheet {
     public data class ClearOnExit(
         override val title: String = "Clear data on exit",
         override val subtitle: String? = "Pilih data yang akan dihapus sebelum keluar.",
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_clear_on_exit_title
+
+        override val subtitleRes: Int? = R.string.browser_sheet_clear_on_exit_subtitle
+    }
 
     /**
      * The user agent picker.
@@ -763,7 +782,11 @@ public sealed interface NoxSheet {
         val options: List<String>,
         override val title: String = "User-agent",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_menu_user_agent
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The custom user agent input.
@@ -771,7 +794,11 @@ public sealed interface NoxSheet {
     public data class CustomUserAgentInput(
         override val title: String = "User-agent kustom",
         override val subtitle: String? = "Ditambahkan ke daftar User-agent.",
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_custom_user_agent_title
+
+        override val subtitleRes: Int? = R.string.browser_sheet_custom_user_agent_subtitle
+    }
 
     /**
      * The search engine picker.
@@ -787,7 +814,11 @@ public sealed interface NoxSheet {
         val options: List<String>,
         override val title: String = "Search settings",
         override val subtitle: String? = "Keyword shortcut per mesin (gg, bd, bn, yh, sp, dd, yx)",
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_search_settings_title
+
+        override val subtitleRes: Int? = R.string.browser_sheet_search_settings_subtitle
+    }
 
     /**
      * The custom search engine input.
@@ -795,7 +826,11 @@ public sealed interface NoxSheet {
     public data class CustomSearchEngineInput(
         override val title: String = "Mesin pencari kustom",
         override val subtitle: String? = "Format URL menggunakan %s untuk kueri.",
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_custom_search_engine_title
+
+        override val subtitleRes: Int? = R.string.browser_sheet_custom_search_engine_subtitle
+    }
 
     /**
      * The homepage picker.
@@ -811,7 +846,11 @@ public sealed interface NoxSheet {
         val options: List<String>,
         override val title: String = "Homepage",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.tabs_homepage_label
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The custom homepage url input.
@@ -823,7 +862,11 @@ public sealed interface NoxSheet {
         val currentUrl: String,
         override val title: String = "URL Homepage",
         override val subtitle: String? = "Masukkan alamat web yang dibuka sebagai Homepage.",
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.homepage_url_label
+
+        override val subtitleRes: Int? = R.string.browser_sheet_custom_homepage_subtitle
+    }
 
     /**
      * The download location picker.
@@ -835,7 +878,11 @@ public sealed interface NoxSheet {
         val current: String,
         override val title: String = "Download location",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_download_location_title
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The right sidebar picker.
@@ -847,7 +894,11 @@ public sealed interface NoxSheet {
         val current: String,
         override val title: String = "Right sidebar",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_right_sidebar_title
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The address bar button picker.
@@ -859,7 +910,11 @@ public sealed interface NoxSheet {
         val current: String,
         override val title: String = "Address bar button",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_address_bar_button_title
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The tab display form picker.
@@ -871,7 +926,11 @@ public sealed interface NoxSheet {
         val current: String,
         override val title: String = "Tab display",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_tab_display_title
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The video player picker.
@@ -883,7 +942,11 @@ public sealed interface NoxSheet {
         val current: String,
         override val title: String = "External video player",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_video_player_title
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The ad blocking preview.
@@ -891,7 +954,11 @@ public sealed interface NoxSheet {
     public data class AdBlockingPreview(
         override val title: String = "Ad blocking",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_menu_ad_blocking
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The text size quick picker.
@@ -903,7 +970,11 @@ public sealed interface NoxSheet {
         val currentPercent: Int,
         override val title: String = "Text size",
         override val subtitle: String? = "Ukuran teks halaman web",
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.settings_text_size
+
+        override val subtitleRes: Int? = R.string.browser_sheet_text_size_subtitle
+    }
 
     /**
      * The orientation picker.
@@ -915,7 +986,11 @@ public sealed interface NoxSheet {
         val current: String,
         override val title: String = "Orientation",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_menu_orientation
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The language picker.
@@ -927,7 +1002,11 @@ public sealed interface NoxSheet {
         val current: String,
         override val title: String = "Language",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.settings_language_title
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The font picker.
@@ -939,7 +1018,11 @@ public sealed interface NoxSheet {
         val current: String,
         override val title: String = "Font",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_font_title
+
+        override val subtitleRes: Int? = null
+    }
 
     /**
      * The translate picker.
@@ -951,7 +1034,11 @@ public sealed interface NoxSheet {
         val currentLang: String,
         override val title: String = "Translate halaman",
         override val subtitle: String? = "Pilih bahasa tujuan terjemahan",
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_translate_title
+
+        override val subtitleRes: Int? = R.string.browser_sheet_translate_subtitle
+    }
 
     /**
      * The report abuse sheet.
@@ -967,7 +1054,11 @@ public sealed interface NoxSheet {
         val domain: String,
         override val title: String = "Report abuse",
         override val subtitle: String? = "Laporkan situs berbahaya atau blokir domain",
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_menu_report_abuse
+
+        override val subtitleRes: Int? = R.string.browser_sheet_report_abuse_subtitle
+    }
 
     /**
      * The page info sheet.
@@ -1003,7 +1094,11 @@ public sealed interface NoxSheet {
         val isAdBlockActive: Boolean = true,
         override val title: String = "Page info",
         override val subtitle: String? = null,
-    ) : NoxSheet
+    ) : NoxSheet {
+        override val titleRes: Int = R.string.browser_sheet_page_info_title
+
+        override val subtitleRes: Int? = null
+    }
 }
 
 /**

@@ -35,11 +35,13 @@ internal fun rememberMenuPanelState(
 ): MenuPanelState {
     val dependencies = rememberMenuPanelDependencies()
     val latest = rememberMenuPanelLatest(settings, onReorderMenuItems, onMenuItemClick)
+    val menuLabels = menuDisplayLabels()
     return remember {
         MenuPanelState(
             dependencies = dependencies,
             latest = latest,
             initialItems = settings.activeMenuItems,
+            menuLabels = menuLabels,
         )
     }
 }

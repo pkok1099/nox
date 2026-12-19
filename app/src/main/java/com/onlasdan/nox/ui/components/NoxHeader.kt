@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
@@ -101,7 +103,7 @@ private fun HeaderBackButton(
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-            contentDescription = "Kembali",
+            contentDescription = stringResource(R.string.browser_nav_back),
             tint = colors.ink,
         )
     }
@@ -187,7 +189,7 @@ internal fun HeaderCloseButton(
     ) {
         Icon(
             imageVector = Icons.Default.Close,
-            contentDescription = "Tutup panel",
+            contentDescription = stringResource(R.string.browser_close_panel),
             tint = colors.muted,
         )
     }

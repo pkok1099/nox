@@ -139,7 +139,7 @@ private fun ToastDismissButton(onDismiss: () -> Unit) {
     ) {
         Icon(
             imageVector = Icons.Default.Close,
-            contentDescription = "Tutup pesan",
+            contentDescription = stringResource(R.string.browser_toast_dismiss),
             tint = NoxPalette.NightMuted,
             modifier = Modifier.size(18.dp),
         )

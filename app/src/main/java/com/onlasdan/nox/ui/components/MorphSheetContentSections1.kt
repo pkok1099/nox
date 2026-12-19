@@ -6,6 +6,8 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.screens.AdBlockingScreenActions
 import com.onlasdan.nox.ui.screens.AdBlockingScreenState
 import com.onlasdan.nox.ui.screens.BookmarksScreen
@@ -106,11 +108,12 @@ internal fun MorphSheetSavedPagesContent(state: MorphSheetContentState, actions:
 @Composable
 internal fun MorphSheetResourceSnifferContent(state: MorphSheetContentState, actions: MorphSheetContentActions) {
     val ext = LocalExtendedFeatures.current
+    val clipboardMediaUrlLabel = stringResource(R.string.browser_clipboard_media_url)
     ResourceSnifferScreen(
         resources = ext.state.sniffedResources,
         onBack = actions.onPopMorph,
         onRescan = ext.actions.onRescanSniffer,
-        onCopyUrl = { url -> ext.actions.onCopyText("URL media", url) },
+        onCopyUrl = { url -> ext.actions.onCopyText(clipboardMediaUrlLabel, url) },
         onDownloadResource = ext.actions.onDownloadSniffed,
         onPlayExternal = ext.actions.onPlaySniffedExternal,
         onClear = ext.actions.onClearSniffer,
@@ -127,10 +130,11 @@ internal fun MorphSheetResourceSnifferContent(state: MorphSheetContentState, act
 @Composable
 internal fun MorphSheetNetworkLogContent(state: MorphSheetContentState, actions: MorphSheetContentActions) {
     val ext = LocalExtendedFeatures.current
+    val clipboardUrlLabel = stringResource(R.string.browser_clipboard_url)
     NetworkLogScreen(
         entries = ext.state.networkLogs,
         onBack = actions.onPopMorph,
-        onCopyUrl = { url -> ext.actions.onCopyText("URL", url) },
+        onCopyUrl = { url -> ext.actions.onCopyText(clipboardUrlLabel, url) },
         onBlockDomain = ext.actions.onBlockDomainFromLog,
         onClear = ext.actions.onClearNetworkLog,
         inSheet = true,

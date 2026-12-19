@@ -173,7 +173,9 @@ private fun EmptyStateActionsRow(isIncognitoMode: Boolean, onNewTab: () -> Unit)
 private fun EmptyStateNewTabButton(isIncognitoMode: Boolean, onNewTab: () -> Unit) {
     val colors = LocalNoxColors.current
     val buttonIcon = Icons.Outlined.VisibilityOff.takeIf { isIncognitoMode } ?: Icons.Default.Add
-    val buttonText = stringResource(R.string.tabs_new_incognito).takeIf { isIncognitoMode } ?: NEW_TAB_BUTTON_TEXT
+    val buttonText =
+        stringResource(R.string.tabs_new_incognito).takeIf { isIncognitoMode }
+            ?: stringResource(R.string.sidebar_new_tab)
     Button(
         onClick = onNewTab,
         colors = ButtonDefaults.buttonColors(containerColor = colors.accentDeep, contentColor = Color.White),
@@ -204,6 +206,6 @@ private fun EmptyStateNewIncognitoButton() {
             modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Tab Incognito", color = colors.ink, fontWeight = FontWeight.Medium)
+        Text(stringResource(R.string.browser_incognito_tab), color = colors.ink, fontWeight = FontWeight.Medium)
     }
 }

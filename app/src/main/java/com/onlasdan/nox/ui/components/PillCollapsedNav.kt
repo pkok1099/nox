@@ -21,7 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 
 /**
  * Navigation actions of the collapsed navbar pill row.
@@ -80,7 +82,7 @@ private fun CollapsedTabsButtonIcon(tabCount: Int, bottomIsHistory: Boolean) {
     if (bottomIsHistory) {
         Icon(
             imageVector = Icons.Outlined.History,
-            contentDescription = "History",
+            contentDescription = stringResource(R.string.history_title),
             tint = Color.White,
             modifier = Modifier.size(22.dp),
         )

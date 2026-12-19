@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -101,14 +102,21 @@ internal fun RowScope.BrowserFindBarField(scope: BrowserTopZoneScope) {
 internal fun BrowserFindBarMatchCount(scope: BrowserTopZoneScope) {
     val state = scope.state
     if (state.findQuery.isNotEmpty()) {
-        val idxText =
-            if (state.findMatchCount > 0) {
-                " · ${state.findActiveIndex + 1}/$state.findMatchCount"
+        val matchCount = state.findMatchCount
+        val matchText =
+            if (matchCount > 0) {
+                pluralStringResource(
+                    R.plurals.browser_find_results_position,
+                    matchCount,
+                    matchCount,
+                    state.findActiveIndex + 1,
+                    matchCount,
+                )
             } else {
-                ""
+                pluralStringResource(R.plurals.browser_find_results, matchCount, matchCount)
             }
         Text(
-            text = "$state.findMatchCount hasil$idxText",
+            text = matchText,
             fontSize = 13.sp,
             color = LocalNoxColors.current.muted,
         )
@@ -134,9 +142,9 @@ internal fun BrowserFindBarStepButton(scope: BrowserTopZoneScope, forward: Boole
                 },
             contentDescription =
                 if (forward) {
-                    "Berikutnya"
+                    stringResource(R.string.browser_next)
                 } else {
-                    "Sebelumnya"
+                    stringResource(R.string.browser_previous)
                 },
             tint = colors.ink,
         )
@@ -165,7 +173,7 @@ internal fun BrowserFindBarCloseButton(scope: BrowserTopZoneScope) {
     ) {
         Icon(
             imageVector = Icons.Default.Close,
-            contentDescription = "Tutup cari",
+            contentDescription = stringResource(R.string.browser_find_close),
             tint = colors.ink,
         )
     }

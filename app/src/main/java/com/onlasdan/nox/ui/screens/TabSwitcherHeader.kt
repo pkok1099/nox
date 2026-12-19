@@ -95,7 +95,7 @@ internal fun TabReloadIconButton(activeTabId: Long?, onReloadActive: () -> Unit)
     ) {
         Icon(
             imageVector = Icons.Default.Refresh,
-            contentDescription = "Muat ulang tab aktif",
+            contentDescription = stringResource(R.string.browser_reload_active_tab),
             tint = iconTint,
         )
     }

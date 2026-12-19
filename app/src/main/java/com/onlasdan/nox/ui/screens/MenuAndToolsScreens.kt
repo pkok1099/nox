@@ -226,6 +226,7 @@ internal class MenuPanelState(
     val dependencies: MenuPanelDependencies,
     val latest: MenuPanelLatest,
     initialItems: List<String>,
+    val menuLabels: Map<String, String>,
 ) {
     var searchQuery by mutableStateOf("")
     val isFiltering: Boolean get() = searchQuery.isNotBlank()
@@ -254,7 +255,10 @@ internal class MenuPanelState(
         if (trimmed.isEmpty()) {
             orderedItems.size
         } else {
-            allIconsOrdered.count { it.contains(trimmed, ignoreCase = true) }
+            allIconsOrdered.count { label ->
+                val display = menuLabels[label] ?: label
+                label.contains(trimmed, ignoreCase = true) || display.contains(trimmed, ignoreCase = true)
+            }
         }
     }
     val displayedItems: List<String> by derivedStateOf {
@@ -262,8 +266,16 @@ internal class MenuPanelState(
         if (trimmed.isEmpty()) {
             orderedItems
         } else {
-            val matches = allIconsOrdered.filter { it.contains(trimmed, ignoreCase = true) }
-            val nonMatches = allIconsOrdered.filterNot { it.contains(trimmed, ignoreCase = true) }
+            val matches =
+                allIconsOrdered.filter { label ->
+                    val display = menuLabels[label] ?: label
+                    label.contains(trimmed, ignoreCase = true) || display.contains(trimmed, ignoreCase = true)
+                }
+            val nonMatches =
+                allIconsOrdered.filterNot { label ->
+                    val display = menuLabels[label] ?: label
+                    label.contains(trimmed, ignoreCase = true) || display.contains(trimmed, ignoreCase = true)
+                }
             matches + nonMatches
         }
     }

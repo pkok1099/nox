@@ -9,7 +9,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.NoxColors
 
 /**
@@ -38,7 +40,7 @@ internal fun CustomizeMenuMoveUpButton(
     ) {
         Icon(
             Icons.Default.ArrowUpward,
-            contentDescription = "Naik",
+            contentDescription = stringResource(R.string.browser_move_up),
             tint = customizeMenuMoveTint(actualIndex > 0, state.colors),
         )
     }
@@ -60,7 +62,7 @@ internal fun CustomizeMenuMoveDownButton(
     ) {
         Icon(
             Icons.Default.ArrowDownward,
-            contentDescription = "Turun",
+            contentDescription = stringResource(R.string.browser_move_down),
             tint = customizeMenuMoveTint(actualIndex in 0 until state.activeItems.lastIndex, state.colors),
         )
     }

@@ -38,7 +38,7 @@ internal fun HomeRecentHistory(state: HomepageContentState) {
     Spacer(modifier = Modifier.height(8.dp))
     if (state.recentHistory.isEmpty()) {
         Text(
-            text = "Halaman yang kamu buka akan muncul di sini.",
+            text = stringResource(R.string.history_empty_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = homeColors.muted,
             modifier = Modifier.padding(vertical = 8.dp),

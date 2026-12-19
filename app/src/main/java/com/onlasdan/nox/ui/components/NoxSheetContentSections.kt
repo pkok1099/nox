@@ -102,7 +102,7 @@ internal fun OptionPickerRows(
     onPick: (String) -> Unit,
 ) {
     options.forEach { opt ->
-        PickerRow(label = opt, selected = opt == current, onClick = { onPick(opt) })
+        PickerRow(label = sheetOptionLabelText(opt), selected = opt == current, onClick = { onPick(opt) })
     }
 }
 
@@ -112,9 +112,9 @@ internal fun OptionPickerRows(
 @Composable
 private fun TranslatePickerRows(sheet: NoxSheet.TranslatePicker, onDismissTop: () -> Unit) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-    TRANSLATE_PICKER_LANGUAGES.forEach { (code, label) ->
+    TRANSLATE_PICKER_LANGUAGES.forEach { code ->
         PickerRow(
-            label = label,
+            label = translateLanguageLabelText(code),
             selected = code == sheet.currentLang,
             onClick = {
                 onDismissTop()

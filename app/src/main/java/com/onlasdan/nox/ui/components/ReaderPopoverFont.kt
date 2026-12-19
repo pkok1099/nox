@@ -8,8 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 
 /**
  * Displays the reader appearance font row.
@@ -39,6 +41,7 @@ private fun RowScope.ReaderPopoverFontPill(
 }
 
 /** Builds the font-choice pill arguments for the serif or sans option. */
+@Composable
 private fun RowScope.readerFontChoicePillArgs(
     state: ReaderModeOverlayState,
     panel: ReaderPanelColors,
@@ -62,11 +65,12 @@ private fun RowScope.readerFontChoicePillArgs(
     )
 
 /** Returns the label for a reader font choice pill. */
+@Composable
 private fun readerFontChoiceLabel(useSerif: Boolean): String =
     if (useSerif) {
-        "Serif"
+        stringResource(R.string.browser_reader_font_serif)
     } else {
-        "Sans"
+        stringResource(R.string.browser_reader_font_sans)
     }
 
 /** Returns the font family for a reader font choice pill. */

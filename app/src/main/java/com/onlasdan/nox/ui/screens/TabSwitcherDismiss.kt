@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -113,7 +114,7 @@ private fun TabDismissBackgroundContent() {
             tint = colors.accentLabel,
         )
         Text(
-            text = "Tutup tab",
+            text = stringResource(R.string.sidebar_close_tab),
             style = MaterialTheme.typography.labelLarge,
             color = colors.accentLabel,
         )
@@ -131,7 +132,7 @@ internal fun TabsListFooter(
     NewTabDashedButton(isIncognitoMode = isIncognitoMode, onNewTab = onNewTab)
     Spacer(modifier = Modifier.height(12.dp))
     Text(
-        text = "$tabCount tab terbuka · Geser tab atau ketuk × untuk menutup.",
+        text = pluralStringResource(R.plurals.browser_tabs_open_hint, tabCount, tabCount),
         style = MaterialTheme.typography.bodyMedium,
         color = LocalNoxColors.current.muted,
     )
@@ -185,7 +186,9 @@ private fun NewTabButtonContent(isIncognitoMode: Boolean) {
     val colors = LocalNoxColors.current
     val icon = Icons.Outlined.VisibilityOff.takeIf { isIncognitoMode } ?: Icons.Default.Add
     val iconTint = colors.accentLabel.takeIf { isIncognitoMode } ?: colors.ink
-    val label = stringResource(R.string.tabs_new_incognito).takeIf { isIncognitoMode } ?: NEW_TAB_BUTTON_TEXT
+    val label =
+        stringResource(R.string.tabs_new_incognito).takeIf { isIncognitoMode }
+            ?: stringResource(R.string.sidebar_new_tab)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

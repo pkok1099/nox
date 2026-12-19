@@ -18,8 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.MorphSheet
 
 internal fun computeMorphSheetHeight(
@@ -46,19 +48,19 @@ internal fun computeMorphSheetHeight(
 private fun CollapsedNavbarNavButtons(navActions: CollapsedNavActions) {
     PillNavButton(
         icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-        contentDescription = "Kembali",
+        contentDescription = stringResource(R.string.browser_nav_back),
         onClick = navActions.onBack,
         testTag = "toolbar_back_button",
     )
     PillNavButton(
         icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-        contentDescription = "Maju",
+        contentDescription = stringResource(R.string.browser_nav_forward),
         onClick = navActions.onForward,
         testTag = "toolbar_forward_button",
     )
     PillNavButton(
         icon = Icons.Default.Home,
-        contentDescription = "Beranda",
+        contentDescription = stringResource(R.string.browser_nav_home),
         onClick = navActions.onHome,
         testTag = "toolbar_home_button",
     )
@@ -71,7 +73,7 @@ private fun CollapsedNavbarNavButtons(navActions: CollapsedNavActions) {
 private fun CollapsedNavbarMenuButton(onMenuClick: () -> Unit) {
     PillNavButton(
         icon = Icons.Default.Menu,
-        contentDescription = "Menu",
+        contentDescription = stringResource(R.string.menu_title),
         onClick = onMenuClick,
         testTag = "toolbar_menu_button",
     )

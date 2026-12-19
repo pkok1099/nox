@@ -4,6 +4,8 @@ import android.app.Activity
 import androidx.navigation.NavHostController
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.i18n.AppLanguage
+import com.onlasdan.nox.ui.screens.localizedMenuLabel
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.MorphSheet
 import com.onlasdan.nox.ui.state.NoxRoute
@@ -111,7 +113,13 @@ internal val SIMPLE_MENU_ACTIONS: Map<String, (MenuActionDeps) -> Unit> =
         "Report abuse" to { deps ->
             val usablePage = deps.activeTab?.takeIf { !it.isHomepage && it.url.isNotBlank() }
             if (usablePage == null) {
-                deps.viewModel.toastManager.showToast("Buka halaman web terlebih dahulu.")
+                val message =
+                    AppLanguage.localizedString(
+                        base = deps.activity,
+                        value = deps.settings.language,
+                        id = R.string.browser_open_page_first,
+                    )
+                deps.viewModel.toastManager.showToast(message)
             } else {
                 deps.viewModel.sheetHandler.pushSheet(
                     NoxSheet.ReportAbuseSheet(url = usablePage.url, domain = usablePage.domain),
@@ -137,5 +145,13 @@ internal fun handleMenuActionFor(label: String, deps: MenuActionDeps) {
         action(deps)
         return
     }
-    deps.viewModel.toastManager.showToast("$label belum tersedia.")
+    val displayLabel = localizedMenuLabel(base = deps.activity, language = deps.settings.language, key = label)
+    val message =
+        AppLanguage.localizedString(
+            base = deps.activity,
+            value = deps.settings.language,
+            id = R.string.browser_menu_not_available,
+            displayLabel,
+        )
+    deps.viewModel.toastManager.showToast(message)
 }

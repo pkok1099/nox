@@ -150,10 +150,11 @@ internal fun AddressActivePageCopyButton(
     activeTab: BrowserTab,
     glassColors: NoxColors,
 ) {
+    val linkLabel = stringResource(R.string.browser_label_link)
     AddressActivePageActionButton(
         onClick = {
             editState.finishEditing()
-            editState.ext.actions.onCopyText("Tautan", activeTab.url)
+            editState.ext.actions.onCopyText(linkLabel, activeTab.url)
             editState.onCancel()
         },
         testTag = "address_copy_button",
