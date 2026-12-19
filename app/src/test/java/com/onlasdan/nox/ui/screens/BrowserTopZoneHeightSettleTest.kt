@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -23,7 +24,7 @@ public class BrowserTopZoneHeightSettleTest {
      * 560 on the next frame, with no extra 120 ms settle delay.
      */
     @Test
-    public fun `large shrink publishes immediately without settle delay`() =
+    public fun `large shrink publishes immediately without settle delay`(): TestResult =
         runTest {
             val heights = MutableStateFlow(800)
             val published = mutableIntStateOf(800)
@@ -34,7 +35,7 @@ public class BrowserTopZoneHeightSettleTest {
             runCurrent()
 
             assertEquals(560, published.intValue)
-            assertEquals(0L, currentTime)
+            assertEquals(0L, testScheduler.currentTime)
         }
 
     /**
@@ -43,7 +44,7 @@ public class BrowserTopZoneHeightSettleTest {
      * delayed and re-armed by the next frame.
      */
     @Test
-    public fun `small shrink publishes immediately`() =
+    public fun `small shrink publishes immediately`(): TestResult =
         runTest {
             val heights = MutableStateFlow(800)
             val published = mutableIntStateOf(800)
@@ -54,7 +55,7 @@ public class BrowserTopZoneHeightSettleTest {
             runCurrent()
 
             assertEquals(790, published.intValue)
-            assertEquals(0L, currentTime)
+            assertEquals(0L, testScheduler.currentTime)
         }
 
     /**
@@ -62,7 +63,7 @@ public class BrowserTopZoneHeightSettleTest {
      * bar does not rewrite the page clearance every frame.
      */
     @Test
-    public fun `small growth waits for settle delay`() =
+    public fun `small growth waits for settle delay`(): TestResult =
         runTest {
             val heights = MutableStateFlow(800)
             val published = mutableIntStateOf(800)
