@@ -3,6 +3,7 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,8 +25,6 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 internal const val PERMISSION_LABEL_ALLOWED = "Allowed"
 
 internal const val PERMISSION_LABEL_BLOCKED = "Blocked"
-
-internal const val SETTINGS_SECTION_BROWSER_INTERFACE = "Browser & interface"
 
 internal const val TEXT_SIZE_100_PERCENT = 100
 
@@ -204,6 +203,20 @@ public data class SettingsScreenActions(
 )
 
 /**
+ * Resolves the localized label of a stored value, falling back to the raw value when unknown.
+ */
+@Composable
+internal fun localizedValue(
+    value: String,
+    @StringRes labelRes: Int?,
+): String =
+    if (labelRes != null) {
+        stringResource(labelRes)
+    } else {
+        value
+    }
+
+/**
  * Displays the settings screen.
  */
 @Composable
@@ -236,12 +249,16 @@ public fun SettingsScreen(state: SettingsScreenState, actions: SettingsScreenAct
 @Composable
 private fun AdvancedToggleRows(settings: NoxSettings, onToggle: (String) -> Unit) {
     val adv = settings.advanced
+    val saveData = stringResource(R.string.prefs_title_save_data)
+    val webDebug = stringResource(R.string.prefs_title_webpage_debugging)
+    val safeBrowsing = stringResource(R.string.prefs_title_disable_safe_browsing)
+    val sslWarn = stringResource(R.string.prefs_title_ignore_ssl_warnings)
     val rows =
         listOf(
-            Triple("saveData", "Save data", adv.saveData),
-            Triple("webdebug", "Enable webpage debugging", adv.enableWebpageDebugging),
-            Triple("safeBrowsing", "Disable safe browsing", adv.disableSafeBrowsing),
-            Triple("sslWarn", "Ignore SSL certificate warnings", adv.ignoreSslWarnings),
+            Triple("saveData", saveData, adv.saveData),
+            Triple("webdebug", webDebug, adv.enableWebpageDebugging),
+            Triple("safeBrowsing", safeBrowsing, adv.disableSafeBrowsing),
+            Triple("sslWarn", sslWarn, adv.ignoreSslWarnings),
         )
     rows.forEach { (key, title, checked) ->
         SettingsToggleRow(

@@ -65,7 +65,7 @@ private fun ReaderTextSizeHeader(textSizeSp: Int) {
     ) {
         ReaderTextSizeLabels()
         Text(
-            text = "${textSizeSp}px",
+            text = stringResource(R.string.prefs_value_px, textSizeSp),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.muted,
         )
@@ -105,7 +105,7 @@ private fun ReaderTextSizeSection(settings: NoxSettings, onTextSizeChange: (Int)
 @Composable
 private fun ReaderPreviewTitle(settings: NoxSettings, previewTheme: ReaderTheme) {
     Text(
-        text = "Less is more.",
+        text = stringResource(R.string.prefs_reader_preview_title),
         fontSize = (settings.readerTextSizeSp + PREVIEW_TITLE_FONT_SIZE_DELTA_SP).sp,
         fontWeight = FontWeight.Bold,
         color = Color(previewTheme.fgHex),
@@ -119,8 +119,11 @@ private fun ReaderPreviewTitle(settings: NoxSettings, previewTheme: ReaderTheme)
 private fun ReaderPreviewBody(settings: NoxSettings, previewTheme: ReaderTheme) {
     Text(
         text =
-            "Pratinjau teks artikel dengan tema ${previewTheme.displayName} pada " +
-                "${settings.readerTextSizeSp}px. Geser slider di atas untuk mengubah ukuran.",
+            stringResource(
+                R.string.prefs_reader_preview_body,
+                stringResource(SettingsDisplayLabels.readerTheme(previewTheme)),
+                settings.readerTextSizeSp,
+            ),
         fontSize = settings.readerTextSizeSp.sp,
         lineHeight = (settings.readerTextSizeSp * PREVIEW_LINE_HEIGHT_FACTOR).sp,
         color = Color(previewTheme.fgHex),
@@ -133,7 +136,7 @@ private fun ReaderPreviewBody(settings: NoxSettings, previewTheme: ReaderTheme) 
 @Composable
 private fun ReaderPreviewByline(settings: NoxSettings, previewTheme: ReaderTheme) {
     Text(
-        text = "Android Developers — diperbarui 2026",
+        text = stringResource(R.string.prefs_reader_preview_byline),
         fontSize =
             (settings.readerTextSizeSp - PREVIEW_BYLINE_FONT_SIZE_DELTA_SP)
                 .coerceAtLeast(
@@ -219,7 +222,7 @@ internal fun ReaderModeScreenImpl(args: ReaderModeScreenArgs) {
     ) {
         item {
             SettingsToggleRow(
-                title = "Require confirmation to show reader",
+                title = stringResource(R.string.prefs_title_require_reader_confirm),
                 checked = args.settings.readerRequireConfirmation,
                 onToggle = args.onToggleConfirm,
             )

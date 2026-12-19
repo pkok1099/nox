@@ -188,7 +188,7 @@ private fun SettingsPanelBackButton(onBack: () -> Unit) {
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-            contentDescription = "Kembali ke Menu",
+            contentDescription = stringResource(R.string.prefs_back_to_menu),
             tint = colors.ink,
         )
     }

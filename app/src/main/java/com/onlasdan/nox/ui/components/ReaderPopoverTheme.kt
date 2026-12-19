@@ -23,11 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.ReaderTheme
+import com.onlasdan.nox.ui.screens.SettingsDisplayLabels
 import com.onlasdan.nox.ui.theme.NoxColors
 
 /**
@@ -100,13 +103,13 @@ private fun ReaderPopoverThemeSwatchMark(
     if (selected) {
         Icon(
             imageVector = Icons.Default.Check,
-            contentDescription = theme.displayName,
+            contentDescription = stringResource(SettingsDisplayLabels.readerTheme(theme)),
             tint = state.colors.accent,
             modifier = Modifier.size(18.dp),
         )
     } else {
         Text(
-            text = "A",
+            text = stringResource(R.string.prefs_reader_theme_glyph),
             color = Color(theme.fgHex),
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
@@ -125,7 +128,7 @@ private fun ReaderPopoverThemeLabel(
 ) {
     val selected = state.settings.readerTheme == theme
     Text(
-        text = theme.displayName,
+        text = stringResource(SettingsDisplayLabels.readerTheme(theme)),
         fontSize = 11.sp,
         fontWeight =
             if (selected) {

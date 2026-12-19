@@ -3,6 +3,7 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.components.StagedSheetBody
@@ -84,22 +86,14 @@ private fun ColumnScope.SettingsScreenScaffoldContent(content: LazyListScope.() 
 /**
  * On/off label for a boolean site config value.
  */
-internal fun onOffLabel(checked: Boolean): String =
-    if (checked) {
-        "On"
-    } else {
-        "Off"
-    }
+@Composable
+internal fun onOffLabel(checked: Boolean): String = stringResource(SettingsOptionLabels.onOff(checked = checked))
 
 /**
  * Allowed/blocked label for a boolean site config value.
  */
-internal fun allowedLabel(checked: Boolean): String =
-    if (checked) {
-        PERMISSION_LABEL_ALLOWED
-    } else {
-        PERMISSION_LABEL_BLOCKED
-    }
+@Composable
+internal fun allowedLabel(checked: Boolean): String = stringResource(SettingsOptionLabels.allowed(allowed = checked))
 
 /**
  * Next value when cycling a string through a list of modes.
@@ -165,13 +159,23 @@ internal data class SettingEntry(
      */
     val section: String = "",
     /**
+     * The section resource of the setting entry, resolved at composition time.
+     */
+    @StringRes
+    val sectionRes: Int? = null,
+    /**
      * The icon of the setting entry.
      */
     val icon: ImageVector,
     /**
      * The title of the setting entry.
      */
-    val title: String,
+    val title: String = "",
+    /**
+     * The title resource of the setting entry, resolved at composition time.
+     */
+    @StringRes
+    val titleRes: Int? = null,
     /**
      * The value of the setting entry.
      */

@@ -58,11 +58,12 @@ internal fun SettingsValueRow(
 /**
  * Subtitle of the enable tab bar row.
  */
+@Composable
 internal fun tabBarSubtitle(enabled: Boolean): String =
     if (enabled) {
-        "Bilah tab tampil di layar Browser"
+        stringResource(R.string.prefs_tab_bar_subtitle_on)
     } else {
-        "Mati"
+        stringResource(R.string.prefs_value_off)
     }
 
 /**
@@ -106,9 +107,7 @@ internal fun SettingsToggleRow(
 private fun SiteConfigIntroText() {
     val colors = LocalNoxColors.current
     Text(
-        text =
-            "All sites — berlaku untuk semua situs kecuali " +
-                "yang diatur per situs. Ketuk baris untuk mengganti nilai.",
+        text = stringResource(R.string.prefs_site_config_intro),
         style = MaterialTheme.typography.bodyMedium,
         color = colors.muted,
         modifier = Modifier.padding(bottom = 8.dp),
@@ -128,12 +127,16 @@ internal fun SiteConfigTextSizeRows(
     SiteConfigIntroText()
     NoxRowItem(
         title = stringResource(R.string.settings_text_size),
-        value = "${siteConfig.textSizePercent}%",
+        value = stringResource(R.string.prefs_value_percent, siteConfig.textSizePercent),
         onClick = {
             updateConfig { it.copy(textSizePercent = nextTextSize(it.textSizePercent)) }
         },
     )
-    SettingsValueRow(title = "User-agent", value = userAgentName, onClick = actions.onOpenUserAgent)
+    SettingsValueRow(
+        title = stringResource(R.string.prefs_title_user_agent),
+        value = userAgentName,
+        onClick = actions.onOpenUserAgent,
+    )
 }
 
 /**
@@ -143,17 +146,17 @@ internal fun SiteConfigTextSizeRows(
 internal fun SiteConfigDisplayRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
-        title = "Desktop site",
+        title = stringResource(R.string.prefs_title_desktop_site),
         value = onOffLabel(siteConfig.desktopSite),
         onClick = { updateConfig { it.copy(desktopSite = !it.desktopSite) } },
     )
     SettingsValueRow(
-        title = "Images",
+        title = stringResource(R.string.prefs_title_images),
         value = allowedLabel(siteConfig.imagesAllowed),
         onClick = { updateConfig { it.copy(imagesAllowed = !it.imagesAllowed) } },
     )
     SettingsValueRow(
-        title = "JavaScript",
+        title = stringResource(R.string.prefs_title_javascript),
         value = allowedLabel(siteConfig.javascriptAllowed),
         onClick = { updateConfig { it.copy(javascriptAllowed = !it.javascriptAllowed) } },
     )

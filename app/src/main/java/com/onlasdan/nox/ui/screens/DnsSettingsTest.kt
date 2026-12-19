@@ -26,9 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
@@ -57,7 +59,7 @@ private fun RowScope.DnsTestDomainField(state: DnsSettingsState) {
     OutlinedTextField(
         value = state.testDomain.value,
         onValueChange = { state.testDomain.value = it },
-        label = { Text("Domain") },
+        label = { Text(stringResource(R.string.prefs_value_domain)) },
         leadingIcon = {
             Icon(
                 imageVector = Icons.Outlined.Public,
@@ -99,7 +101,7 @@ private fun DnsTestButton(state: DnsSettingsState) {
                 color = colors.accentLabel,
             )
         } else {
-            Text("Uji DNS", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.prefs_title_test_dns), fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -139,6 +141,21 @@ private fun DnsTestAddresses(state: DnsSettingsState) {
 }
 
 /**
+ * Returns the localized text of the DNS test result header.
+ */
+@Composable
+private fun dnsTestAddressesHeaderText(state: DnsSettingsState): String =
+    stringResource(
+        R.string.prefs_dns_test_result,
+        state.dnsTestState.domain,
+        localizedValue(
+            state.dnsTestState.endpointLabel,
+            SettingsOptionLabels.dnsProviderName(state.dnsTestState.endpointLabel),
+        ),
+        state.dnsTestState.latencyMs,
+    )
+
+/**
  * Displays the DNS test result header.
  */
 @Composable
@@ -155,9 +172,7 @@ private fun DnsTestAddressesHeader(state: DnsSettingsState) {
             modifier = Modifier.size(18.dp),
         )
         Text(
-            text =
-                "${state.dnsTestState.domain} · " +
-                    "${state.dnsTestState.endpointLabel} (${state.dnsTestState.latencyMs} ms)",
+            text = dnsTestAddressesHeaderText(state),
             style = MaterialTheme.typography.labelLarge,
             fontSize = 13.sp,
             color = colors.ink,

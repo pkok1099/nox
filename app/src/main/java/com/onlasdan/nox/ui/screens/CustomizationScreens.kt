@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.CustomizationSettings
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
@@ -13,8 +15,6 @@ import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /** Duplicated string literals extracted as constants. */
-internal const val LOGO_CORNER_RADIUS_LABEL = "Corner radius"
-
 internal const val PREVIEW_MIN_FAVORITE_WIDTH_PX = 28
 
 internal const val PREVIEW_MAX_FAVORITE_WIDTH_PX = 42
@@ -60,6 +60,19 @@ internal const val TAB_FAVORITES_INDEX = 3
 internal const val TAB_ADVANCED_INDEX = 4
 
 /**
+ * Returns the localized titles of the customization tabs.
+ */
+@Composable
+private fun customizationTabTitles(): List<String> =
+    listOf(
+        stringResource(R.string.prefs_title_logo),
+        stringResource(R.string.prefs_title_search_bar),
+        stringResource(R.string.prefs_title_background),
+        stringResource(R.string.section_favorites),
+        stringResource(R.string.advanced_title),
+    )
+
+/**
  * Displays the customization screen.
  */
 @Composable
@@ -80,7 +93,7 @@ public fun CustomizationScreen(
             customization = settings.customization,
             colors = colors,
             ext = ext,
-            tabs = listOf("Logo", "Search bar", "Background", "Favorites", "Advanced"),
+            tabs = customizationTabTitles(),
             selectedTab = selectedTab,
             galleryPicker = galleryPicker,
             previewBitmap = previewBitmap,

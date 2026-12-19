@@ -18,25 +18,16 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 
 /**
- * Displayed value of the theme entry: dark or light.
- */
-private fun themeEntryValue(settings: NoxSettings): String =
-    if (settings.nightMode) {
-        "Dark"
-    } else {
-        "Light"
-    }
-
-/**
  * Theme and follow-system entries of the preferences section.
  */
+@Composable
 private fun preferenceThemeDisplayEntries(settings: NoxSettings, actions: PreferenceActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "theme",
             icon = Icons.Outlined.Palette,
-            title = "Theme",
-            value = themeEntryValue(settings = settings),
+            title = stringResource(R.string.prefs_title_theme),
+            value = stringResource(SettingsOptionLabels.themeMode(settings.nightMode)),
             keywords = "dark mode dynamic color blur tema gelap malam",
             testTag = "setting_theme",
             onClick = actions.onOpenTheme,
@@ -44,7 +35,7 @@ private fun preferenceThemeDisplayEntries(settings: NoxSettings, actions: Prefer
         SettingEntry(
             id = "follow_system_dark",
             icon = Icons.Outlined.AutoAwesome,
-            title = "Follow system theme",
+            title = stringResource(R.string.prefs_title_follow_system_theme),
             keywords = "automatic dark mode tema sistem",
             testTag = "setting_follow_system_dark_toggle",
             toggleChecked = settings.followSystemDarkMode,
@@ -55,12 +46,13 @@ private fun preferenceThemeDisplayEntries(settings: NoxSettings, actions: Prefer
 /**
  * Image and search suggestion entries of the preferences section.
  */
+@Composable
 private fun preferenceThemeToggleEntries(settings: NoxSettings, actions: PreferenceActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "show_images",
             icon = Icons.Outlined.Image,
-            title = "Show images",
+            title = stringResource(R.string.prefs_title_show_images),
             keywords = "data saver hemat kuota gambar",
             testTag = "setting_show_images_toggle",
             toggleChecked = settings.showImages,
@@ -69,7 +61,7 @@ private fun preferenceThemeToggleEntries(settings: NoxSettings, actions: Prefere
         SettingEntry(
             id = "search_suggestions",
             icon = Icons.Outlined.Search,
-            title = "Search suggestions",
+            title = stringResource(R.string.prefs_title_search_suggestions),
             keywords = "history open tabs saran pencarian",
             testTag = "setting_search_suggestions_toggle",
             toggleChecked = settings.searchSuggestionsEnabled,
@@ -80,11 +72,12 @@ private fun preferenceThemeToggleEntries(settings: NoxSettings, actions: Prefere
 /**
  * Theme and toggle entries of the preferences section.
  */
+@Composable
 internal fun preferenceThemeEntries(settings: NoxSettings, actions: PreferenceActions): List<SettingEntry> =
     (
         preferenceThemeDisplayEntries(settings = settings, actions = actions) +
             preferenceThemeToggleEntries(settings = settings, actions = actions)
-    ).map { it.copy(section = "Preferences") }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_preferences)) }
 
 /**
  * Navigation and media entries of the preferences section.
@@ -96,7 +89,7 @@ private fun preferenceNavigationEntries(settings: NoxSettings): List<SettingEntr
         SettingEntry(
             id = "back_without_reload",
             icon = Icons.Outlined.Cached,
-            title = "Go back/forward without reloading",
+            title = stringResource(R.string.prefs_title_go_back_forward),
             keywords = "cache history arrow kembali maju reload",
             testTag = "setting_back_without_reload_toggle",
             toggleChecked = settings.siteConfig.goBackWithoutReloading,
@@ -117,6 +110,7 @@ private fun preferenceNavigationEntries(settings: NoxSettings): List<SettingEntr
 /**
  * Tab and exit entries of the preferences section.
  */
+@Composable
 private fun preferenceTabEntries(
     settings: NoxSettings,
     preference: PreferenceActions,
@@ -126,7 +120,7 @@ private fun preferenceTabEntries(
         SettingEntry(
             id = "undo_close_tab",
             icon = Icons.Outlined.History,
-            title = "Show toast to undo closing tab",
+            title = stringResource(R.string.prefs_title_undo_close_tab),
             keywords = "reopen tab batal tutup",
             testTag = "setting_undo_close_tab_toggle",
             toggleChecked = settings.showUndoCloseTabToast,
@@ -135,10 +129,8 @@ private fun preferenceTabEntries(
         SettingEntry(
             id = "clear_on_exit",
             icon = Icons.Outlined.DeleteSweep,
-            title = "Clear data on exit",
-            subtitle =
-                "Data terpilih dibersihkan saat Nox ditinggalkan (Home, recents, atau tombol kembali). " +
-                    "Force-stop oleh sistem tidak dapat dijamin.",
+            title = stringResource(R.string.prefs_title_clear_on_exit),
+            subtitle = stringResource(R.string.prefs_clear_on_exit_subtitle),
             keywords = "hapus data saat keluar background latar belakang",
             testTag = "setting_clear_on_exit_toggle",
             toggleChecked = settings.clearDataOnExitEnabled,
@@ -158,14 +150,15 @@ internal fun preferenceDataEntries(
     (
         preferenceNavigationEntries(settings = settings) +
             preferenceTabEntries(settings = settings, preference = preference, storage = storage)
-    ).map { it.copy(section = "Preferences") }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_preferences)) }
 
 /**
  * Displayed value of the sync and backup entry: configured or nothing.
  */
+@Composable
 internal fun syncBackupValue(settings: NoxSettings): String? =
     if (settings.webDavSync.serverUrl.isNotBlank()) {
-        "Configured"
+        stringResource(R.string.prefs_value_configured)
     } else {
         null
     }

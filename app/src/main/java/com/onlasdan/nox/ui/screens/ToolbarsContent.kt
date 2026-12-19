@@ -12,12 +12,16 @@ import com.onlasdan.nox.data.model.NoxSettings
  */
 @Composable
 private fun ToolbarsTopRows(settings: NoxSettings, onToggleAutoHide: () -> Unit) {
-    SettingsValueRow(title = "Toolbar UI mode", value = settings.toolbarUiMode, showChevron = false)
+    SettingsValueRow(
+        title = stringResource(R.string.prefs_title_toolbar_ui_mode),
+        value = localizedValue(settings.toolbarUiMode, SettingsOptionLabels.toolbarUiMode(settings.toolbarUiMode)),
+        showChevron = false,
+    )
     SettingsToggleRow(
-        title = "Auto-hide toolbars",
+        title = stringResource(R.string.prefs_title_auto_hide_toolbars),
         checked = settings.autoHideToolbars,
         onToggle = onToggleAutoHide,
-        subtitle = "Scroll to hide/show",
+        subtitle = stringResource(R.string.prefs_toolbars_autohide_subtitle),
     )
 }
 
@@ -31,14 +35,14 @@ private fun ToolbarsMiddleRows(
     onCycleUrlFieldContent: () -> Unit,
 ) {
     SettingsToggleRow(
-        title = "Enable tab bar",
+        title = stringResource(R.string.prefs_title_enable_tab_bar),
         checked = settings.enableTabBar,
         onToggle = onToggleTabBar,
         subtitle = tabBarSubtitle(settings.enableTabBar),
     )
     SettingsValueRow(
-        title = "URL field content",
-        value = settings.urlFieldContent.label,
+        title = stringResource(R.string.prefs_title_url_field_content),
+        value = stringResource(SettingsDisplayLabels.urlFieldContent(settings.urlFieldContent)),
         onClick = onCycleUrlFieldContent,
     )
 }

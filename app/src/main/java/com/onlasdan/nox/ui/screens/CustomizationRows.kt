@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxRowItem
 
 /**
@@ -15,8 +17,8 @@ import com.onlasdan.nox.ui.components.NoxRowItem
 @Composable
 internal fun CustomizationLogoHeightRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Height",
-        value = "${state.customization.logoHeightPx}px",
+        title = stringResource(R.string.prefs_title_height),
+        value = stringResource(R.string.prefs_value_px, state.customization.logoHeightPx),
         onClick = {
             state.onUpdateCustomization {
                 it.copy(logoHeightPx = customizationNextLogoHeight(it.logoHeightPx))
@@ -31,8 +33,8 @@ internal fun CustomizationLogoHeightRow(state: CustomizationScreenState) {
 @Composable
 internal fun CustomizationLogoCornerRadiusRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = LOGO_CORNER_RADIUS_LABEL,
-        value = "${state.customization.logoCornerRadiusPercent}%",
+        title = stringResource(R.string.prefs_title_corner_radius),
+        value = stringResource(R.string.prefs_value_percent, state.customization.logoCornerRadiusPercent),
         onClick = {
             state.onUpdateCustomization {
                 it.copy(logoCornerRadiusPercent = customizationNextLogoCornerRadius(it.logoCornerRadiusPercent))
@@ -47,8 +49,8 @@ internal fun CustomizationLogoCornerRadiusRow(state: CustomizationScreenState) {
 @Composable
 internal fun CustomizationSearchCornerRadiusRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = LOGO_CORNER_RADIUS_LABEL,
-        value = "${state.customization.searchCornerRadiusPercent}%",
+        title = stringResource(R.string.prefs_title_corner_radius),
+        value = stringResource(R.string.prefs_value_percent, state.customization.searchCornerRadiusPercent),
         onClick = {
             state.onUpdateCustomization {
                 it.copy(searchCornerRadiusPercent = customizationNextSearchCornerRadius(it.searchCornerRadiusPercent))
@@ -63,8 +65,8 @@ internal fun CustomizationSearchCornerRadiusRow(state: CustomizationScreenState)
 @Composable
 internal fun CustomizationSearchOpacityRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Opacity",
-        value = "${state.customization.searchOpacityPercent}%",
+        title = stringResource(R.string.prefs_title_opacity),
+        value = stringResource(R.string.prefs_value_percent, state.customization.searchOpacityPercent),
         onClick = {
             state.onUpdateCustomization {
                 it.copy(searchOpacityPercent = customizationNextSearchOpacity(it.searchOpacityPercent))
@@ -79,8 +81,8 @@ internal fun CustomizationSearchOpacityRow(state: CustomizationScreenState) {
 @Composable
 internal fun CustomizationSearchBorderWidthRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Border width",
-        value = "${state.customization.searchBorderWidthPx}px",
+        title = stringResource(R.string.prefs_title_border_width),
+        value = stringResource(R.string.prefs_value_px, state.customization.searchBorderWidthPx),
         onClick = {
             state.onUpdateCustomization {
                 it.copy(searchBorderWidthPx = customizationNextSearchBorderWidth(it.searchBorderWidthPx))
@@ -95,8 +97,8 @@ internal fun CustomizationSearchBorderWidthRow(state: CustomizationScreenState) 
 @Composable
 internal fun CustomizationBackgroundOpacityRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Opacity",
-        value = "${state.customization.backgroundOpacityPercent}%",
+        title = stringResource(R.string.prefs_title_opacity),
+        value = stringResource(R.string.prefs_value_percent, state.customization.backgroundOpacityPercent),
         onClick = {
             state.onUpdateCustomization {
                 it.copy(backgroundOpacityPercent = customizationNextBackgroundOpacity(it.backgroundOpacityPercent))
@@ -111,7 +113,7 @@ internal fun CustomizationBackgroundOpacityRow(state: CustomizationScreenState) 
 @Composable
 internal fun CustomizationBackgroundGalleryRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Background from gallery",
+        title = stringResource(R.string.prefs_title_background_gallery),
         value = customizationBackgroundValue(state.customization.backgroundImagePath.isNotBlank()),
         modifier = Modifier.testTag("customize_background_gallery"),
         onClick = {
@@ -129,7 +131,7 @@ internal fun CustomizationBackgroundGalleryRow(state: CustomizationScreenState) 
 internal fun CustomizationBackgroundRemoveRow(state: CustomizationScreenState) {
     if (state.customization.backgroundImagePath.isNotBlank()) {
         NoxRowItem(
-            title = "Remove background image",
+            title = stringResource(R.string.prefs_title_remove_background),
             showChevron = false,
             modifier = Modifier.testTag("customize_background_remove"),
             onClick = state.ext.actions.onClearHomepageBackground,
@@ -143,8 +145,8 @@ internal fun CustomizationBackgroundRemoveRow(state: CustomizationScreenState) {
 @Composable
 internal fun CustomizationFavoriteWidthRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Width",
-        value = "${state.customization.favoriteWidthPx}px",
+        title = stringResource(R.string.prefs_title_width),
+        value = stringResource(R.string.prefs_value_px, state.customization.favoriteWidthPx),
         onClick = {
             state.onUpdateCustomization {
                 it.copy(favoriteWidthPx = customizationNextFavoriteWidth(it.favoriteWidthPx))

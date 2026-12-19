@@ -49,7 +49,7 @@ private fun readerThemeButtonShapes(index: Int, lastIndex: Int): ToggleButtonSha
 @Composable
 private fun ReaderThemeButtonLabel(theme: ReaderTheme, selected: Boolean) {
     Text(
-        text = theme.displayName,
+        text = stringResource(SettingsDisplayLabels.readerTheme(theme)),
         fontSize = 13.sp,
         maxLines = 1,
         fontWeight =

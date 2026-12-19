@@ -19,9 +19,10 @@ import com.onlasdan.nox.ui.components.NoxRowItem
 /**
  * Subtitle of the custom reader CSS row.
  */
+@Composable
 private fun readerCssSubtitle(customCss: String): String =
     if (customCss.isBlank()) {
-        "Ketuk untuk menambah CSS kustom"
+        stringResource(R.string.prefs_reader_css_subtitle)
     } else {
         customCss.take(CSS_PREVIEW_MAX_CHARS)
     }
@@ -29,11 +30,12 @@ private fun readerCssSubtitle(customCss: String): String =
 /**
  * Value of the custom reader CSS row.
  */
+@Composable
 private fun readerCssValue(customCss: String): String =
     if (customCss.isBlank()) {
-        "Default"
+        stringResource(R.string.prefs_reader_css_default)
     } else {
-        "Aktif"
+        stringResource(R.string.tabs_active_badge)
     }
 
 /**
@@ -42,7 +44,7 @@ private fun readerCssValue(customCss: String): String =
 @Composable
 private fun ReaderCssRow(settings: NoxSettings, onShowDialog: () -> Unit) {
     NoxRowItem(
-        title = "Custom reader CSS",
+        title = stringResource(R.string.prefs_title_custom_reader_css),
         subtitle = readerCssSubtitle(customCss = settings.readerCustomCss),
         value = readerCssValue(customCss = settings.readerCustomCss),
         onClick = onShowDialog,
@@ -65,7 +67,7 @@ private fun ReaderCssField(cssDraft: String, onCssDraftChange: (String) -> Unit)
     OutlinedTextField(
         value = cssDraft,
         onValueChange = onCssDraftChange,
-        placeholder = { Text("p { line-height: 1.8; text-align: justify; }") },
+        placeholder = { Text(stringResource(R.string.prefs_reader_css_placeholder)) },
         minLines = 4,
         maxLines = 8,
         modifier = Modifier.fillMaxWidth(),
@@ -83,7 +85,7 @@ private fun ReaderCssDialog(
 ) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = actions.onDismiss,
-        title = { Text("Custom reader CSS") },
+        title = { Text(stringResource(R.string.prefs_title_custom_reader_css)) },
         text = {
             ReaderCssField(cssDraft = cssDraft, onCssDraftChange = onCssDraftChange)
         },

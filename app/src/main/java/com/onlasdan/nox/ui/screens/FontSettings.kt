@@ -26,8 +26,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -87,7 +89,7 @@ private fun FontFamilyOptionCheckIcon() {
 private fun RowScope.FontFamilyOptionLabel(opt: String, selected: Boolean) {
     val colors = LocalNoxColors.current
     Text(
-        text = opt,
+        text = localizedValue(opt, SettingsDisplayLabels.fontFamily(opt)),
         style = MaterialTheme.typography.bodyLarge,
         fontWeight =
             if (selected) {
@@ -143,7 +145,7 @@ private fun FontFamilyOptions(
 ) {
     val colors = LocalNoxColors.current
     Text(
-        text = "Font family",
+        text = stringResource(R.string.prefs_title_font_family),
         style = MaterialTheme.typography.bodyLarge,
         color = colors.muted,
         modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
@@ -198,7 +200,7 @@ internal fun FontSettingsScreenImpl(args: FontSettingsScreenArgs) {
     val fontOptions = remember { listOf("Plus Jakarta Sans", "JetBrains Mono", "System Default") }
     SettingsScreenScaffold(
         inSheet = args.inSheet,
-        title = "Font",
+        title = stringResource(R.string.prefs_title_font),
         onBack = args.onBack,
         onCloseSheet = args.onCloseSheet,
     ) {
