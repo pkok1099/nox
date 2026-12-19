@@ -2,6 +2,7 @@ package com.onlasdan.nox.i18n
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * Small SharedPreferences mirror of the chosen language tag for startup locale setup.
@@ -32,10 +33,9 @@ internal object AppLanguageStore {
      * @param value the language value or tag to mirror.
      */
     fun writeTag(context: Context, value: String) {
-        preferences(context = context)
-            .edit()
-            .putString(KEY_LANGUAGE_TAG, AppLanguage.tagFor(value = value))
-            .apply()
+        preferences(context = context).edit {
+            putString(KEY_LANGUAGE_TAG, AppLanguage.tagFor(value = value))
+        }
     }
 
     /** Returns the private locale preferences for [context]. */

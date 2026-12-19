@@ -123,8 +123,8 @@
     <string name="action_clear_search">Clear search</string>
     <string name="clear_on_exit_confirm">OK &amp; Exit</string>
     <plurals name="padam_confirm_message">
-        <item quantity="one">Closing %1$d tab and deleting this session\'s browsing data.</item>
-        <item quantity="other">Closing %1$d tabs and deleting this session\'s browsing data.</item>
+        <item quantity="one">Closing %1$d tab and deleting this session’s browsing data.</item>
+        <item quantity="other">Closing %1$d tabs and deleting this session’s browsing data.</item>
     </plurals>
     <string name="search_engine_add_custom">Add custom engine…</string>
     <string name="search_engine_name_label">Engine name (e.g. Ecosia)</string>
