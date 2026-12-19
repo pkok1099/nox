@@ -174,7 +174,7 @@
     <string name="msg_backup_encrypted_need_enable">Backup ini terenkripsi. Aktifkan enkripsi dan isi passphrase untuk mengunduhnya.</string>
     <string name="msg_backup_passphrase_missing">Passphrase enkripsi belum diisi.</string>
     <string name="msg_backup_legacy_confirm">Backup ini format lama tanpa identitas (v1), jadi keasliannya tidak dapat dipastikan. Tetap impor?</string>
-    <string name="msg_backup_not_newer_confirm">Backup ini tidak lebih baru dari yang terakhir dipulihkan (dibuat %1$s, counter %2$d dari %3$d). Tetap impor?</string>
+    <string name="msg_backup_not_newer_confirm">Backup ini tidak lebih baru dari yang terakhir dipulihkan (dibuat %1$s, counter %2$d/%3$d). Tetap impor?</string>
     <string name="msg_backup_first_from_writer">%1$s (backup pertama dari perangkat penulis ini)</string>
     <string name="msg_backup_import_cancelled">Impor backup dibatalkan.</string>
     <string name="msg_backup_wrong_passphrase">Passphrase salah. Backup tidak dapat dibuka.</string>

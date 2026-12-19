@@ -174,7 +174,7 @@
     <string name="msg_backup_encrypted_need_enable">This backup is encrypted. Enable encryption and enter the passphrase to download it.</string>
     <string name="msg_backup_passphrase_missing">The encryption passphrase is not set.</string>
     <string name="msg_backup_legacy_confirm">This backup uses the legacy format without an identity (v1), so its authenticity cannot be verified. Import anyway?</string>
-    <string name="msg_backup_not_newer_confirm">This backup is not newer than the last restored backup (created %1$s, counter %2$d of %3$d). Import anyway?</string>
+    <string name="msg_backup_not_newer_confirm">This backup is not newer than the last restored backup (created %1$s, counter %2$d/%3$d). Import anyway?</string>
     <string name="msg_backup_first_from_writer">%1$s (first backup from this writer’s device)</string>
     <string name="msg_backup_import_cancelled">Backup import cancelled.</string>
     <string name="msg_backup_wrong_passphrase">Wrong passphrase. The backup cannot be opened.</string>
