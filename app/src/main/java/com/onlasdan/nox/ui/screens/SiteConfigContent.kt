@@ -83,10 +83,11 @@ internal fun SettingsToggleRow(
         leadingIcon = icon,
         showChevron = false,
         onClick = onToggle,
+        toggleChecked = checked,
         content = {
             NoxToggleSwitch(
                 checked = checked,
-                onCheckedChange = { onToggle() },
+                onCheckedChange = null,
             )
         },
         modifier =

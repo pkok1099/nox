@@ -4,7 +4,6 @@ package com.onlasdan.nox.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,14 +29,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
+import com.onlasdan.nox.ui.components.switchToggle
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 @Composable
@@ -81,14 +78,15 @@ private fun IncognitoToggleMainRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clickable(onClick = onToggleIncognito)
+                .switchToggle(checked = isIncognitoMode, onToggle = onToggleIncognito)
+                .testTag("tabs_incognito_toggle")
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IncognitoToggleIcon(isIncognitoMode)
         IncognitoToggleTexts(isIncognitoMode, incognitoCount)
-        IncognitoToggleSwitch(isIncognitoMode, onToggleIncognito)
+        IncognitoToggleSwitch(isIncognitoMode)
     }
 }
 
@@ -165,22 +163,11 @@ private fun IncognitoToggleSubtitle(isIncognitoMode: Boolean) {
     )
 }
 
-/** Renders the on/off switch of the incognito toggle card. */
+/** Renders the non-interactive on/off indicator of the incognito toggle card. */
 @Composable
-private fun IncognitoToggleSwitch(isIncognitoMode: Boolean, onToggleIncognito: () -> Unit) {
+private fun IncognitoToggleSwitch(isIncognitoMode: Boolean) {
     NoxToggleSwitch(
         checked = isIncognitoMode,
-        onCheckedChange = { onToggleIncognito() },
-        modifier =
-            Modifier
-                .semantics {
-                    contentDescription = "Mode Incognito"
-                    stateDescription =
-                        if (isIncognitoMode) {
-                            "Aktif"
-                        } else {
-                            "Nonaktif"
-                        }
-                }.testTag("tabs_incognito_toggle"),
+        onCheckedChange = null,
     )
 }

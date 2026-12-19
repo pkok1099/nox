@@ -24,11 +24,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.components.expandedStateLabelRes
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -54,6 +57,7 @@ internal fun BoxScope.TabsFabMenu(
 @Composable
 private fun TabsFabToggleButton(expanded: Boolean, onExpandedChange: (Boolean) -> Unit) {
     val colors = LocalNoxColors.current
+    val stateLabel = stringResource(expandedStateLabelRes(expanded = expanded))
     ToggleFloatingActionButton(
         checked = expanded,
         onCheckedChange = { onExpandedChange(!expanded) },
@@ -62,7 +66,7 @@ private fun TabsFabToggleButton(expanded: Boolean, onExpandedChange: (Boolean) -
             Modifier
                 .semantics {
                     traversalIndex = -1f
-                    stateDescription = "Expanded".takeIf { expanded } ?: "Collapsed"
+                    stateDescription = stateLabel
                     contentDescription = "Menu tab baru"
                 }.testTag("tabs_fab_menu_toggle"),
     ) {

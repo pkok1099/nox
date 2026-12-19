@@ -94,16 +94,18 @@ private fun PageInfoSiteAdBlockRow(sheet: NoxSheet.PageInfoSheet) {
         subtitle = pageInfoSiteToggleSubtitle(siteBlockActive = siteBlockActive, blockedCount = sheet.blockedCount),
         leadingIcon = Icons.Outlined.Shield,
         showChevron = false,
+        onClick = {
+            siteBlockActive = !siteBlockActive
+            ext.actions.onToggleSiteAdBlocking(sheet.domain)
+        },
+        toggleChecked = siteBlockActive,
         content = {
             NoxToggleSwitch(
                 checked = siteBlockActive,
-                onCheckedChange = { next ->
-                    siteBlockActive = next
-                    ext.actions.onToggleSiteAdBlocking(sheet.domain)
-                },
-                modifier = Modifier.testTag("page_info_site_adblock_toggle"),
+                onCheckedChange = null,
             )
         },
+        modifier = Modifier.testTag("page_info_site_adblock_toggle"),
     )
 }
 

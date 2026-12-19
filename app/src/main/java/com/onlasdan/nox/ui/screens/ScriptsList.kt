@@ -5,8 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,28 +109,43 @@ private fun ScriptCard(script: UserScriptEntity, actions: ScriptCardActions) {
         shape = RoundedCornerShape(4.dp),
         color = colors.softSurface,
         border = BorderStroke(1.dp, colors.hairline),
-        modifier = Modifier.clickable { actions.onEditScript() },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            ScriptCardTexts(script)
-            NoxToggleSwitch(
-                checked = script.enabled,
-                onCheckedChange = actions.onToggleScript,
+            ScriptCardTexts(
+                script = script,
+                onClick = actions.onEditScript,
+                modifier = Modifier.weight(1f),
             )
+            ScriptCardToggle(script = script, actions = actions)
             DeleteIconButton(description = "Hapus script", onClick = actions.onDeleteScript)
         }
     }
 }
 
-/** Renders the name and match pattern of a userscript card. */
+/** Renders the enable toggle of a script card with its own switch label. */
 @Composable
-private fun RowScope.ScriptCardTexts(script: UserScriptEntity) {
+private fun ScriptCardToggle(script: UserScriptEntity, actions: ScriptCardActions) {
+    val activateLabel = stringResource(R.string.a11y_activate_item, script.name)
+    NoxToggleSwitch(
+        checked = script.enabled,
+        onCheckedChange = actions.onToggleScript,
+        modifier = Modifier.semantics { contentDescription = activateLabel },
+    )
+}
+
+/** Renders the name and match pattern of a userscript card as the edit target. */
+@Composable
+private fun ScriptCardTexts(
+    script: UserScriptEntity,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalNoxColors.current
-    Column(modifier = Modifier.weight(1f)) {
+    Column(modifier = modifier.heightIn(min = 48.dp).clickable(onClick = onClick)) {
         Text(
             script.name,
             fontWeight = FontWeight.SemiBold,

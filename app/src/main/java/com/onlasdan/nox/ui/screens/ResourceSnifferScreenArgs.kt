@@ -181,11 +181,12 @@ private fun SnifferPopupToggleRow(showPopupButton: Boolean, onToggleShowPopupBut
             },
         showChevron = false,
         onClick = onToggleShowPopupButton,
+        toggleChecked = showPopupButton,
         modifier = Modifier.testTag("sniffer_popup_button_toggle"),
         content = {
             NoxToggleSwitch(
                 checked = showPopupButton,
-                onCheckedChange = { onToggleShowPopupButton() },
+                onCheckedChange = null,
             )
         },
     )

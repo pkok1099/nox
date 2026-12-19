@@ -26,6 +26,10 @@ import com.onlasdan.nox.ui.theme.NoxColors
 
 /**
  * Displays the nox row item.
+ *
+ * When [toggleChecked] is set and [onClick] is provided, the row itself becomes
+ * the single switch target (role and toggle state) and [content] should render
+ * only a non-interactive indicator.
  */
 @Composable
 public fun NoxRowItem(
@@ -38,6 +42,7 @@ public fun NoxRowItem(
     showChevron: Boolean = true,
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    toggleChecked: Boolean? = null,
     colors: NoxColors = LocalNoxColors.current,
     content: (@Composable () -> Unit)? = null,
 ) {
@@ -47,7 +52,7 @@ public fun NoxRowItem(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .then(Modifier.rowItemClickModifier(onClick = onClick, enabled = enabled))
+                    .then(Modifier.rowItemInteraction(onClick = onClick, enabled = enabled, checked = toggleChecked))
                     .padding(horizontal = 4.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -66,10 +71,17 @@ public fun NoxRowItem(
 }
 
 /**
- * Clickable modifier of a row item, active only when an onClick handler is set.
+ * Interaction modifier of a row item: a toggleable switch row when a checked
+ * state is set, otherwise a plain clickable row when an onClick handler is set.
  */
-private fun Modifier.rowItemClickModifier(onClick: (() -> Unit)?, enabled: Boolean): Modifier =
-    if (onClick != null) {
+private fun Modifier.rowItemInteraction(
+    onClick: (() -> Unit)?,
+    enabled: Boolean,
+    checked: Boolean?,
+): Modifier =
+    if (checked != null && onClick != null) {
+        switchToggle(checked = checked, enabled = enabled, onToggle = onClick)
+    } else if (onClick != null) {
         clickable(enabled = enabled, onClick = onClick)
     } else {
         this

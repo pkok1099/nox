@@ -53,8 +53,9 @@ private fun SettingsToggleEntryRow(
         leadingIcon = entry.icon,
         showChevron = false,
         onClick = onToggleClick,
+        toggleChecked = checked,
         content = {
-            NoxToggleSwitch(checked = checked, onCheckedChange = { onToggleClick() }, colors = colors)
+            NoxToggleSwitch(checked = checked, onCheckedChange = null, colors = colors)
         },
         modifier = Modifier.testTag(entry.testTag),
         colors = colors,

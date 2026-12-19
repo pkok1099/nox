@@ -6,13 +6,13 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -28,7 +28,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -131,12 +131,16 @@ private fun faviconLetterColors(highlighted: Boolean, colors: NoxColors): Favico
 
 /**
  * Displays the nox toggle switch.
+ *
+ * When [onCheckedChange] is null the switch is rendered as a non-interactive
+ * indicator without its own semantics or focus target, for use inside a row
+ * that is already toggleable.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 public fun NoxToggleSwitch(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     colors: NoxColors = LocalNoxColors.current,
 ) {
@@ -148,15 +152,45 @@ public fun NoxToggleSwitch(
         modifier =
             modifier
                 .minimumInteractiveComponentSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { onCheckedChange(!checked) },
+                .switchToggleable(checked = checked, onCheckedChange = onCheckedChange),
         contentAlignment = Alignment.Center,
     ) {
         SwitchTrack(trackColorState = trackColorState, knobOffsetState = knobOffsetState)
     }
 }
+
+/**
+ * Native switch semantics for an interactive toggle switch, or an unchanged modifier
+ * when the switch is only an indicator for its parent row.
+ */
+@Composable
+private fun Modifier.switchToggleable(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?): Modifier =
+    if (onCheckedChange != null) {
+        toggleable(
+            value = checked,
+            role = Role.Switch,
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            onValueChange = onCheckedChange,
+        )
+    } else {
+        this
+    }
+
+/**
+ * Makes a custom composable a native switch toggle target.
+ */
+internal fun Modifier.switchToggle(
+    checked: Boolean,
+    onToggle: () -> Unit,
+    enabled: Boolean = true,
+): Modifier =
+    toggleable(
+        value = checked,
+        enabled = enabled,
+        role = Role.Switch,
+        onValueChange = { onToggle() },
+    )
 
 /**
  * Animated track color of the toggle switch.

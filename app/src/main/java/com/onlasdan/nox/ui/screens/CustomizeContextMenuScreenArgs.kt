@@ -140,10 +140,11 @@ private fun CustomizeContextMenuItem(item: ContextMenuItem, state: CustomizeCont
         colors = state.colors,
         showChevron = false,
         onClick = { state.onToggleItem(item.id) },
+        toggleChecked = item.enabled,
         content = {
             NoxToggleSwitch(
                 checked = item.enabled,
-                onCheckedChange = { state.onToggleItem(item.id) },
+                onCheckedChange = null,
                 colors = state.colors,
             )
         },

@@ -117,10 +117,12 @@ private fun ProxySettingsEnableRow(state: ProxySettingsScreenState) {
     NoxRowItem(
         title = "Aktifkan proxy in-app",
         showChevron = false,
+        onClick = { state.enabled.value = !state.enabled.value },
+        toggleChecked = state.enabled.value,
         content = {
             NoxToggleSwitch(
                 checked = state.enabled.value,
-                onCheckedChange = { state.enabled.value = it },
+                onCheckedChange = null,
             )
         },
     )
