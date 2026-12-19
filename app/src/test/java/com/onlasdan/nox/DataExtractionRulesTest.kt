@@ -49,7 +49,7 @@ public class DataExtractionRulesTest {
      * Fails with every checked path when the resource is missing.
      */
     private fun resolveRulesFile(): File {
-        val workingDir = File(System.getProperty("user.dir", ".")).absoluteFile
+        val workingDir = File(System.getProperty("user.dir") ?: ".").absoluteFile
         val candidates =
             listOf(
                 workingDir.resolve("src/main/res/xml/$RULES_FILE_NAME"),
