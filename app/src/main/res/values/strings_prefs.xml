@@ -116,7 +116,7 @@
     <string name="prefs_value_video_share_system">@string/browser_option_video_system_share</string>
     <string name="prefs_value_video_player">@string/browser_option_video_player</string>
     <string name="prefs_value_1dm">@string/browser_option_1dm</string>
-    <string name="prefs_value_1dm_browser">Perambaan 1DM</string>
+    <string name="prefs_value_1dm_browser">@string/browser_option_1dm_browser</string>
     <string name="prefs_value_vlc">@string/browser_option_vlc</string>
     <string name="prefs_value_sandwich">Sandwich</string>
     <string name="prefs_value_adaptive">Adaptif</string>

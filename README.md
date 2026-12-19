@@ -68,12 +68,12 @@ Sync favorites, bookmarks, settings, scripts, ad filters, history, tabs, downloa
 - **Downloads**: Use the built-in download manager and pick any folder via Android's Storage Access Framework (SAF).
 - **Search Engines**: Switch between DuckDuckGo, Bing, Yahoo, StartPage, Baidu, Yandex, or add custom `%s` search templates with quick shortcuts.
 - **Appearance**: Customize home screen layout, search bar style/position, favorite icon radius, and UI font scale.
+- **Language**: Nox supports **Indonesian (default)** and **English**. Switch the interface language in **Settings > Unduhan & sistem > Bahasa** (English UI: **Settings > Downloads & system > Language**).
 
 ---
 
 ## Known Limitations
 
-- The interface remains Indonesian; a language switch between Indonesian and English is not available (the **Language** option is hidden).
 - HTTPS-only browsing is not available.
 - Bookmark import/export supports only Nox's JSON format; Netscape HTML bookmark files are not supported. Import/export of browsing history is not available.
 - **Clear Data on Exit** runs when the app is left (Home, recents, or back) and cannot be guaranteed on an Android force-stop.

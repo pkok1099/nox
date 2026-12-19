@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,7 +87,7 @@ internal fun BrowserShieldIcon(
         imageVector = shieldIconForTab(activeTab, showShieldBadge),
         contentDescription =
             if (activeTab.isIncognito) {
-                "Incognito"
+                stringResource(R.string.tabs_incognito_badge)
             } else {
                 pluralStringResource(R.plurals.blocker_shield_description, tabBlockedCount, tabBlockedCount)
             },

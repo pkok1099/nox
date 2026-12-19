@@ -78,7 +78,7 @@ internal fun ToolsRowsB(
 ) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxRowItem(
-        title = TOGGLE_LABEL_READ_ALOUD,
+        title = stringResource(R.string.browser_menu_read_aloud),
         subtitle = readAloudSubtitle(ext.state.readAloudState.isActive),
         leadingIcon = Icons.AutoMirrored.Outlined.VolumeUp,
         onClick = ext.actions.onStartReadAloud,
@@ -97,7 +97,7 @@ internal fun ToolsRowsB(
 @Composable
 private fun ShowImagesRow(showImages: Boolean, onToggleShowImages: () -> Unit) {
     NoxRowItem(
-        title = TOGGLE_LABEL_SHOW_IMAGES,
+        title = stringResource(R.string.browser_menu_show_images),
         subtitle = showImagesSubtitle(showImages),
         leadingIcon = Icons.Outlined.Image,
         showChevron = false,

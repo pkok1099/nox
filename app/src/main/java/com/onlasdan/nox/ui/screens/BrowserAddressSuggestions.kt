@@ -121,10 +121,11 @@ internal fun suggestionQueryIconBorderColor(isRemoteSuggestion: Boolean, colors:
 
 /**
  * Icon of a search-query suggestion: history for past searches, search
- * otherwise.
+ * otherwise. [searchHistoryLabel] is the localized source label used for
+ * stored search-history suggestions.
  */
-internal fun suggestionQueryIconImage(sourceLabel: String): ImageVector =
-    if (sourceLabel == "Riwayat cari") {
+internal fun suggestionQueryIconImage(sourceLabel: String, searchHistoryLabel: String): ImageVector =
+    if (sourceLabel == searchHistoryLabel) {
         Icons.Outlined.History
     } else {
         Icons.Default.Search
@@ -145,6 +146,7 @@ internal fun suggestionQueryIconTint(isRemoteSuggestion: Boolean, colors: NoxCol
  */
 @Composable
 internal fun AddressSuggestionQueryIcon(item: SuggestionItem, glassColors: NoxColors) {
+    val searchHistoryLabel = stringResource(R.string.msg_suggestion_source_search_history)
     Box(
         modifier =
             Modifier
@@ -159,7 +161,7 @@ internal fun AddressSuggestionQueryIcon(item: SuggestionItem, glassColors: NoxCo
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = suggestionQueryIconImage(item.sourceLabel),
+            imageVector = suggestionQueryIconImage(item.sourceLabel, searchHistoryLabel),
             contentDescription = null,
             tint = suggestionQueryIconTint(item.isRemoteSuggestion, glassColors),
             modifier = Modifier.size(18.dp),

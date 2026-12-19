@@ -117,7 +117,7 @@ private fun scriptsSubtitle(scriptsEnabled: Boolean, activeCount: Int): String =
 @Composable
 private fun ToolsAdBlockingRow(settings: NoxSettings, ext: com.onlasdan.nox.ui.state.ExtendedFeaturesBundle) {
     NoxRowItem(
-        title = TOGGLE_LABEL_AD_BLOCKING,
+        title = stringResource(R.string.data_adblocking_title),
         subtitle = adBlockingSubtitle(settings.adBlockingEnabled, ext.state.blockedSessionCount),
         value = adBlockingValue(settings.adBlockingEnabled),
         leadingIcon = Icons.Outlined.Shield,
@@ -179,7 +179,7 @@ private fun ToolsRowsF(
         modifier = Modifier.testTag("tool_user_agent"),
     )
     NoxRowItem(
-        title = MENU_ITEM_SITE_CONFIGURATION,
+        title = stringResource(R.string.site_config_title),
         subtitle = stringResource(R.string.data_tools_site_config_subtitle),
         leadingIcon = Icons.Outlined.Tune,
         onClick = onOpenSiteConfig,

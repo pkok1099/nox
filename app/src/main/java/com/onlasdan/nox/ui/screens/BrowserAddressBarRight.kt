@@ -16,7 +16,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.TabCountGlyphIcon
 import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
 import com.onlasdan.nox.ui.theme.NoxPalette
@@ -43,7 +45,7 @@ internal fun BrowserAddressBarRightContent(scope: BrowserTopZoneScope, isHistory
         if (isHistory) {
             Icon(
                 imageVector = Icons.Outlined.History,
-                contentDescription = MENU_LABEL_HISTORY,
+                contentDescription = stringResource(R.string.history_title),
                 tint = Color.White,
                 modifier = Modifier.size(20.dp),
             )
