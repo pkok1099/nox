@@ -14,7 +14,7 @@ A lightweight Android browser built with Kotlin, Jetpack Compose, and Android We
 | Supported ABI | `arm64-v8a` |
 | Rendering Engine | Android System WebView (`androidx.webkit`) |
 | Google Play Services | None |
-| License | [MIT](https://www.google.com/search?q=LICENSE) |
+| License | [MIT](LICENSE) |
 
 ---
 
@@ -23,8 +23,8 @@ A lightweight Android browser built with Kotlin, Jetpack Compose, and Android We
 Nox keeps navigation out of the way until you need it:
 
 - **Floating Pill Navbar**: Houses Back, Forward, Home, Tabs/History, and Menu in a single bottom dock that automatically hides when scrolling down (`autoHideToolbars`).
-- **Left Sidebar (Bookmarks)**: Swipe or open from the left to browse bookmark folders, tags, and favorites pinned to the home screen.
-- **Right Sidebar (Tab Switcher)**: Swipe or open from the right to switch between open tabs in **List** view (favicon + title) or **Grid** view (thumbnails), and organize tabs into color-coded, collapsible **Tab Groups**.
+- **Left Sidebar (Bookmarks)**: Open it with the bookmarks button on the left of the address bar (or on the home screen). It provides quick save for the active page, an add-URL action, search, **Favorites** / **All** filters, and the bookmark list. Bookmark folders are not supported; tags are managed on the **Bookmarks** screen. Swipe only closes the drawer.
+- **Right Sidebar (Tab Switcher)**: Open it with the tab/history button on the right of the address bar (or on the home screen) to switch between open tabs in **List** view (favicon + title) or **Grid** view (thumbnails), and organize tabs into color-coded, collapsible **Tab Groups**. Depending on the button setting, the drawer can show History instead of tabs. Swipe only closes the drawer.
 - **Customizable Menu**: Rearrange or toggle items in the bottom menu grid and long-press **Context Menu** (open in background, open in incognito, image actions, picture mode, reload, copy URL).
 
 
@@ -52,7 +52,7 @@ Run custom JavaScript per site from **Settings > Ad Block & Scripts**:
 Configure network and tracking protections in **Settings > Privacy** and **DNS Settings**:
 - **Private DNS (DoH)**: Choose between `System Default`, `Cloudflare (1.1.1.1)`, `Google (8.8.8.8)`, `Quad9 (9.9.9.9)`, `AdGuard DNS`, or a **Custom DoH** RFC 8484 endpoint.
 - **Proxy**: Route browser traffic through a custom HTTP host and port.
-- **Tracking & Data**: Toggle Do Not Track, WebRTC disable, Do Not Sell/Share, Incognito tabs, and **Clear Data on Exit** (selectively clear cache, cookies, history, form data, web storage, or closed tabs).
+- **Tracking & Data**: Toggle Do Not Track, WebRTC disable, and Do Not Sell/Share in **Settings > Privacy**; Incognito mode is available from the menu. Enable **Clear Data on Exit** under **Settings > Preferences** to selectively clear cache, cookies, history, form data, web storage, or closed tabs. Selected data is cleared when Nox is left (Home, recents, or the back button), but Android force-stops cannot be guaranteed to run the clear.
 - **Per-Site Overrides**: Override JavaScript, images, cookies, pop-ups, desktop site mode, User-Agent presets, and hardware permissions per domain.
 
 ### Password Vault & Page Inspector
@@ -60,14 +60,25 @@ Configure network and tracking protections in **Settings > Privacy** and **DNS S
 - **Page Inspector & Sniffer**: Inspect page resources and media URLs directly from the browser tools.
 
 ### WebDAV Sync
-Sync bookmarks, home favorites, and browser settings across devices in **Settings > WebDAV Sync**:
+Sync favorites, bookmarks, settings, scripts, ad filters, history, tabs, downloads, saved passwords, saved pages, and search history across devices in **Settings > WebDAV Sync**:
 1. Enter your WebDAV server URL, username, and password (stored encrypted locally).
-2. Choose which data categories to sync (Favorites, Bookmarks, Settings) and toggle Auto-Sync.
+2. Choose which data categories to sync (Favorites, Bookmarks, Settings, Scripts, Ad filters, History, Tabs, Downloads, Saved passwords, Saved pages, Search history) and toggle Auto-Sync.
 
 ### Downloads & Appearance
 - **Downloads**: Use the built-in download manager and pick any folder via Android's Storage Access Framework (SAF).
 - **Search Engines**: Switch between DuckDuckGo, Bing, Yahoo, StartPage, Baidu, Yandex, or add custom `%s` search templates with quick shortcuts.
-- **Appearance**: Customize home screen layout, search bar style/position, favorite icon radius, UI font scale, and custom CSS.
+- **Appearance**: Customize home screen layout, search bar style/position, favorite icon radius, and UI font scale.
+
+---
+
+## Known Limitations
+
+- The interface remains Indonesian; a language switch between Indonesian and English is not available (the **Language** option is hidden).
+- HTTPS-only browsing is not available.
+- Bookmark import/export supports only Nox's JSON format; Netscape HTML bookmark files are not supported. Import/export of browsing history is not available.
+- **Clear Data on Exit** runs when the app is left (Home, recents, or back) and cannot be guaranteed on an Android force-stop.
+- Custom CSS is available only in **Reader Mode**, not as a global Appearance option.
+- Both sidebars open from their buttons; there is no edge-swipe to open them (swipe only closes an open drawer).
 
 ---
 
@@ -111,4 +122,4 @@ Output APKs are generated under `app/build/outputs/apk/`.
 
 ## License
 
-Licensed under the [MIT License](https://www.google.com/search?q=LICENSE).
+Licensed under the [MIT License](LICENSE).
