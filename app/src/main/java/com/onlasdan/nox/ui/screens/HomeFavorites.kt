@@ -60,7 +60,7 @@ internal fun HomeDeleteSearchHistoryButton(item: SearchHistoryEntity, interactio
     ) {
         Icon(
             imageVector = Icons.Default.Close,
-            contentDescription = "Hapus pencarian",
+            contentDescription = stringResource(R.string.action_clear_search),
             tint = homeColors.muted,
             modifier = Modifier.size(18.dp),
         )
@@ -78,7 +78,7 @@ internal fun HomeFavorites(state: HomepageContentState) {
     val homeColors = LocalNoxColors.current
     if (state.favorites.isEmpty()) {
         Text(
-            text = "Belum ada favorit. Ketuk ikon bookmark di kiri atas untuk menyimpan URL.",
+            text = stringResource(R.string.browser_home_favorites_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = homeColors.muted,
         )
@@ -119,7 +119,7 @@ private fun HomeFavoritesDrawerLink(state: HomepageContentState) {
         modifier = Modifier.testTag("home_favorites_drawer_link"),
     ) {
         Text(
-            text = "Drawer ›",
+            text = stringResource(R.string.browser_home_drawer_link),
             color = homeColors.accentLabel,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,

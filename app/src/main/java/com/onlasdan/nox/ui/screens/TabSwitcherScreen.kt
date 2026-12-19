@@ -29,9 +29,6 @@ import com.onlasdan.nox.ui.components.NoxScreenHeader
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
-/** Duplicated string literals extracted as constants. */
-internal const val NEW_TAB_BUTTON_TEXT = "Tab baru"
-
 internal const val DASH_LENGTH_PX = 14f
 
 internal const val DASH_GAP_PX = 10f

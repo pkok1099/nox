@@ -136,7 +136,8 @@ private fun MenuPanelHeaderRow(state: MenuPanelState, onCustomizeMenu: (() -> Un
             modifier = Modifier.weight(1f),
         )
         if (state.draggedItemKey != null) {
-            MenuDraggedItemChip(state.draggedItemKey.orEmpty())
+            val draggedKey = state.draggedItemKey.orEmpty()
+            MenuDraggedItemChip(state.menuLabels[draggedKey] ?: draggedKey)
         }
         if (onCustomizeMenu != null) {
             MenuCustomizeButton(state.orderedItems.size, onCustomizeMenu)
@@ -187,6 +188,7 @@ private fun MenuCustomizeButton(itemCount: Int, onCustomizeMenu: () -> Unit) {
 /** Renders the content of the customize-menu button. */
 @Composable
 private fun MenuCustomizeButtonContent(itemCount: Int) {
+    val label = stringResource(R.string.browser_menu_customize_count, itemCount, NoxDefaults.allCustomizeMenuItems.size)
     Row(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -199,7 +201,7 @@ private fun MenuCustomizeButtonContent(itemCount: Int) {
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = "Atur ($itemCount/${NoxDefaults.allCustomizeMenuItems.size})",
+            text = label,
             color = Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -214,10 +216,10 @@ private fun MenuPanelSearchField(state: MenuPanelState) {
     NoxSearchField(
         query = state.searchQuery,
         onQueryChange = { state.searchQuery = it },
-        placeholder = "Cari ${NoxDefaults.allCustomizeMenuItems.size} ikon menu…",
+        placeholder = stringResource(R.string.browser_menu_search_hint, NoxDefaults.allCustomizeMenuItems.size),
         inputTestTag = "menu_search_input",
         clearTestTag = "menu_search_clear_button",
-        clearContentDescription = "Hapus pencarian",
+        clearContentDescription = stringResource(R.string.action_clear_search),
         containerColor = Color.White.copy(alpha = 0.08f),
         borderColor = colors.accent.copy(alpha = 0.55f).takeIf { state.isFiltering } ?: Color.White.copy(alpha = 0.14f),
         textColor = Color.White,
@@ -239,7 +241,12 @@ private fun MenuPanelSearchField(state: MenuPanelState) {
 private fun MenuSearchCountText(matchCount: Int) {
     val colors = LocalNoxColors.current
     Text(
-        text = "$matchCount/${NoxDefaults.allCustomizeMenuItems.size}",
+        text =
+            stringResource(
+                R.string.browser_menu_search_count,
+                matchCount,
+                NoxDefaults.allCustomizeMenuItems.size,
+            ),
         color = colors.accentTextOnDark.takeIf { matchCount > 0 } ?: NoxPalette.GlassMutedText,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,

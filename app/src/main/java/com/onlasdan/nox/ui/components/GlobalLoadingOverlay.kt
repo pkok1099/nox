@@ -46,12 +46,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.GlobalLoadingState
 
 /** The icon by context menu action id. */
@@ -92,7 +94,8 @@ internal fun iconForContextAction(id: String): ImageVector = contextActionIcons[
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 public fun GlobalLoadingOverlay(state: GlobalLoadingState, modifier: Modifier = Modifier) {
-    val label = state.message.ifBlank { "Memproses…" }
+    val fallbackLabel = stringResource(R.string.browser_loading_processing)
+    val label = state.message.ifBlank { fallbackLabel }
     val motionScheme = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible = state.isLoading,

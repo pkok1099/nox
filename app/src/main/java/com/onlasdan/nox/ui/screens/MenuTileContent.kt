@@ -127,7 +127,7 @@ private fun MenuTileIconLabel(
     ) {
         Icon(
             imageVector = iconForMenuItem(label),
-            contentDescription = label,
+            contentDescription = menuLabelText(label),
             tint = colors.accent.takeIf { tileState.isStatusActive || tileState.isSearchMatch } ?: Color.White,
             modifier = Modifier.size(24.dp),
         )

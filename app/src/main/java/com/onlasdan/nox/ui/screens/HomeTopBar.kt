@@ -124,7 +124,7 @@ private fun HomeRightSidebarIcon(isHistory: Boolean, tabCount: Int) {
     if (isHistory) {
         Icon(
             imageVector = Icons.Outlined.History,
-            contentDescription = "History",
+            contentDescription = stringResource(R.string.history_title),
             tint = homeColors.ink,
             modifier = Modifier.size(20.dp),
         )

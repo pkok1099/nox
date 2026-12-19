@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.ContextMenuCallbacks
 import com.onlasdan.nox.ui.components.SavePasswordActions
 import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
@@ -76,7 +78,7 @@ internal fun BrowserFullscreenExitIcon() {
     Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         Icon(
             imageVector = Icons.Default.FullscreenExit,
-            contentDescription = "Keluar layar penuh",
+            contentDescription = stringResource(R.string.browser_exit_fullscreen),
             tint = Color.White,
         )
     }

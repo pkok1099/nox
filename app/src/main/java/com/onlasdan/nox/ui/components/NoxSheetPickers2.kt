@@ -1,6 +1,8 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NoxSheet
 
 /**
@@ -11,7 +13,7 @@ internal fun RightSidebarPickerContent(sheet: NoxSheet.RightSidebarPicker) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     listOf("Tab Switcher", MENU_LABEL_HISTORY).forEach { opt ->
         PickerRow(
-            label = opt,
+            label = sheetOptionLabelText(opt),
             selected = opt == sheet.current,
             onClick = { ext.actions.onPickRightSidebarContent(opt) },
         )
@@ -25,7 +27,9 @@ internal fun RightSidebarPickerContent(sheet: NoxSheet.RightSidebarPicker) {
 internal fun TabDisplayFormPickerContent(sheet: NoxSheet.TabDisplayFormPicker) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     listOf("List", "Grid").forEach { opt ->
-        PickerRow(label = opt, selected = opt == sheet.current, onClick = { ext.actions.onPickTabDisplayForm(opt) })
+        PickerRow(label = sheetOptionLabelText(opt), selected = opt == sheet.current, onClick = {
+            ext.actions.onPickTabDisplayForm(opt)
+        })
     }
 }
 
@@ -36,7 +40,9 @@ internal fun TabDisplayFormPickerContent(sheet: NoxSheet.TabDisplayFormPicker) {
 internal fun AddressBarButtonPickerContent(sheet: NoxSheet.AddressBarButtonPicker) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     listOf("Tab", MENU_LABEL_HISTORY).forEach { opt ->
-        PickerRow(label = opt, selected = opt == sheet.current, onClick = { ext.actions.onPickAddressBarButton(opt) })
+        PickerRow(label = sheetOptionLabelText(opt), selected = opt == sheet.current, onClick = {
+            ext.actions.onPickAddressBarButton(opt)
+        })
     }
 }
 
@@ -58,7 +64,11 @@ internal fun VideoPlayerPickerContent(sheet: NoxSheet.VideoPlayerPicker, options
 @Composable
 internal fun AdBlockingPreviewContent(options: SheetOptionCallbacks) {
     listOf("Disabled", "Enabled").forEach { opt ->
-        PickerRow(label = opt, selected = opt == "Disabled", onClick = { options.onPickAdBlock(opt) })
+        PickerRow(
+            label = sheetOptionLabelText(opt),
+            selected = opt == "Disabled",
+            onClick = { options.onPickAdBlock(opt) },
+        )
     }
 }
 
@@ -68,7 +78,11 @@ internal fun AdBlockingPreviewContent(options: SheetOptionCallbacks) {
 @Composable
 internal fun TextSizeQuickPickerContent(sheet: NoxSheet.TextSizeQuickPicker, options: SheetOptionCallbacks) {
     TEXT_SIZE_QUICK_OPTIONS.forEach { pct ->
-        PickerRow(label = "$pct%", selected = pct == sheet.currentPercent, onClick = { options.onPickTextSize(pct) })
+        PickerRow(
+            label = stringResource(R.string.browser_text_size_percent, pct),
+            selected = pct == sheet.currentPercent,
+            onClick = { options.onPickTextSize(pct) },
+        )
     }
 }
 
@@ -112,15 +126,5 @@ internal fun FontPickerContent(sheet: NoxSheet.FontPicker, display: SheetDisplay
 }
 
 /** The languages offered by the translate picker, as code to label pairs. */
-internal val TRANSLATE_PICKER_LANGUAGES =
-    listOf(
-        "id" to "Bahasa Indonesia",
-        "en" to "English",
-        "ja" to "日本語 (Japanese)",
-        "ko" to "한국어 (Korean)",
-        "zh-CN" to "中文 (Simplified)",
-        "ar" to "العربية (Arabic)",
-        "es" to "Español (Spanish)",
-        "fr" to "Français (French)",
-        "de" to "Deutsch (German)",
-    )
+internal val TRANSLATE_PICKER_LANGUAGES: List<String> =
+    listOf("id", "en", "ja", "ko", "zh-CN", "ar", "es", "fr", "de")

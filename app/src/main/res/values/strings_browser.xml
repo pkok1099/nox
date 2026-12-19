@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Browser shell -->
+    <string name="browser_label_link">Tautan</string>
+    <string name="browser_label_page">Halaman</string>
+    <string name="browser_label_image">Gambar</string>
+    <string name="browser_label_image_link">Gambar &amp; Tautan</string>
+    <string name="browser_label_email">Email</string>
+    <string name="browser_label_phone">Telepon</string>
+    <string name="browser_label_location">Lokasi</string>
+    <string name="browser_label_media">Media</string>
+    <string name="browser_clipboard_url">URL</string>
+    <string name="browser_clipboard_media_url">URL media</string>
+    <string name="browser_address_clear">Hapus alamat</string>
+    <string name="browser_address_expand">Perluas URL</string>
+    <string name="browser_open_in_new_tab">Buka di tab baru</string>
+    <string name="browser_find_close">Tutup cari</string>
+    <string name="browser_next">Berikutnya</string>
+    <string name="browser_previous">Sebelumnya</string>
+    <string name="browser_exit_fullscreen">Keluar layar penuh</string>
+    <string name="browser_close_tab_named">Tutup tab %1$s</string>
+    <string name="browser_copy_source">Salin sumber</string>
+    <string name="browser_close_source">Tutup sumber</string>
+    <string name="browser_view_source_title">view-source: %1$s</string>
+    <string name="browser_search">Cari</string>
+    <string name="browser_home_favorites_empty">Belum ada favorit. Ketuk ikon bookmark di kiri atas untuk menyimpan URL.</string>
+    <string name="browser_home_drawer_link">Drawer ›</string>
+    <string name="browser_menu_customize_count">Atur (%1$d/%2$d)</string>
+    <string name="browser_menu_search_hint">Cari %1$d ikon menu…</string>
+    <string name="browser_menu_search_count">%1$d/%2$d</string>
+    <string name="browser_incognito_tab">Tab Incognito</string>
+    <string name="browser_new_tab_menu">Menu tab baru</string>
+    <string name="browser_reload_active_tab">Muat ulang tab aktif</string>
+    <plurals name="browser_find_results">
+        <item quantity="one">%1$d hasil</item>
+        <item quantity="other">%1$d hasil</item>
+    </plurals>
+    <plurals name="browser_find_results_position">
+        <item quantity="one">%1$d hasil · %2$d/%3$d</item>
+        <item quantity="other">%1$d hasil · %2$d/%3$d</item>
+    </plurals>
+    <plurals name="browser_tabs_open_hint">
+        <item quantity="one">%1$d tab terbuka · Geser tab atau ketuk × untuk menutup.</item>
+        <item quantity="other">%1$d tab terbuka · Geser tab atau ketuk × untuk menutup.</item>
+    </plurals>
+
+    <!-- Menu labels -->
+    <string name="browser_menu_night_mode">Mode malam</string>
+    <string name="browser_menu_share">Bagikan</string>
+    <string name="browser_menu_add_bookmark">Tambah bookmark</string>
+    <string name="browser_menu_desktop_site">Situs desktop</string>
+    <string name="browser_menu_translate">Terjemahkan</string>
+    <string name="browser_menu_view_source">Lihat sumber</string>
+    <string name="browser_menu_show_images">Tampilkan gambar</string>
+    <string name="browser_menu_resource_sniffer">Resource sniffer</string>
+    <string name="browser_menu_user_agent">User-agent</string>
+    <string name="browser_menu_network_log">Log jaringan</string>
+    <string name="browser_menu_scripts">Skrip</string>
+    <string name="browser_menu_read_aloud">Bacakan</string>
+    <string name="browser_menu_saved_pages">Halaman tersimpan</string>
+    <string name="browser_menu_print_pdf">Cetak/PDF</string>
+    <string name="browser_menu_add_to_home_screen">Tambah ke layar utama</string>
+    <string name="browser_menu_open_with">Buka dengan</string>
+    <string name="browser_menu_add_favorite">Tambah favorit</string>
+    <string name="browser_menu_report_abuse">Laporkan penyalahgunaan</string>
+    <string name="browser_menu_full_screen">Layar penuh</string>
+    <string name="browser_menu_mark_as_ad">Tandai sebagai iklan</string>
+    <string name="browser_menu_ad_blocking">Pemblokir iklan</string>
+    <string name="browser_menu_orientation">Orientasi</string>
+    <string name="browser_menu_game_mode">Mode game</string>
+    <string name="browser_menu_add_to_home_short">Ke layar utama</string>
+    <string name="browser_menu_site_config_short">Konfigurasi</string>
+    <string name="browser_open_page_first">Buka halaman web terlebih dahulu.</string>
+    <string name="browser_menu_not_available">%1$s belum tersedia.</string>
+
+    <!-- Sheet titles and subtitles -->
+    <string name="browser_sheet_padam_title">Padam sesi?</string>
+    <string name="browser_sheet_clear_on_exit_title">Hapus data saat keluar</string>
+    <string name="browser_sheet_clear_on_exit_subtitle">Pilih data yang akan dihapus sebelum keluar.</string>
+    <string name="browser_sheet_custom_user_agent_title">User-agent kustom</string>
+    <string name="browser_sheet_custom_user_agent_subtitle">Ditambahkan ke daftar User-agent.</string>
+    <string name="browser_sheet_search_settings_title">Pengaturan pencarian</string>
+    <string name="browser_sheet_search_settings_subtitle">Pintasan kata kunci per mesin (gg, bd, bn, yh, sp, dd, yx)</string>
+    <string name="browser_sheet_custom_search_engine_title">Mesin pencari kustom</string>
+    <string name="browser_sheet_custom_search_engine_subtitle" formatted="false">Format URL menggunakan %s untuk kueri.</string>
+    <string name="browser_sheet_custom_homepage_subtitle">Masukkan alamat web yang dibuka sebagai Homepage.</string>
+    <string name="browser_sheet_download_location_title">Lokasi unduhan</string>
+    <string name="browser_sheet_right_sidebar_title">Bilah sisi kanan</string>
+    <string name="browser_sheet_address_bar_button_title">Tombol bilah alamat</string>
+    <string name="browser_sheet_tab_display_title">Tampilan tab</string>
+    <string name="browser_sheet_video_player_title">Pemutar video eksternal</string>
+    <string name="browser_sheet_text_size_subtitle">Ukuran teks halaman web</string>
+    <string name="browser_sheet_font_title">Font</string>
+    <string name="browser_sheet_translate_title">Terjemahkan halaman</string>
+    <string name="browser_sheet_translate_subtitle">Pilih bahasa tujuan terjemahan</string>
+    <string name="browser_sheet_report_abuse_subtitle">Laporkan situs berbahaya atau blokir domain</string>
+    <string name="browser_sheet_page_info_title">Info halaman</string>
+
+    <!-- Components and overlays -->
+    <plurals name="browser_sniffer_media_count">
+        <item quantity="one">%1$d media</item>
+        <item quantity="other">%1$d media</item>
+    </plurals>
+    <string name="browser_loading_processing">Memproses…</string>
+    <string name="browser_toast_dismiss">Tutup pesan</string>
+    <string name="browser_close_panel">Tutup panel</string>
+    <string name="browser_clear_data_cache">Cache</string>
+    <string name="browser_clear_data_form">Data formulir</string>
+    <string name="browser_clear_data_closed_tabs">Tab ditutup</string>
+    <string name="browser_clear_data_web_storage">Penyimpanan web</string>
+    <string name="browser_clear_data_cookies">Cookies / Status login</string>
+    <string name="browser_clear_data_app_cache">Cache aplikasi</string>
+    <string name="browser_page_title_label">Judul halaman</string>
+    <string name="browser_full_url_label">URL lengkap</string>
+    <string name="browser_blocked_tab_session">Diblokir (tab ini / sesi)</string>
+    <string name="browser_connection_https">Koneksi terenkripsi (HTTPS)</string>
+    <string name="browser_connection_http">Koneksi tidak terenkripsi (HTTP)</string>
+    <string name="browser_selected">Terpilih</string>
+    <string name="browser_report_safe_browsing">Laporkan ke Google Safe Browsing</string>
+    <string name="browser_report_safe_browsing_subtitle">Buka formulir resmi pelaporan situs berbahaya</string>
+    <string name="browser_block_domain">Blokir domain %1$s</string>
+    <string name="browser_block_domain_subtitle">Tambahkan ke filter kustom Ad blocking</string>
+    <string name="browser_paused_for_site">Dijeda untuk situs ini</string>
+    <plurals name="browser_blocked_tab_count">
+        <item quantity="one">%1$d pelacak/iklan diblokir di tab ini</item>
+        <item quantity="other">%1$d pelacak/iklan diblokir di tab ini</item>
+    </plurals>
+    <string name="browser_read_aloud_progress">Bagian %1$d/%2$d</string>
+    <string name="browser_read_aloud_preparing">Menyiapkan suara…</string>
+    <string name="browser_read_aloud_stop">Hentikan Read aloud</string>
+    <string name="browser_resume">Lanjutkan</string>
+    <string name="browser_pause">Jeda</string>
+    <string name="browser_reader_save_bookmark">Simpan bookmark</string>
+    <string name="browser_reader_font_serif">Serif</string>
+    <string name="browser_reader_font_sans">Sans</string>
+    <string name="browser_add_custom_user_agent">Tambah user-agent kustom…</string>
+    <string name="browser_custom_user_agent_placeholder">Mozilla/5.0 …</string>
+    <string name="browser_web_context_empty">Semua item menu dinonaktifkan di Customize context menu.</string>
+    <string name="browser_context_copy_address">Salin alamat</string>
+
+    <!-- Context menu actions -->
+    <string name="browser_ctx_open_background">Buka di latar belakang</string>
+    <string name="browser_ctx_open_incognito">Buka di tab incognito</string>
+    <string name="browser_ctx_view_image">Lihat gambar</string>
+    <string name="browser_ctx_download_image">Unduh gambar</string>
+    <string name="browser_ctx_copy_image_url">Salin URL gambar</string>
+    <string name="browser_ctx_share_image">Bagikan gambar</string>
+    <string name="browser_ctx_search_image">Cari dengan gambar</string>
+    <string name="browser_ctx_picture_mode">Mode gambar</string>
+    <string name="browser_ctx_reload_page">Muat ulang halaman</string>
+    <string name="browser_ctx_copy_page_url">Salin URL halaman</string>
+    <string name="browser_ctx_select_text">Pilih teks</string>
+    <string name="browser_ctx_save_image">Simpan gambar</string>
+    <string name="browser_ctx_copy_link_text">Salin teks tautan</string>
+    <string name="browser_ctx_copy_text">Salin teks</string>
+    <string name="browser_ctx_open_external">Buka dengan aplikasi</string>
+    <string name="browser_ctx_copy_email">Salin email</string>
+    <string name="browser_ctx_copy_phone">Salin telepon</string>
+    <string name="browser_ctx_copy_location">Salin lokasi</string>
+    <string name="browser_ctx_copy_image">Salin gambar</string>
+
+    <!-- Picker option labels -->
+    <string name="browser_option_tab_switcher">Pengalih tab</string>
+    <string name="browser_option_list">Daftar</string>
+    <string name="browser_option_grid">Kisi</string>
+    <string name="browser_option_system">Sistem</string>
+    <string name="browser_option_portrait">Potret</string>
+    <string name="browser_option_landscape">Lanskap</string>
+    <string name="browser_option_disabled">Nonaktif</string>
+    <string name="browser_option_enabled">Diaktifkan</string>
+    <string name="browser_option_system_default">Bawaan sistem</string>
+    <string name="browser_option_video_system_share">Berbagi sistem</string>
+    <string name="browser_option_video_player">Pemutar video</string>
+    <string name="browser_option_1dm">1DM</string>
+    <string name="browser_option_1dm_browser">Peramban 1DM</string>
+    <string name="browser_option_vlc">VLC</string>
+    <string name="browser_option_font_plus_jakarta">Plus Jakarta Sans</string>
+    <string name="browser_option_font_jetbrains_mono">JetBrains Mono</string>
+    <string name="browser_language_name_indonesian">Bahasa Indonesia</string>
+    <string name="browser_language_name_english">English</string>
+    <string name="browser_translate_lang_ja">日本語 (Jepang)</string>
+    <string name="browser_translate_lang_ko">한국어 (Korea)</string>
+    <string name="browser_translate_lang_zh_cn">中文 (Sederhana)</string>
+    <string name="browser_translate_lang_ar">العربية (Arab)</string>
+    <string name="browser_translate_lang_es">Español (Spanyol)</string>
+    <string name="browser_translate_lang_fr">Français (Prancis)</string>
+    <string name="browser_translate_lang_de">Deutsch (Jerman)</string>
+    <string name="browser_customize_title_count">Kustomisasi menu (%1$d)</string>
+    <string name="browser_customize_search_hint">Cari dari %1$d item menu…</string>
+    <string name="browser_customize_active_header">Aktif di menu (%1$d/%2$d) — ketuk panah untuk mengurutkan atau - untuk melepas</string>
+    <string name="browser_customize_available_header">Tersedia (%1$d dari %2$d) — ketuk + untuk menambah ke menu</string>
+    <string name="browser_remove_from_menu">Keluarkan</string>
+    <string name="browser_move_up">Naik</string>
+    <string name="browser_move_down">Turun</string>
+    <string name="browser_nav_back">Kembali</string>
+    <string name="browser_nav_forward">Maju</string>
+    <string name="browser_nav_home">Beranda</string>
+    <string name="browser_text_size_percent">%1$d%%</string>
+    <plurals name="browser_incognito_active_count">
+        <item quantity="one">%1$d aktif</item>
+        <item quantity="other">%1$d aktif</item>
+    </plurals>
+</resources>

@@ -28,9 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.onlasdan.nox.ui.state.NoxSheet
+import com.onlasdan.nox.ui.state.sheetSubtitleRes
+import com.onlasdan.nox.ui.state.sheetTitleRes
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
 
@@ -130,7 +133,11 @@ internal fun SheetStackHeader(activeSheet: NoxSheet, onDismissTop: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SheetStackTitle(title = activeSheet.title, subtitle = activeSheet.subtitle)
+        val subtitleRes = sheetSubtitleRes(sheet = activeSheet)
+        SheetStackTitle(
+            title = stringResource(sheetTitleRes(sheet = activeSheet)),
+            subtitle = subtitleRes?.let { resource -> stringResource(resource) },
+        )
         HeaderCloseButton(onClose = onDismissTop, testTag = "sheet_close_button_stack")
     }
 }

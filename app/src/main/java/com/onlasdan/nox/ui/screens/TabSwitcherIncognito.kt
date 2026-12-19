@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,7 +139,10 @@ private fun IncognitoToggleTitle(incognitoCount: Int, isIncognitoMode: Boolean) 
             overflow = TextOverflow.Ellipsis,
         )
         if (incognitoCount > 0) {
-            TabMetaChip(label = "$incognitoCount aktif", highlighted = isIncognitoMode)
+            TabMetaChip(
+                label = pluralStringResource(R.plurals.browser_incognito_active_count, incognitoCount, incognitoCount),
+                highlighted = isIncognitoMode,
+            )
         }
     }
 }

@@ -32,10 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.NoxPalette
 
@@ -82,14 +84,14 @@ internal fun ViewSourceHeaderActions(actions: BrowserScreenActions) {
     IconButton(onClick = actions.onCopyViewSource, modifier = Modifier.size(44.dp)) {
         Icon(
             imageVector = Icons.Default.ContentCopy,
-            contentDescription = "Salin sumber",
+            contentDescription = stringResource(R.string.browser_copy_source),
             tint = Color.White,
         )
     }
     IconButton(onClick = actions.onCloseViewSource, modifier = Modifier.size(44.dp)) {
         Icon(
             imageVector = Icons.Default.Close,
-            contentDescription = "Tutup sumber",
+            contentDescription = stringResource(R.string.browser_close_source),
             tint = Color.White,
         )
     }
@@ -108,7 +110,7 @@ internal fun ViewSourceHeaderRow(state: BrowserScreenState, actions: BrowserScre
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "view-source: ${state.activeTab?.domain ?: ""}",
+            text = stringResource(R.string.browser_view_source_title, state.activeTab?.domain.orEmpty()),
             color = Color.White,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,

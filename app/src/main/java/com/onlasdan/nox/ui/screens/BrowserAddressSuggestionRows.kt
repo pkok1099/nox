@@ -84,7 +84,7 @@ internal fun AddressSuggestionNewTabButton(
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
-            contentDescription = "Buka di tab baru",
+            contentDescription = stringResource(R.string.browser_open_in_new_tab),
             tint = glassColors.muted,
             modifier = Modifier.size(18.dp),
         )

@@ -6,6 +6,8 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.screens.AdBlockingScreenActions
 import com.onlasdan.nox.ui.screens.AdBlockingScreenState
 import com.onlasdan.nox.ui.screens.BookmarksScreen
@@ -110,7 +112,7 @@ internal fun MorphSheetResourceSnifferContent(state: MorphSheetContentState, act
         resources = ext.state.sniffedResources,
         onBack = actions.onPopMorph,
         onRescan = ext.actions.onRescanSniffer,
-        onCopyUrl = { url -> ext.actions.onCopyText("URL media", url) },
+        onCopyUrl = { url -> ext.actions.onCopyText(stringResource(R.string.browser_clipboard_media_url), url) },
         onDownloadResource = ext.actions.onDownloadSniffed,
         onPlayExternal = ext.actions.onPlaySniffedExternal,
         onClear = ext.actions.onClearSniffer,
@@ -130,7 +132,7 @@ internal fun MorphSheetNetworkLogContent(state: MorphSheetContentState, actions:
     NetworkLogScreen(
         entries = ext.state.networkLogs,
         onBack = actions.onPopMorph,
-        onCopyUrl = { url -> ext.actions.onCopyText("URL", url) },
+        onCopyUrl = { url -> ext.actions.onCopyText(stringResource(R.string.browser_clipboard_url), url) },
         onBlockDomain = ext.actions.onBlockDomainFromLog,
         onClear = ext.actions.onClearNetworkLog,
         inSheet = true,

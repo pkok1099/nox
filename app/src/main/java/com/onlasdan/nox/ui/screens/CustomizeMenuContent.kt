@@ -48,18 +48,18 @@ internal data class CustomizeMenuScreenArgs(
 /** Implementation of [CustomizeMenuScreen]. */
 @Composable
 internal fun CustomizeMenuScreenImpl(args: CustomizeMenuScreenArgs) {
-    val colors = LocalNoxColors.current
     val query = remember { mutableStateOf("") }
-    val totalCount = NoxDefaults.allCustomizeMenuItems.size
+    val labels = menuDisplayLabels()
     val state =
         CustomizeMenuScreenState(
             activeItems = args.activeItems,
-            colors = colors,
-            totalCount = totalCount,
+            colors = LocalNoxColors.current,
+            totalCount = NoxDefaults.allCustomizeMenuItems.size,
             available = customizeMenuAvailableItems(args.activeItems),
-            filteredActive = customizeMenuFiltered(args.activeItems, query.value),
+            filteredActive = customizeMenuFiltered(args.activeItems, query.value, labels),
             filteredAvailable =
-                customizeMenuFiltered(customizeMenuAvailableItems(args.activeItems), query.value),
+                customizeMenuFiltered(customizeMenuAvailableItems(args.activeItems), query.value, labels),
+            labels = labels,
             activeIndexByItem = rememberCustomizeMenuActiveIndex(args.activeItems),
             query = query,
             onBack = args.onBack,
@@ -83,6 +83,7 @@ internal data class CustomizeMenuScreenState(
     val filteredActive: List<String>,
     val filteredAvailable: List<String>,
     val activeIndexByItem: Map<String, Int>,
+    val labels: Map<String, String>,
     val query: MutableState<String>,
     val onBack: () -> Unit,
     val onToggleItem: (String) -> Unit,
@@ -106,7 +107,7 @@ private fun CustomizeMenuContent(state: CustomizeMenuScreenState) {
     ) {
         NoxAdaptiveHeader(
             inSheet = state.inSheet,
-            title = "${stringResource(R.string.customize_menu_title)} (${state.totalCount})",
+            title = stringResource(R.string.browser_customize_title_count, state.totalCount),
             onBack = state.onBack,
             onCloseSheet = state.onCloseSheet,
             content = { CustomizeMenuResetButton(state.onReset) },
@@ -119,15 +120,17 @@ private fun CustomizeMenuContent(state: CustomizeMenuScreenState) {
 /**
  * Returns the menu items matching the search query.
  */
-private fun customizeMenuFiltered(items: List<String>, query: String): List<String> =
+private fun customizeMenuFiltered(
+    items: List<String>,
+    query: String,
+    labels: Map<String, String>,
+): List<String> =
     if (query.isBlank()) {
         items
     } else {
-        items.filter {
-            it.contains(
-                query,
-                ignoreCase = true,
-            )
+        items.filter { item ->
+            val display = labels[item] ?: item
+            item.contains(query, ignoreCase = true) || display.contains(query, ignoreCase = true)
         }
     }
 
@@ -154,7 +157,12 @@ private fun ColumnScope.CustomizeMenuSearchField(state: CustomizeMenuScreenState
     OutlinedTextField(
         value = state.query.value,
         onValueChange = { state.query.value = it },
-        placeholder = { Text("Cari dari ${state.totalCount} item menu…", color = state.colors.muted) },
+        placeholder = {
+            Text(
+                stringResource(R.string.browser_customize_search_hint, state.totalCount),
+                color = state.colors.muted,
+            )
+        },
         leadingIcon = { CustomizeMenuSearchLeadingIcon() },
         singleLine = true,
         shape = RoundedCornerShape(4.dp),

@@ -68,7 +68,7 @@ internal data class SearchFieldInputStyle(
  */
 internal data class SearchFieldClearStyle(
     val clearTestTag: String?,
-    val clearContentDescription: String,
+    val clearContentDescription: String?,
     val mutedColor: Color,
 )
 
@@ -83,7 +83,7 @@ public fun NoxSearchField(
     modifier: Modifier = Modifier,
     inputTestTag: String? = null,
     clearTestTag: String? = null,
-    clearContentDescription: String = "Clear search",
+    clearContentDescription: String? = null,
     containerColor: Color = LocalNoxColors.current.softSurface,
     borderColor: Color = LocalNoxColors.current.hairline,
     textColor: Color = LocalNoxColors.current.ink,

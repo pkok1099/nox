@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /**
@@ -142,29 +144,29 @@ private fun SearchFieldClearButton(
     query: String,
     onClear: () -> Unit,
     clearTestTag: String? = null,
-    clearContentDescription: String = "Clear search",
+    clearContentDescription: String? = null,
     mutedColor: Color = LocalNoxColors.current.muted,
 ) {
-    if (query.isNotEmpty()) {
-        IconButton(
-            onClick = onClear,
-            modifier =
-                Modifier
-                    .size(44.dp)
-                    .then(
-                        if (clearTestTag != null) {
-                            Modifier.testTag(clearTestTag)
-                        } else {
-                            Modifier
-                        },
-                    ),
-        ) {
-            Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = clearContentDescription,
-                tint = mutedColor,
-                modifier = Modifier.size(16.dp),
-            )
-        }
+    if (query.isEmpty()) {
+        return
+    }
+    val resolvedDescription = clearContentDescription ?: stringResource(R.string.action_clear_search)
+    IconButton(onClick = onClear, modifier = clearButtonModifier(clearTestTag)) {
+        Icon(
+            imageVector = Icons.Default.Close,
+            contentDescription = resolvedDescription,
+            tint = mutedColor,
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
+
+/** Builds the clear-button modifier, adding its test tag when one is configured. */
+private fun clearButtonModifier(clearTestTag: String?): Modifier =
+    Modifier.size(44.dp).then(
+        if (clearTestTag != null) {
+            Modifier.testTag(clearTestTag)
+        } else {
+            Modifier
+        },
+    )

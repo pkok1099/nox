@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Browser shell -->
+    <string name="browser_label_link">Link</string>
+    <string name="browser_label_page">Page</string>
+    <string name="browser_label_image">Image</string>
+    <string name="browser_label_image_link">Image &amp; link</string>
+    <string name="browser_label_email">Email</string>
+    <string name="browser_label_phone">Phone</string>
+    <string name="browser_label_location">Location</string>
+    <string name="browser_label_media">Media</string>
+    <string name="browser_clipboard_url">URL</string>
+    <string name="browser_clipboard_media_url">Media URL</string>
+    <string name="browser_address_clear">Clear address</string>
+    <string name="browser_address_expand">Expand URL</string>
+    <string name="browser_open_in_new_tab">Open in new tab</string>
+    <string name="browser_find_close">Close search</string>
+    <string name="browser_next">Next</string>
+    <string name="browser_previous">Previous</string>
+    <string name="browser_exit_fullscreen">Exit fullscreen</string>
+    <string name="browser_close_tab_named">Close tab %1$s</string>
+    <string name="browser_copy_source">Copy source</string>
+    <string name="browser_close_source">Close source</string>
+    <string name="browser_view_source_title">view-source: %1$s</string>
+    <string name="browser_search">Search</string>
+    <string name="browser_home_favorites_empty">No favorites yet. Tap the bookmark icon at the top left to save a URL.</string>
+    <string name="browser_home_drawer_link">Drawer ›</string>
+    <string name="browser_menu_customize_count">Customize (%1$d/%2$d)</string>
+    <string name="browser_menu_search_hint">Search %1$d menu icons…</string>
+    <string name="browser_menu_search_count">%1$d/%2$d</string>
+    <string name="browser_incognito_tab">Incognito tab</string>
+    <string name="browser_new_tab_menu">New tab menu</string>
+    <string name="browser_reload_active_tab">Reload active tab</string>
+    <plurals name="browser_find_results">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <plurals name="browser_find_results_position">
+        <item quantity="one">%1$d result · %2$d/%3$d</item>
+        <item quantity="other">%1$d results · %2$d/%3$d</item>
+    </plurals>
+    <plurals name="browser_tabs_open_hint">
+        <item quantity="one">%1$d tab open · Swipe a tab or tap × to close it.</item>
+        <item quantity="other">%1$d tabs open · Swipe a tab or tap × to close it.</item>
+    </plurals>
+
+    <!-- Menu labels -->
+    <string name="browser_menu_night_mode">Night mode</string>
+    <string name="browser_menu_share">Share</string>
+    <string name="browser_menu_add_bookmark">Add bookmark</string>
+    <string name="browser_menu_desktop_site">Desktop site</string>
+    <string name="browser_menu_translate">Translate</string>
+    <string name="browser_menu_view_source">View source</string>
+    <string name="browser_menu_show_images">Show images</string>
+    <string name="browser_menu_resource_sniffer">Resource sniffer</string>
+    <string name="browser_menu_user_agent">User-agent</string>
+    <string name="browser_menu_network_log">Network log</string>
+    <string name="browser_menu_scripts">Scripts</string>
+    <string name="browser_menu_read_aloud">Read aloud</string>
+    <string name="browser_menu_saved_pages">Saved pages</string>
+    <string name="browser_menu_print_pdf">Print/PDF</string>
+    <string name="browser_menu_add_to_home_screen">Add to home screen</string>
+    <string name="browser_menu_open_with">Open with</string>
+    <string name="browser_menu_add_favorite">Add favorite</string>
+    <string name="browser_menu_report_abuse">Report abuse</string>
+    <string name="browser_menu_full_screen">Full-screen</string>
+    <string name="browser_menu_mark_as_ad">Mark as ad</string>
+    <string name="browser_menu_ad_blocking">Ad blocking</string>
+    <string name="browser_menu_orientation">Orientation</string>
+    <string name="browser_menu_game_mode">Game mode</string>
+    <string name="browser_menu_add_to_home_short">Add to home</string>
+    <string name="browser_menu_site_config_short">Site config</string>
+    <string name="browser_open_page_first">Open a web page first.</string>
+    <string name="browser_menu_not_available">%1$s is not available yet.</string>
+
+    <!-- Sheet titles and subtitles -->
+    <string name="browser_sheet_padam_title">End session?</string>
+    <string name="browser_sheet_clear_on_exit_title">Clear data on exit</string>
+    <string name="browser_sheet_clear_on_exit_subtitle">Choose the data to clear before exiting.</string>
+    <string name="browser_sheet_custom_user_agent_title">Custom user-agent</string>
+    <string name="browser_sheet_custom_user_agent_subtitle">Added to the User-agent list.</string>
+    <string name="browser_sheet_search_settings_title">Search settings</string>
+    <string name="browser_sheet_search_settings_subtitle">Keyword shortcut per engine (gg, bd, bn, yh, sp, dd, yx)</string>
+    <string name="browser_sheet_custom_search_engine_title">Custom search engine</string>
+    <string name="browser_sheet_custom_search_engine_subtitle" formatted="false">Format the URL using %s for the query.</string>
+    <string name="browser_sheet_custom_homepage_subtitle">Enter the web address opened as the Homepage.</string>
+    <string name="browser_sheet_download_location_title">Download location</string>
+    <string name="browser_sheet_right_sidebar_title">Right sidebar</string>
+    <string name="browser_sheet_address_bar_button_title">Address bar button</string>
+    <string name="browser_sheet_tab_display_title">Tab display</string>
+    <string name="browser_sheet_video_player_title">External video player</string>
+    <string name="browser_sheet_text_size_subtitle">Webpage text size</string>
+    <string name="browser_sheet_font_title">Font</string>
+    <string name="browser_sheet_translate_title">Translate page</string>
+    <string name="browser_sheet_translate_subtitle">Choose the translation target language</string>
+    <string name="browser_sheet_report_abuse_subtitle">Report a harmful site or block a domain</string>
+    <string name="browser_sheet_page_info_title">Page info</string>
+
+    <!-- Components and overlays -->
+    <plurals name="browser_sniffer_media_count">
+        <item quantity="one">%1$d media item</item>
+        <item quantity="other">%1$d media items</item>
+    </plurals>
+    <string name="browser_loading_processing">Processing…</string>
+    <string name="browser_toast_dismiss">Dismiss message</string>
+    <string name="browser_close_panel">Close panel</string>
+    <string name="browser_clear_data_cache">Cache</string>
+    <string name="browser_clear_data_form">Form data</string>
+    <string name="browser_clear_data_closed_tabs">Closed tabs</string>
+    <string name="browser_clear_data_web_storage">Web storage</string>
+    <string name="browser_clear_data_cookies">Cookies / Login status</string>
+    <string name="browser_clear_data_app_cache">App cache</string>
+    <string name="browser_page_title_label">Page title</string>
+    <string name="browser_full_url_label">Full URL</string>
+    <string name="browser_blocked_tab_session">Blocked (this tab / session)</string>
+    <string name="browser_connection_https">Encrypted connection (HTTPS)</string>
+    <string name="browser_connection_http">Unencrypted connection (HTTP)</string>
+    <string name="browser_selected">Selected</string>
+    <string name="browser_report_safe_browsing">Report to Google Safe Browsing</string>
+    <string name="browser_report_safe_browsing_subtitle">Open the official unsafe-site reporting form</string>
+    <string name="browser_block_domain">Block domain %1$s</string>
+    <string name="browser_block_domain_subtitle">Add to Ad blocking custom filters</string>
+    <string name="browser_paused_for_site">Paused for this site</string>
+    <plurals name="browser_blocked_tab_count">
+        <item quantity="one">%1$d tracker/ad blocked in this tab</item>
+        <item quantity="other">%1$d trackers/ads blocked in this tab</item>
+    </plurals>
+    <string name="browser_read_aloud_progress">Part %1$d/%2$d</string>
+    <string name="browser_read_aloud_preparing">Preparing voice…</string>
+    <string name="browser_read_aloud_stop">Stop Read aloud</string>
+    <string name="browser_resume">Resume</string>
+    <string name="browser_pause">Pause</string>
+    <string name="browser_reader_save_bookmark">Save bookmark</string>
+    <string name="browser_reader_font_serif">Serif</string>
+    <string name="browser_reader_font_sans">Sans</string>
+    <string name="browser_add_custom_user_agent">Add custom user-agent…</string>
+    <string name="browser_custom_user_agent_placeholder">Mozilla/5.0 …</string>
+    <string name="browser_web_context_empty">All menu items are disabled in Customize context menu.</string>
+    <string name="browser_context_copy_address">Copy address</string>
+
+    <!-- Context menu actions -->
+    <string name="browser_ctx_open_background">Open in background</string>
+    <string name="browser_ctx_open_incognito">Open in incognito tab</string>
+    <string name="browser_ctx_view_image">View image</string>
+    <string name="browser_ctx_download_image">Download image</string>
+    <string name="browser_ctx_copy_image_url">Copy image URL</string>
+    <string name="browser_ctx_share_image">Share image</string>
+    <string name="browser_ctx_search_image">Search by image</string>
+    <string name="browser_ctx_picture_mode">Picture mode</string>
+    <string name="browser_ctx_reload_page">Reload page</string>
+    <string name="browser_ctx_copy_page_url">Copy page URL</string>
+    <string name="browser_ctx_select_text">Select text</string>
+    <string name="browser_ctx_save_image">Save image</string>
+    <string name="browser_ctx_copy_link_text">Copy link text</string>
+    <string name="browser_ctx_copy_text">Copy text</string>
+    <string name="browser_ctx_open_external">Open with app</string>
+    <string name="browser_ctx_copy_email">Copy email</string>
+    <string name="browser_ctx_copy_phone">Copy phone</string>
+    <string name="browser_ctx_copy_location">Copy location</string>
+    <string name="browser_ctx_copy_image">Copy image</string>
+
+    <!-- Picker option labels -->
+    <string name="browser_option_tab_switcher">Tab switcher</string>
+    <string name="browser_option_list">List</string>
+    <string name="browser_option_grid">Grid</string>
+    <string name="browser_option_system">System</string>
+    <string name="browser_option_portrait">Portrait</string>
+    <string name="browser_option_landscape">Landscape</string>
+    <string name="browser_option_disabled">Disabled</string>
+    <string name="browser_option_enabled">Enabled</string>
+    <string name="browser_option_system_default">System default</string>
+    <string name="browser_option_video_system_share">System share</string>
+    <string name="browser_option_video_player">Video player</string>
+    <string name="browser_option_1dm">1DM</string>
+    <string name="browser_option_1dm_browser">1DM browser</string>
+    <string name="browser_option_vlc">VLC</string>
+    <string name="browser_option_font_plus_jakarta">Plus Jakarta Sans</string>
+    <string name="browser_option_font_jetbrains_mono">JetBrains Mono</string>
+    <string name="browser_language_name_indonesian">Bahasa Indonesia</string>
+    <string name="browser_language_name_english">English</string>
+    <string name="browser_translate_lang_ja">日本語 (Japanese)</string>
+    <string name="browser_translate_lang_ko">한국어 (Korean)</string>
+    <string name="browser_translate_lang_zh_cn">中文 (Simplified)</string>
+    <string name="browser_translate_lang_ar">العربية (Arabic)</string>
+    <string name="browser_translate_lang_es">Español (Spanish)</string>
+    <string name="browser_translate_lang_fr">Français (French)</string>
+    <string name="browser_translate_lang_de">Deutsch (German)</string>
+    <string name="browser_customize_title_count">Customize menu (%1$d)</string>
+    <string name="browser_customize_search_hint">Search among %1$d menu items…</string>
+    <string name="browser_customize_active_header">Active in menu (%1$d/%2$d) — tap an arrow to reorder or - to remove</string>
+    <string name="browser_customize_available_header">Available (%1$d of %2$d) — tap + to add to the menu</string>
+    <string name="browser_remove_from_menu">Remove</string>
+    <string name="browser_move_up">Move up</string>
+    <string name="browser_move_down">Move down</string>
+    <string name="browser_nav_back">Back</string>
+    <string name="browser_nav_forward">Forward</string>
+    <string name="browser_nav_home">Home</string>
+    <string name="browser_text_size_percent">%1$d%%</string>
+    <plurals name="browser_incognito_active_count">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+</resources>

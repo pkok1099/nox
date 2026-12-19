@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.expandedStateLabelRes
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -66,7 +67,7 @@ private fun TabsFabToggleButton(expanded: Boolean, onExpandedChange: (Boolean) -
                 .semantics {
                     traversalIndex = -1f
                     stateDescription = stateLabel
-                    contentDescription = "Menu tab baru"
+                    contentDescription = stringResource(R.string.browser_new_tab_menu)
                 }.testTag("tabs_fab_menu_toggle"),
     ) {
         FabMenuToggleIcon(checkedProgress = checkedProgress)
@@ -103,7 +104,7 @@ private fun FloatingActionButtonMenuScope.TabsFabMenuItems(onCollapse: () -> Uni
             onNewTab()
         },
         icon = { Icon(Icons.Outlined.AddCircleOutline, contentDescription = null) },
-        text = { Text(NEW_TAB_BUTTON_TEXT) },
+        text = { Text(stringResource(R.string.sidebar_new_tab)) },
         modifier = Modifier.testTag("tabs_fab_new_normal"),
     )
     FloatingActionButtonMenuItem(
@@ -112,7 +113,7 @@ private fun FloatingActionButtonMenuScope.TabsFabMenuItems(onCollapse: () -> Uni
             ext.actions.onOpenIncognitoTab()
         },
         icon = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
-        text = { Text("Tab Incognito") },
+        text = { Text(stringResource(R.string.browser_incognito_tab)) },
         modifier = Modifier.testTag("tabs_fab_new_incognito"),
     )
 }

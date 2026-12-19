@@ -28,11 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.ReadAloudState
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxPalette
@@ -68,8 +70,9 @@ private fun ReadAloudBarIcon() {
 @Composable
 private fun RowScope.ReadAloudBarTitle(state: ReadAloudState) {
     Column(modifier = Modifier.weight(1f)) {
+        val fallbackTitle = stringResource(R.string.browser_menu_read_aloud)
         Text(
-            text = state.title.ifBlank { "Read aloud" },
+            text = state.title.ifBlank { fallbackTitle },
             color = Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
@@ -85,11 +88,12 @@ private fun RowScope.ReadAloudBarTitle(state: ReadAloudState) {
 }
 
 /** Returns the read aloud progress text. */
+@Composable
 private fun readAloudProgressText(state: ReadAloudState): String =
     if (state.totalChunks > 0) {
-        "Bagian ${state.currentChunk}/${state.totalChunks}"
+        stringResource(R.string.browser_read_aloud_progress, state.currentChunk, state.totalChunks)
     } else {
-        "Menyiapkan suara…"
+        stringResource(R.string.browser_read_aloud_preparing)
     }
 
 /** Displays the read aloud speech rate button. */
@@ -115,14 +119,22 @@ private fun ReadAloudRateButton(state: ReadAloudState, onCycleRate: () -> Unit) 
 @Composable
 private fun RowScope.ReadAloudBarControls(state: ReadAloudState, actions: ReadAloudActions) {
     IconButton(onClick = actions.onPrev, modifier = Modifier.size(44.dp)) {
-        Icon(Icons.Default.SkipPrevious, contentDescription = "Sebelumnya", tint = Color.White)
+        Icon(
+            Icons.Default.SkipPrevious,
+            contentDescription = stringResource(R.string.browser_previous),
+            tint = Color.White,
+        )
     }
     ReadAloudPlayPauseButton(state, actions)
     IconButton(onClick = actions.onNext, modifier = Modifier.size(44.dp)) {
-        Icon(Icons.Default.SkipNext, contentDescription = "Berikutnya", tint = Color.White)
+        Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.browser_next), tint = Color.White)
     }
     IconButton(onClick = actions.onStop, modifier = Modifier.size(44.dp)) {
-        Icon(Icons.Default.Close, contentDescription = "Hentikan Read aloud", tint = NoxPalette.GlassMutedText)
+        Icon(
+            Icons.Default.Close,
+            contentDescription = stringResource(R.string.browser_read_aloud_stop),
+            tint = NoxPalette.GlassMutedText,
+        )
     }
 }
 
@@ -138,9 +150,9 @@ private fun RowScope.ReadAloudPlayPauseButton(state: ReadAloudState, actions: Re
             },
             contentDescription =
                 if (state.isPaused) {
-                    "Lanjutkan"
+                    stringResource(R.string.browser_resume)
                 } else {
-                    "Jeda"
+                    stringResource(R.string.browser_pause)
                 },
             tint = LocalNoxColors.current.accentTextOnDark,
         )

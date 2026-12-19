@@ -153,7 +153,7 @@ internal fun AddressActivePageCopyButton(
     AddressActivePageActionButton(
         onClick = {
             editState.finishEditing()
-            editState.ext.actions.onCopyText("Tautan", activeTab.url)
+            editState.ext.actions.onCopyText(stringResource(R.string.browser_label_link), activeTab.url)
             editState.onCancel()
         },
         testTag = "address_copy_button",

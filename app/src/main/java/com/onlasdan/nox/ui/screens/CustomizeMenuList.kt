@@ -25,7 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxRowItem
 
 /**
@@ -83,8 +85,11 @@ private fun LazyListScope.customizeMenuActiveHeader(state: CustomizeMenuScreenSt
     item(key = "hdr_active", contentType = "section_header") {
         Text(
             text =
-                "Aktif di menu " +
-                    "(${state.activeItems.size}/${state.totalCount}) — ketuk panah untuk urutkan atau - untuk lepas",
+                stringResource(
+                    R.string.browser_customize_active_header,
+                    state.activeItems.size,
+                    state.totalCount,
+                ),
             style = MaterialTheme.typography.bodyMedium,
             color = state.colors.muted,
             modifier = Modifier.padding(vertical = 8.dp),
@@ -99,7 +104,12 @@ private fun LazyListScope.customizeMenuAvailableHeader(state: CustomizeMenuScree
     item(key = "hdr_avail", contentType = "section_header") {
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Tersedia (${state.available.size} dari ${state.totalCount}) — ketuk + untuk tambah ke menu",
+            text =
+                stringResource(
+                    R.string.browser_customize_available_header,
+                    state.available.size,
+                    state.totalCount,
+                ),
             style = MaterialTheme.typography.bodyMedium,
             color = state.colors.muted,
             modifier = Modifier.padding(vertical = 8.dp),
@@ -136,19 +146,29 @@ private fun CustomizeMenuActiveItemRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = item,
+            text = state.labels[item] ?: item,
             style = MaterialTheme.typography.bodyLarge,
             color = state.colors.ink,
             modifier = Modifier.weight(1f),
         )
         CustomizeMenuMoveUpButton(item, actualIndex, state)
         CustomizeMenuMoveDownButton(item, actualIndex, state)
-        IconButton(
-            onClick = { state.onToggleItem(item) },
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(Icons.Default.Remove, contentDescription = "Keluarkan", tint = state.colors.accentLabel)
-        }
+        CustomizeMenuRemoveButton(item, state)
+    }
+}
+
+/** Displays the remove button of one active menu item. */
+@Composable
+private fun CustomizeMenuRemoveButton(item: String, state: CustomizeMenuScreenState) {
+    IconButton(
+        onClick = { state.onToggleItem(item) },
+        modifier = Modifier.size(48.dp),
+    ) {
+        Icon(
+            Icons.Default.Remove,
+            contentDescription = stringResource(R.string.browser_remove_from_menu),
+            tint = state.colors.accentLabel,
+        )
     }
 }
 
@@ -158,11 +178,15 @@ private fun CustomizeMenuActiveItemRow(
 @Composable
 private fun CustomizeMenuAvailableItem(item: String, state: CustomizeMenuScreenState) {
     NoxRowItem(
-        title = item,
+        title = state.labels[item] ?: item,
         colors = state.colors,
         onClick = { state.onToggleItem(item) },
         content = {
-            Icon(Icons.Default.Add, contentDescription = "Tambah", tint = state.colors.accentLabel)
+            Icon(
+                Icons.Default.Add,
+                contentDescription = stringResource(R.string.vault_never_save_add_confirm),
+                tint = state.colors.accentLabel,
+            )
         },
     )
 }
