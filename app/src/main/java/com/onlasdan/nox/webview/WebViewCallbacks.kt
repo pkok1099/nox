@@ -58,9 +58,14 @@ public interface WebViewPageCallbacks {
     /**
      * Called when page error.
      * @param tabId the tab id.
-     * @param description the description.
+     * @param message the friendly, already-localized error message.
+     * @param detail the raw technical detail, or null when unavailable.
      */
-    public fun onPageError(tabId: Long, description: String)
+    public fun onPageError(
+        tabId: Long,
+        message: String,
+        detail: String? = null,
+    )
 }
 
 /**

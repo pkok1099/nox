@@ -10,11 +10,29 @@ import com.onlasdan.nox.data.repository.BookmarkImportResult
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.readTextLimited
 import com.onlasdan.nox.i18n.AppLanguage
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxErrorMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Largest imported file (bookmark/password/backup text) accepted, in characters. */
 private const val MAX_IMPORTED_TEXT_CHARS = 4 * 1024 * 1024
+
+/** Records a bookmark or file failure with the appropriate mapper. */
+private fun recordFailure(
+    area: NoxErrorArea,
+    failure: Throwable,
+    export: Boolean = false,
+) {
+    val spec =
+        if (export) {
+            NoxErrorMapper.mapBackupExportFailure(failure)
+        } else {
+            NoxErrorMapper.mapBackupFailure(failure)
+        }
+    NoxErrorDiagnostics.record(area = area, spec = spec)
+}
 
 /**
  * Reads and writes bookmark JSON snapshots for export and import.
@@ -54,18 +72,23 @@ internal class BookmarksJsonHandler(
      */
     public suspend fun writeBookmarksJson(context: Context, uri: Uri): Int? =
         withContext(Dispatchers.IO) {
-            runCatching {
-                val (data, count) = repository.exportBookmarksSnapshotJson()
-                val stream =
-                    checkNotNull(context.contentResolver.openOutputStream(uri)) {
-                        "Tidak dapat membuka file tujuan."
+            val result =
+                runCatching {
+                    val (data, count) = repository.exportBookmarksSnapshotJson()
+                    val stream =
+                        checkNotNull(context.contentResolver.openOutputStream(uri)) {
+                            "Tidak dapat membuka file tujuan."
+                        }
+                    stream.use { out ->
+                        out.write(data.toByteArray(Charsets.UTF_8))
+                        out.flush()
                     }
-                stream.use { out ->
-                    out.write(data.toByteArray(Charsets.UTF_8))
-                    out.flush()
+                    count
                 }
-                count
-            }.getOrNull()
+            result.exceptionOrNull()?.let { failure ->
+                recordFailure(area = NoxErrorArea.BOOKMARK, failure = failure, export = true)
+            }
+            result.getOrNull()
         }
 
     /**
@@ -75,14 +98,27 @@ internal class BookmarksJsonHandler(
      */
     public suspend fun readTextFromUri(context: Context, uri: Uri): String? =
         withContext(Dispatchers.IO) {
-            runCatching {
-                // SECURITY: bounded read - a huge or endless provider stream used to be
-                // buffered whole in the app heap before parsing.
-                context.contentResolver
-                    .openInputStream(uri)
-                    ?.bufferedReader()
-                    ?.use { readTextLimited(it, MAX_IMPORTED_TEXT_CHARS, "File impor") }
-            }.getOrNull()
+            val result =
+                runCatching {
+                    // SECURITY: bounded read - a huge or endless provider stream used to be
+                    // buffered whole in the app heap before parsing.
+                    context.contentResolver
+                        .openInputStream(uri)
+                        ?.bufferedReader()
+                        ?.use { readTextLimited(it, MAX_IMPORTED_TEXT_CHARS, "File impor") }
+                }
+            result.exceptionOrNull()?.let { failure ->
+                recordFailure(area = NoxErrorArea.FILE_IO, failure = failure)
+            }
+            val raw = result.getOrNull()
+            if (raw == null && result.isSuccess) {
+                NoxErrorDiagnostics.record(
+                    area = NoxErrorArea.FILE_IO,
+                    code = "file_read_failed",
+                    detail = "Input stream is null for $uri",
+                )
+            }
+            raw
         }
 
     /**
@@ -94,7 +130,19 @@ internal class BookmarksJsonHandler(
             return null
         }
         return withContext(Dispatchers.IO) {
-            repository.importBookmarksJson(raw)
+            val result = runCatching { repository.importBookmarksJson(raw) }
+            result.exceptionOrNull()?.let { failure ->
+                recordFailure(area = NoxErrorArea.BOOKMARK, failure = failure)
+            }
+            val imported = result.getOrNull()
+            if (imported?.invalidFormat == true) {
+                NoxErrorDiagnostics.record(
+                    area = NoxErrorArea.BOOKMARK,
+                    code = "bookmark_import_invalid_format",
+                    detail = "Bookmark JSON did not match the expected format",
+                )
+            }
+            imported
         }
     }
 

@@ -9,6 +9,14 @@ import androidx.core.net.toUri
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.i18n.AppLanguage
+import com.onlasdan.nox.ui.error.DownloadFailureReason
+import com.onlasdan.nox.ui.error.NoxDownloadException
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxStorageException
+import com.onlasdan.nox.ui.error.NoxTransferErrorMapper
+import com.onlasdan.nox.ui.error.StorageFailureReason
+import com.onlasdan.nox.ui.error.localized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,7 +99,10 @@ internal class TreeDownloadHandler(
             // SECURITY: bounded copy - a page could otherwise stream an endless body into the
             // user's storage.
             if (total > MAX_DOWNLOAD_BYTES) {
-                error("Unduhan melebihi batas ukuran")
+                throw NoxDownloadException(
+                    reason = DownloadFailureReason.TOO_LARGE,
+                    message = "Download exceeds the 256 MB size limit.",
+                )
             }
         }
         return total
@@ -100,14 +111,21 @@ internal class TreeDownloadHandler(
     private fun copyDownloadToDocument(conn: java.net.HttpURLConnection, destUri: Uri): Long {
         val code = conn.responseCode
         if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-            error("HTTP $code")
+            throw NoxDownloadException(
+                reason = DownloadFailureReason.HTTP_ERROR,
+                httpCode = code,
+                message = "Download failed (HTTP $code).",
+            )
         }
         var total = 0L
         conn.inputStream.use { input ->
             application.contentResolver.openOutputStream(destUri)?.use { output ->
                 total = copyDownloadStream(input, output)
                 output.flush()
-            } ?: error("Could not open output stream")
+            } ?: throw NoxStorageException(
+                reason = StorageFailureReason.WRITE_FAILED,
+                message = "Could not open output stream.",
+            )
         }
         return total
     }
@@ -131,10 +149,13 @@ internal class TreeDownloadHandler(
             parentDocUri,
             mimeType,
             fileName,
-        ) ?: error("Could not create document in chosen folder")
+        ) ?: throw NoxStorageException(
+            reason = StorageFailureReason.WRITE_FAILED,
+            message = "Could not create document in chosen folder.",
+        )
     }
 
-    private suspend fun downloadToTreeDocument(request: DownloadRequest, treeUriStr: String): Long? =
+    private suspend fun downloadToTreeDocument(request: DownloadRequest, treeUriStr: String): Result<Long> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val resolvedMime = request.mimeType.ifBlank { "application/octet-stream" }
@@ -145,7 +166,7 @@ internal class TreeDownloadHandler(
                 } finally {
                     conn.disconnect()
                 }
-            }.getOrNull()
+            }
         }
 
     /**
@@ -157,13 +178,17 @@ internal class TreeDownloadHandler(
         scope.launch {
             val rowId = repository.recordDownload(request.fileName, request.url, request.mimeType, -1L)
             onToast(message(R.string.msg_downloading_file, request.fileName))
-            val bytesWritten = downloadToTreeDocument(request, treeUriStr)
-            if (bytesWritten != null) {
+            val result = downloadToTreeDocument(request, treeUriStr)
+            val failure = result.exceptionOrNull()
+            if (failure != null) {
+                val spec = NoxTransferErrorMapper.mapDownloadFailure(failure)
+                NoxErrorDiagnostics.record(area = NoxErrorArea.DOWNLOAD, spec = spec)
+                repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
+                onToast(spec.localized(context = application, language = repository.settings.value.language))
+            } else {
+                val bytesWritten = result.getOrThrow()
                 repository.updateDownloadStatus(rowId, "Selesai", bytesWritten)
                 onToast(message(R.string.msg_download_complete_file, request.fileName))
-            } else {
-                repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
-                onToast(message(R.string.msg_download_save_failed, request.fileName))
             }
         }
     }

@@ -516,7 +516,29 @@ public data class BrowserTab(
      * The error message of the browser tab.
      */
     val errorMessage: String? = null,
+    /**
+     * The technical detail of a page load failure, for diagnostics.
+     */
+    val errorDetail: String? = null,
 )
+
+/**
+ * Returns this tab showing the friendly page error [message] and its technical [detail].
+ * @param message the already-localized friendly message.
+ * @param detail the original technical detail, if available.
+ */
+public fun BrowserTab.withPageError(message: String, detail: String?): BrowserTab =
+    copy(
+        isLoading = false,
+        progress = DEFAULT_PROGRESS,
+        errorMessage = message,
+        errorDetail = detail,
+    )
+
+/**
+ * Returns this tab with its page error message and technical detail cleared.
+ */
+public fun BrowserTab.clearPageError(): BrowserTab = copy(errorMessage = null, errorDetail = null)
 
 /**
  * The closed tab snapshot.
@@ -1242,6 +1264,10 @@ public data class DnsTestState(
      * The error of the dns test.
      */
     val error: String? = null,
+    /**
+     * The technical detail of a dns test failure, for diagnostics.
+     */
+    val errorDetail: String? = null,
 )
 
 /**

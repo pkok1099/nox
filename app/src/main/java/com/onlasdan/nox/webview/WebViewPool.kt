@@ -27,7 +27,7 @@ internal class WebViewPoolWiring(
     internal val state = WebViewPoolState()
     internal val settingsApplier = WebViewSettingsApplier(state)
     internal val networkConfigurator = WebViewNetworkConfigurator(state)
-    internal val scriptInjector = UserScriptInjector(state)
+    internal val scriptInjector = UserScriptInjector(state, context.applicationContext)
     internal val pageFinishedHandler =
         WebViewPageFinishedHandler(state, callbacks, scriptInjector)
     internal val interceptor = WebViewRequestInterceptor(state, callbacks)

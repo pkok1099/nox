@@ -7,6 +7,9 @@ import android.net.Uri
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.DownloadEntity
 import com.onlasdan.nox.runQuietly
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxErrorMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
@@ -80,23 +83,47 @@ internal class DownloadSettingsHandler(
             return
         }
         val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val uri = runCatching { dm.getUriForDownloadedFile(dl.systemDownloadId) }.getOrNull()
+        val uriResult = runCatching { dm.getUriForDownloadedFile(dl.systemDownloadId) }
+        uriResult.exceptionOrNull()?.let { failure ->
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.DOWNLOAD,
+                code = "download_uri_failed",
+                detail = NoxErrorMapper.throwableDetail(failure),
+            )
+        }
+        val uri = uriResult.getOrNull()
         if (uri == null) {
             state.showToast(state.localizedString(R.string.msg_download_file_not_found, dl.fileName))
             return
         }
-        val opened =
+        if (!startViewIntent(context, uri, dl.mimeType)) {
+            state.showToast(state.localizedString(R.string.msg_download_no_app, dl.fileName))
+        }
+    }
+
+    /** Starts the view intent for a downloaded file and records its failure. */
+    private fun startViewIntent(
+        context: Context,
+        uri: Uri,
+        mimeType: String,
+    ): Boolean {
+        val result =
             runCatching {
                 val intent =
                     Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, dl.mimeType.ifBlank { "*/*" })
+                        setDataAndType(uri, mimeType.ifBlank { "*/*" })
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                 context.startActivity(intent)
-            }.isSuccess
-        if (!opened) {
-            state.showToast(state.localizedString(R.string.msg_download_no_app, dl.fileName))
+            }
+        result.exceptionOrNull()?.let { failure ->
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.DOWNLOAD,
+                code = "open_download_failed",
+                detail = NoxErrorMapper.throwableDetail(failure),
+            )
         }
+        return result.isSuccess
     }
 
     /**
@@ -106,7 +133,7 @@ internal class DownloadSettingsHandler(
      */
     public fun importHomepageBackgroundFromUri(context: Context, uri: Uri) {
         state.scope.launch(Dispatchers.IO) {
-            val savedPath = runCatching { copyHomepageBackground(context, uri) }.getOrNull()
+            val savedPath = copyHomepageBackgroundOrNull(context, uri)
             if (savedPath != null) {
                 state.repository.updateSettings { cfg ->
                     cfg.copy(customization = cfg.customization.copy(backgroundImagePath = savedPath))
@@ -116,6 +143,27 @@ internal class DownloadSettingsHandler(
                 state.showToast(state.localizedString(R.string.msg_background_load_failed))
             }
         }
+    }
+
+    /** Copies the background, records a failure, and returns the saved path or null. */
+    private fun copyHomepageBackgroundOrNull(context: Context, uri: Uri): String? {
+        val result = runCatching { copyHomepageBackground(context, uri) }
+        result.exceptionOrNull()?.let { failure ->
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.BACKGROUND,
+                code = "background_copy_failed",
+                detail = NoxErrorMapper.throwableDetail(failure),
+            )
+        }
+        val savedPath = result.getOrNull()
+        if (savedPath == null && result.isSuccess) {
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.BACKGROUND,
+                code = "background_copy_failed",
+                detail = "Source stream could not be read for $uri",
+            )
+        }
+        return savedPath
     }
 
     private fun copyHomepageBackground(context: Context, uri: Uri): String? {

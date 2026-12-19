@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_network_unavailable">Cannot reach the network. Check your internet connection and try again.</string>
+    <string name="error_host_not_found">Server not found. Check the address or your internet connection.</string>
+    <string name="error_timeout">The connection timed out. Check your network and try again.</string>
+    <string name="error_network_generic">A network error occurred. Try again.</string>
+    <string name="error_ssl">The connection is not secure. The site certificate could not be verified.</string>
+    <string name="error_invalid_url">The address is invalid. Check the URL and try again.</string>
+    <string name="error_url_https_required">The server address must start with https://.</string>
+    <string name="error_http_unauthorized">The server rejected the username or password (HTTP 401). Check your credentials and try again.</string>
+    <string name="error_http_forbidden">The server denied access (HTTP 403). Check your account permissions.</string>
+    <string name="error_http_not_found">The address was not found on the server (HTTP 404). Check the URL.</string>
+    <string name="error_http_server">The server is having problems (HTTP %1$d). Try again later.</string>
+    <string name="error_http_generic">The server returned an unexpected response (HTTP %1$d).</string>
+    <string name="error_unknown">An unexpected error occurred. Try again.</string>
+    <string name="error_file_not_found">File not found.</string>
+    <string name="error_storage_full">Storage is full. Free up space and try again.</string>
+    <string name="error_storage_permission">Cannot access the destination folder. Check storage permissions.</string>
+    <string name="error_storage_write_failed">Could not save the file. Check free space and folder permissions.</string>
+    <string name="error_file_read_failed">The file could not be read. Check permissions or try another file.</string>
+    <string name="error_file_write_failed">The file could not be saved. Check free storage and try again.</string>
+    <string name="error_download_too_large">The file exceeds the 256 MB download limit.</string>
+    <string name="error_download_failed">The download failed. Check your connection or the destination folder and try again.</string>
+    <string name="error_filter_url_https">The filter subscription URL must start with https://.</string>
+    <string name="error_filter_too_large">The filter list exceeds the 8 MB size limit.</string>
+    <string name="error_filter_failed">Failed to download the filter list. Try again later.</string>
+    <string name="error_backup_too_large">The backup file is too large to import.</string>
+    <string name="error_webdav_redirect">The server redirected the request to an unsupported address. Check the server URL.</string>
+    <string name="error_webdav_empty_response">The server did not send any backup data.</string>
+    <string name="error_webdav_encryption_failed">Failed to encrypt the backup. Try again.</string>
+    <string name="error_dns_not_found">The domain was not found. Check the spelling and try again.</string>
+    <string name="error_dns_no_answer">DNS did not return an address for this domain.</string>
+    <string name="error_page_host_lookup">The site address was not found. Check the URL or your internet connection.</string>
+    <string name="error_page_connect">Cannot connect to the site. Check your internet connection and try again.</string>
+    <string name="error_page_unknown">The page failed to load. Try again.</string>
+    <string name="error_page_redirect_loop">The site redirected too many times. Check the URL and try again.</string>
+    <string name="error_page_proxy_auth">Proxy authentication was rejected. Check the proxy settings.</string>
+    <string name="error_reader_no_content">No article content was found on this page.</string>
+    <string name="error_reader_no_main_content">The main article content was not found on this page.</string>
+    <string name="error_reader_extract_failed">Could not extract the article from this page.</string>
+    <string name="error_reader_no_active_page">There is no active page to read.</string>
+    <string name="error_show_detail">Technical details</string>
+    <string name="error_hide_detail">Hide details</string>
+</resources>

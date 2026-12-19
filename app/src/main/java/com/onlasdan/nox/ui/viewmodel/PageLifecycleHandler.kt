@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import com.onlasdan.nox.data.local.FaviconCache
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.ui.state.BrowserTab
+import com.onlasdan.nox.ui.state.clearPageError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,14 +56,14 @@ internal class PageLifecycleHandler(
         state.setTabs(
             state.getTabs().map { tab ->
                 if (tab.id == tabId) {
-                    tab.copy(
-                        url = url,
-                        domain = dom,
-                        isHomepage = false,
-                        isLoading = true,
-                        progress = 15,
-                        errorMessage = null,
-                    )
+                    tab
+                        .copy(
+                            url = url,
+                            domain = dom,
+                            isHomepage = false,
+                            isLoading = true,
+                            progress = 15,
+                        ).clearPageError()
                 } else {
                     tab
                 }

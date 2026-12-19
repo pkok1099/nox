@@ -3,6 +3,8 @@ package com.onlasdan.nox.ui.viewmodel
 import android.net.Uri
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.SavedPageEntity
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
@@ -52,6 +54,11 @@ internal class SavedPageHandler(
                 state.showToast(state.localizedString(R.string.msg_page_saved_offline))
             }
         } else {
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.SAVED_PAGE,
+                code = "save_web_archive_failed",
+                detail = "saveWebArchive returned null for ${tab.url}",
+            )
             state.showToast(state.localizedString(R.string.msg_page_save_failed))
         }
     }
@@ -63,6 +70,11 @@ internal class SavedPageHandler(
     public fun openSavedPageOffline(page: SavedPageEntity) {
         val file = File(page.filePath)
         if (!file.exists()) {
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.SAVED_PAGE,
+                code = "archive_missing",
+                detail = "Saved page archive not found: ${page.filePath}",
+            )
             state.showToast(state.localizedString(R.string.msg_archive_not_found))
             return
         }

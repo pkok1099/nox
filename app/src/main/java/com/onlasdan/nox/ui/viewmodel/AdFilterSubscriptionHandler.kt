@@ -10,6 +10,10 @@ import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.network.AdBlockerEngine
 import com.onlasdan.nox.runQuietly
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxTransferErrorMapper
+import com.onlasdan.nox.ui.error.localized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -35,6 +39,15 @@ internal fun isOnUnmeteredWifi(application: Application): Boolean {
         caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
             caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
     return hasInternet && isUnmetered
+}
+
+/** Records an empty filter list response. */
+private fun recordEmptyFilter(url: String) {
+    NoxErrorDiagnostics.record(
+        area = NoxErrorArea.AD_FILTER,
+        code = "filter_empty",
+        detail = "Empty filter list from $url",
+    )
 }
 
 /**
@@ -82,10 +95,7 @@ internal class AdFilterSubscriptionHandler(
         )
 
     private suspend fun downloadAdFilterSubscription(name: String, url: String) {
-        val res =
-            withContext(Dispatchers.IO) {
-                runCatching { AdBlockerEngine.downloadFilterList(url) }
-            }
+        val res = withContext(Dispatchers.IO) { runCatching { AdBlockerEngine.downloadFilterList(url) } }
         res
             .onSuccess { (text, count) ->
                 repository.saveAdSubscription(
@@ -101,8 +111,9 @@ internal class AdFilterSubscriptionHandler(
                 repository.updateSettings { it.copy(adBlockingEnabled = true) }
                 onToast(message(R.plurals.msg_ad_filter_loaded, count, name, count))
             }.onFailure { err ->
-                val fallback = message(R.string.msg_error_unknown)
-                onToast(message(R.string.msg_ad_filter_download_failed, null, err.message ?: fallback))
+                val spec = NoxTransferErrorMapper.mapFilterDownloadFailure(err)
+                NoxErrorDiagnostics.record(area = NoxErrorArea.AD_FILTER, spec = spec)
+                onToast(spec.localized(context = application, language = repository.settings.value.language))
             }
     }
 
@@ -183,20 +194,27 @@ internal class AdFilterSubscriptionHandler(
      * @param sub the subscription to refresh.
      */
     private suspend fun refreshAdSubscription(sub: AdFilterSubscriptionEntity): Boolean {
-        val result = runCatching { AdBlockerEngine.downloadFilterList(sub.url) }.getOrNull() ?: return false
-        val (text, count) = result
-        // A blank body must not wipe the stored ruleset.
-        if (text.isBlank()) {
-            return false
+        val result = runCatching { AdBlockerEngine.downloadFilterList(sub.url) }
+        result.exceptionOrNull()?.let { failure ->
+            val spec = NoxTransferErrorMapper.mapFilterDownloadFailure(failure)
+            NoxErrorDiagnostics.record(area = NoxErrorArea.AD_FILTER, spec = spec)
         }
-        repository.saveAdSubscription(
-            sub.copy(
-                ruleCount = count,
-                rulesText = text,
-                lastUpdatedAt = System.currentTimeMillis(),
-            ),
-        )
-        return true
+        return result.getOrNull()?.let { (text, count) ->
+            // A blank body must not wipe the stored ruleset.
+            if (text.isBlank()) {
+                recordEmptyFilter(sub.url)
+                false
+            } else {
+                repository.saveAdSubscription(
+                    sub.copy(
+                        ruleCount = count,
+                        rulesText = text,
+                        lastUpdatedAt = System.currentTimeMillis(),
+                    ),
+                )
+                true
+            }
+        } ?: false
     }
 
     /**

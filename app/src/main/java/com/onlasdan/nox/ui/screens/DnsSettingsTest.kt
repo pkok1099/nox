@@ -112,12 +112,16 @@ private fun DnsTestButton(state: DnsSettingsState) {
 @Composable
 internal fun DnsTestResult(state: DnsSettingsState) {
     val colors = LocalNoxColors.current
-    if (state.dnsTestState.error != null) {
-        Text(
-            text = state.dnsTestState.error,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.accentLabel,
-        )
+    val error = state.dnsTestState.error
+    if (error != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.accentLabel,
+            )
+            NoxTechnicalDetails(detail = state.dnsTestState.errorDetail.orEmpty())
+        }
     } else if (state.dnsTestState.addresses.isNotEmpty()) {
         DnsTestAddresses(state)
     }

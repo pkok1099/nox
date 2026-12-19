@@ -7,6 +7,10 @@ import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.network.DnsDiagnosticsResult
 import com.onlasdan.nox.network.DnsOverHttpsResolver
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxTransferErrorMapper
+import com.onlasdan.nox.ui.error.localized
 import com.onlasdan.nox.ui.state.DnsTestState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,13 +76,17 @@ internal class DnsTestHandler(
         err: Throwable,
         domain: String,
         provider: DnsProviderMode,
-    ): DnsTestState =
-        DnsTestState(
+    ): DnsTestState {
+        val spec = NoxTransferErrorMapper.mapDnsFailure(err)
+        NoxErrorDiagnostics.record(area = NoxErrorArea.DNS, spec = spec)
+        return DnsTestState(
             isLoading = false,
             domain = domain,
             endpointLabel = provider.displayName,
-            error = err.message ?: message(R.string.msg_dns_resolution_failed),
+            error = spec.localized(context = application, language = language()),
+            errorDetail = spec.technicalDetail,
         )
+    }
 
     private fun applyDnsTestResult(
         result: Result<DnsDiagnosticsResult>,

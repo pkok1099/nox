@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_network_unavailable">Tidak dapat terhubung ke jaringan. Periksa koneksi internet lalu coba lagi.</string>
+    <string name="error_host_not_found">Server tidak ditemukan. Periksa alamat atau koneksi internet.</string>
+    <string name="error_timeout">Koneksi terlalu lama. Periksa jaringan lalu coba lagi.</string>
+    <string name="error_network_generic">Terjadi gangguan jaringan. Coba lagi.</string>
+    <string name="error_ssl">Koneksi tidak aman. Sertifikat situs tidak dapat diverifikasi.</string>
+    <string name="error_invalid_url">Alamat tidak valid. Periksa URL lalu coba lagi.</string>
+    <string name="error_url_https_required">Alamat server harus diawali https://.</string>
+    <string name="error_http_unauthorized">Nama pengguna atau sandi ditolak server (HTTP 401). Periksa kredensial lalu coba lagi.</string>
+    <string name="error_http_forbidden">Server menolak akses (HTTP 403). Periksa izin akun.</string>
+    <string name="error_http_not_found">Alamat tidak ditemukan di server (HTTP 404). Periksa URL.</string>
+    <string name="error_http_server">Server sedang bermasalah (HTTP %1$d). Coba lagi nanti.</string>
+    <string name="error_http_generic">Server mengembalikan respons tidak biasa (HTTP %1$d).</string>
+    <string name="error_unknown">Terjadi kesalahan yang tidak terduga. Coba lagi.</string>
+    <string name="error_file_not_found">File tidak ditemukan.</string>
+    <string name="error_storage_full">Penyimpanan penuh. Kosongkan ruang lalu coba lagi.</string>
+    <string name="error_storage_permission">Tidak dapat mengakses folder tujuan. Periksa izin penyimpanan.</string>
+    <string name="error_storage_write_failed">Gagal menyimpan file. Periksa ruang penyimpanan dan izin folder.</string>
+    <string name="error_file_read_failed">File tidak dapat dibaca. Periksa izin atau coba file lain.</string>
+    <string name="error_file_write_failed">File tidak dapat disimpan. Periksa ruang penyimpanan lalu coba lagi.</string>
+    <string name="error_download_too_large">Ukuran file melebihi batas unduhan 256 MB.</string>
+    <string name="error_download_failed">Unduhan gagal. Periksa koneksi atau folder tujuan lalu coba lagi.</string>
+    <string name="error_filter_url_https">URL langganan filter harus diawali https://.</string>
+    <string name="error_filter_too_large">Daftar filter melebihi batas ukuran 8 MB.</string>
+    <string name="error_filter_failed">Gagal mengunduh daftar filter. Coba lagi nanti.</string>
+    <string name="error_backup_too_large">File backup terlalu besar untuk diimpor.</string>
+    <string name="error_webdav_redirect">Server mengalihkan permintaan ke alamat lain yang tidak didukung. Periksa URL server.</string>
+    <string name="error_webdav_empty_response">Server tidak mengirim data backup.</string>
+    <string name="error_webdav_encryption_failed">Gagal mengenkripsi backup. Coba lagi.</string>
+    <string name="error_dns_not_found">Domain tidak ditemukan. Periksa ejaan lalu coba lagi.</string>
+    <string name="error_dns_no_answer">DNS tidak mengembalikan alamat untuk domain ini.</string>
+    <string name="error_page_host_lookup">Alamat situs tidak ditemukan. Periksa URL atau koneksi internet.</string>
+    <string name="error_page_connect">Tidak dapat terhubung ke situs. Periksa koneksi internet lalu coba lagi.</string>
+    <string name="error_page_unknown">Halaman gagal dimuat. Coba lagi.</string>
+    <string name="error_page_redirect_loop">Situs mengalihkan terlalu banyak kali. Periksa URL lalu coba lagi.</string>
+    <string name="error_page_proxy_auth">Autentikasi proxy ditolak. Periksa pengaturan proxy.</string>
+    <string name="error_reader_no_content">Konten artikel tidak ditemukan pada halaman ini.</string>
+    <string name="error_reader_no_main_content">Konten artikel utama tidak ditemukan pada halaman ini.</string>
+    <string name="error_reader_extract_failed">Tidak dapat mengekstrak artikel dari halaman ini.</string>
+    <string name="error_reader_no_active_page">Tidak ada halaman aktif untuk dibaca.</string>
+    <string name="error_show_detail">Detail teknis</string>
+    <string name="error_hide_detail">Sembunyikan detail</string>
+</resources>

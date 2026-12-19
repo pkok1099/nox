@@ -188,7 +188,7 @@ internal class WebViewFactory(
             isHapticFeedbackEnabled = true
             wireWebViewListeners(this, tab, lastTouch)
             webChromeClient = NoxWebChromeClient(tab, context, state, callbacks, permissionHandler)
-            webViewClient = NoxWebViewClient(tab, state, callbacks, clientHandlers)
+            webViewClient = NoxWebViewClient(tab, state, callbacks, clientHandlers, context)
         }
     }
 

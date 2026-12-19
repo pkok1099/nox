@@ -6,6 +6,9 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.i18n.AppLanguage
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxTransferErrorMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -94,6 +97,13 @@ internal class UserScriptHandler(
     private suspend fun refreshUserScript(s: UserScriptEntity): Boolean {
         val fetched = fetchPlainText(s.sourceUrl)
         if (fetched.isNullOrBlank()) {
+            if (fetched != null) {
+                NoxErrorDiagnostics.record(
+                    area = NoxErrorArea.USER_SCRIPT,
+                    code = "script_empty",
+                    detail = "Empty userscript response from ${s.sourceUrl}",
+                )
+            }
             return false
         }
         repository.saveUserScript(s.copy(code = fetched, updatedAt = System.currentTimeMillis()))
@@ -136,37 +146,57 @@ internal class UserScriptHandler(
         return ok
     }
 
-    private fun fetchPlainText(urlStr: String): String? =
-        runCatching {
-            val conn =
-                (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = FILTER_LIST_CONNECT_TIMEOUT_MS
-                    readTimeout = FILTER_LIST_READ_TIMEOUT_MS
-                    setRequestProperty(HTTP_HEADER_USER_AGENT, "NoxBrowser/1.0")
-                }
-            try {
-                if (conn.responseCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                    // Bound the read so a huge response cannot exhaust memory.
-                    val buffer = ByteArray(8192)
-                    val out = java.io.ByteArrayOutputStream()
-                    conn.inputStream.use { input ->
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read < 0) {
-                                break
-                            }
-                            if (out.size() + read > MAX_USER_SCRIPT_BYTES) {
-                                return@runCatching null
-                            }
-                            out.write(buffer, 0, read)
-                        }
+    private fun fetchPlainText(urlStr: String): String? {
+        val fetched =
+            runCatching {
+                val conn =
+                    (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = FILTER_LIST_CONNECT_TIMEOUT_MS
+                        readTimeout = FILTER_LIST_READ_TIMEOUT_MS
+                        setRequestProperty(HTTP_HEADER_USER_AGENT, "NoxBrowser/1.0")
                     }
-                    out.toString(Charsets.UTF_8.name())
-                } else {
-                    null
+                try {
+                    val code = conn.responseCode
+                    if (code in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
+                        // Bound the read so a huge response cannot exhaust memory.
+                        val buffer = ByteArray(8192)
+                        val out = java.io.ByteArrayOutputStream()
+                        conn.inputStream.use { input ->
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read < 0) {
+                                    break
+                                }
+                                if (out.size() + read > MAX_USER_SCRIPT_BYTES) {
+                                    NoxErrorDiagnostics.record(
+                                        area = NoxErrorArea.USER_SCRIPT,
+                                        code = "script_download_too_large",
+                                        detail = "Userscript exceeds the 5 MB size limit: $urlStr",
+                                    )
+                                    return@runCatching null
+                                }
+                                out.write(buffer, 0, read)
+                            }
+                        }
+                        out.toString(Charsets.UTF_8.name())
+                    } else {
+                        NoxErrorDiagnostics.record(
+                            area = NoxErrorArea.USER_SCRIPT,
+                            code = "script_download_http",
+                            detail = "HTTP $code for $urlStr",
+                        )
+                        null
+                    }
+                } finally {
+                    conn.disconnect()
                 }
-            } finally {
-                conn.disconnect()
             }
-        }.getOrNull()
+        fetched.exceptionOrNull()?.let { failure ->
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.USER_SCRIPT,
+                spec = NoxTransferErrorMapper.mapDownloadFailure(failure),
+            )
+        }
+        return fetched.getOrNull()
+    }
 }

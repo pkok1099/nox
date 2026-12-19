@@ -13,6 +13,7 @@ import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.network.WebDavSyncClient
+import com.onlasdan.nox.ui.error.NoxErrorMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,12 +39,6 @@ private data class PendingImport(
 private data class DownloadOutcome(
     val status: String?,
     val draftToPersist: WebDavSyncSettings,
-)
-
-private data class SealedUpload(
-    val body: String,
-    val deviceId: String,
-    val counter: Long,
 )
 
 /** The freshness verdict for a decrypted envelope before importing it. */
@@ -193,6 +188,8 @@ internal class WebDavSyncHandler(
             args = args,
         )
 
+    private val errorStatus = WebDavErrorStatus(application = application, repository = repository)
+
     private val _isSyncingWebDav = MutableStateFlow(false)
 
     /**
@@ -211,12 +208,15 @@ internal class WebDavSyncHandler(
      * Encrypts a WebDAV password, or null when encryption failed.
      * @param plainPassword the plain password.
      */
-    private fun encryptWebDavPassword(plainPassword: String): String? =
-        PasswordCrypto.encrypt(plainPassword).getOrElse {
+    private fun encryptWebDavPassword(plainPassword: String): String? {
+        val result = PasswordCrypto.encrypt(plainPassword)
+        result.exceptionOrNull()?.let { failure ->
+            errorStatus.record(spec = NoxErrorMapper.mapEncryptionFailure(failure))
             _isSyncingWebDav.value = false
             onToast(text(TOAST_ENCRYPTION_FAILED))
-            null
         }
+        return result.getOrNull()
+    }
 
     /**
      * Persists a WebDAV sync status and clears the syncing flag.
@@ -246,81 +246,31 @@ internal class WebDavSyncHandler(
         onToast(status)
     }
 
-    /**
-     * Seals the payload for upload, or a failure when encryption is on but the
-     * passphrase is below the entropy floor. The counter in the envelope is
-     * one past the stored counter; the caller persists it only after the
-     * upload succeeds, so a failed upload burns no counter value.
-     * @param draft the WebDAV sync settings draft.
-     * @param payload the backup json payload.
-     */
-    private suspend fun sealUploadPayload(draft: WebDavSyncSettings, payload: String): Result<SealedUpload> =
-        withContext(Dispatchers.IO) {
-            if (!draft.encryptBackup) {
-                return@withContext Result.success(SealedUpload(payload, draft.backupDeviceId, draft.backupCounter))
-            }
-            val passphrase = PasswordCrypto.decrypt(draft.encryptedBackupPassphrase)
-            if (!BackupCrypto.isPassphraseStrongEnough(passphrase)) {
-                return@withContext Result.failure(
-                    IllegalArgumentException(text(R.string.msg_backup_passphrase_too_weak)),
-                )
-            }
-            val deviceId = draft.backupDeviceId.ifBlank { BackupCrypto.newDeviceId() }
-            val counter = draft.backupCounter + 1
-            val createdAt = Instant.now().truncatedTo(ChronoUnit.SECONDS).toString()
-            BackupCrypto
-                .encrypt(payload, passphrase, deviceId, counter, createdAt)
-                .map { SealedUpload(it, deviceId, counter) }
-        }
-
-    /**
-     * Uploads a backup payload to the WebDAV server.
-     * @param draft the WebDAV sync settings draft.
-     * @param plainPassword the plain password.
-     * @param payload the backup json payload.
-     */
-    private suspend fun uploadBackupToWebDav(
-        draft: WebDavSyncSettings,
-        plainPassword: String,
-        payload: String,
-    ): Result<Int> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                WebDavSyncClient.uploadBackup(
-                    draft.serverUrl,
-                    draft.username,
-                    plainPassword,
-                    payload,
-                )
-            }
-        }
-
     private suspend fun uploadWebDavBackup(
         draft: WebDavSyncSettings,
         plainPassword: String,
         encrypted: String,
     ) {
         val payload = exportWebDavPayload(repository, draft)
-        val sealed = sealUploadPayload(draft, payload)
+        val sealed = WebDavSyncPayloads.sealUploadPayload(draft = draft, payload = payload)
         val now = System.currentTimeMillis()
-        if (sealed.isFailure) {
-            persistWebDavSyncStatus(
-                draft,
-                encrypted,
-                text(
-                    R.string.msg_sync_failed_detail,
-                    sealed.exceptionOrNull()?.message ?: text(R.string.msg_backup_encryption_failed),
-                ),
-                now,
-            )
+        val sealFailure = sealed.exceptionOrNull()
+        if (sealFailure != null) {
+            val status = errorStatus.error(NoxErrorMapper.mapWebDavFailure(sealFailure))
+            persistWebDavSyncStatus(draft, encrypted, status, now)
             return
         }
         val sealedUpload = sealed.getOrThrow()
-        val res = uploadBackupToWebDav(draft, plainPassword, sealedUpload.body)
+        val res =
+            WebDavSyncPayloads.uploadBackupToWebDav(
+                draft = draft,
+                plainPassword = plainPassword,
+                payload = sealedUpload.body,
+            )
         val status =
             res.fold(
                 onSuccess = { text(R.string.msg_upload_success, it) },
-                onFailure = { text(R.string.msg_sync_failed_detail, it.message ?: text(R.string.msg_error_unknown)) },
+                onFailure = { error -> errorStatus.error(NoxErrorMapper.mapWebDavFailure(error)) },
             )
         val persistedDraft =
             if (res.isSuccess) {
@@ -366,11 +316,11 @@ internal class WebDavSyncHandler(
         val status =
             when (envelopeClass) {
                 EnvelopeClass.TOO_LARGE -> {
-                    text(R.string.msg_backup_too_large)
+                    errorStatus.message(R.string.msg_backup_too_large, "webdav_too_large")
                 }
 
                 EnvelopeClass.UNKNOWN_VERSION -> {
-                    text(R.string.msg_backup_unknown_version)
+                    errorStatus.message(R.string.msg_backup_unknown_version, "webdav_unknown_version")
                 }
 
                 EnvelopeClass.NOT_ENVELOPE -> {
@@ -386,9 +336,15 @@ internal class WebDavSyncHandler(
 
     private suspend fun importPlaintextBackup(raw: String, draft: WebDavSyncSettings): String {
         if (draft.encryptBackup) {
-            return text(R.string.msg_backup_plaintext_mismatch)
+            return errorStatus.message(R.string.msg_backup_plaintext_mismatch, "webdav_plaintext_mismatch")
         }
-        return importFullBackup(repository, raw, draft).getOrElse { text(R.string.msg_backup_invalid_format) }
+        return importFullBackup(repository, raw, draft).fold(
+            onSuccess = { it },
+            onFailure = { error ->
+                errorStatus.record(spec = NoxErrorMapper.mapBackupFailure(error))
+                text(R.string.msg_backup_invalid_format)
+            },
+        )
     }
 
     private suspend fun openEnvelopeBackup(
@@ -398,19 +354,24 @@ internal class WebDavSyncHandler(
     ): DownloadOutcome {
         if (!draft.encryptBackup) {
             return DownloadOutcome(
-                text(R.string.msg_backup_encrypted_need_enable),
+                errorStatus.message(R.string.msg_backup_encrypted_need_enable, "webdav_encryption_required"),
                 draft,
             )
         }
         val passphrase = PasswordCrypto.decrypt(draft.encryptedBackupPassphrase)
         if (passphrase.isBlank()) {
-            return DownloadOutcome(text(R.string.msg_backup_passphrase_missing), draft)
+            return DownloadOutcome(
+                errorStatus.message(R.string.msg_backup_passphrase_missing, "webdav_passphrase_missing"),
+                draft,
+            )
         }
         val decrypted =
             withContext(Dispatchers.IO) { BackupCrypto.decrypt(raw, passphrase) }
         return decrypted.fold(
             onSuccess = { handleDecryptedBackup(it, draft, encrypted) },
-            onFailure = { DownloadOutcome(text(decryptFailureMessageRes(it)), draft) },
+            onFailure = { error ->
+                DownloadOutcome(errorStatus.error(NoxErrorMapper.mapWebDavFailure(error)), draft)
+            },
         )
     }
 
@@ -461,7 +422,8 @@ internal class WebDavSyncHandler(
                     }
                 DownloadOutcome(notedStatus, updatedDraft)
             },
-            onFailure = {
+            onFailure = { error ->
+                errorStatus.record(spec = NoxErrorMapper.mapBackupFailure(error))
                 DownloadOutcome(
                     text(R.string.msg_backup_invalid_format),
                     draftAfterBackupImport(draft, decrypted, imported = false),
@@ -487,9 +449,13 @@ internal class WebDavSyncHandler(
         _pendingConfirmation.value = null
         scope.launch {
             val status =
-                importFullBackup(repository, pending.payload, pending.draft).getOrElse {
-                    text(R.string.msg_backup_invalid_format)
-                }
+                importFullBackup(repository, pending.payload, pending.draft).fold(
+                    onSuccess = { it },
+                    onFailure = { error ->
+                        errorStatus.record(spec = NoxErrorMapper.mapBackupFailure(error))
+                        text(R.string.msg_backup_invalid_format)
+                    },
+                )
             persistWebDavSyncStatus(pending.draft, pending.encrypted, status)
         }
     }
@@ -525,12 +491,8 @@ internal class WebDavSyncHandler(
                 }
             },
             onFailure = { error ->
-                persistWebDavSyncStatus(
-                    draft,
-                    encrypted,
-                    text(R.string.msg_sync_failed_detail, error.message ?: text(R.string.msg_error_unknown)),
-                    now,
-                )
+                val status = errorStatus.error(NoxErrorMapper.mapWebDavFailure(error))
+                persistWebDavSyncStatus(draft, encrypted, status, now)
             },
         )
     }
@@ -555,12 +517,11 @@ internal class WebDavSyncHandler(
 }
 
 @StringRes
-internal fun decryptFailureMessageRes(error: Throwable): Int =
-    when ((error as? BackupCryptoException)?.error) {
-        BackupCryptoError.E_WRONG_PASSPHRASE -> R.string.msg_backup_wrong_passphrase
-        BackupCryptoError.E_TAMPERED -> R.string.msg_backup_corrupted
-        BackupCryptoError.E_UNKNOWN_SUITE -> R.string.msg_backup_unknown_encryption
-        BackupCryptoError.E_UNKNOWN_VERSION -> R.string.msg_backup_unknown_version
-        BackupCryptoError.E_TOO_LARGE -> R.string.msg_backup_too_large
-        null -> R.string.msg_backup_open_failed
+internal fun decryptFailureMessageRes(error: Throwable): Int {
+    val code = (error as? BackupCryptoException)?.error
+    return if (code == null) {
+        R.string.msg_backup_open_failed
+    } else {
+        NoxErrorMapper.mapBackupCryptoError(error = code).messageRes
     }
+}

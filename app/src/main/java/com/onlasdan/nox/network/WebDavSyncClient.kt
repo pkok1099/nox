@@ -88,7 +88,10 @@ private fun appendChunk(
     read: Int,
 ) {
     if (out.size() + read > MAX_BACKUP_BYTES) {
-        error("Backup WebDAV melebihi batas 32 MB.")
+        throw WebDavSyncException(
+            reason = WebDavSyncReason.TOO_LARGE,
+            message = "Backup WebDAV melebihi batas 32 MB.",
+        )
     }
     out.write(buffer, 0, read)
 }
@@ -114,8 +117,11 @@ public object WebDavSyncClient {
     private fun resolveTargetUrl(serverUrl: String): String {
         val clean = serverUrl.trim().removeSuffix("/")
         // Credentials and the full backup must never travel over cleartext http.
-        require(clean.startsWith("https://", ignoreCase = true)) {
-            "WebDAV membutuhkan URL https."
+        if (!clean.startsWith("https://", ignoreCase = true)) {
+            throw WebDavSyncException(
+                reason = WebDavSyncReason.INSECURE_URL,
+                message = "WebDAV membutuhkan URL https.",
+            )
         }
         return if (clean.endsWith(".json", ignoreCase = true)) {
             clean
@@ -162,8 +168,13 @@ public object WebDavSyncClient {
         val request = WebDavRequest(METHOD_GET, username, password)
         val (code, body) = sendRequest(target, request)
         requireSuccessCode(code, METHOD_GET)
-        val bytes = requireNotNull(body) { "Respons WebDAV GET kosong." }
-        return bytes.toString(Charsets.UTF_8)
+        if (body == null) {
+            throw WebDavSyncException(
+                reason = WebDavSyncReason.EMPTY_RESPONSE,
+                message = "Respons WebDAV GET kosong.",
+            )
+        }
+        return body.toString(Charsets.UTF_8)
     }
 
     /**
@@ -179,7 +190,10 @@ public object WebDavSyncClient {
             val attempt = attemptRequest(currentUrl, request, redirects)
             val redirectUrl = attempt.redirectUrl
             if (redirectUrl == null) {
-                return checkNotNull(attempt.response) { "Respons WebDAV kosong." }
+                return attempt.response ?: throw webDavFailure(
+                    reason = WebDavSyncReason.EMPTY_RESPONSE,
+                    message = "Respons WebDAV kosong.",
+                )
             }
             currentUrl = redirectUrl
             redirects++
@@ -200,10 +214,10 @@ public object WebDavSyncClient {
                 return RequestAttempt(response = status to readResponseBody(conn, request.method, status))
             }
             if (status == HTTP_SEE_OTHER && request.method != METHOD_GET) {
-                error("WebDAV ${request.method} tidak mengikuti redirect 303 (HTTP $status).")
+                throw redirectMethodFailure(request.method, status)
             }
             if (redirects >= MAX_REDIRECTS) {
-                error("WebDAV ${request.method} melebihi batas $MAX_REDIRECTS redirect.")
+                throw redirectLoopFailure(request.method)
             }
             val targetUrl = resolveRedirectTarget(currentUrl, conn.getHeaderField("Location"), status)
             return RequestAttempt(redirectUrl = targetUrl)
@@ -241,7 +255,11 @@ public object WebDavSyncClient {
     /** Returns the successful status code, or throws for a non-2xx response. */
     private fun requireSuccessCode(code: Int, method: String): Int {
         if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-            error("WebDAV $method gagal (HTTP $code)")
+            throw WebDavSyncException(
+                reason = WebDavSyncReason.HTTP_ERROR,
+                httpCode = code,
+                message = "WebDAV $method gagal (HTTP $code)",
+            )
         }
         return code
     }
@@ -257,17 +275,56 @@ public object WebDavSyncClient {
     ): URL {
         val rawLocation = location?.trim().orEmpty()
         if (rawLocation.isEmpty()) {
-            error("WebDAV redirect tanpa header Location (HTTP $status).")
+            throw webDavFailure(
+                reason = WebDavSyncReason.REDIRECT_MISSING_LOCATION,
+                message = "WebDAV redirect tanpa header Location (HTTP $status).",
+            )
         }
-        val targetUrl =
-            try {
-                URL(currentUrl, rawLocation)
-            } catch (e: MalformedURLException) {
-                error("WebDAV redirect tidak valid (HTTP $status): ${e.message}")
-            }
+        val targetUrl = parseRedirectUrl(currentUrl, rawLocation, status)
         if (!isSameOriginUrl(currentUrl, targetUrl)) {
-            error("WebDAV redirect lintas-origin ditolak (HTTP $status).")
+            throw webDavFailure(
+                reason = WebDavSyncReason.REDIRECT_CROSS_ORIGIN,
+                message = "WebDAV redirect lintas-origin ditolak (HTTP $status).",
+            )
         }
         return targetUrl
     }
 }
+
+/** Builds a typed WebDAV failure. */
+private fun webDavFailure(
+    reason: WebDavSyncReason,
+    message: String,
+    httpCode: Int? = null,
+    cause: Throwable? = null,
+): WebDavSyncException = WebDavSyncException(reason = reason, httpCode = httpCode, message = message, cause = cause)
+
+/** Builds the failure for a method that may not follow a 303 redirect. */
+private fun redirectMethodFailure(method: String, status: Int): WebDavSyncException =
+    webDavFailure(
+        reason = WebDavSyncReason.REDIRECT_METHOD_NOT_ALLOWED,
+        message = "WebDAV $method tidak mengikuti redirect 303 (HTTP $status).",
+    )
+
+/** Builds the failure for exceeding the redirect limit. */
+private fun redirectLoopFailure(method: String): WebDavSyncException =
+    webDavFailure(
+        reason = WebDavSyncReason.REDIRECT_LOOP,
+        message = "WebDAV $method melebihi batas $MAX_REDIRECTS redirect.",
+    )
+
+/** Parses a redirect target, preserving a malformed URL as the cause. */
+private fun parseRedirectUrl(
+    currentUrl: URL,
+    rawLocation: String,
+    status: Int,
+): URL =
+    try {
+        URL(currentUrl, rawLocation)
+    } catch (e: MalformedURLException) {
+        throw webDavFailure(
+            reason = WebDavSyncReason.REDIRECT_INVALID,
+            message = "WebDAV redirect tidak valid (HTTP $status): ${e.message}",
+            cause = e,
+        )
+    }

@@ -52,7 +52,11 @@ internal fun BrowserWebViewErrorRetryButton(onReload: () -> Unit) {
  * Content of the page load error card: title, message and reload button.
  */
 @Composable
-internal fun BrowserWebViewErrorContent(errorMessage: String, onReload: () -> Unit) {
+internal fun BrowserWebViewErrorContent(
+    errorMessage: String,
+    onReload: () -> Unit,
+    errorDetail: String? = null,
+) {
     val colors = LocalNoxColors.current
     Column(
         modifier = Modifier.padding(16.dp),
@@ -68,6 +72,7 @@ internal fun BrowserWebViewErrorContent(errorMessage: String, onReload: () -> Un
             style = MaterialTheme.typography.bodyMedium,
             color = colors.muted,
         )
+        NoxTechnicalDetails(detail = errorDetail.orEmpty())
         BrowserWebViewErrorRetryButton(onReload)
     }
 }
@@ -96,6 +101,7 @@ internal fun Modifier.errorCardBoxModifier(): Modifier {
 internal fun BrowserWebViewErrorCard(scope: BrowserWebViewScope, actions: BrowserScreenActions) {
     val colors = LocalNoxColors.current
     val errorMessage = scope.activeTab.errorMessage ?: return
+    val errorDetail = scope.activeTab.errorDetail
     Box(
         modifier = Modifier.errorCardBoxModifier(),
         contentAlignment = Alignment.Center,
@@ -106,7 +112,11 @@ internal fun BrowserWebViewErrorCard(scope: BrowserWebViewScope, actions: Browse
             border = BorderStroke(1.dp, colors.hairline),
             modifier = Modifier.widthIn(max = 420.dp),
         ) {
-            BrowserWebViewErrorContent(errorMessage, actions.onReload)
+            BrowserWebViewErrorContent(
+                errorMessage = errorMessage,
+                onReload = actions.onReload,
+                errorDetail = errorDetail,
+            )
         }
     }
 }

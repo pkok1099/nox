@@ -24,6 +24,10 @@ import androidx.core.net.toUri
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.data.repository.UrlHelper
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxPageErrorMapper
+import com.onlasdan.nox.ui.error.localized
 import com.onlasdan.nox.ui.state.BrowserTab
 
 private const val OPAQUE_ORIGIN = "null"
@@ -258,6 +262,7 @@ internal class NoxWebViewClient(
     private val state: WebViewPoolState,
     private val callbacks: WebViewCallbacks,
     private val clientHandlers: WebViewClientHandlers,
+    private val context: Context,
 ) : WebViewClient() {
     override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? =
         clientHandlers.interceptor.interceptRequest(tab, request)
@@ -328,9 +333,12 @@ internal class NoxWebViewClient(
         error: WebResourceError?,
     ) {
         if (request?.isForMainFrame == true) {
+            val spec = NoxPageErrorMapper.mapWebViewError(error?.errorCode ?: 0, error?.description?.toString())
+            NoxErrorDiagnostics.record(area = NoxErrorArea.PAGE_LOAD, spec = spec)
             callbacks.onPageError(
-                tab.id,
-                error?.description?.toString() ?: "Gagal memuat halaman.",
+                tabId = tab.id,
+                message = spec.localized(context = context, language = state.currentSettings.language),
+                detail = spec.technicalDetail,
             )
         }
     }
@@ -345,7 +353,13 @@ internal class NoxWebViewClient(
             handler?.proceed()
         } else {
             handler?.cancel()
-            callbacks.onPageError(tab.id, "Koneksi tidak aman (SSL Error).")
+            val spec = NoxPageErrorMapper.mapSslError(error?.primaryError, error?.url)
+            NoxErrorDiagnostics.record(area = NoxErrorArea.PAGE_SSL, spec = spec)
+            callbacks.onPageError(
+                tabId = tab.id,
+                message = spec.localized(context = context, language = state.currentSettings.language),
+                detail = spec.technicalDetail,
+            )
         }
     }
 
