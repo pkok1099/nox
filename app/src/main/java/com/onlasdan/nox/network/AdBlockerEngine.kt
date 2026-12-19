@@ -537,13 +537,6 @@ public class AdBlockerEngine {
             }
         }
 
-        /** Returns whether a line is a comment, a header, or blank. */
-        private fun isSkippedLine(line: String): Boolean =
-            line.isEmpty() ||
-                line.startsWith("!") ||
-                line.startsWith("[") ||
-                (line.startsWith("#") && !line.startsWith("##"))
-
         /** Ingests the rule options of a line, returning true when the line was consumed. */
         private fun ingestRuleOptions(options: RuleOptions): Boolean =
             removeParam.ingestRemoveParam(options) ||
@@ -612,7 +605,7 @@ public class AdBlockerEngine {
         }
         customFilters.forEach(collector::ingestLine)
         subscriptionRulesTexts.forEach { text ->
-            text.lineSequence().take(MAX_FILTER_LINES).forEach(collector::ingestLine)
+            ruleLines(text).forEach(collector::ingestLine)
         }
         collector.ingestCustomCosmetic(customCosmeticByDomain)
         snapshot = collector.buildRules()
@@ -780,6 +773,31 @@ public class AdBlockerEngine {
 
         /** Largest filter-list body accepted, in characters. */
         private const val MAX_FILTER_CHARS = 8 * 1024 * 1024
+
+        /** Returns whether a trimmed filter-list line is a comment, a header, or blank. */
+        internal fun isSkippedLine(line: String): Boolean =
+            line.isEmpty() ||
+                line.startsWith("!") ||
+                line.startsWith("[") ||
+                (line.startsWith("#") && !line.startsWith("##"))
+
+        /**
+         * Returns the trimmed rule lines of a filter-list body, excluding comments, headers and
+         * blank lines, capped at [MAX_FILTER_LINES].
+         */
+        internal fun ruleLines(text: String): Sequence<String> =
+            text
+                .lineSequence()
+                .map { it.trim() }
+                .filterNot(::isSkippedLine)
+                .take(MAX_FILTER_LINES)
+
+        /**
+         * Counts the rule lines of a filter-list body with the same predicate and cap as
+         * [ruleLines].
+         */
+        internal fun countFilterRules(text: String): Int = ruleLines(text).count()
+
         private const val DOWNLOAD_CONNECT_TIMEOUT_MS = 10_000
         private const val DOWNLOAD_READ_TIMEOUT_MS = 15_000
         private const val HTTP_SUCCESS_MIN = 200
@@ -820,12 +838,9 @@ public class AdBlockerEngine {
                     conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                         readTextLimited(reader, MAX_FILTER_CHARS, "Daftar filter")
                     }
-                // Count rules, not comments: lines starting with '!' (or an ABP header in
-                // brackets) are metadata, not rules.
-                val count =
-                    text.lineSequence().count {
-                        it.isNotBlank() && !it.startsWith("!") && !it.startsWith("[")
-                    }
+                // Count rules with the same trimmed, comment-skipping predicate and cap used by
+                // rebuild(), so the displayed count matches the lines actually applied.
+                val count = countFilterRules(text)
                 return text to count
             } finally {
                 conn.disconnect()
