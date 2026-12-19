@@ -150,10 +150,12 @@ private fun WebDavEncryptionSection(form: WebDavForm) {
         title = "Enkripsi ujung-ke-ujung (PQE)",
         subtitle = "ML-KEM-768 + AES-256-GCM, tanda tangan ML-DSA-65. Server hanya melihat ciphertext.",
         showChevron = false,
+        onClick = { form.flags.encryptBackup.value = !form.flags.encryptBackup.value },
+        toggleChecked = form.flags.encryptBackup.value,
         content = {
             NoxToggleSwitch(
                 checked = form.flags.encryptBackup.value,
-                onCheckedChange = { form.flags.encryptBackup.value = it },
+                onCheckedChange = null,
             )
         },
     )
@@ -256,8 +258,10 @@ private fun WebDavAutoSyncRow(form: WebDavForm) {
         title = "Auto sync",
         subtitle = "Sinkronkan otomatis saat konfigurasi WebDAV terisi",
         showChevron = false,
+        onClick = { form.flags.autoSync.value = !form.flags.autoSync.value },
+        toggleChecked = form.flags.autoSync.value,
         content = {
-            NoxToggleSwitch(checked = form.flags.autoSync.value, onCheckedChange = { form.flags.autoSync.value = it })
+            NoxToggleSwitch(checked = form.flags.autoSync.value, onCheckedChange = null)
         },
     )
 }

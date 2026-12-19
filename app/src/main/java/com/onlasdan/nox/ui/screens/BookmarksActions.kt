@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.components.expandedStateLabelRes
 import com.onlasdan.nox.ui.motion.noxMotion
 
 /**
@@ -104,16 +105,14 @@ private fun bookmarkSplitChevronRotation(expanded: Boolean): Float {
 /**
  * Builds the bookmark split menu button modifier.
  */
-private fun Modifier.bookmarkSplitMenuButtonModifier(expanded: Boolean): Modifier =
-    semantics {
-        stateDescription =
-            if (expanded) {
-                "Expanded"
-            } else {
-                "Collapsed"
-            }
+@Composable
+private fun Modifier.bookmarkSplitMenuButtonModifier(expanded: Boolean): Modifier {
+    val stateLabel = stringResource(expandedStateLabelRes(expanded = expanded))
+    return semantics {
+        stateDescription = stateLabel
         contentDescription = "Opsi bookmark lainnya"
     }.testTag("bookmarks_split_menu_button")
+}
 
 /**
  * Displays the bookmark split menu.

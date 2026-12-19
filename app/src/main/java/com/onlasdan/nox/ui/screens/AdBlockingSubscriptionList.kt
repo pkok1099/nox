@@ -16,9 +16,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -35,6 +39,7 @@ internal fun AdBlockingSubscriptionsList(state: AdBlockingScreenState, actions: 
 @Composable
 private fun AdBlockingSubscriptionCard(sub: AdFilterSubscriptionEntity, actions: AdBlockingScreenActions) {
     val colors = LocalNoxColors.current
+    val activateLabel = stringResource(R.string.a11y_activate_item, sub.name)
     Surface(
         shape = RoundedCornerShape(4.dp),
         color = colors.softSurface,
@@ -49,6 +54,7 @@ private fun AdBlockingSubscriptionCard(sub: AdFilterSubscriptionEntity, actions:
             NoxToggleSwitch(
                 checked = sub.enabled,
                 onCheckedChange = { actions.onToggleSubscription(sub.id, it) },
+                modifier = Modifier.semantics { contentDescription = activateLabel },
             )
             DeleteIconButton(description = "Hapus langganan") { actions.onDeleteSubscription(sub.id) }
         }

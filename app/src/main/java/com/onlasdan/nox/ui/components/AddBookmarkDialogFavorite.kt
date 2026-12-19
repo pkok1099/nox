@@ -1,12 +1,12 @@
 package com.onlasdan.nox.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -52,7 +53,7 @@ internal fun AddBookmarkFavoriteRow(data: AddBookmarkFormData) {
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(4.dp))
-                .clickable { data.onFavoriteChange(!data.isFavorite) }
+                .toggleable(value = data.isFavorite, role = Role.Switch, onValueChange = data.onFavoriteChange)
                 .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -60,7 +61,7 @@ internal fun AddBookmarkFavoriteRow(data: AddBookmarkFormData) {
         AddBookmarkFavoriteLabel(data.isFavorite)
         NoxToggleSwitch(
             checked = data.isFavorite,
-            onCheckedChange = data.onFavoriteChange,
+            onCheckedChange = null,
         )
     }
 }

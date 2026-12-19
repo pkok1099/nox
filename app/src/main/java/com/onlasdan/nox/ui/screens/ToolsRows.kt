@@ -88,12 +88,20 @@ internal fun ToolsRowsB(
         onClick = onReaderMode,
         modifier = Modifier.testTag("tool_reader_mode"),
     )
+    ShowImagesRow(settings.showImages, onToggleShowImages)
+}
+
+/** Renders the show-images toggle row of the tools screen. */
+@Composable
+private fun ShowImagesRow(showImages: Boolean, onToggleShowImages: () -> Unit) {
     NoxRowItem(
         title = TOGGLE_LABEL_SHOW_IMAGES,
-        subtitle = showImagesSubtitle(settings.showImages),
+        subtitle = showImagesSubtitle(showImages),
         leadingIcon = Icons.Outlined.Image,
         showChevron = false,
-        content = { ShowImagesToggle(settings.showImages, onToggleShowImages) },
+        onClick = onToggleShowImages,
+        toggleChecked = showImages,
+        content = { NoxToggleSwitch(checked = showImages, onCheckedChange = null) },
         modifier = Modifier.testTag("tool_show_images"),
     )
 }
@@ -105,12 +113,6 @@ private fun readAloudSubtitle(isActive: Boolean): String =
 /** Returns the subtitle of the show-images row. */
 private fun showImagesSubtitle(showImages: Boolean): String =
     "Gambar dimuat".takeIf { showImages } ?: "Gambar disembunyikan"
-
-/** Renders the show-images toggle of the tools screen. */
-@Composable
-private fun ShowImagesToggle(checked: Boolean, onToggle: () -> Unit) {
-    NoxToggleSwitch(checked = checked, onCheckedChange = { onToggle() })
-}
 
 /** Renders the resource-sniffer and network-log rows of the tools screen. */
 @Composable

@@ -32,6 +32,7 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.network.AdBlockerEngine
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
+import com.onlasdan.nox.ui.components.switchToggle
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -40,7 +41,11 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 internal fun AdBlockingMasterHeader(state: AdBlockingScreenState, actions: AdBlockingScreenActions) {
     val colors = LocalNoxColors.current
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .switchToggle(state.settings.adBlockingEnabled, actions.onToggleEnabled)
+                .testTag("adblock_master_toggle"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -53,8 +58,7 @@ internal fun AdBlockingMasterHeader(state: AdBlockingScreenState, actions: AdBlo
         AdBlockingMasterTitles(state)
         NoxToggleSwitch(
             checked = state.settings.adBlockingEnabled,
-            onCheckedChange = { actions.onToggleEnabled() },
-            modifier = Modifier.testTag("adblock_master_toggle"),
+            onCheckedChange = null,
         )
     }
 }
@@ -125,13 +129,15 @@ internal fun AdBlockingBuiltinRow(state: AdBlockingScreenState, actions: AdBlock
                 "(${AdBlockerEngine.BUILTIN_AD_HOSTS.size + AdBlockerEngine.BUILTIN_URL_PATTERNS.size} aturan)",
         leadingIcon = Icons.Outlined.Block,
         showChevron = false,
+        onClick = { actions.onToggleBuiltin() },
+        toggleChecked = state.settings.adBlockBuiltinFilters,
         content = {
             NoxToggleSwitch(
                 checked = state.settings.adBlockBuiltinFilters,
-                onCheckedChange = { actions.onToggleBuiltin() },
-                modifier = Modifier.testTag("adblock_builtin_toggle"),
+                onCheckedChange = null,
             )
         },
+        modifier = Modifier.testTag("adblock_builtin_toggle"),
     )
 }
 

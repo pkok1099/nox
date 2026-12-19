@@ -252,13 +252,15 @@ private fun ScriptsTopRows(data: ScriptsScreenData, actions: ScriptsScreenAction
         subtitle = "Jalankan userscript JavaScript yang cocok di setiap halaman",
         leadingIcon = Icons.Outlined.Code,
         showChevron = false,
+        onClick = { actions.onToggleScriptsEnabled() },
+        toggleChecked = data.settings.scriptsEnabled,
         content = {
             NoxToggleSwitch(
                 checked = data.settings.scriptsEnabled,
-                onCheckedChange = { actions.onToggleScriptsEnabled() },
-                modifier = Modifier.testTag("scripts_master_toggle"),
+                onCheckedChange = null,
             )
         },
+        modifier = Modifier.testTag("scripts_master_toggle"),
     )
     NoxRowItem(
         title = stringResource(R.string.scripts_update_interval),
