@@ -31,7 +31,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.ui.motion.noxMotion
@@ -77,12 +80,12 @@ private const val STACK_BELOW_ORIGIN_Y = 0f
 /**
  * Stack fraction: no sheet stacked, and a fully stacked sub-sheet.
  */
-private const val STACK_NONE = 0f
+internal const val STACK_NONE = 0f
 
 /**
  * Stack fraction of a fully stacked sub-sheet.
  */
-private const val STACK_FULL = 1f
+internal const val STACK_FULL = 1f
 
 /**
  * Distance below which the stack fraction counts as settled.
@@ -194,7 +197,7 @@ private fun MorphStackedSheetContent(
 ) {
     val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
     val modifier =
-        if (backdropStyle == "Solid") {
+        if (stackedCardPaintsBody(backdropStyle)) {
             Modifier.fillMaxSize().background(pillSurfaceColor())
         } else {
             Modifier.fillMaxSize()
@@ -210,8 +213,9 @@ private fun MorphStackedSheetContent(
 
 /**
  * Sheet below a stacked sub-sheet: the whole sheet, scaled down and dimmed with the stack
- * fraction, so it shrinks away behind the card on a push and grows back on a pop. It is not
- * tappable; going back uses the affordances the sub-sheet itself offers.
+ * fraction, so it shrinks away behind the card on a push and grows back on a pop. It only draws
+ * its reveal strip and never takes input; going back uses the affordances the sub-sheet itself
+ * offers.
  */
 @Composable
 private fun MorphStackedBelow(
@@ -224,17 +228,33 @@ private fun MorphStackedBelow(
         return
     }
     val corner = STACK_CARD_CORNER_DP.dp * fraction
+    val belowScale = STACK_FULL - fraction * (STACK_FULL - STACK_BELOW_SCALE)
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
                 .clearAndSetSemantics {}
                 .graphicsLayer {
-                    val belowScale = STACK_FULL - fraction * (STACK_FULL - STACK_BELOW_SCALE)
                     scaleX = belowScale
                     scaleY = belowScale
                     transformOrigin = TransformOrigin(STACK_BELOW_ORIGIN_X, STACK_BELOW_ORIGIN_Y)
-                }.clip(RoundedCornerShape(topStart = corner, topEnd = corner)),
+                }.clip(RoundedCornerShape(topStart = corner, topEnd = corner))
+                .drawWithContent {
+                    // The card covers the rest of the panel: only the strip above its top edge
+                    // may draw, or the below sheet would show through a Transparent/Blur card
+                    // and ghost during push and pop.
+                    clipRect(
+                        right = size.width,
+                        bottom =
+                            stackedBelowVisibleHeightPx(
+                                revealPx = STACK_REVEAL_HEIGHT.toPx(),
+                                fraction = fraction,
+                                belowScale = belowScale,
+                            ),
+                    ) {
+                        this@drawWithContent.drawContent()
+                    }
+                },
     ) {
         MorphStackedSheetContent(
             targetSheet = sheet,
@@ -247,6 +267,23 @@ private fun MorphStackedBelow(
                     .fillMaxSize()
                     .background(Color.Black)
                     .graphicsLayer { alpha = STACK_BELOW_DIM_ALPHA * fraction },
+        )
+        // Touch barrier of the below sheet. It is drawn below the card and never participates in
+        // semantics, but it is the topmost child of this layer, so within the below layer it
+        // swallows every touch that the card does not claim. Semantics alone does not stop the
+        // hidden controls of the below sheet from receiving input.
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    },
         )
     }
 }
@@ -265,29 +302,43 @@ private fun MorphStackedBelow(
  */
 @Composable
 private fun MorphStackedCard(stack: State<Float>, content: @Composable () -> Unit) {
+    val backdropStyle = LocalFrostedBackdropState.current?.backdropStyle ?: "Solid"
     val surfaceColor = pillSurfaceColor()
+    val paintsBody = stackedCardPaintsBody(backdropStyle)
     val fraction = stack.value.coerceIn(STACK_NONE, STACK_FULL)
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
                 .padding(top = STACK_REVEAL_HEIGHT * fraction)
-                .drawWithContent { drawStackedCard(stack = fraction, surfaceColor = surfaceColor) },
+                .drawWithContent {
+                    drawStackedCard(
+                        stack = fraction,
+                        surfaceColor = surfaceColor,
+                        paintsBody = paintsBody,
+                    )
+                },
     ) {
         content()
     }
 }
 
 /**
- * Draws the stacked card under and around its content: body, clipped content, border.
+ * Draws the stacked card under and around its content: optional body, clipped content, border.
  */
-private fun ContentDrawScope.drawStackedCard(stack: Float, surfaceColor: Color) {
+private fun ContentDrawScope.drawStackedCard(
+    stack: Float,
+    surfaceColor: Color,
+    paintsBody: Boolean,
+) {
     if (stack <= STACK_NONE) {
         drawContent()
         return
     }
     val path = stackedSurfacePath(size = size, cornerPx = (STACK_CARD_CORNER_DP * stack).dp.toPx())
-    drawPath(path = path, color = surfaceColor.copy(alpha = surfaceColor.alpha * stack))
+    if (paintsBody) {
+        drawPath(path = path, color = surfaceColor.copy(alpha = surfaceColor.alpha * stack))
+    }
     clipPath(path = path) { this@drawStackedCard.drawContent() }
     drawPath(
         path = path,
