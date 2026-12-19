@@ -38,9 +38,6 @@ import com.onlasdan.nox.ui.motion.NoxMotion
 import com.onlasdan.nox.ui.motion.noxMotion
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.theme.NoxPalette
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlin.math.abs
 
 /**
  * Reports whether the top chrome controls may be interacted with: disabled
@@ -90,31 +87,18 @@ internal fun topZoneExitTransition(motion: NoxMotion): ExitTransition =
 private val TOP_ZONE_MIN_TOP_PADDING = 24.dp
 
 /**
- * Delay before a measured top-zone height is published to the WebView.
- */
-private const val TOP_ZONE_SETTLE_DELAY_MS = 120L
-
-/**
- * Smallest change of the top-zone height that may move the WebView, in pixels.
- */
-private const val TOP_ZONE_HEIGHT_DELTA_PX = 8
-
-/**
- * Growth of the top-zone height, in pixels, that publishes without waiting for the settle delay.
- * A jump this size is a real layout change (home vs. page, toolbars coming back), not morph noise.
- */
-private const val TOP_ZONE_HEIGHT_JUMP_PX = 24
-
-/**
- * Publishes the height of the top floating zone to the WebView only once it has settled.
+ * Publishes the height of the top floating zone to the WebView.
  *
- * The zone reports its height from `onSizeChanged`, which fires on every frame of the address-bar
- * morph and of the window-inset changes while a page loads. The WebView read that value and moved
- * with it, so the page's top clearance was rewritten frame by frame: the page appeared to breathe
- * up and down (the reporter's "padding yang selalu mengubah tinggi halaman"). Debouncing the value
- * and ignoring sub-pixel-scale noise keeps the page still: morph-sized steps are applied once, after
- * the value settles, while a step big enough to be a real layout change is applied before the next
- * frame so the page is never left under the address bar.
+ * Growth is the direction that needs debouncing: while the address bar morphs or the window insets
+ * change during a page load, `onSizeChanged` fires every frame and immediately rewriting the page's
+ * top clearance makes it breathe. A growth step big enough to be a real layout change (home vs.
+ * page, toolbars coming back) still publishes before the next frame, so the page is never left
+ * under the address bar; only small growth waits for the value to settle.
+ *
+ * Shrinking is never debounced. Keeping the old, larger clearance while the zone closes leaves a
+ * blank band between the toolbar and the page for as long as the delay lasts (and `collectLatest`
+ * re-arms that delay on every frame of a shrink animation). Publishing the smaller height
+ * immediately lets the WebView offset follow the zone all the way down.
  */
 @Composable
 internal fun BrowserTopZoneHeightSettle(chrome: BrowserScreenChrome) {
@@ -123,18 +107,7 @@ internal fun BrowserTopZoneHeightSettle(chrome: BrowserScreenChrome) {
     // The two state holders are the keys: if the chrome is ever recreated, this effect must observe
     // the new pair instead of the dead one.
     LaunchedEffect(pending, published) {
-        snapshotFlow { pending.intValue }.collectLatest { height ->
-            val delta = height - published.intValue
-            if (abs(delta) >= TOP_ZONE_HEIGHT_DELTA_PX) {
-                // A surface that suddenly needs more room publishes before the next frame: keeping
-                // the old, smaller clearance draws the page under the address bar until the delay
-                // ends. Only morph-sized steps wait for the value to settle.
-                if (delta < TOP_ZONE_HEIGHT_JUMP_PX) {
-                    delay(TOP_ZONE_SETTLE_DELAY_MS)
-                }
-                published.intValue = height
-            }
-        }
+        settleTopZoneHeight(snapshotFlow { pending.intValue }, published)
     }
 }
 
