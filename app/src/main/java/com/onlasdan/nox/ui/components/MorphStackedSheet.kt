@@ -252,7 +252,7 @@ private fun MorphStackedBelow(
                                 belowScale = belowScale,
                             ),
                     ) {
-                        drawContent()
+                        this@drawWithContent.drawContent()
                     }
                 },
     ) {
