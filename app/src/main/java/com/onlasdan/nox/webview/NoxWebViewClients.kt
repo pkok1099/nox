@@ -26,6 +26,56 @@ import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.BrowserTab
 
+private const val OPAQUE_ORIGIN = "null"
+
+/**
+ * Returns the host of a permission-request [origin], or null when the origin is
+ * missing, opaque, or cannot be parsed. Callers must deny the request on null.
+ */
+internal fun permissionOriginHost(origin: String?): String? {
+    val raw = origin?.trim().orEmpty()
+    if (raw.isEmpty() || raw.equals(OPAQUE_ORIGIN, ignoreCase = true)) {
+        return null
+    }
+    val host =
+        raw
+            .toUri()
+            .host
+            ?.trim()
+            .orEmpty()
+    return host.takeIf { isUsableHost(it) }
+}
+
+/**
+ * Returns whether [originHost] and [domain] identify the same site after host
+ * normalization. Null, empty, and `"null"` (opaque) hosts never match a site.
+ * Both sides use the same normalization because [UrlHelper.extractDomain] drops
+ * a leading `www.`, so a `www.*` page still matches its own site config.
+ */
+internal fun originMatchesDomain(originHost: String?, domain: String?): Boolean {
+    if (!isUsableHost(originHost) || !isUsableHost(domain)) {
+        return false
+    }
+    val host = normalizeComparableHost(originHost)
+    val configured = normalizeComparableHost(domain)
+    if (host.isEmpty() || configured.isEmpty()) {
+        return false
+    }
+    return host == configured
+}
+
+/** Returns whether [raw] is a concrete host rather than a missing/opaque value. */
+private fun isUsableHost(raw: String?): Boolean {
+    val host = raw?.trim().orEmpty()
+    return host.isNotEmpty() && !host.equals(OPAQUE_ORIGIN, ignoreCase = true)
+}
+
+/** Lowercases a host, drops one trailing dot and one leading `www.`. */
+private fun normalizeComparableHost(raw: String?): String {
+    val host = raw.orEmpty().trim().lowercase(java.util.Locale.ROOT)
+    return host.removeSuffix(".").removePrefix("www.")
+}
+
 /** Handles WebView permission prompts for a tab. */
 internal class WebViewPermissionHandler(
     private val state: WebViewPoolState,
@@ -41,10 +91,11 @@ internal class WebViewPermissionHandler(
             return
         }
         val currentDomain = state.tabDomains[tab.id] ?: tab.domain
-        // The requesting origin must match the tab's domain; a cross-origin
-        // frame must not inherit the top-level site's location grant.
-        val originHost = origin?.let { it.toUri().host }
-        if (originHost != null && !originMatchesDomain(originHost, currentDomain)) {
+        // The requesting origin must be parseable and match the tab's domain; a
+        // cross-origin or opaque frame must not inherit the top-level site's
+        // location grant, so a missing/opaque origin fails closed.
+        val originHost = permissionOriginHost(origin)
+        if (!originMatchesDomain(originHost, currentDomain)) {
             callback.invoke(origin, false, false)
             return
         }
@@ -66,10 +117,11 @@ internal class WebViewPermissionHandler(
             return
         }
         val currentDomain = state.tabDomains[tab.id] ?: tab.domain
-        // The requesting origin must match the tab's domain; a cross-origin
-        // frame must not inherit the top-level site's camera/mic grant.
+        // The requesting origin must have a concrete host that matches the tab's
+        // domain; a cross-origin or opaque frame must not inherit the top-level
+        // site's camera/mic grant, so a missing/opaque host fails closed.
         val originHost = request.origin?.host
-        if (originHost != null && !originMatchesDomain(originHost, currentDomain)) {
+        if (!originMatchesDomain(originHost, currentDomain)) {
             request.deny()
             return
         }
@@ -84,25 +136,6 @@ internal class WebViewPermissionHandler(
             requiredAndroidPermissions = neededPerms.distinct(),
             grantedResources = allowedResources,
         )
-    }
-
-    /**
-     * Returns whether [originHost] belongs to [domain], whose site config is being applied.
-     *
-     * [domain] comes from UrlHelper.extractDomain, which drops a leading `www.`, so the same
-     * normalization is applied to both sides; otherwise the top-level page of a www.* site
-     * would be denied its own camera/mic/location permission.
-     */
-    private fun originMatchesDomain(originHost: String?, domain: String): Boolean {
-        val host = normalizeComparableHost(originHost)
-        val configured = normalizeComparableHost(domain)
-        return configured.isNotBlank() && host == configured
-    }
-
-    /** Lowercases a host, drops one trailing dot and one leading `www.`. */
-    private fun normalizeComparableHost(raw: String?): String {
-        val host = raw.orEmpty().lowercase(java.util.Locale.ROOT)
-        return host.removeSuffix(".").removePrefix("www.")
     }
 
     /** Collects the granted resources and required Android permissions for a request. */

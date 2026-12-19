@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingWebPermissionRequest
 import com.onlasdan.nox.webview.WebViewWindowCallbacks
+import com.onlasdan.nox.webview.permissionOriginHost
 import kotlinx.coroutines.flow.map
 
 /**
@@ -45,6 +46,12 @@ internal class WindowCallbacksHandler(
         isIncognito: Boolean,
         callback: GeolocationPermissions.Callback,
     ) {
+        // Defense in depth: never auto-grant a missing, malformed, or opaque
+        // origin even if the WebView client layer failed to reject it first.
+        if (permissionOriginHost(origin) == null) {
+            callback.invoke(origin, false, false)
+            return
+        }
         val ctx = state.application
         val hasFine =
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -64,6 +71,11 @@ internal class WindowCallbacksHandler(
         requiredAndroidPermissions: List<String>,
         grantedResources: List<String>,
     ) {
+        // Defense in depth: deny requests whose origin has no concrete host.
+        if (permissionOriginHost(request.origin?.toString()) == null) {
+            request.deny()
+            return
+        }
         val ctx = state.application
         val missing =
             requiredAndroidPermissions.filter { perm ->
