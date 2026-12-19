@@ -182,6 +182,10 @@ public data class SettingsScreenActions(
      */
     public val onOpenDns: () -> Unit = {},
     /**
+     * Callback invoked when open language.
+     */
+    public val onOpenLanguage: () -> Unit = {},
+    /**
      * Callback invoked when open orientation.
      */
     public val onOpenOrientation: () -> Unit = {},

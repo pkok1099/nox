@@ -5,19 +5,23 @@ package com.onlasdan.nox.ui.screens
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import com.onlasdan.nox.BuildConfig
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 
 /**
- * Advanced entry of the downloads section.
+ * Advanced and language entries of the downloads section.
  */
-private fun systemAdvancedEntries(actions: SystemMoreActions): List<SettingEntry> =
+@Composable
+private fun systemAdvancedEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "advanced",
@@ -26,6 +30,15 @@ private fun systemAdvancedEntries(actions: SystemMoreActions): List<SettingEntry
             keywords = "lanjutan sniffer developer",
             testTag = "setting_advanced",
             onClick = actions.onOpenAdvanced,
+        ),
+        SettingEntry(
+            id = "language",
+            icon = Icons.Outlined.Language,
+            title = stringResource(R.string.settings_language_title),
+            value = settings.language,
+            keywords = "bahasa language",
+            testTag = "setting_language",
+            onClick = actions.onOpenLanguage,
         ),
     )
 
@@ -57,9 +70,10 @@ private fun systemAppearanceEntries(settings: NoxSettings, actions: SystemMoreAc
 /**
  * General entries of the downloads section.
  */
+@Composable
 internal fun systemGeneralEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
     (
-        systemAdvancedEntries(actions = actions) +
+        systemAdvancedEntries(settings = settings, actions = actions) +
             systemAppearanceEntries(settings = settings, actions = actions)
     ).map { it.copy(section = "Downloads & system") }
 

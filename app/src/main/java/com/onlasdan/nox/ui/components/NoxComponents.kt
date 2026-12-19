@@ -107,6 +107,7 @@ internal data class SheetOptionCallbacks(
  */
 internal data class SheetDisplayCallbacks(
     val onPickOrientation: (String) -> Unit,
+    val onPickLanguage: (String) -> Unit,
     val onPickFont: (String) -> Unit,
 )
 

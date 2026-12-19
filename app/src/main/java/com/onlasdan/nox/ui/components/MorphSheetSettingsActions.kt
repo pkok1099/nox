@@ -76,6 +76,7 @@ private fun SettingsScreenActions.withSystemCallbacks(actions: MorphSheetContent
 private fun SettingsScreenActions.withSystemMoreCallbacks(actions: MorphSheetContentActions): SettingsScreenActions =
     copy(
         onOpenAdvanced = actions.onOpenAdvanced,
+        onOpenLanguage = actions.onOpenLanguage,
         onOpenOrientation = actions.onOpenOrientation,
         onOpenFont = actions.onOpenFont,
         onOpenAbout = actions.onOpenAbout,

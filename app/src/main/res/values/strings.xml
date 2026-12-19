@@ -14,8 +14,8 @@
     <string name="action_close">Tutup</string>
     <string name="action_cancel">Batal</string>    <string name="action_save">Simpan</string>
     <string name="action_clear">Hapus</string>
-    <string name="action_import">Import</string>
-    <string name="action_export">Export</string>
+    <string name="action_import">Impor</string>
+    <string name="action_export">Ekspor</string>
     <string name="action_undo">Urungkan</string>
     <string name="action_reset">RESET</string>
     <string name="padam_label">Padam</string>    <string name="tabs_title">Tab</string>    <string name="tabs_close_all">Tutup semua</string>
@@ -91,25 +91,26 @@
     <string name="drawer_manage_all">Kelola semua bookmark</string>
     <string name="drawer_open_description">Buka menu bookmark dan favorit</string>
     <string name="menu_title">Menu</string>
-    <string name="tools_title">Tools</string>    <string name="general_title">General</string>
-    <string name="bookmarks_title">Bookmarks</string>
-    <string name="history_title">History</string>
-    <string name="downloads_title">Downloads</string>
-    <string name="clear_data_title">Clear data</string>
-    <string name="site_config_title">Site configuration</string>
-    <string name="reader_mode_title">Reader mode</string>
-    <string name="toolbars_title">Toolbars</string>
-    <string name="privacy_title">Privacy</string>
-    <string name="advanced_title">Advanced</string>    <string name="customization_title">Customization</string>
-    <string name="customize_menu_title">Customize menu</string>
-    <string name="customize_context_title">Customize context menu</string>
-    <string name="proxy_title">In-app proxy</string>
-    <string name="dns_title">Private DNS (DoH)</string>    <string name="setting_media_popup_button_title">Media popup button</string>    <string name="sniffer_popup_toggle_title">Tampilkan popup tombol media</string>
+    <string name="tools_title">Alat</string>    <string name="general_title">Umum</string>
+    <string name="bookmarks_title">Daftar Bookmark</string>
+    <string name="history_title">Riwayat</string>
+    <string name="downloads_title">Unduhan</string>
+    <string name="clear_data_title">Hapus data</string>
+    <string name="site_config_title">Konfigurasi situs</string>
+    <string name="reader_mode_title">@string/reader_mode_badge</string>
+    <string name="toolbars_title">Bilah alat</string>
+    <string name="privacy_title">Privasi</string>
+    <string name="advanced_title">Lanjutan</string>    <string name="customization_title">Kustomisasi</string>
+    <string name="customize_menu_title">Kustomisasi menu</string>
+    <string name="customize_context_title">Kustomisasi menu konteks</string>
+    <string name="proxy_title">Proksi dalam aplikasi</string>
+    <string name="dns_title">DNS privat (DoH)</string>    <string name="setting_media_popup_button_title">Tombol popup media</string>    <string name="sniffer_popup_toggle_title">Tampilkan popup tombol media</string>
     <string name="sniffer_popup_toggle_subtitle_on">Muncul otomatis saat video/audio terdeteksi</string>
-    <string name="sniffer_popup_toggle_subtitle_off">Dimatikan · Tetap bisa dibuka dari menu Tools</string>    <string name="about_title">About Nox</string>
+    <string name="sniffer_popup_toggle_subtitle_off">Dimatikan · Tetap bisa dibuka dari menu Tools</string>    <string name="about_title">Tentang Nox</string>
+    <string name="settings_language_title">Bahasa</string>
 
     <!-- Fase 2: string hardcode UI dipindah dari kode -->
-    <string name="action_cancel_en">Cancel</string>
+    <string name="action_cancel_en">@string/action_cancel</string>
     <string name="action_reload">Muat ulang</string>
     <string name="action_clear_all">Hapus semua</string>
     <string name="action_clear_search">Hapus pencarian</string>
@@ -121,16 +122,16 @@
     <string name="search_engine_add_custom">Tambah mesin kustom…</string>
     <string name="search_engine_name_label">Nama mesin (mis. Ecosia)</string>
     <string name="search_engine_url_label" formatted="false">URL pencarian (%s = kueri)</string>
-    <string name="search_engine_shortcut_label">Keyword shortcut (mis. ec)</string>
-    <string name="homepage_url_label">URL Homepage</string>
-    <string name="download_location_default">Default location</string>
-    <string name="download_location_choose_folder">Choose a folder…</string>
+    <string name="search_engine_shortcut_label">Pintasan kata kunci (mis. ec)</string>
+    <string name="homepage_url_label">URL halaman beranda</string>
+    <string name="download_location_default">Lokasi default</string>
+    <string name="download_location_choose_folder">Pilih folder…</string>
     <string name="error_page_failed_title">Halaman gagal dimuat</string>
-    <string name="find_in_page_hint">Find in page</string>
+    <string name="find_in_page_hint">Cari di halaman</string>
     <string name="recent_searches_title">Pencarian terbaru</string>
     <string name="settings_no_results">Tidak ada pengaturan yang cocok.</string>
-    <string name="settings_reader_appearance">Appearance</string>
-    <string name="settings_text_size">Text size</string>
+    <string name="settings_reader_appearance">Tampilan</string>
+    <string name="settings_text_size">@string/reader_text_size_label</string>
     <string name="settings_reader_text_size_range">12–24px</string>
     <string name="bookmarks_favorite">Favoritkan</string>
     <string name="bookmarks_favorited">Difavoritkan</string>
@@ -157,38 +158,38 @@
     <string name="password_save_prompt">Simpan kata sandi untuk %1$s?</string>
     <string name="password_save_never">Jangan pernah</string>
     <string name="password_save_later">Nanti</string>
-    <string name="sidebar_new_tab">New tab</string>
+    <string name="sidebar_new_tab">Tab baru</string>
     <plurals name="sidebar_tab_count">
         <item quantity="one">Tab (%1$d)</item>
         <item quantity="other">Tab (%1$d)</item>
     </plurals>
-    <string name="sidebar_new_group">New group</string>
-    <string name="sidebar_list_view">List view</string>
-    <string name="sidebar_grid_view">Grid view</string>
-    <string name="sidebar_incognito">Incognito mode</string>
-    <string name="sidebar_close">Close</string>
-    <string name="sidebar_search_tabs">Search your tabs</string>
-    <string name="sidebar_clear_search">Clear search</string>
-    <string name="sidebar_no_matching_tabs">No matching tabs</string>
-    <string name="sidebar_no_incognito_tabs">No incognito tabs</string>
-    <string name="sidebar_no_open_tabs">No open tabs</string>
-    <string name="sidebar_move_to_group">Move to group</string>
-    <string name="sidebar_remove_from_group">Remove from group</string>
-    <string name="sidebar_new_group_default">Group %1$d</string>
-    <string name="sidebar_create_group">Create</string>
-    <string name="sidebar_edit_group">Edit group</string>
-    <string name="sidebar_save_group">Save</string>
-    <string name="sidebar_group_name">Group name</string>
-    <string name="sidebar_close_group">Close group</string>
-    <string name="sidebar_expand">Expand</string>
-    <string name="sidebar_collapse">Collapse</string>
-    <string name="sidebar_tab_homepage">Homepage</string>
+    <string name="sidebar_new_group">Grup baru</string>
+    <string name="sidebar_list_view">Tampilan daftar</string>
+    <string name="sidebar_grid_view">Tampilan kisi</string>
+    <string name="sidebar_incognito">@string/tabs_incognito_toggle_title</string>
+    <string name="sidebar_close">@string/action_close</string>
+    <string name="sidebar_search_tabs">Cari tab Anda</string>
+    <string name="sidebar_clear_search">@string/action_clear_search</string>
+    <string name="sidebar_no_matching_tabs">Tidak ada tab yang cocok</string>
+    <string name="sidebar_no_incognito_tabs">Tidak ada tab Incognito</string>
+    <string name="sidebar_no_open_tabs">@string/tabs_empty_title</string>
+    <string name="sidebar_move_to_group">Pindahkan ke grup</string>
+    <string name="sidebar_remove_from_group">Hapus dari grup</string>
+    <string name="sidebar_new_group_default">Grup %1$d</string>
+    <string name="sidebar_create_group">Buat</string>
+    <string name="sidebar_edit_group">Edit grup</string>
+    <string name="sidebar_save_group">@string/action_save</string>
+    <string name="sidebar_group_name">Nama grup</string>
+    <string name="sidebar_close_group">Tutup grup</string>
+    <string name="sidebar_expand">Perluas</string>
+    <string name="sidebar_collapse">Ciutkan</string>
+    <string name="sidebar_tab_homepage">@string/tabs_homepage_label</string>
     <string name="sidebar_tab_new">@string/sidebar_new_tab</string>
-    <string name="sidebar_close_tab">Close tab</string>
+    <string name="sidebar_close_tab">Tutup tab</string>
     <string name="adblock_rule_placeholder">||ads.example.com^ atau domain##.banner</string>
     <string name="adblock_add_rule">Tambah aturan</string>
     <string name="adblock_no_custom_filters">Belum ada custom filter atau elemen yang ditandai.</string>
-    <string name="scripts_update_interval">Update interval</string>
+    <string name="scripts_update_interval">Interval pembaruan</string>
     <string name="scripts_empty_title">Belum ada userscript</string>
     <string name="scripts_empty_hint">Ketuk tombol + di kanan atas untuk menulis script baru atau mengimpor dari URL.</string>
     <string name="scripts_editor_add_title">Tambah Userscript</string>
@@ -197,22 +198,22 @@
     <string name="scripts_match_label">Pola URL (@match)</string>
     <string name="scripts_source_url_label">URL sumber update (opsional)</string>
     <string name="scripts_code_label">Kode JavaScript</string>
-    <string name="vault_import_passwords">Import passwords</string>
+    <string name="vault_import_passwords">Impor kata sandi</string>
     <string name="vault_import_csv_subtitle">Dari file CSV (name,url,username,password)</string>
-    <string name="vault_export_passwords">Export passwords</string>
+    <string name="vault_export_passwords">Ekspor kata sandi</string>
     <string name="vault_export_csv_subtitle">Hapus file CSV setelah dipakai</string>
-    <string name="vault_passwords_count">Passwords (%1$d)</string>
+    <string name="vault_passwords_count">Kata sandi (%1$d)</string>
     <string name="vault_empty_passwords">Belum ada kata sandi tersimpan. Ketuk + untuk menambah atau masuk ke situs web.</string>
     <string name="vault_password_label">Kata sandi</string>
-    <string name="vault_copy_username">Username</string>
-    <string name="vault_never_save_title">Sites that never save passwords (%1$d)</string>
+    <string name="vault_copy_username">Nama pengguna</string>
+    <string name="vault_never_save_title">Situs yang tidak pernah menyimpan kata sandi (%1$d)</string>
     <string name="vault_never_save_add">+ Tambah</string>
     <string name="vault_never_save_empty">Tidak ada situs yang dikecualikan.</string>
     <string name="vault_remove_never_save">Hapus pengecualian</string>
     <string name="vault_add_title">Simpan kata sandi</string>
     <string name="vault_site_name_label">Nama situs</string>
     <string name="vault_url_label">URL / Domain</string>
-    <string name="vault_username_email_label">Username / Email</string>
+    <string name="vault_username_email_label">Nama pengguna / Email</string>
     <string name="vault_view_password">Lihat kata sandi</string>
     <string name="vault_copy_password_desc">Salin kata sandi</string>
     <string name="vault_delete_password">Hapus kata sandi</string>

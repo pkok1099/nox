@@ -1,12 +1,14 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.webview.WebViewCallbacks
+import kotlinx.coroutines.flow.StateFlow
 
 /** Duplicated string literals extracted as constants. */
 internal const val TOAST_OPEN_PAGE_FIRST = "Buka halaman web terlebih dahulu."
@@ -142,6 +144,24 @@ public class BrowserViewModel(
 ) : AndroidViewModel(application) {
     /** The browser state. */
     internal val state: BrowserState = BrowserState(application, repository, viewModelScope)
+
+    /** Whether the persisted settings have been loaded from DataStore. */
+    public val settingsLoaded: StateFlow<Boolean> = repository.settingsLoaded
+
+    /**
+     * Resolves a string resource using the language stored in settings.
+     *
+     * Non-Compose code must use this helper (or [BrowserState.localizedString]) instead of
+     * `application.getString` so user-facing messages follow the in-app language. Compose code
+     * keeps using `stringResource`.
+     * @param resId the string resource id.
+     * @param args the format arguments for the string resource.
+     * @return the localized string.
+     */
+    public fun localizedString(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String = state.localizedString(resId = resId, args = args)
 
     /** The toast manager. */
     internal val toastManager: ToastManager = state.toastManager

@@ -1,6 +1,7 @@
 package com.onlasdan.nox
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,9 +16,13 @@ import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.NoxRepositoryContent
 import com.onlasdan.nox.data.repository.NoxRepositoryCore
 import com.onlasdan.nox.data.repository.SettingsRepository
+import com.onlasdan.nox.i18n.AppLanguage
+import com.onlasdan.nox.i18n.AppLanguageStore
+import com.onlasdan.nox.i18n.observeLanguageChanges
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 import com.onlasdan.nox.ui.viewmodel.NoxViewModelFactory
 import com.onlasdan.nox.webview.WebViewPool
+import java.util.Locale
 
 /** Duplicated string literals extracted as constants. */
 
@@ -76,13 +81,24 @@ public class MainActivity : ComponentActivity() {
             }
         }
 
+    override fun attachBaseContext(newBase: Context) {
+        val languageTag = AppLanguageStore.readTag(context = newBase)
+        Locale.setDefault(AppLanguage.localeForTag(tag = languageTag))
+        super.attachBaseContext(AppLanguage.wrap(base = newBase, value = languageTag))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(clearOnExitObserver)
         enableEdgeToEdge()
 
         viewModel.webViewPoolHandler.attachWebViewPool(webViewPool)
-        handleIncomingIntent(intent)
+        handleIncomingIntent(intent = intent, viewModel = viewModel)
+        observeLanguageChanges(
+            activity = this,
+            settingsLoaded = viewModel.settingsLoaded,
+            settings = viewModel.state.settings,
+        )
 
         setContent {
             NoxAppContent()
@@ -102,7 +118,7 @@ public class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIncomingIntent(intent)
+        handleIncomingIntent(intent = intent, viewModel = viewModel)
     }
 
     override fun onUserLeaveHint() {
@@ -164,16 +180,6 @@ public class MainActivity : ComponentActivity() {
                 clearOnExit.cancelExternalLaunch()
             }
             throw error
-        }
-    }
-
-    private fun handleIncomingIntent(intent: Intent?) {
-        val uri = intent?.data ?: return
-        val scheme = uri.scheme?.lowercase()
-        val isViewHttpIntent =
-            intent.action == Intent.ACTION_VIEW && (scheme == "http" || scheme == "https")
-        if (isViewHttpIntent) {
-            viewModel.tabOpenHandler.openOrSwitchToUrl(uri.toString())
         }
     }
 

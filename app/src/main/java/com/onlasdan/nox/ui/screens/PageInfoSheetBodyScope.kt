@@ -44,7 +44,7 @@ internal fun ColumnScope.PageInfoSheetContentBody(scope: PageInfoSheetBodyScope)
                             onPickAdBlock,
                             onPickTextSize,
                         ),
-                    display = SheetDisplayCallbacks(onPickOrientation, onPickFont),
+                    display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
                 )
             },
     )

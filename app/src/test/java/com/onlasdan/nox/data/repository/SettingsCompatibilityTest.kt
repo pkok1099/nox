@@ -55,6 +55,25 @@ public class SettingsCompatibilityTest {
     }
 
     /**
+     * Verifies English, Indonesian, language codes and unknown values decode and
+     * re-encode unchanged, so backup round trips keep the selected language.
+     */
+    @Test
+    public fun `language values round trip unchanged`() {
+        val values = listOf("English", "Indonesian", "id", "en", "unknown")
+
+        values.forEach { language ->
+            val payload = """{"language": "$language"}"""
+            val decoded = json.decodeFromString<NoxSettings>(payload)
+            assertEquals(language, decoded.language)
+
+            val encoded = json.encodeToString(NoxSettings.serializer(), decoded)
+            val redecoded = json.decodeFromString<NoxSettings>(encoded)
+            assertEquals(language, redecoded.language)
+        }
+    }
+
+    /**
      * Verifies old JSON with deprecated fields decodes and re-encodes without
      * losing any field value.
      */

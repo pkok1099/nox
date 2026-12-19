@@ -358,6 +358,10 @@ public data class BrowserScreenActions(
      */
     public val onToggleClearOnExit: () -> Unit = {},
     /**
+     * Callback invoked when open language.
+     */
+    public val onOpenLanguage: () -> Unit = {},
+    /**
      * Callback invoked when open orientation.
      */
     public val onOpenOrientation: () -> Unit = {},
@@ -529,6 +533,10 @@ public data class BrowserScreenActions(
      * Callback invoked when pick orientation.
      */
     public val onPickOrientation: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when pick language.
+     */
+    public val onPickLanguage: (String) -> Unit = { _ -> },
     /**
      * Callback invoked when pick font.
      */

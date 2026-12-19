@@ -46,6 +46,14 @@ android {
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 
+    // Aplikasi punya pemilih bahasa in-app (ID/EN) tanpa Play Core, sehingga semua resource
+    // bahasa harus tersedia dan split bahasa pada bundle Play tidak boleh diaktifkan.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     defaultConfig {
         applicationId = "com.onlasdan.nox.rbplux"
         minSdk = 31
