@@ -129,7 +129,7 @@ internal fun draftAfterBackupUpload(
  * Imports a downloaded WebDAV backup, returning the repository status or
  * the failure so callers can distinguish a real import from an error.
  */
-private suspend fun importFullBackup(
+internal suspend fun importFullBackup(
     repository: NoxRepository,
     raw: String,
     draft: WebDavSyncSettings,
