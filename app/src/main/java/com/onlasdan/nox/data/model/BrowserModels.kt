@@ -895,7 +895,10 @@ public data class NoxSettings(
      */
     val customDohUrl: String = "",
     /**
-     * Deprecated: tidak lagi dipakai; dipertahankan untuk kompatibilitas backup/WebDAV.
+     * The language setting of the nox: `"Indonesian"` or `"English"`.
+     *
+     * Kept as a plain string for backup/WebDAV compatibility. Unknown values fall back to
+     * Indonesian when the locale is resolved.
      */
     val language: String = "Indonesian",
     /**

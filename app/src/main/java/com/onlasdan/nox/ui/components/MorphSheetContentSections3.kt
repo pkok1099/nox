@@ -164,7 +164,7 @@ private fun MorphSheetPickerBody(
                             onPickAdBlock,
                             onPickTextSize,
                         ),
-                    display = SheetDisplayCallbacks(onPickOrientation, onPickFont),
+                    display = SheetDisplayCallbacks(onPickOrientation, onPickLanguage, onPickFont),
                 )
             },
     )

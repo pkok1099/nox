@@ -89,6 +89,7 @@ private fun sheetStackOptionCallbacks(viewModel: BrowserViewModel, settings: Nox
 private fun sheetStackDisplayCallbacks(viewModel: BrowserViewModel): SheetDisplayCallbacks =
     SheetDisplayCallbacks(
         onPickOrientation = viewModel.displaySettingsHandler::selectOrientation,
+        onPickLanguage = viewModel.displaySettingsHandler::selectLanguage,
         onPickFont = viewModel.displaySettingsHandler::selectFont,
     )
 

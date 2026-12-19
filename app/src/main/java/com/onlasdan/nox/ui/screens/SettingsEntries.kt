@@ -60,6 +60,7 @@ internal data class SystemActions(
  */
 internal data class SystemMoreActions(
     val onOpenAdvanced: () -> Unit = {},
+    val onOpenLanguage: () -> Unit = {},
     val onOpenOrientation: () -> Unit = {},
     val onOpenFont: () -> Unit = {},
     val onOpenAbout: () -> Unit = {},
@@ -141,6 +142,7 @@ private fun systemActions(actions: SettingsScreenActions): SystemActions =
 private fun systemMoreActions(actions: SettingsScreenActions): SystemMoreActions =
     SystemMoreActions(
         onOpenAdvanced = actions.onOpenAdvanced,
+        onOpenLanguage = actions.onOpenLanguage,
         onOpenOrientation = actions.onOpenOrientation,
         onOpenFont = actions.onOpenFont,
         onOpenAbout = actions.onOpenAbout,

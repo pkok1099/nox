@@ -49,7 +49,7 @@ internal fun pickerSheetHeight(sheet: NoxSheet, availHeight: Dp): Dp =
 
         is NoxSheet.HomepagePicker, is NoxSheet.DownloadLocationPicker,
         is NoxSheet.RightSidebarPicker, is NoxSheet.AddressBarButtonPicker, is NoxSheet.TabDisplayFormPicker,
-        is NoxSheet.VideoPlayerPicker, is NoxSheet.OrientationPicker,
+        is NoxSheet.VideoPlayerPicker, is NoxSheet.OrientationPicker, is NoxSheet.LanguagePicker,
         is NoxSheet.FontPicker, is NoxSheet.TextSizeQuickPicker,
         -> 360.dp
 

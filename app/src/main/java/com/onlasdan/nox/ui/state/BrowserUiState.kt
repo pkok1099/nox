@@ -918,6 +918,18 @@ public sealed interface NoxSheet {
     ) : NoxSheet
 
     /**
+     * The language picker.
+     */
+    public data class LanguagePicker(
+        /**
+         * The current of the language picker.
+         */
+        val current: String,
+        override val title: String = "Language",
+        override val subtitle: String? = null,
+    ) : NoxSheet
+
+    /**
      * The font picker.
      */
     public data class FontPicker(

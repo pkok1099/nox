@@ -57,6 +57,7 @@ internal fun withSettingsNavActions(
         onOpenAdvanced = { screenActions.onPushMorph(MorphSheet.Advanced) },
         onOpenProxy = { screenActions.onPushMorph(MorphSheet.ProxySettings) },
         onOpenDns = { screenActions.onPushMorph(MorphSheet.DnsSettings) },
+        onOpenLanguage = screenActions.onOpenLanguage,
         onOpenOrientation = screenActions.onOpenOrientation,
         onOpenFont = { screenActions.onPushMorph(MorphSheet.FontSettings) },
         onOpenTheme = { screenActions.onPushMorph(MorphSheet.ThemeSettings) },
@@ -127,6 +128,7 @@ internal fun withPickerActions(
         onPickAdBlock = screenActions.onPickAdBlock,
         onPickTextSize = screenActions.onPickTextSize,
         onPickOrientation = screenActions.onPickOrientation,
+        onPickLanguage = screenActions.onPickLanguage,
         onPickFont = screenActions.onPickFont,
     )
 

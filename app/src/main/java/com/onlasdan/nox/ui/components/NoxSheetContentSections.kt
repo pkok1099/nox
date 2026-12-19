@@ -85,6 +85,7 @@ private fun SheetPickerOnlyContent(sheet: NoxSheet) {
 internal fun SheetDisplayContent(sheet: NoxSheet, callbacks: SheetContentCallbacks) {
     when (sheet) {
         is NoxSheet.OrientationPicker -> OrientationPickerContent(sheet = sheet, display = callbacks.display)
+        is NoxSheet.LanguagePicker -> LanguagePickerContent(sheet = sheet, display = callbacks.display)
         is NoxSheet.FontPicker -> FontPickerContent(sheet = sheet, display = callbacks.display)
         is NoxSheet.TranslatePicker -> TranslatePickerRows(sheet = sheet, onDismissTop = callbacks.confirm.onDismissTop)
         else -> Unit

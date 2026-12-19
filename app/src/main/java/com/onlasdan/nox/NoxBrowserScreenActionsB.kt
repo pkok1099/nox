@@ -70,6 +70,9 @@ internal fun BrowserScreenActions.withSettingsPickersABActions(viewModel: Browse
 internal fun BrowserScreenActions.withSettingsPickersBActions(viewModel: BrowserViewModel): BrowserScreenActions {
     val settings by viewModel.state.settings.collectAsStateWithLifecycle()
     return copy(
+        onOpenLanguage = {
+            viewModel.sheetHandler.pushSheet(NoxSheet.LanguagePicker(settings.language))
+        },
         onOpenOrientation = {
             viewModel.sheetHandler.pushSheet(NoxSheet.OrientationPicker(settings.orientation))
         },

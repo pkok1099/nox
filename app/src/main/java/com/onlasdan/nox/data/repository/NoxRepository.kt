@@ -10,6 +10,7 @@ import com.onlasdan.nox.data.local.SearchHistoryDao
 import com.onlasdan.nox.data.local.TabDao
 import com.onlasdan.nox.data.local.UserScriptDao
 import com.onlasdan.nox.data.model.NoxSettings
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 import java.io.File
 
@@ -524,6 +525,11 @@ public class NoxRepository(
     UserScriptOperations by UserScriptStore(content.userScriptDao),
     SavedPageOperations by SavedPageStore(content.savedPageDao, content.savedPagesDir),
     AdSubscriptionOperations by AdSubscriptionStore(content.adFilterSubscriptionDao) {
+    /**
+     * Whether the persisted settings have been loaded from DataStore.
+     */
+    public val settingsLoaded: StateFlow<Boolean> = core.settingsRepository.isLoaded
+
     /**
      * Triggers a fresh snapshot pass across local Room tables and prunes saved-page records
      * whose offline archive file no longer exists on disk.
