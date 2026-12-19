@@ -46,14 +46,18 @@ internal fun capViewSource(html: String, maxChars: Int = MAX_VIEW_SOURCE_CHARS):
 }
 
 /** Records a missing WebView and builds the reader fallback content. */
-internal fun missingReaderPageContent(tabId: Long, message: String): ReaderContent {
+internal fun missingReaderPageContent(
+    tabId: Long,
+    message: String,
+    title: String,
+): ReaderContent {
     NoxErrorDiagnostics.record(
         area = NoxErrorArea.READER,
         code = "reader_no_active_page",
         detail = "No WebView for tab $tabId",
     )
     return ReaderContent(
-        title = "Reader mode",
+        title = title,
         byline = "",
         paragraphs = listOf(message),
         isArticleExtracted = false,
@@ -320,7 +324,13 @@ internal class UserScriptInjector(
         val fallbackMessages = readerFallbackMessages(base = context, language = state.currentSettings.language)
         val wv = state.views[tabId]
         if (wv == null) {
-            onResult(missingReaderPageContent(tabId = tabId, message = fallbackMessages.noActivePage))
+            onResult(
+                missingReaderPageContent(
+                    tabId = tabId,
+                    message = fallbackMessages.noActivePage,
+                    title = fallbackMessages.defaultTitle,
+                ),
+            )
             return
         }
         wv.evaluateJavascript(ReaderExtractor.extractionScript) { raw ->

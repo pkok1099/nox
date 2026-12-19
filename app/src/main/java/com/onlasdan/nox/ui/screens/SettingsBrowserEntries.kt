@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.ui.viewmodel.homepageModeLabelRes
 
 /**
  * Search engine and homepage entries of the browser section.
@@ -40,7 +41,7 @@ private fun browserSearchEngineEntries(settings: NoxSettings, actions: BrowserAc
             id = "homepage",
             icon = Icons.Outlined.Home,
             title = stringResource(R.string.tabs_homepage_label),
-            value = stringResource(SettingsDisplayLabels.homepageMode(settings.homepageMode)),
+            value = stringResource(homepageModeLabelRes(settings.homepageMode)),
             keywords = "beranda halaman utama",
             testTag = "setting_homepage",
             onClick = actions.onOpenHomepage,

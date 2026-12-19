@@ -58,7 +58,7 @@ private fun HomeRecentHistoryItem(item: HistoryEntity, state: HomepageContentSta
     NoxRowItem(
         title = item.title,
         subtitle = item.domain,
-        value = UrlHelper.formatTimestamp(item.visitedAt),
+        value = UrlHelper.formatTimestamp(item.visitedAt, stringResource(R.string.data_history_yesterday)),
         onClick = { state.onOpenUrl(item.url, item.title) },
         enabled = state.interactionsEnabled,
     )

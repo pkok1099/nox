@@ -189,11 +189,12 @@ public object UrlHelper {
     }
 
     /**
-     * Returns the format timestamp.
+     * Returns the format timestamp, using [yesterdayLabel] for the previous calendar day.
      * @param millis the millis.
+     * @param yesterdayLabel the localized label for yesterday.
      * @return the timestamp.
      */
-    public fun formatTimestamp(millis: Long): String {
+    public fun formatTimestamp(millis: Long, yesterdayLabel: String): String {
         val cal = Calendar.getInstance()
         val todayDay = cal.get(Calendar.DAY_OF_YEAR)
         val todayYear = cal.get(Calendar.YEAR)
@@ -208,7 +209,7 @@ public object UrlHelper {
             }
 
             todayYear == targetYear && todayDay - targetDay == 1 -> {
-                "Kemarin"
+                yesterdayLabel
             }
 
             else -> {

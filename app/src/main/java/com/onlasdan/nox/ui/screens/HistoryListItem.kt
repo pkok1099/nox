@@ -104,7 +104,7 @@ private fun HistoryListItemTrailing(item: HistoryEntity, state: HistoryScreenSta
     val colors = LocalNoxColors.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = UrlHelper.formatTimestamp(item.visitedAt),
+            text = UrlHelper.formatTimestamp(item.visitedAt, stringResource(R.string.data_history_yesterday)),
             style = MaterialTheme.typography.bodySmall,
             color = colors.muted,
         )

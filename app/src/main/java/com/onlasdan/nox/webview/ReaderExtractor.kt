@@ -1,6 +1,7 @@
 package com.onlasdan.nox.webview
 
 import android.content.Context
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.ui.error.NoxErrorArea
@@ -19,8 +20,8 @@ private const val WORDS_PER_MINUTE = 210.0
 
 /**
  * Localized messages used when reader extraction falls back. Production
- * callers build them from string resources; [DEFAULT] keeps the Indonesian
- * text for unit tests that parse without a Context.
+ * callers build them from string resources; [DEFAULT] keeps the fallback
+ * defaults for unit tests that parse without a Context.
  */
 public data class ReaderFallbackMessages(
     /** Message when extraction returned no usable JSON. */
@@ -31,8 +32,10 @@ public data class ReaderFallbackMessages(
     public val extractFailed: String,
     /** Message when there is no active WebView to extract from. */
     public val noActivePage: String,
+    /** Title used when the page has no title; production resolves it from resources. */
+    public val defaultTitle: String = "Reader mode",
 ) {
-    /** The Indonesian defaults used when no Context is available. */
+    /** The fallback defaults used when no Context is available. */
     public companion object {
         /** Default fallback messages. */
         public val DEFAULT: ReaderFallbackMessages =
@@ -66,6 +69,12 @@ internal fun readerFallbackMessages(base: Context?, language: String?): ReaderFa
         noMainContent = label(ReaderFallbackReason.NO_MAIN_CONTENT),
         extractFailed = label(ReaderFallbackReason.EXTRACT_FAILED),
         noActivePage = label(ReaderFallbackReason.NO_ACTIVE_PAGE),
+        defaultTitle =
+            AppLanguage.localizedString(
+                base = base,
+                value = language,
+                id = R.string.reader_mode_title,
+            ),
     )
 }
 
@@ -383,7 +392,7 @@ public object ReaderExtractor {
         fallbackMessages: ReaderFallbackMessages = ReaderFallbackMessages.DEFAULT,
     ): ReaderContent {
         val fallbackDomain = UrlHelper.extractDomain(fallbackUrl.orEmpty())
-        val fallbackTitleClean = fallbackTitle?.takeIf { it.isNotBlank() } ?: "Reader mode"
+        val fallbackTitleClean = fallbackTitle?.takeIf { it.isNotBlank() } ?: fallbackMessages.defaultTitle
         if (rawEvalResult.isNullOrBlank() || rawEvalResult == "null") {
             recordReaderFailure(
                 reason = ReaderFallbackReason.NO_CONTENT,

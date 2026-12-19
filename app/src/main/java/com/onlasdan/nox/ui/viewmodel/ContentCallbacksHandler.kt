@@ -99,7 +99,7 @@ internal class ContentCallbacksHandler(
                     id = "${tabId}_${url.hashCode()}",
                     tabId = tabId,
                     url = url,
-                    title = title.ifBlank { category.label },
+                    title = title,
                     category = category,
                     mimeHint = mimeHint,
                 )
