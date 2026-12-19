@@ -68,3 +68,40 @@ internal class CsvLineParser(private val line: String) {
 
 /** Parses one CSV line into its fields. */
 internal fun parseCsvLine(line: String): List<String> = CsvLineParser(line).parse()
+
+/** Characters that make spreadsheet applications evaluate a cell as a formula. */
+private const val CSV_FORMULA_PREFIX_CHARS = "=+-@\t\r"
+
+/**
+ * Escapes [value] before it is written to CSV so spreadsheets treat it as text.
+ *
+ * A leading formula character gets a guard apostrophe. A literal leading apostrophe is also
+ * prefixed with one, so [unescapeCsvFormulaGuard] can distinguish it from the guard and the
+ * original value survives a round trip unchanged.
+ */
+internal fun escapeCsvFormulaGuard(value: String): String {
+    val first = value.firstOrNull() ?: return value
+    return if (first == '\'' || first in CSV_FORMULA_PREFIX_CHARS) {
+        "'$value"
+    } else {
+        value
+    }
+}
+
+/**
+ * Reverses [escapeCsvFormulaGuard].
+ *
+ * Only apostrophes the guard can have added are removed: a doubled leading apostrophe (`''`)
+ * or one immediately followed by a formula character. Other apostrophes are left untouched.
+ *
+ * Limitation: a third-party CSV value that literally starts with an apostrophe followed by a
+ * formula character (for example `'=abc`) is indistinguishable from a guarded `=abc` and loses
+ * that apostrophe. Nox's own export doubles a leading apostrophe, so its export/import round
+ * trip remains lossless. Distinguishing third-party data would need an extra format marker.
+ */
+internal fun unescapeCsvFormulaGuard(value: String): String =
+    when {
+        value.startsWith("''") -> value.drop(1)
+        value.length >= 2 && value[0] == '\'' && value[1] in CSV_FORMULA_PREFIX_CHARS -> value.drop(1)
+        else -> value
+    }

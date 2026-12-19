@@ -17,18 +17,18 @@ public interface PasswordCsvOperations {
 }
 
 /** Implements [PasswordCsvOperations] by saving rows through [PasswordOperations]. */
-internal class PasswordCsvImporter(savedPasswordDao: SavedPasswordDao) : PasswordCsvOperations {
-    private val passwordStore: PasswordOperations = PasswordStore(savedPasswordDao)
+internal class PasswordCsvImporter(private val passwordStore: PasswordOperations) : PasswordCsvOperations {
+    internal constructor(savedPasswordDao: SavedPasswordDao) : this(PasswordStore(savedPasswordDao))
 
     override suspend fun importPasswordsCsv(rawCsv: String): Int {
-        val lines = rawCsv.lines().filter { it.isNotBlank() }
-        if (lines.isEmpty()) {
+        val rows = parseCsvRecords(rawCsv)
+        if (rows.isEmpty()) {
             return 0
         }
-        val startIdx = csvImportStartIndex(lines)
+        val startIdx = csvImportStartIndex(rows)
         var count = 0
-        for (i in startIdx until lines.size) {
-            if (importCsvRow(parseCsvLine(lines[i]))) {
+        for (i in startIdx until rows.size) {
+            if (importCsvRow(rows[i])) {
                 count++
             }
         }
@@ -36,8 +36,8 @@ internal class PasswordCsvImporter(savedPasswordDao: SavedPasswordDao) : Passwor
     }
 
     /** Returns the first data row index, skipping a header row when present. */
-    private fun csvImportStartIndex(lines: List<String>): Int {
-        val header = lines.first().lowercase()
+    private fun csvImportStartIndex(rows: List<List<String>>): Int {
+        val header = rows.first().joinToString(",").lowercase()
         val isPasswordHeader =
             header.contains("url") && header.contains("username") && header.contains("password")
         return if (isPasswordHeader) {
@@ -85,29 +85,5 @@ internal class PasswordCsvImporter(savedPasswordDao: SavedPasswordDao) : Passwor
                 username = user,
                 plainPassword = pass,
             ).isSuccess
-    }
-
-    /**
-     * Removes the apostrophe that [csvEscape] adds in front of a formula-like value.
-     *
-     * Without this an exported vault re-imported into this app would keep the escape character in
-     * the stored password.
-     */
-    private fun unescapeCsvFormulaGuard(value: String): String =
-        if (isFormulaEscaped(value)) {
-            value.drop(1)
-        } else {
-            value
-        }
-
-    /** Returns whether [value] carries the leading apostrophe added by [csvEscape]. */
-    private fun isFormulaEscaped(value: String): Boolean {
-        if (value.length < 2) {
-            return false
-        }
-        if (value[0] != '\'') {
-            return false
-        }
-        return value[1] in "=+-@\t\r"
     }
 }
