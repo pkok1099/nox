@@ -292,7 +292,7 @@ public object WebDavSyncClient {
 }
 
 /** Builds a typed WebDAV failure. */
-private fun webDavFailure(
+internal fun webDavFailure(
     reason: WebDavSyncReason,
     message: String,
     httpCode: Int? = null,
@@ -300,21 +300,21 @@ private fun webDavFailure(
 ): WebDavSyncException = WebDavSyncException(reason = reason, httpCode = httpCode, message = message, cause = cause)
 
 /** Builds the failure for a method that may not follow a 303 redirect. */
-private fun redirectMethodFailure(method: String, status: Int): WebDavSyncException =
+internal fun redirectMethodFailure(method: String, status: Int): WebDavSyncException =
     webDavFailure(
         reason = WebDavSyncReason.REDIRECT_METHOD_NOT_ALLOWED,
         message = "WebDAV $method tidak mengikuti redirect 303 (HTTP $status).",
     )
 
 /** Builds the failure for exceeding the redirect limit. */
-private fun redirectLoopFailure(method: String): WebDavSyncException =
+internal fun redirectLoopFailure(method: String): WebDavSyncException =
     webDavFailure(
         reason = WebDavSyncReason.REDIRECT_LOOP,
         message = "WebDAV $method melebihi batas $MAX_REDIRECTS redirect.",
     )
 
 /** Parses a redirect target, preserving a malformed URL as the cause. */
-private fun parseRedirectUrl(
+internal fun parseRedirectUrl(
     currentUrl: URL,
     rawLocation: String,
     status: Int,

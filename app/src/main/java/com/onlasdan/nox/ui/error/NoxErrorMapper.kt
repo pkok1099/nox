@@ -221,7 +221,7 @@ public object NoxErrorMapper {
 }
 
 /** Returns the resource and code of a network failure, or null for an unknown error. */
-private fun mapNetworkError(error: Throwable): Pair<Int, String>? =
+internal fun mapNetworkError(error: Throwable): Pair<Int, String>? =
     when (error) {
         is SocketTimeoutException -> {
             R.string.error_timeout to "network_timeout"
@@ -249,7 +249,7 @@ private fun mapNetworkError(error: Throwable): Pair<Int, String>? =
     }
 
 /** Maps a typed WebDAV reason while keeping the original detail. */
-private fun mapWebDavReason(error: WebDavSyncException, detail: String): UserErrorSpec {
+internal fun mapWebDavReason(error: WebDavSyncException, detail: String): UserErrorSpec {
     if (error.reason == WebDavSyncReason.HTTP_ERROR) {
         return NoxErrorMapper.mapHttpStatus(error.httpCode ?: 0).copy(technicalDetail = detail)
     }
@@ -258,7 +258,7 @@ private fun mapWebDavReason(error: WebDavSyncException, detail: String): UserErr
 }
 
 /** Maps a backup storage or file failure while keeping the original detail. */
-private fun mapStorageOrIoFailure(error: Throwable, detail: String): UserErrorSpec? =
+internal fun mapStorageOrIoFailure(error: Throwable, detail: String): UserErrorSpec? =
     when (error) {
         is NoxStorageException -> NoxErrorMapper.mapStorageFailure(reason = error.reason, technicalDetail = detail)
         is BodyTooLargeException -> userErrorSpec(R.string.error_backup_too_large, "backup_too_large", detail)

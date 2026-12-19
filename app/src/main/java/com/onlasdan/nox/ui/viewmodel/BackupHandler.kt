@@ -55,7 +55,7 @@ private fun recordFileIoFailure(code: String, detail: String) {
 }
 
 /** Records a backup failure mapped from [failure]. */
-private fun recordBackupFailure(failure: Throwable, export: Boolean = false) {
+internal fun recordBackupFailure(failure: Throwable, export: Boolean = false) {
     val spec =
         if (export) {
             NoxErrorMapper.mapBackupExportFailure(failure)

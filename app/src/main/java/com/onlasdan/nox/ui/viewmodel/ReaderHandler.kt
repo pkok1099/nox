@@ -30,7 +30,7 @@ internal fun capViewSourceForClipboard(html: String, maxChars: Int = MAX_VIEW_SO
 internal fun isViewSourceTruncated(html: String): Boolean = html.length > MAX_VIEW_SOURCE_CLIPBOARD_CHARS
 
 /** Records a clipboard failure with its original detail. */
-private fun recordCopyFailure(failure: Throwable) {
+internal fun recordCopyFailure(failure: Throwable) {
     NoxErrorDiagnostics.record(
         area = NoxErrorArea.UI_ACTION,
         code = "copy_view_source_failed",

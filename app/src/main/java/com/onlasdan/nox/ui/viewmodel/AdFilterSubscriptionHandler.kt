@@ -42,7 +42,7 @@ internal fun isOnUnmeteredWifi(application: Application): Boolean {
 }
 
 /** Records an empty filter list response. */
-private fun recordEmptyFilter(url: String) {
+internal fun recordEmptyFilter(url: String) {
     NoxErrorDiagnostics.record(
         area = NoxErrorArea.AD_FILTER,
         code = "filter_empty",

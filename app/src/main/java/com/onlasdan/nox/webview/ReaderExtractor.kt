@@ -70,7 +70,7 @@ internal fun readerFallbackMessages(base: Context?, language: String?): ReaderFa
 }
 
 /** Records one reader fallback with its original detail. */
-private fun recordReaderFailure(reason: ReaderFallbackReason, detail: String) {
+internal fun recordReaderFailure(reason: ReaderFallbackReason, detail: String) {
     val spec = NoxReaderErrorMapper.mapFallback(reason = reason, technicalDetail = detail)
     NoxErrorDiagnostics.record(area = NoxErrorArea.READER, spec = spec)
 }

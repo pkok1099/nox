@@ -493,7 +493,7 @@ internal fun isIpLiteral(host: String): Boolean {
 }
 
 /** Rejects an empty DNS domain before any lookup. */
-private fun requireDnsDomain(domain: String) {
+internal fun requireDnsDomain(domain: String) {
     if (domain.isEmpty()) {
         throw DnsLookupException(
             reason = DnsLookupReason.EMPTY_DOMAIN,
@@ -503,7 +503,7 @@ private fun requireDnsDomain(domain: String) {
 }
 
 /** Rejects an empty DoH answer for [host]. */
-private fun requireDnsAddresses(ips: List<String>, host: String) {
+internal fun requireDnsAddresses(ips: List<String>, host: String) {
     if (ips.isEmpty()) {
         throw DnsLookupException(
             reason = DnsLookupReason.NO_ADDRESSES,

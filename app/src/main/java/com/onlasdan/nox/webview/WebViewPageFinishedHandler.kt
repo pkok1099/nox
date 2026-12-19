@@ -46,7 +46,7 @@ internal fun capViewSource(html: String, maxChars: Int = MAX_VIEW_SOURCE_CHARS):
 }
 
 /** Records a missing WebView and builds the reader fallback content. */
-private fun missingReaderPageContent(tabId: Long, message: String): ReaderContent {
+internal fun missingReaderPageContent(tabId: Long, message: String): ReaderContent {
     NoxErrorDiagnostics.record(
         area = NoxErrorArea.READER,
         code = "reader_no_active_page",

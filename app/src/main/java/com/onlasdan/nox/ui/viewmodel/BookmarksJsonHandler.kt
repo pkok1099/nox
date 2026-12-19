@@ -20,7 +20,7 @@ import kotlinx.coroutines.withContext
 private const val MAX_IMPORTED_TEXT_CHARS = 4 * 1024 * 1024
 
 /** Records a bookmark or file failure with the appropriate mapper. */
-private fun recordFailure(
+internal fun recordFailure(
     area: NoxErrorArea,
     failure: Throwable,
     export: Boolean = false,

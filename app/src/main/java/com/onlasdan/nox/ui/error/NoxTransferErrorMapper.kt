@@ -142,7 +142,7 @@ public object NoxTransferErrorMapper {
 }
 
 /** Maps the remaining download failure types, or null for an unknown error. */
-private fun mapDownloadFallback(error: Throwable, detail: String): UserErrorSpec? =
+internal fun mapDownloadFallback(error: Throwable, detail: String): UserErrorSpec? =
     when (error) {
         is BodyTooLargeException -> userErrorSpec(R.string.error_download_too_large, "download_too_large", detail)
         is SecurityException -> userErrorSpec(R.string.error_storage_permission, "storage_permission", detail)
