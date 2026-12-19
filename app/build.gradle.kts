@@ -11,10 +11,20 @@ plugins {
  * Whether a release keystore is configured.
  *
  * The release build must never fall back to `debugConfig`: its `androiddebugkey`/`android`
- * credentials are public. A missing key is only an error when a release artifact is packaged.
+ * credentials are public. A missing or invalid key is only an error when a release artifact is
+ * packaged. The keystore path must point at an existing file and every signing credential must
+ * be non-blank, so a bad path fails through the explicit guard below instead of AGP signing
+ * validation. The same definition drives the signing config and the packaging guard.
  */
 val releaseKeyAvailable: Boolean
-    get() = (System.getenv("NOX_RELEASE_KEYSTORE") ?: "").isNotBlank()
+    get() {
+        val keystorePath = System.getenv("NOX_RELEASE_KEYSTORE") ?: ""
+        return keystorePath.isNotBlank() &&
+            file(keystorePath).isFile() &&
+            !System.getenv("NOX_RELEASE_STORE_PASSWORD").isNullOrBlank() &&
+            !System.getenv("NOX_RELEASE_KEY_ALIAS").isNullOrBlank() &&
+            !System.getenv("NOX_RELEASE_KEY_PASSWORD").isNullOrBlank()
+    }
 
 android {
     namespace = "com.onlasdan.nox"
@@ -63,9 +73,8 @@ android {
         // identity, so an APK signed with a reproduced debug key installs as an update of this
         // app with access to its saved data.
         create("releaseConfig") {
-            val keystorePath = System.getenv("NOX_RELEASE_KEYSTORE") ?: ""
-            if (keystorePath.isNotBlank() && file(keystorePath).exists()) {
-                storeFile = file(keystorePath)
+            if (releaseKeyAvailable) {
+                storeFile = file(System.getenv("NOX_RELEASE_KEYSTORE"))
                 storePassword = System.getenv("NOX_RELEASE_STORE_PASSWORD") ?: ""
                 keyAlias = System.getenv("NOX_RELEASE_KEY_ALIAS") ?: ""
                 keyPassword = System.getenv("NOX_RELEASE_KEY_PASSWORD") ?: ""
@@ -166,7 +175,9 @@ tasks.matching { it.name == "packageRelease" || it.name == "packageReleaseBundle
     doFirst {
         if (!releaseKeyAvailable) {
             throw GradleException(
-                "NOX_RELEASE_KEYSTORE must point at the release keystore to build a release APK.",
+                "Release packaging requires NOX_RELEASE_KEYSTORE to point at an existing " +
+                    "keystore file and NOX_RELEASE_STORE_PASSWORD, NOX_RELEASE_KEY_ALIAS, " +
+                    "NOX_RELEASE_KEY_PASSWORD to be non-blank.",
             )
         }
     }

@@ -46,6 +46,17 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
+      - name: Release compile (secretless R8)
+        # D-06: exercise the release-only R8/minify path on every PR without a release key.
+        # packageRelease is deliberately not invoked; its guard still rejects packaging
+        # whenever the release key is missing or invalid.
+        env:
+          NOX_RELEASE_KEYSTORE: ""
+          NOX_RELEASE_STORE_PASSWORD: ""
+          NOX_RELEASE_KEY_ALIAS: ""
+          NOX_RELEASE_KEY_PASSWORD: ""
+        run: ./gradlew minifyReleaseWithR8 --stacktrace
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
