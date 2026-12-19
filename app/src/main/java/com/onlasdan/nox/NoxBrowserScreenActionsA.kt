@@ -71,20 +71,22 @@ internal fun BrowserScreenActions.withNavigationBAActions(
 @Composable
 internal fun BrowserScreenActions.withNavigationBBAActions(viewModel: BrowserViewModel): BrowserScreenActions {
     val settings by viewModel.state.settings.collectAsStateWithLifecycle()
+    val homepageCurrent = stringResource(homepageModeLabelRes(settings.homepageMode))
+    val homepageOptions =
+        listOf(
+            stringResource(R.string.msg_homepage_default),
+            stringResource(R.string.msg_blank_page_title),
+            stringResource(R.string.bookmarks_title),
+            stringResource(R.string.msg_homepage_webpage),
+        )
     return copy(
         onReorderMenuItems = viewModel.menuSettingsHandler::reorderMenuItems,
         onSelectTabChip = viewModel.tabLifecycleHandler::selectTab,
         onOpenHomepagePicker = {
             viewModel.sheetHandler.pushSheet(
                 NoxSheet.HomepagePicker(
-                    current = stringResource(homepageModeLabelRes(settings.homepageMode)),
-                    options =
-                        listOf(
-                            stringResource(R.string.msg_homepage_default),
-                            stringResource(R.string.msg_blank_page_title),
-                            stringResource(R.string.bookmarks_title),
-                            stringResource(R.string.msg_homepage_webpage),
-                        ),
+                    current = homepageCurrent,
+                    options = homepageOptions,
                 ),
             )
         },
