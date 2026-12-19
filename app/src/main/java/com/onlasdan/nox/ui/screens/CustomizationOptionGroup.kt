@@ -140,7 +140,7 @@ private fun RowScope.CustomizationOptionButton(
         onCheckedChange = { args.onSelect(option.stored) },
         shapes = customizationOptionShapes(index = index, lastIndex = args.options.lastIndex),
         colors = customizationOptionColors(colors = colors),
-        modifier = customizationOptionModifier(args = args, option = option),
+        modifier = Modifier.weight(1f).customizationOptionModifier(args = args, option = option),
     ) {
         Text(
             text = stringResource(option.labelRes),
@@ -158,13 +158,11 @@ private fun RowScope.CustomizationOptionButton(
 /**
  * Returns the modifier of a connected option button, preserving its test tag.
  */
-private fun RowScope.customizationOptionModifier(
+private fun Modifier.customizationOptionModifier(
     args: CustomizationOptionGroupArgs,
     option: CustomizationOption,
 ): Modifier =
-    Modifier
-        .weight(1f)
-        .semantics { role = Role.RadioButton }
+    semantics { role = Role.RadioButton }
         .testTag("customize_${args.testTagKey}_${option.stored.lowercase()}")
 
 /**
