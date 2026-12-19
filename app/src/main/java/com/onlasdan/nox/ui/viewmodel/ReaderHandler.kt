@@ -40,7 +40,7 @@ internal class ReaderHandler(private val state: BrowserState) {
     private fun launchReaderMode(force: Boolean) {
         val tab = state.activeTab.value ?: return
         if (tab.isHomepage) {
-            state.showToast("Reader mode tersedia di halaman artikel.")
+            state.showToast(state.localizedString(R.string.msg_reader_available_article))
             return
         }
         state.collapsePillPanel()
@@ -97,7 +97,7 @@ internal class ReaderHandler(private val state: BrowserState) {
     public fun openViewSource() {
         val tab = state.activeTab.value ?: return
         if (tab.isHomepage) {
-            state.showToast("Sumber tidak tersedia di Homepage.")
+            state.showToast(state.localizedString(R.string.msg_view_source_unavailable))
             return
         }
         state.collapsePillPanel()
@@ -124,18 +124,20 @@ internal class ReaderHandler(private val state: BrowserState) {
         val text = capViewSourceForClipboard(html)
         val copied =
             runCatching {
-                clipboard.setPrimaryClip(ClipData.newPlainText("HTML Source", text))
+                clipboard.setPrimaryClip(
+                    ClipData.newPlainText(state.localizedString(R.string.msg_clipboard_html_source_label), text),
+                )
             }
         if (copied.isSuccess) {
             val message =
                 if (isViewSourceTruncated(html)) {
-                    context.getString(R.string.view_source_copied_truncated)
+                    state.localizedString(R.string.view_source_copied_truncated)
                 } else {
-                    "Sumber halaman disalin."
+                    state.localizedString(R.string.msg_view_source_copied)
                 }
             state.showToast(message)
         } else {
-            state.showToast("Gagal menyalin sumber halaman.")
+            state.showToast(state.localizedString(R.string.msg_view_source_copy_failed))
         }
     }
 }

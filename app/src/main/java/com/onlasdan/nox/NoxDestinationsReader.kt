@@ -138,7 +138,13 @@ internal fun ResourceSnifferDestination(viewModel: BrowserViewModel, navControll
         resources = sniffedResources,
         onBack = { navController.popBackStack() },
         onRescan = viewModel.snifferHandler::rescanSnifferForActiveTab,
-        onCopyUrl = { url -> viewModel.pageActionHandler.copyTextToClipboard(context, "URL media", url) },
+        onCopyUrl = { url ->
+            viewModel.pageActionHandler.copyTextToClipboard(
+                context,
+                viewModel.localizedString(R.string.msg_clipboard_media_url_label),
+                url,
+            )
+        },
         onDownloadResource = viewModel.snifferHandler::downloadSniffedResource,
         onPlayExternal = { item -> viewModel.mediaPlayerHandler.playMediaExternally(context, item) },
         onClear = viewModel.snifferHandler::clearSniffedResources,
@@ -154,7 +160,13 @@ internal fun NetworkLogDestination(viewModel: BrowserViewModel, navController: N
     com.onlasdan.nox.ui.screens.NetworkLogScreen(
         entries = networkLogs,
         onBack = { navController.popBackStack() },
-        onCopyUrl = { url -> viewModel.pageActionHandler.copyTextToClipboard(context, "URL", url) },
+        onCopyUrl = { url ->
+            viewModel.pageActionHandler.copyTextToClipboard(
+                context,
+                viewModel.localizedString(R.string.msg_clipboard_url_label),
+                url,
+            )
+        },
         onBlockDomain = { dom -> viewModel.adBlockingHandler.addCustomAdFilter("||$dom^") },
         onClear = viewModel.snifferHandler::clearNetworkLogs,
     )

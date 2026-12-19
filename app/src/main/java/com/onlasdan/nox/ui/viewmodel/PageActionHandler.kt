@@ -33,18 +33,20 @@ internal class PageActionHandler(
         val tab = state.activeTab.value
         val urlToShare = tab?.url?.takeIf { it.isNotBlank() && !tab.isHomepage } ?: "https://nox.browser"
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Nox URL", urlToShare))
-        state.showToast("Tautan disalin ke clipboard.")
+        clipboard.setPrimaryClip(
+            ClipData.newPlainText(state.localizedString(R.string.msg_clipboard_nox_url_label), urlToShare),
+        )
+        state.showToast(state.localizedString(R.string.msg_link_copied_clipboard))
 
         try {
             val sendIntent =
                 Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_SUBJECT, tab?.title ?: "Nox")
+                    putExtra(Intent.EXTRA_SUBJECT, tab?.title ?: state.localizedString(R.string.app_name))
                     putExtra(Intent.EXTRA_TEXT, urlToShare)
                 }
             val chooser =
-                Intent.createChooser(sendIntent, "Bagikan tautan").apply {
+                Intent.createChooser(sendIntent, state.localizedString(R.string.action_share_link)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             context.startActivity(chooser)
@@ -59,12 +61,12 @@ internal class PageActionHandler(
     public fun printActivePage(activity: Activity) {
         val tab = state.activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            state.showToast("Buka halaman web terlebih dahulu untuk mencetak.")
+            state.showToast(state.localizedString(R.string.msg_print_no_page))
             return
         }
         val started = state.webViewPool?.printPage(tab.id, activity) == true
         if (!started) {
-            state.showToast("Layanan cetak tidak tersedia untuk halaman ini.")
+            state.showToast(state.localizedString(R.string.msg_print_unavailable))
         }
     }
 
@@ -75,7 +77,7 @@ internal class PageActionHandler(
     public fun openActivePageExternally(context: Context) {
         val tab = state.activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            state.showToast(TOAST_OPEN_PAGE_FIRST)
+            state.showToast(state.localizedString(TOAST_OPEN_PAGE_FIRST))
             return
         }
         val opened =
@@ -85,13 +87,13 @@ internal class PageActionHandler(
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                 context.startActivity(
-                    Intent.createChooser(intent, "Buka dengan").apply {
+                    Intent.createChooser(intent, state.localizedString(R.string.msg_open_with)).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     },
                 )
             }.isSuccess
         if (!opened) {
-            state.showToast("Tidak ada aplikasi eksternal untuk membuka tautan.")
+            state.showToast(state.localizedString(R.string.msg_no_external_app_open_link))
         }
     }
 
@@ -103,7 +105,7 @@ internal class PageActionHandler(
         val tab =
             state.activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() && !it.url.startsWith("file://") }
         if (tab == null) {
-            state.showToast("Buka halaman web terlebih dahulu untuk menerjemahkan.")
+            state.showToast(state.localizedString(R.string.msg_translate_no_page))
             return
         }
         state.scope.launch {
@@ -111,7 +113,11 @@ internal class PageActionHandler(
         }
         val encoded = URLEncoder.encode(tab.url, CHARSET_UTF_8)
         val translateUrl = "https://translate.google.com/translate?sl=auto&tl=$targetLang&u=$encoded"
-        tabAddressHandler.loadUrlInTab(tab.id, translateUrl, "Translate: ${tab.title}")
+        tabAddressHandler.loadUrlInTab(
+            tab.id,
+            translateUrl,
+            state.localizedString(R.string.msg_translate_tab_title, tab.title),
+        )
         state.collapsePillPanel()
         state.navigateEventMutable.value = NoxRoute.Browser
     }
@@ -123,17 +129,17 @@ internal class PageActionHandler(
     public fun addActivePageToHomeScreen(context: Context) {
         val tab = state.activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            state.showToast(TOAST_OPEN_PAGE_FIRST)
+            state.showToast(state.localizedString(TOAST_OPEN_PAGE_FIRST))
             return
         }
         if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
-            state.showToast("Launcher tidak mendukung pin pintasan.")
+            state.showToast(state.localizedString(R.string.msg_shortcut_pin_unsupported))
             return
         }
         val shortcut = buildHomeScreenShortcut(context, tab)
         markExternalLaunch(context as? Activity)
         ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
-        state.showToast("Permintaan pintasan dikirim ke layar utama.")
+        state.showToast(state.localizedString(R.string.msg_shortcut_pin_requested))
     }
 
     /**
@@ -166,7 +172,7 @@ internal class PageActionHandler(
     ) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText(label, text))
-        state.showToast("$label disalin.")
+        state.showToast(state.localizedString(R.string.msg_clipboard_copied, label))
     }
 
     /**
@@ -177,7 +183,7 @@ internal class PageActionHandler(
         val encoded = URLEncoder.encode(url, CHARSET_UTF_8)
         tabOpenHandler.openOrSwitchToUrl(
             url = "https://safebrowsing.google.com/safebrowsing/report_badware/?url=$encoded",
-            title = "Report Abuse",
+            title = state.localizedString(R.string.msg_report_abuse_title),
             forceNewTab = true,
         )
     }

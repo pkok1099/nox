@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.checkedCount
 import com.onlasdan.nox.ui.state.NoxRoute
@@ -70,7 +71,13 @@ internal class ClearDataHandler(
             state.cacheHandler.refreshCacheSize(delayMs = 150L)
         }
         if (mode.notify) {
-            state.showToast("Data terhapus: ${selection.checkedCount()} item.")
+            state.showToast(
+                state.localizedQuantityString(
+                    R.plurals.msg_clear_data_done,
+                    selection.checkedCount(),
+                    selection.checkedCount(),
+                ),
+            )
         }
     }
 
@@ -117,9 +124,10 @@ internal class ClearDataHandler(
         }
         val msg =
             if (previousMb >= MIN_CACHE_FREED_MB) {
-                String.format(Locale.US, "Cache cleared (%.2f MB freed).", previousMb)
+                val freed = String.format(Locale.US, "%.2f", previousMb)
+                state.localizedString(R.string.msg_cache_cleared_mb, freed)
             } else {
-                "Cache cleared."
+                state.localizedString(R.string.msg_cache_cleared)
             }
         state.showToast(msg)
     }
@@ -147,6 +155,6 @@ internal class ClearDataHandler(
             state.repository.saveTabs(emptyList())
         }
         state.navigateEventMutable.value = NoxRoute.Browser
-        state.showToast("Semua tab ditutup, data dihapus.")
+        state.showToast(state.localizedString(R.string.msg_all_tabs_closed_data_cleared))
     }
 }

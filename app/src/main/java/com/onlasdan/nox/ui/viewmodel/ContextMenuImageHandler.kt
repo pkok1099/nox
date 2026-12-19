@@ -2,9 +2,16 @@ package com.onlasdan.nox.ui.viewmodel
 
 import android.content.Context
 import android.content.Intent
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
 import java.net.URLEncoder
+
+/** Ad-filter actions used when marking an image or link host as an ad. */
+internal data class ContextMenuAdActions(
+    val addCustomAdFilter: (String) -> Unit,
+    val startMarkAsAd: () -> Unit,
+)
 
 internal fun shareRawText(
     context: Context,
@@ -35,9 +42,9 @@ internal fun shareRawText(
 internal class ContextMenuImageHandler(
     private val openOrSwitchToUrl: (String, String?, Boolean) -> Unit,
     private val onDownloadRequested: (String, String, String, String) -> Unit,
-    private val addCustomAdFilter: (String) -> Unit,
-    private val startMarkAsAd: () -> Unit,
+    private val adActions: ContextMenuAdActions,
     private val copyTextToClipboard: (Context, String, String) -> Unit,
+    private val feedback: ContextMenuFeedback,
 ) {
     /**
      * Searches the web by an image url.
@@ -47,7 +54,7 @@ internal class ContextMenuImageHandler(
         val enc = URLEncoder.encode(img, CHARSET_UTF_8)
         openOrSwitchToUrl(
             "https://lens.google.com/uploadbyurl?url=$enc",
-            "Search by image",
+            feedback.localize(R.string.msg_search_by_image),
             true,
         )
     }
@@ -63,7 +70,7 @@ internal class ContextMenuImageHandler(
         }
         when (actionId) {
             MENU_ACTION_VIEW_IMAGE, MENU_ACTION_PICTURE_MODE -> {
-                openOrSwitchToUrl(img, "Gambar", true)
+                openOrSwitchToUrl(img, feedback.localize(R.string.msg_image_title), true)
             }
 
             MENU_ACTION_DOWNLOAD_IMAGE, MENU_ACTION_SAVE_IMAGE -> {
@@ -84,9 +91,9 @@ internal class ContextMenuImageHandler(
     private fun markAdFromContextMenu(img: String?, link: String?) {
         val adHost = UrlHelper.extractDomain(img ?: link ?: "")
         if (adHost.isNotBlank()) {
-            addCustomAdFilter("||$adHost^")
+            adActions.addCustomAdFilter("||$adHost^")
         } else {
-            startMarkAsAd()
+            adActions.startMarkAsAd()
         }
     }
 
@@ -106,13 +113,13 @@ internal class ContextMenuImageHandler(
         when (actionId) {
             MENU_ACTION_COPY_IMAGE -> {
                 if (!img.isNullOrBlank()) {
-                    copyTextToClipboard(context, "URL gambar", img)
+                    copyTextToClipboard(context, feedback.localize(R.string.msg_clipboard_image_url_label), img)
                 }
             }
 
             MENU_ACTION_SHARE_IMAGE -> {
                 if (!img.isNullOrBlank()) {
-                    shareRawText(context, img, "Bagikan gambar")
+                    shareRawText(context, img, feedback.localize(R.string.msg_share_image_title))
                 }
             }
 

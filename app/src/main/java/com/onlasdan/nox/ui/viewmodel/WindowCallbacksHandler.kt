@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import androidx.core.content.ContextCompat
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingWebPermissionRequest
 import com.onlasdan.nox.webview.WebViewWindowCallbacks
@@ -27,7 +28,7 @@ internal class WindowCallbacksHandler(
         popupsMode: String,
     ) {
         if (popupsMode == "Blocked") {
-            state.showToast("Pop-up diblokir oleh pengaturan situs.")
+            state.showToast(state.localizedString(R.string.msg_popup_blocked))
             return
         }
         val clean = url.trim()
@@ -105,9 +106,9 @@ internal class WindowCallbacksHandler(
     override fun onRenderProcessGone(tabId: Long, didCrash: Boolean) {
         val msg =
             if (didCrash) {
-                "Proses halaman terhenti. Ketuk Muat ulang untuk memulihkan tab."
+                state.localizedString(R.string.msg_page_crashed)
             } else {
-                "Halaman dibersihkan sistem untuk menghemat memori. Ketuk Muat ulang."
+                state.localizedString(R.string.msg_page_freed_memory)
             }
         state.tabsMutable.value =
             state.tabsMutable.value.map { tab ->

@@ -1,10 +1,15 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.app.Application
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.BookmarkImportResult
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.readTextLimited
+import com.onlasdan.nox.i18n.AppLanguage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -15,9 +20,33 @@ private const val MAX_IMPORTED_TEXT_CHARS = 4 * 1024 * 1024
  * Reads and writes bookmark JSON snapshots for export and import.
  */
 internal class BookmarksJsonHandler(
+    private val application: Application,
     private val repository: NoxRepository,
     private val onToast: (String) -> Unit,
 ) {
+    private fun message(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage.localizedString(
+            base = application,
+            value = repository.settings.value.language,
+            id = resId,
+            args = args,
+        )
+
+    private fun plural(
+        @PluralsRes resId: Int,
+        quantity: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage
+            .wrap(
+                base = application,
+                value = repository.settings.value.language,
+            ).resources
+            .getQuantityString(resId, quantity, *args)
+
     /**
      * Writes the bookmarks snapshot json to a uri, or null on failure.
      * @param context the context for the content resolver.
@@ -74,28 +103,35 @@ internal class BookmarksJsonHandler(
      * @param result the import result, may be null.
      */
     public fun showBookmarkImportResult(result: BookmarkImportResult?) {
-        when {
-            result == null -> {
-                onToast("File JSON tidak dapat dibaca.")
+        val toastMessage =
+            when {
+                result == null -> message(R.string.msg_bookmark_import_unreadable)
+                result.invalidFormat -> message(R.string.msg_bookmark_import_invalid_format)
+                else -> message(R.string.msg_bookmark_import_complete, importSummary(result))
             }
-
-            result.invalidFormat -> {
-                onToast("Format file JSON bookmark tidak valid.")
-            }
-
-            else -> {
-                val parts =
-                    buildList {
-                        add("${result.added} ditambah")
-                        if (result.updatedTags > 0) {
-                            add("${result.updatedTags} tag diperbarui")
-                        }
-                        if (result.skippedDuplicates > 0) {
-                            add("${result.skippedDuplicates} duplikat dilewati")
-                        }
-                    }
-                onToast("Import selesai: ${parts.joinToString(", ")}.")
-            }
-        }
+        onToast(toastMessage)
     }
+
+    private fun importSummary(result: BookmarkImportResult): String =
+        buildList {
+            add(plural(R.plurals.msg_bookmark_import_added, result.added, result.added))
+            if (result.updatedTags > 0) {
+                add(
+                    plural(
+                        R.plurals.msg_bookmark_import_tags_updated,
+                        result.updatedTags,
+                        result.updatedTags,
+                    ),
+                )
+            }
+            if (result.skippedDuplicates > 0) {
+                add(
+                    plural(
+                        R.plurals.msg_bookmark_import_duplicates_skipped,
+                        result.skippedDuplicates,
+                        result.skippedDuplicates,
+                    ),
+                )
+            }
+        }.joinToString(", ")
 }

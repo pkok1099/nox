@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 import kotlinx.coroutines.launch
@@ -27,9 +28,9 @@ internal class NetworkSettingsHandler(private val state: BrowserState) {
         )
         state.showToast(
             if (enabled) {
-                "Proxy diaktifkan ($trimmedHost:$port)."
+                state.localizedString(R.string.msg_proxy_enabled, trimmedHost, port)
             } else {
-                "Proxy dimatikan."
+                state.localizedString(R.string.msg_proxy_disabled)
             },
         )
     }
@@ -42,15 +43,15 @@ internal class NetworkSettingsHandler(private val state: BrowserState) {
     private fun dnsSettingsMessage(provider: DnsProviderMode, updated: NoxSettings): String =
         when {
             provider == DnsProviderMode.SYSTEM -> {
-                "Menggunakan DNS sistem."
+                state.localizedString(R.string.msg_dns_system)
             }
 
             updated.proxyEnabled && updated.proxyHost.isNotBlank() -> {
-                "DNS ${provider.displayName} disimpan (In-app proxy masih aktif)."
+                state.localizedString(R.string.msg_dns_saved_proxy_active, provider.displayName)
             }
 
             else -> {
-                "Private DNS (${provider.displayName}) aktif."
+                state.localizedString(R.string.msg_private_dns_active, provider.displayName)
             }
         }
 
@@ -62,7 +63,7 @@ internal class NetworkSettingsHandler(private val state: BrowserState) {
     public fun applyDnsSettings(provider: DnsProviderMode, customUrl: String) {
         val cleanUrl = customUrl.trim()
         if (provider == DnsProviderMode.CUSTOM && !cleanUrl.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)) {
-            state.showToast("URL DoH kustom harus diawali https://")
+            state.showToast(state.localizedString(R.string.msg_doh_url_invalid))
             return
         }
         state.diagnosticsDohResolver.clearCache()

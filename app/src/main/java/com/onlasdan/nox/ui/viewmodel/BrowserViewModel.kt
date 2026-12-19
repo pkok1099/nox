@@ -6,14 +6,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.webview.WebViewCallbacks
 import kotlinx.coroutines.flow.StateFlow
 
-/** Duplicated string literals extracted as constants. */
-internal const val TOAST_OPEN_PAGE_FIRST = "Buka halaman web terlebih dahulu."
-internal const val TOAST_ADDED_TO_FAVORITES = "Ditambahkan ke Favorit."
-internal const val TOAST_ENCRYPTION_FAILED = "Gagal mengenkripsi, kata sandi tidak disimpan."
+/** Duplicated user-facing messages extracted as string resource ids. */
+@StringRes internal val TOAST_OPEN_PAGE_FIRST: Int = R.string.msg_open_page_first
+
+@StringRes internal val TOAST_ADDED_TO_FAVORITES: Int = R.string.msg_added_to_favorites
+
+@StringRes internal val TOAST_ENCRYPTION_FAILED: Int = R.string.msg_encryption_failed
 internal const val CHARSET_UTF_8 = "UTF-8"
 
 /** Shared with the download handlers in this package. */
@@ -145,6 +148,12 @@ public class BrowserViewModel(
     /** The browser state. */
     internal val state: BrowserState = BrowserState(application, repository, viewModelScope)
 
+    private val contextMenuFeedback: ContextMenuFeedback =
+        ContextMenuFeedback(
+            localize = { resId -> state.localizedString(resId) },
+            toast = { resId -> state.showToast(state.localizedString(resId)) },
+        )
+
     /** Whether the persisted settings have been loaded from DataStore. */
     public val settingsLoaded: StateFlow<Boolean> = repository.settingsLoaded
 
@@ -190,18 +199,24 @@ public class BrowserViewModel(
 
     /** The system download handler. */
     internal val systemDownloadHandler: SystemDownloadHandler =
-        SystemDownloadHandler(state.repository, state.scope, state::showToast)
+        SystemDownloadHandler(state.application, state.repository, state.scope, state::showToast)
 
     /** The content callbacks handler. */
     internal val contentCallbacksHandler: ContentCallbacksHandler =
         ContentCallbacksHandler(state, systemDownloadHandler, treeDownloadHandler)
 
     /** The dns test handler. */
-    internal val dnsTestHandler: DnsTestHandler = DnsTestHandler(state.diagnosticsDohResolver, state.scope)
+    internal val dnsTestHandler: DnsTestHandler =
+        DnsTestHandler(
+            state.application,
+            { state.settings.value.language },
+            state.diagnosticsDohResolver,
+            state.scope,
+        )
 
     /** The web dav sync handler. */
     internal val webDavSyncHandler: WebDavSyncHandler =
-        WebDavSyncHandler(state.repository, state.scope, state::showToast)
+        WebDavSyncHandler(state.application, state.repository, state.scope, state::showToast)
 
     /** The ad filter subscription handler. */
     internal val adFilterSubscriptionHandler: AdFilterSubscriptionHandler =
@@ -209,14 +224,19 @@ public class BrowserViewModel(
 
     /** The user script handler. */
     internal val userScriptHandler: UserScriptHandler =
-        UserScriptHandler(state.repository, state.scope, state::showToast)
+        UserScriptHandler(state.application, state.repository, state.scope, state::showToast)
 
     /** The bookmarks json handler. */
-    internal val bookmarksJsonHandler: BookmarksJsonHandler = BookmarksJsonHandler(state.repository, state::showToast)
+    internal val bookmarksJsonHandler: BookmarksJsonHandler =
+        BookmarksJsonHandler(state.application, state.repository, state::showToast)
 
     /** The media player handler. */
     internal val mediaPlayerHandler: MediaPlayerHandler =
-        MediaPlayerHandler({ state.settings.value.externalVideoPlayer }, state::showToast)
+        MediaPlayerHandler(
+            { resId -> state.localizedString(resId) },
+            { state.settings.value.externalVideoPlayer },
+            state::showToast,
+        )
 
     /** The local data refresh handler. */
     internal val localDataRefreshHandler: LocalDataRefreshHandler =
@@ -417,7 +437,7 @@ public class BrowserViewModel(
             state.tabNavigationWeb,
             { url, title, forceNewTab -> tabOpenHandler.openOrSwitchToUrl(url, title, forceNewTab) },
             pageActionHandler::copyTextToClipboard,
-            state::showToast,
+            contextMenuFeedback,
         )
 
     /** The context menu image handler. */
@@ -425,9 +445,12 @@ public class BrowserViewModel(
         ContextMenuImageHandler(
             { url, title, forceNewTab -> tabOpenHandler.openOrSwitchToUrl(url, title, forceNewTab) },
             contentCallbacksHandler::onDownloadRequested,
-            adBlockingHandler::addCustomAdFilter,
-            adBlockingHandler::startMarkAsAd,
+            ContextMenuAdActions(
+                adBlockingHandler::addCustomAdFilter,
+                adBlockingHandler::startMarkAsAd,
+            ),
             pageActionHandler::copyTextToClipboard,
+            contextMenuFeedback,
         )
 
     /** The context menu page handler. */
@@ -450,7 +473,7 @@ public class BrowserViewModel(
                     contextMenuImageHandler.handleImageContextMenuAction(context, actionId, target)
                 },
             ),
-            state::showToast,
+            contextMenuFeedback,
         )
 
     /** The page lifecycle handler. */

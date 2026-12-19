@@ -1,7 +1,11 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.app.Application
+import androidx.annotation.StringRes
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.i18n.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,10 +24,22 @@ private const val MAX_USER_SCRIPT_BYTES = 5 * 1024 * 1024
  * Saves, refreshes and deletes user scripts, and owns the updating flag.
  */
 internal class UserScriptHandler(
+    private val application: Application,
     private val repository: NoxRepository,
     private val scope: CoroutineScope,
     private val onToast: (String) -> Unit,
 ) {
+    private fun message(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage.localizedString(
+            base = application,
+            value = repository.settings.value.language,
+            id = resId,
+            args = args,
+        )
+
     private val _isUpdatingScripts = MutableStateFlow(false)
 
     /**
@@ -43,13 +59,13 @@ internal class UserScriptHandler(
                 _isUpdatingScripts.value = false
                 if (fetched != null) {
                     repository.saveUserScript(script.copy(code = fetched, updatedAt = System.currentTimeMillis()))
-                    onToast("Script \"${script.name}\" diunduh & disimpan.")
+                    onToast(message(R.string.msg_script_downloaded_and_saved, script.name))
                 } else {
-                    onToast("Gagal mengunduh script dari URL.")
+                    onToast(message(R.string.msg_script_download_failed))
                 }
             } else {
                 repository.saveUserScript(script)
-                onToast("Script \"${script.name}\" disimpan.")
+                onToast(message(R.string.msg_script_saved, script.name))
             }
         }
     }
@@ -101,9 +117,9 @@ internal class UserScriptHandler(
             _isUpdatingScripts.value = false
             onToast(
                 if (all.isEmpty()) {
-                    "Tidak ada script dengan URL sumber."
+                    message(R.string.msg_no_script_with_source)
                 } else {
-                    "Script diperbarui: $ok/${all.size}."
+                    message(R.string.msg_scripts_updated, ok, all.size)
                 },
             )
         }

@@ -1,5 +1,8 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.app.Application
+import androidx.annotation.StringRes
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.BackupCrypto
 import com.onlasdan.nox.data.local.BackupCryptoError
 import com.onlasdan.nox.data.local.BackupCryptoException
@@ -8,6 +11,7 @@ import com.onlasdan.nox.data.local.EnvelopeClass
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.network.WebDavSyncClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,11 +25,9 @@ import java.time.temporal.ChronoUnit
 
 /** A decrypted backup waiting for the user to confirm its import. */
 public data class PendingBackupConfirmation(
-    /** What the user is asked to confirm, in Indonesian. */
+    /** What the user is asked to confirm, localized for the current app language. */
     public val message: String,
 )
-
-private const val INVALID_BACKUP_FORMAT_MESSAGE = "Format backup tidak valid."
 
 private data class PendingImport(
     val payload: String,
@@ -152,13 +154,45 @@ internal suspend fun importFullBackup(
     }
 
 /**
+ * Exports the full backup payload for a WebDAV sync.
+ * @param repository the repository that builds the payload.
+ * @param draft the WebDAV sync settings draft.
+ */
+internal suspend fun exportWebDavPayload(repository: NoxRepository, draft: WebDavSyncSettings): String =
+    repository.exportFullBackupJson(
+        includeFavorites = draft.syncFavorites,
+        includeBookmarks = draft.syncBookmarks,
+        includeSettings = draft.syncSettings,
+        includeScripts = draft.syncScripts,
+        includeAdFilters = draft.syncAdFilters,
+        includeHistory = draft.syncHistory,
+        includeTabs = draft.syncTabs,
+        includeDownloads = draft.syncDownloads,
+        includeSavedPasswords = draft.syncSavedPasswords,
+        includeSavedPages = draft.syncSavedPages,
+        includeSearchHistory = draft.syncSearchHistory,
+    )
+
+/**
  * Uploads and downloads full backups over WebDAV and owns the syncing flag.
  */
 internal class WebDavSyncHandler(
+    private val application: Application,
     private val repository: NoxRepository,
     private val scope: CoroutineScope,
     private val onToast: (String) -> Unit,
 ) {
+    private fun text(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage.localizedString(
+            base = application,
+            value = repository.settings.value.language,
+            id = resId,
+            args = args,
+        )
+
     private val _isSyncingWebDav = MutableStateFlow(false)
 
     /**
@@ -180,7 +214,7 @@ internal class WebDavSyncHandler(
     private fun encryptWebDavPassword(plainPassword: String): String? =
         PasswordCrypto.encrypt(plainPassword).getOrElse {
             _isSyncingWebDav.value = false
-            onToast(TOAST_ENCRYPTION_FAILED)
+            onToast(text(TOAST_ENCRYPTION_FAILED))
             null
         }
 
@@ -213,25 +247,6 @@ internal class WebDavSyncHandler(
     }
 
     /**
-     * Exports the full backup payload for a WebDAV sync.
-     * @param draft the WebDAV sync settings draft.
-     */
-    private suspend fun exportWebDavPayload(draft: WebDavSyncSettings): String =
-        repository.exportFullBackupJson(
-            includeFavorites = draft.syncFavorites,
-            includeBookmarks = draft.syncBookmarks,
-            includeSettings = draft.syncSettings,
-            includeScripts = draft.syncScripts,
-            includeAdFilters = draft.syncAdFilters,
-            includeHistory = draft.syncHistory,
-            includeTabs = draft.syncTabs,
-            includeDownloads = draft.syncDownloads,
-            includeSavedPasswords = draft.syncSavedPasswords,
-            includeSavedPages = draft.syncSavedPages,
-            includeSearchHistory = draft.syncSearchHistory,
-        )
-
-    /**
      * Seals the payload for upload, or a failure when encryption is on but the
      * passphrase is below the entropy floor. The counter in the envelope is
      * one past the stored counter; the caller persists it only after the
@@ -247,7 +262,7 @@ internal class WebDavSyncHandler(
             val passphrase = PasswordCrypto.decrypt(draft.encryptedBackupPassphrase)
             if (!BackupCrypto.isPassphraseStrongEnough(passphrase)) {
                 return@withContext Result.failure(
-                    IllegalArgumentException("Passphrase enkripsi minimal 4 kata dan 8 karakter."),
+                    IllegalArgumentException(text(R.string.msg_backup_passphrase_too_weak)),
                 )
             }
             val deviceId = draft.backupDeviceId.ifBlank { BackupCrypto.newDeviceId() }
@@ -285,14 +300,17 @@ internal class WebDavSyncHandler(
         plainPassword: String,
         encrypted: String,
     ) {
-        val payload = exportWebDavPayload(draft)
+        val payload = exportWebDavPayload(repository, draft)
         val sealed = sealUploadPayload(draft, payload)
         val now = System.currentTimeMillis()
         if (sealed.isFailure) {
             persistWebDavSyncStatus(
                 draft,
                 encrypted,
-                "Gagal: ${sealed.exceptionOrNull()?.message ?: "enkripsi gagal."}",
+                text(
+                    R.string.msg_sync_failed_detail,
+                    sealed.exceptionOrNull()?.message ?: text(R.string.msg_backup_encryption_failed),
+                ),
                 now,
             )
             return
@@ -301,8 +319,8 @@ internal class WebDavSyncHandler(
         val res = uploadBackupToWebDav(draft, plainPassword, sealedUpload.body)
         val status =
             res.fold(
-                onSuccess = { "Unggah berhasil (HTTP $it)" },
-                onFailure = { "Gagal: ${it.message ?: "error"}" },
+                onSuccess = { text(R.string.msg_upload_success, it) },
+                onFailure = { text(R.string.msg_sync_failed_detail, it.message ?: text(R.string.msg_error_unknown)) },
             )
         val persistedDraft =
             if (res.isSuccess) {
@@ -331,9 +349,6 @@ internal class WebDavSyncHandler(
         }
     }
 
-    private suspend fun importWebDavBackup(raw: String, draft: WebDavSyncSettings): Result<String> =
-        importFullBackup(repository, raw, draft)
-
     /**
      * Opens a downloaded backup and imports it. The outcome status is null
      * when the decrypted backup needs the user's confirmation first; the
@@ -351,11 +366,11 @@ internal class WebDavSyncHandler(
         val status =
             when (envelopeClass) {
                 EnvelopeClass.TOO_LARGE -> {
-                    "Backup melebihi batas ukuran 32 MB. Unduhan ditolak."
+                    text(R.string.msg_backup_too_large)
                 }
 
                 EnvelopeClass.UNKNOWN_VERSION -> {
-                    "Versi envelope backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
+                    text(R.string.msg_backup_unknown_version)
                 }
 
                 EnvelopeClass.NOT_ENVELOPE -> {
@@ -371,10 +386,9 @@ internal class WebDavSyncHandler(
 
     private suspend fun importPlaintextBackup(raw: String, draft: WebDavSyncSettings): String {
         if (draft.encryptBackup) {
-            return "Server menyajikan backup tidak terenkripsi padahal enkripsi aktif. " +
-                "Unduhan ditolak; periksa server atau matikan enkripsi untuk mengimpor backup polos."
+            return text(R.string.msg_backup_plaintext_mismatch)
         }
-        return importWebDavBackup(raw, draft).getOrElse { INVALID_BACKUP_FORMAT_MESSAGE }
+        return importFullBackup(repository, raw, draft).getOrElse { text(R.string.msg_backup_invalid_format) }
     }
 
     private suspend fun openEnvelopeBackup(
@@ -384,19 +398,19 @@ internal class WebDavSyncHandler(
     ): DownloadOutcome {
         if (!draft.encryptBackup) {
             return DownloadOutcome(
-                "Backup ini terenkripsi. Aktifkan enkripsi dan isi passphrase untuk mengunduhnya.",
+                text(R.string.msg_backup_encrypted_need_enable),
                 draft,
             )
         }
         val passphrase = PasswordCrypto.decrypt(draft.encryptedBackupPassphrase)
         if (passphrase.isBlank()) {
-            return DownloadOutcome("Passphrase enkripsi belum diisi.", draft)
+            return DownloadOutcome(text(R.string.msg_backup_passphrase_missing), draft)
         }
         val decrypted =
             withContext(Dispatchers.IO) { BackupCrypto.decrypt(raw, passphrase) }
         return decrypted.fold(
             onSuccess = { handleDecryptedBackup(it, draft, encrypted) },
-            onFailure = { DownloadOutcome(decryptFailureMessage(it), draft) },
+            onFailure = { DownloadOutcome(text(decryptFailureMessageRes(it)), draft) },
         )
     }
 
@@ -416,8 +430,7 @@ internal class WebDavSyncHandler(
                 decrypted.payload,
                 draft,
                 encrypted,
-                "Backup ini format lama tanpa identitas (v1), jadi keasliannya tidak dapat " +
-                    "dipastikan. Tetap impor?",
+                text(R.string.msg_backup_legacy_confirm),
             )
             return DownloadOutcome(null, draft)
         }
@@ -427,19 +440,22 @@ internal class WebDavSyncHandler(
                 decrypted.payload,
                 draft,
                 encrypted,
-                "Backup ini tidak lebih baru dari yang terakhir dipulihkan " +
-                    "(dibuat ${decrypted.createdAt}, counter ${decrypted.counter} dari ${freshness.baseline}). " +
-                    "Tetap impor?",
+                text(
+                    R.string.msg_backup_not_newer_confirm,
+                    decrypted.createdAt,
+                    decrypted.counter,
+                    freshness.baseline,
+                ),
             )
             return DownloadOutcome(null, draft)
         }
-        val importResult = importWebDavBackup(decrypted.payload, draft)
+        val importResult = importFullBackup(repository, decrypted.payload, draft)
         return importResult.fold(
             onSuccess = { status ->
                 val updatedDraft = draftAfterBackupImport(draft, decrypted, imported = true)
                 val notedStatus =
                     if (freshness.isFirstFromWriter) {
-                        "$status (backup pertama dari perangkat penulis ini)"
+                        text(R.string.msg_backup_first_from_writer, status)
                     } else {
                         status
                     }
@@ -447,7 +463,7 @@ internal class WebDavSyncHandler(
             },
             onFailure = {
                 DownloadOutcome(
-                    INVALID_BACKUP_FORMAT_MESSAGE,
+                    text(R.string.msg_backup_invalid_format),
                     draftAfterBackupImport(draft, decrypted, imported = false),
                 )
             },
@@ -471,7 +487,9 @@ internal class WebDavSyncHandler(
         _pendingConfirmation.value = null
         scope.launch {
             val status =
-                importWebDavBackup(pending.payload, pending.draft).getOrElse { INVALID_BACKUP_FORMAT_MESSAGE }
+                importFullBackup(repository, pending.payload, pending.draft).getOrElse {
+                    text(R.string.msg_backup_invalid_format)
+                }
             persistWebDavSyncStatus(pending.draft, pending.encrypted, status)
         }
     }
@@ -482,7 +500,7 @@ internal class WebDavSyncHandler(
         pendingImport = null
         _pendingConfirmation.value = null
         scope.launch {
-            persistWebDavSyncStatus(pending.draft, pending.encrypted, "Impor backup dibatalkan.")
+            persistWebDavSyncStatus(pending.draft, pending.encrypted, text(R.string.msg_backup_import_cancelled))
         }
     }
 
@@ -507,7 +525,12 @@ internal class WebDavSyncHandler(
                 }
             },
             onFailure = { error ->
-                persistWebDavSyncStatus(draft, encrypted, "Gagal: ${error.message ?: "error"}", now)
+                persistWebDavSyncStatus(
+                    draft,
+                    encrypted,
+                    text(R.string.msg_sync_failed_detail, error.message ?: text(R.string.msg_error_unknown)),
+                    now,
+                )
             },
         )
     }
@@ -531,29 +554,13 @@ internal class WebDavSyncHandler(
     }
 }
 
-internal fun decryptFailureMessage(error: Throwable): String =
+@StringRes
+internal fun decryptFailureMessageRes(error: Throwable): Int =
     when ((error as? BackupCryptoException)?.error) {
-        BackupCryptoError.E_WRONG_PASSPHRASE -> {
-            "Passphrase salah. Backup tidak dapat dibuka."
-        }
-
-        BackupCryptoError.E_TAMPERED -> {
-            "Backup rusak atau telah diubah. Unduhan ditolak."
-        }
-
-        BackupCryptoError.E_UNKNOWN_SUITE -> {
-            "Parameter enkripsi backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
-        }
-
-        BackupCryptoError.E_UNKNOWN_VERSION -> {
-            "Versi envelope backup tidak dikenal. Perbarui aplikasi untuk mengimpornya."
-        }
-
-        BackupCryptoError.E_TOO_LARGE -> {
-            "Backup melebihi batas ukuran 32 MB. Unduhan ditolak."
-        }
-
-        null -> {
-            "Gagal membuka backup terenkripsi."
-        }
+        BackupCryptoError.E_WRONG_PASSPHRASE -> R.string.msg_backup_wrong_passphrase
+        BackupCryptoError.E_TAMPERED -> R.string.msg_backup_corrupted
+        BackupCryptoError.E_UNKNOWN_SUITE -> R.string.msg_backup_unknown_encryption
+        BackupCryptoError.E_UNKNOWN_VERSION -> R.string.msg_backup_unknown_version
+        BackupCryptoError.E_TOO_LARGE -> R.string.msg_backup_too_large
+        null -> R.string.msg_backup_open_failed
     }

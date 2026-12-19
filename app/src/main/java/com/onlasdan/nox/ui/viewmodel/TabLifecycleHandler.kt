@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.flow.map
@@ -72,9 +73,9 @@ internal class TabLifecycleHandler(
         state.pendingIncognitoMutable.value = next
         state.showToast(
             if (next) {
-                "Mode Incognito aktif · Tab baru tidak menyimpan cache & riwayat."
+                state.localizedString(R.string.msg_incognito_mode_on)
             } else {
-                "Mode Incognito dimatikan."
+                state.localizedString(R.string.msg_incognito_mode_off)
             },
         )
     }
@@ -152,10 +153,9 @@ internal class TabLifecycleHandler(
                 "https://$url"
             }
         val dom = UrlHelper.extractDomain(cleanUrl)
+        val title = dom.ifBlank { state.localizedString(R.string.sidebar_new_tab) }
         val newTab =
-            tabOpenHandler.newLoadingTab(
-                NewLoadingTabSpec(cleanUrl, dom.ifBlank { "Tab baru" }, dom, isIncognito),
-            )
+            tabOpenHandler.newLoadingTab(NewLoadingTabSpec(cleanUrl, title, dom, isIncognito))
         state.tabsMutable.value = state.tabsMutable.value + newTab
         state.activeTabIdMutable.value = newTab.id
         state.isEditingAddressMutable.value = false

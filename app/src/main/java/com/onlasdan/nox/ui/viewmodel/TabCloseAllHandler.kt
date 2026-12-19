@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.BrowserTab
 
 private const val CACHE_REFRESH_DELAY_MS = 150L
@@ -36,9 +37,9 @@ internal class TabCloseAllHandler(
     private fun showCloseAllTabsToast(hadIncognito: Boolean) {
         if (hadIncognito) {
             ui.refreshCacheSize(CACHE_REFRESH_DELAY_MS)
-            ui.showToast("Semua tab ditutup. Cache & riwayat Incognito dibersihkan.", false)
+            ui.showToast(ui.localize(R.string.msg_all_tabs_closed_incognito_cleared), false)
         } else {
-            ui.showToast("Semua tab ditutup.", false)
+            ui.showToast(ui.localize(R.string.msg_all_tabs_closed), false)
         }
     }
 
@@ -103,6 +104,6 @@ internal class TabCloseAllHandler(
         onClearClosedTabsUiState()
         state.onPersistTabs()
         ui.refreshCacheSize(CACHE_REFRESH_DELAY_MS)
-        ui.showToast("Semua tab Incognito ditutup. Cache & riwayat dibersihkan.", false)
+        ui.showToast(ui.localize(R.string.msg_all_incognito_tabs_closed), false)
     }
 }

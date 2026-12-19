@@ -1,10 +1,14 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.app.Application
 import android.app.DownloadManager
 import android.database.Cursor
 import android.os.Environment
+import androidx.annotation.StringRes
 import androidx.core.net.toUri
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.i18n.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -18,10 +22,22 @@ private const val DOWNLOAD_STATUS_POLL_DELAY_MS = 800L
  * Enqueues downloads with the system DownloadManager and polls their status.
  */
 internal class SystemDownloadHandler(
+    private val application: Application,
     private val repository: NoxRepository,
     private val scope: CoroutineScope,
     private val onToast: (String) -> Unit,
 ) {
+    private fun message(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage.localizedString(
+            base = application,
+            value = repository.settings.value.language,
+            id = resId,
+            args = args,
+        )
+
     /**
      * Reads the status and total bytes of a system download from its cursor.
      * @param cursor the download query cursor positioned at the row.
@@ -113,7 +129,7 @@ internal class SystemDownloadHandler(
             val req =
                 DownloadManager.Request(request.url.toUri()).apply {
                     setTitle(request.fileName)
-                    setDescription("Nox Download")
+                    setDescription(message(R.string.msg_download_notification_description))
                     setMimeType(request.mimeType)
                     if (request.userAgent.isNotBlank()) {
                         addRequestHeader(HTTP_HEADER_USER_AGENT, request.userAgent)
@@ -138,13 +154,13 @@ internal class SystemDownloadHandler(
         scope.launch {
             val rowId = repository.recordDownload(request.fileName, request.url, request.mimeType, sysId)
             if (sysId >= 0) {
-                onToast("Mengunduh ${request.fileName}")
+                onToast(message(R.string.msg_downloading_file, request.fileName))
                 withContext(Dispatchers.IO) {
                     pollDownloadUntilDone(dm, sysId, rowId)
                 }
             } else {
                 repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
-                onToast("Gagal memulai unduhan ${request.fileName}")
+                onToast(message(R.string.msg_download_failed_start, request.fileName))
             }
         }
     }

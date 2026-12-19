@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.state.NoxSheet
 import kotlinx.coroutines.launch
@@ -40,9 +41,9 @@ internal class UiModeHandler(
         state.navigateEventMutable.value = NoxRoute.Browser
         state.showToast(
             if (next) {
-                "Game mode aktif (layar penuh & tetap menyala)."
+                state.localizedString(R.string.msg_game_mode_on)
             } else {
-                "Game mode dimatikan."
+                state.localizedString(R.string.msg_game_mode_off)
             },
         )
     }

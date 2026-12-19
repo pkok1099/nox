@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.ReaderTheme
 import kotlinx.coroutines.launch
 
@@ -80,7 +81,7 @@ internal class AppearanceSettingsHandler(private val state: BrowserState) {
         state.scope.launch {
             state.repository.updateSettings { it.copy(uiFontScalePercent = next) }
         }
-        state.showToast("Ukuran font: $next%")
+        state.showToast(state.localizedString(R.string.msg_ui_font_size, next))
     }
 
     /**
@@ -117,9 +118,9 @@ internal class AppearanceSettingsHandler(private val state: BrowserState) {
         }
         state.showToast(
             if (css.isBlank()) {
-                "Custom CSS direset."
+                state.localizedString(R.string.msg_custom_css_reset)
             } else {
-                "Custom reader CSS disimpan."
+                state.localizedString(R.string.msg_custom_reader_css_saved)
             },
         )
     }

@@ -4,6 +4,7 @@ import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.DownloadEntity
 import com.onlasdan.nox.runQuietly
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +55,7 @@ internal class DownloadSettingsHandler(
             }
         }
         sheetHandler.popSheet()
-        state.showToast("Lokasi unduhan: $folderLabel")
+        state.showToast(state.localizedString(R.string.msg_download_location_set, folderLabel))
     }
 
     /**
@@ -75,13 +76,13 @@ internal class DownloadSettingsHandler(
      */
     public fun openDownloadedFile(context: Context, dl: DownloadEntity) {
         if (dl.systemDownloadId < 0) {
-            state.showToast("File ${dl.fileName} belum tersedia di penyimpanan.")
+            state.showToast(state.localizedString(R.string.msg_download_file_not_available, dl.fileName))
             return
         }
         val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val uri = runCatching { dm.getUriForDownloadedFile(dl.systemDownloadId) }.getOrNull()
         if (uri == null) {
-            state.showToast("File ${dl.fileName} tidak ditemukan atau belum selesai.")
+            state.showToast(state.localizedString(R.string.msg_download_file_not_found, dl.fileName))
             return
         }
         val opened =
@@ -94,7 +95,7 @@ internal class DownloadSettingsHandler(
                 context.startActivity(intent)
             }.isSuccess
         if (!opened) {
-            state.showToast("Tidak ada aplikasi untuk membuka ${dl.fileName}.")
+            state.showToast(state.localizedString(R.string.msg_download_no_app, dl.fileName))
         }
     }
 
@@ -110,9 +111,9 @@ internal class DownloadSettingsHandler(
                 state.repository.updateSettings { cfg ->
                     cfg.copy(customization = cfg.customization.copy(backgroundImagePath = savedPath))
                 }
-                state.showToast("Background diperbarui")
+                state.showToast(state.localizedString(R.string.msg_background_updated))
             } else {
-                state.showToast("Gagal memuat gambar")
+                state.showToast(state.localizedString(R.string.msg_background_load_failed))
             }
         }
     }
@@ -155,7 +156,7 @@ internal class DownloadSettingsHandler(
             state.repository.updateSettings { cfg ->
                 cfg.copy(customization = cfg.customization.copy(backgroundImagePath = ""))
             }
-            state.showToast("Background dihapus")
+            state.showToast(state.localizedString(R.string.msg_background_deleted))
         }
     }
 }

@@ -4,8 +4,11 @@ import android.app.Application
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.webkit.CookieManager
+import androidx.annotation.StringRes
 import androidx.core.net.toUri
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.i18n.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -40,6 +43,17 @@ internal class TreeDownloadHandler(
     private val scope: CoroutineScope,
     private val onToast: (String) -> Unit,
 ) {
+    private fun message(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage.localizedString(
+            base = application,
+            value = repository.settings.value.language,
+            id = resId,
+            args = args,
+        )
+
     /**
      * Opens an HTTP connection for a custom-folder download.
      * @param url the url to download.
@@ -142,14 +156,14 @@ internal class TreeDownloadHandler(
     public fun downloadToCustomFolder(request: DownloadRequest, treeUriStr: String) {
         scope.launch {
             val rowId = repository.recordDownload(request.fileName, request.url, request.mimeType, -1L)
-            onToast("Mengunduh ${request.fileName}")
+            onToast(message(R.string.msg_downloading_file, request.fileName))
             val bytesWritten = downloadToTreeDocument(request, treeUriStr)
             if (bytesWritten != null) {
                 repository.updateDownloadStatus(rowId, "Selesai", bytesWritten)
-                onToast("Selesai: ${request.fileName}")
+                onToast(message(R.string.msg_download_complete_file, request.fileName))
             } else {
                 repository.updateDownloadStatus(rowId, TOAST_PREFIX_FAILED, 0L)
-                onToast("Gagal menyimpan ${request.fileName} ke folder pilihan")
+                onToast(message(R.string.msg_download_save_failed, request.fileName))
             }
         }
     }

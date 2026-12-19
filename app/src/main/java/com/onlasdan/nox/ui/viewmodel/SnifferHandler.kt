@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NetworkLogEntry
 import com.onlasdan.nox.ui.state.SniffedResource
 
@@ -16,7 +17,7 @@ internal class SnifferHandler(
     public fun rescanSnifferForActiveTab() {
         val tabId = state.activeTabIdMutable.value ?: return
         state.webViewPool?.scanDomMediaForTab(tabId)
-        state.showToast("Memindai media pada halaman aktif…")
+        state.showToast(state.localizedString(R.string.msg_scanning_media))
     }
 
     /**

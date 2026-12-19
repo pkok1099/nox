@@ -186,7 +186,7 @@ internal fun RootBackHandler(
             onFinish()
         } else {
             lastRootBackPressMs.longValue = now
-            viewModel.toastManager.showToast("Tekan kembali sekali lagi untuk keluar")
+            viewModel.toastManager.showToast(viewModel.localizedString(R.string.msg_double_back_exit))
         }
     }
 }

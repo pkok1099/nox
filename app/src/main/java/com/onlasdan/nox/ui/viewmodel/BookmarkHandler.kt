@@ -2,6 +2,7 @@ package com.onlasdan.nox.ui.viewmodel
 
 import android.content.Context
 import android.net.Uri
+import com.onlasdan.nox.R
 import kotlinx.coroutines.launch
 
 /**
@@ -19,7 +20,7 @@ internal class BookmarkHandler(
     public fun addActiveTabToBookmarks(asFavorite: Boolean = false) {
         val tab = state.activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
-            state.showToast(TOAST_OPEN_PAGE_FIRST)
+            state.showToast(state.localizedString(TOAST_OPEN_PAGE_FIRST))
             return
         }
         state.scope.launch {
@@ -43,17 +44,17 @@ internal class BookmarkHandler(
         if (asFavorite) {
             state.showToast(
                 if (inserted) {
-                    TOAST_ADDED_TO_FAVORITES
+                    state.localizedString(TOAST_ADDED_TO_FAVORITES)
                 } else {
-                    "Sudah ada di Favorit."
+                    state.localizedString(R.string.msg_already_favorite)
                 },
             )
         } else {
             state.showToast(
                 if (inserted) {
-                    "Bookmark ditambahkan."
+                    state.localizedString(R.string.msg_bookmark_added)
                 } else {
-                    "Bookmark sudah tersimpan."
+                    state.localizedString(R.string.msg_bookmark_already_saved)
                 },
             )
         }
@@ -65,7 +66,7 @@ internal class BookmarkHandler(
     public fun toggleBookmarkForActiveTab() {
         val tab = state.activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
-            state.showToast(TOAST_OPEN_PAGE_FIRST)
+            state.showToast(state.localizedString(TOAST_OPEN_PAGE_FIRST))
             return
         }
         state.scope.launch {
@@ -77,9 +78,9 @@ internal class BookmarkHandler(
                 )
             state.showToast(
                 if (saved) {
-                    "Bookmark disimpan."
+                    state.localizedString(R.string.msg_bookmark_saved)
                 } else {
-                    "Bookmark dihapus."
+                    state.localizedString(R.string.msg_bookmark_deleted)
                 },
             )
         }
@@ -91,7 +92,7 @@ internal class BookmarkHandler(
     public fun toggleFavoriteForActiveTab() {
         val tab = state.activeTab.value ?: return
         if (tab.isHomepage || tab.url.isBlank()) {
-            state.showToast(TOAST_OPEN_PAGE_FIRST)
+            state.showToast(state.localizedString(TOAST_OPEN_PAGE_FIRST))
             return
         }
         state.scope.launch {
@@ -103,9 +104,9 @@ internal class BookmarkHandler(
                 )
             state.showToast(
                 if (isNowFavorite) {
-                    TOAST_ADDED_TO_FAVORITES
+                    state.localizedString(TOAST_ADDED_TO_FAVORITES)
                 } else {
-                    "Dihapus dari Favorit."
+                    state.localizedString(R.string.msg_removed_from_favorites)
                 },
             )
         }
@@ -121,9 +122,9 @@ internal class BookmarkHandler(
             state.repository.setBookmarkFavorite(id, isFavorite)
             state.showToast(
                 if (isFavorite) {
-                    TOAST_ADDED_TO_FAVORITES
+                    state.localizedString(TOAST_ADDED_TO_FAVORITES)
                 } else {
-                    "Dihapus dari Favorit."
+                    state.localizedString(R.string.msg_removed_from_favorites)
                 },
             )
         }
@@ -139,17 +140,17 @@ internal class BookmarkHandler(
     ) {
         val trimmed = rawUrl.trim()
         if (trimmed.isEmpty()) {
-            state.showToast("Masukkan alamat URL terlebih dahulu.")
+            state.showToast(state.localizedString(R.string.msg_bookmark_url_required))
             return
         }
         state.scope.launch {
             val inserted = state.repository.saveManualBookmark(title, trimmed, isFavorite)
             state.showToast(
                 when {
-                    inserted && isFavorite -> "URL favorit disimpan."
-                    inserted -> "Bookmark disimpan."
-                    isFavorite -> "Bookmark diperbarui sebagai Favorit."
-                    else -> "Bookmark diperbarui."
+                    inserted && isFavorite -> state.localizedString(R.string.msg_favorite_url_saved)
+                    inserted -> state.localizedString(R.string.msg_bookmark_saved)
+                    isFavorite -> state.localizedString(R.string.msg_bookmark_updated_as_favorite)
+                    else -> state.localizedString(R.string.msg_bookmark_updated)
                 },
             )
         }
@@ -165,9 +166,9 @@ internal class BookmarkHandler(
             state.repository.updateBookmarkTags(bookmarkId, tags)
             state.showToast(
                 if (tags.isEmpty()) {
-                    "Tag bookmark dihapus."
+                    state.localizedString(R.string.msg_bookmark_tags_cleared)
                 } else {
-                    "Tag bookmark diperbarui."
+                    state.localizedString(R.string.msg_bookmark_tags_updated)
                 },
             )
         }
@@ -181,13 +182,23 @@ internal class BookmarkHandler(
     public fun exportBookmarksToUri(context: Context, uri: Uri) {
         state.scope.launch {
             val exportedCount =
-                localDataRefreshHandler.withGlobalLoading("Mengekspor bookmark…") {
+                localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_exporting_bookmarks)) {
                     bookmarksJsonHandler.writeBookmarksJson(context, uri)
                 }
             when {
-                exportedCount == null -> state.showToast("Gagal mengekspor bookmark.")
-                exportedCount == 0 -> state.showToast("File cadangan dibuat (0 bookmark).")
-                else -> state.showToast("Berhasil mengekspor $exportedCount bookmark ke JSON.")
+                exportedCount == null -> {
+                    state.showToast(state.localizedString(R.string.msg_bookmark_export_failed))
+                }
+
+                exportedCount == 0 -> {
+                    state.showToast(state.localizedString(R.string.msg_bookmark_export_empty))
+                }
+
+                else -> {
+                    state.showToast(
+                        state.localizedQuantityString(R.plurals.msg_bookmarks_exported, exportedCount, exportedCount),
+                    )
+                }
             }
         }
     }
@@ -200,7 +211,7 @@ internal class BookmarkHandler(
     public fun importBookmarksFromUri(context: Context, uri: Uri) {
         state.scope.launch {
             val result =
-                localDataRefreshHandler.withGlobalLoading("Mengimpor bookmark…") {
+                localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_importing_bookmarks)) {
                     bookmarksJsonHandler.importBookmarksJsonText(
                         bookmarksJsonHandler.readTextFromUri(context, uri),
                     )

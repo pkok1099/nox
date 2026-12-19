@@ -4,6 +4,7 @@ import android.net.Uri
 import android.view.View
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.CustomVideoViewState
 import com.onlasdan.nox.ui.state.PendingFileChooserRequest
 import com.onlasdan.nox.ui.state.PendingPasswordSave
@@ -26,7 +27,7 @@ internal class InteractionCallbacksHandler(private val state: BrowserState) : We
                 cfg.copy(adBlockingEnabled = true, customCosmeticAdSelectors = map)
             }
         }
-        state.showToast("Elemen iklan disembunyikan ($cssSelector).")
+        state.showToast(state.localizedString(R.string.msg_ad_element_hidden, cssSelector))
     }
 
     override fun onPasswordFormSubmitted(

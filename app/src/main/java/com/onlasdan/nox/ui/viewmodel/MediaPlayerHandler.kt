@@ -3,6 +3,7 @@ package com.onlasdan.nox.ui.viewmodel
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.SniffedCategory
 import com.onlasdan.nox.ui.state.SniffedResource
 
@@ -10,6 +11,7 @@ import com.onlasdan.nox.ui.state.SniffedResource
  * Plays sniffed media with the preferred external player, or a chooser.
  */
 internal class MediaPlayerHandler(
+    private val localize: (Int) -> String,
     private val getExternalPlayerPref: () -> String,
     private val onToast: (String) -> Unit,
 ) {
@@ -62,7 +64,7 @@ internal class MediaPlayerHandler(
                 if (pkg != null) {
                     intent
                 } else {
-                    Intent.createChooser(intent, "Putar dengan").apply {
+                    Intent.createChooser(intent, localize(R.string.msg_play_with)).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                 },
@@ -87,11 +89,11 @@ internal class MediaPlayerHandler(
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             context.startActivity(
-                Intent.createChooser(fallback, "Putar dengan").apply {
+                Intent.createChooser(fallback, localize(R.string.msg_play_with)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 },
             )
-        }.onFailure { onToast("Tidak ada pemutar media eksternal.") }
+        }.onFailure { onToast(localize(R.string.msg_no_media_player)) }
     }
 
     /**
@@ -106,7 +108,7 @@ internal class MediaPlayerHandler(
         if (!ok && pkg != null) {
             playMediaFallback(context, item, mime)
         } else if (!ok) {
-            onToast("Tidak ada pemutar media eksternal.")
+            onToast(localize(R.string.msg_no_media_player))
         }
     }
 }

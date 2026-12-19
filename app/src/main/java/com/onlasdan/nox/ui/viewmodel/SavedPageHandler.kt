@@ -1,6 +1,7 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import android.net.Uri
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.SavedPageEntity
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.NoxRoute
@@ -21,7 +22,7 @@ internal class SavedPageHandler(
     public fun saveActivePageOffline() {
         val tab = state.activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            state.showToast("Buka halaman web terlebih dahulu untuk disimpan.")
+            state.showToast(state.localizedString(R.string.msg_saved_page_no_page))
             return
         }
         val dir = File(state.application.filesDir, "saved_pages").apply { mkdirs() }
@@ -48,10 +49,10 @@ internal class SavedPageHandler(
                     filePath = savedPath,
                     sizeBytes = file.length(),
                 )
-                state.showToast("Halaman disimpan untuk offline.")
+                state.showToast(state.localizedString(R.string.msg_page_saved_offline))
             }
         } else {
-            state.showToast("Gagal menyimpan halaman.")
+            state.showToast(state.localizedString(R.string.msg_page_save_failed))
         }
     }
 
@@ -62,7 +63,7 @@ internal class SavedPageHandler(
     public fun openSavedPageOffline(page: SavedPageEntity) {
         val file = File(page.filePath)
         if (!file.exists()) {
-            state.showToast("File arsip tidak ditemukan.")
+            state.showToast(state.localizedString(R.string.msg_archive_not_found))
             return
         }
         val fileUri = Uri.fromFile(file).toString()
@@ -83,7 +84,7 @@ internal class SavedPageHandler(
     public fun deleteSavedPage(page: SavedPageEntity) {
         state.scope.launch {
             state.repository.deleteSavedPage(page)
-            state.showToast("Halaman tersimpan dihapus.")
+            state.showToast(state.localizedString(R.string.msg_saved_page_deleted))
         }
     }
 

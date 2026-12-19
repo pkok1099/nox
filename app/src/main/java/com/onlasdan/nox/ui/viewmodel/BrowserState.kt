@@ -491,7 +491,7 @@ internal class BrowserState(
 
     internal val cacheHandler = CacheHandler(application, scope)
 
-    internal val tabInitialHandler = TabInitialHandler()
+    internal val tabInitialHandler = TabInitialHandler(application)
 
     internal val adBlockerRebuildHandler =
         AdBlockerRebuildHandler({ webViewPool }, activeAdRuleCountMutable)
@@ -499,7 +499,8 @@ internal class BrowserState(
     internal val morphSheetHandler =
         MorphSheetHandler(menuSheetAnchorMutable, menuLowerToHalfTriggerMutable, menuDismissTriggerMutable)
 
-    internal val siteAdBlockingHandler = SiteAdBlockingHandler(::showToast)
+    internal val siteAdBlockingHandler =
+        SiteAdBlockingHandler(application, { settings.value.language }, ::showToast)
 
     /**
      * The current active tab blocked count as a flow.
@@ -546,6 +547,7 @@ internal class BrowserState(
             },
             ::showToast,
             { cacheHandler.refreshCacheSize(delayMs = it) },
+            { resId -> localizedString(resId) },
         )
 
     internal val tabRestoreState =
@@ -572,12 +574,13 @@ internal class BrowserState(
 
     internal val localDataRefreshDeps =
         LocalDataRefreshDeps(
-            cacheHandler,
-            adBlockerRebuildHandler::rebuildAdBlocker,
-            { webViewPool },
-            ::showToast,
-            repository,
-            scope,
+            cacheHandler = cacheHandler,
+            rebuildAdBlocker = adBlockerRebuildHandler::rebuildAdBlocker,
+            getWebViewPool = { webViewPool },
+            onToast = ::showToast,
+            repository = repository,
+            scope = scope,
+            application = application,
         )
 
     internal fun nextTabId(): Long {

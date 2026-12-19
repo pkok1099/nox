@@ -4,8 +4,10 @@ import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.network.AdBlockerEngine
 import com.onlasdan.nox.runQuietly
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +26,17 @@ private const val ONE_WEEK_MILLIS = 7L * 24L * 60 * 60 * 1000
 private const val ONE_HOUR_MILLIS = 60L * 60 * 1000
 private const val FILTER_AUTO_UPDATE_INITIAL_DELAY_MS = 10_000L
 
+private fun isOnUnmeteredWifi(application: Application): Boolean {
+    val cm = application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    val network = cm?.activeNetwork
+    val caps = network?.let { cm.getNetworkCapabilities(it) }
+    val hasInternet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    val isUnmetered =
+        caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
+            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+    return hasInternet && isUnmetered
+}
+
 /**
  * Downloads and refreshes ad filter subscriptions, and owns the updating flag.
  */
@@ -39,6 +52,27 @@ internal class AdFilterSubscriptionHandler(
      * The current is updating filters as a flow.
      */
     public val isUpdatingFilters: StateFlow<Boolean> = _isUpdatingFilters.asStateFlow()
+
+    private fun message(
+        resId: Int,
+        quantity: Int? = null,
+        vararg args: Any,
+    ): String =
+        if (quantity == null) {
+            AppLanguage.localizedString(
+                base = application,
+                value = repository.settings.value.language,
+                id = resId,
+                args = args,
+            )
+        } else {
+            AppLanguage
+                .wrap(
+                    base = application,
+                    value = repository.settings.value.language,
+                ).resources
+                .getQuantityString(resId, quantity, *args)
+        }
 
     private val updateIntervalByLabel =
         mapOf(
@@ -65,9 +99,10 @@ internal class AdFilterSubscriptionHandler(
                     ),
                 )
                 repository.updateSettings { it.copy(adBlockingEnabled = true) }
-                onToast("$name dimuat ($count aturan).")
+                onToast(message(R.plurals.msg_ad_filter_loaded, count, name, count))
             }.onFailure { err ->
-                onToast("Gagal unduh filter: ${err.message ?: "error"}")
+                val fallback = message(R.string.msg_error_unknown)
+                onToast(message(R.string.msg_ad_filter_download_failed, null, err.message ?: fallback))
             }
     }
 
@@ -85,18 +120,6 @@ internal class AdFilterSubscriptionHandler(
             downloadAdFilterSubscription(name, url)
             _isUpdatingFilters.value = false
         }
-    }
-
-    private fun isOnUnmeteredWifi(): Boolean {
-        val cm =
-            application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        val network = cm?.activeNetwork
-        val caps = network?.let { cm.getNetworkCapabilities(it) }
-        val hasInternet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        val isUnmetered =
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true ||
-                caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
-        return hasInternet && isUnmetered
     }
 
     /**
@@ -134,7 +157,7 @@ internal class AdFilterSubscriptionHandler(
             val intervalMs = updateIntervalByLabel[cfg.scriptsUpdateInterval.lowercase()]
             if (intervalMs != null) {
                 val shouldAutoUpdate =
-                    cfg.adBlockingEnabled && !_isUpdatingFilters.value && isOnUnmeteredWifi()
+                    cfg.adBlockingEnabled && !_isUpdatingFilters.value && isOnUnmeteredWifi(application)
                 if (shouldAutoUpdate) {
                     refreshDueAdSubscriptions(intervalMs)
                 }
@@ -198,7 +221,7 @@ internal class AdFilterSubscriptionHandler(
                 repository.setLastFilterUpdateAt(System.currentTimeMillis())
             }
             _isUpdatingFilters.value = false
-            onToast("Filter diperbarui: $updatedCount/${list.size} daftar.")
+            onToast(message(R.plurals.msg_ad_filters_updated, list.size, updatedCount, list.size))
         }
     }
 }

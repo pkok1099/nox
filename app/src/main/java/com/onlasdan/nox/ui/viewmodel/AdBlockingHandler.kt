@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.flow.map
@@ -88,7 +89,7 @@ internal class AdBlockingHandler(
                 )
             }
         }
-        state.showToast("Filter ditambahkan: $clean")
+        state.showToast(state.localizedString(R.string.msg_ad_filter_added, clean))
     }
 
     /**
@@ -129,14 +130,14 @@ internal class AdBlockingHandler(
     public fun startMarkAsAd() {
         val tab = state.activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            state.showToast(TOAST_OPEN_PAGE_FIRST)
+            state.showToast(state.localizedString(TOAST_OPEN_PAGE_FIRST))
             return
         }
         state.collapsePillPanel()
         state.navigateEventMutable.value = NoxRoute.Browser
         val ok = state.webViewPool?.startMarkAsAdPicker(tab.id) == true
         if (ok) {
-            state.showToast("Ketuk elemen iklan pada halaman untuk disembunyikan.")
+            state.showToast(state.localizedString(R.string.msg_mark_ad_prompt))
         }
     }
 

@@ -3,6 +3,7 @@ package com.onlasdan.nox.ui.viewmodel
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
@@ -15,14 +16,14 @@ internal class ContextMenuLinkHandler(
     private val web: TabNavigationWeb,
     private val openOrSwitchToUrl: (String, String?, Boolean) -> Unit,
     private val copyTextToClipboard: (Context, String, String) -> Unit,
-    private val onToast: (String) -> Unit,
+    private val feedback: ContextMenuFeedback,
 ) {
     private fun openLinkInIncognitoTab(link: String) {
         val dom = UrlHelper.extractDomain(link)
         val incTab =
             BrowserTab(
                 id = state.nextTabId(),
-                title = dom.ifBlank { "Tab Incognito" },
+                title = dom.ifBlank { feedback.localize(R.string.msg_incognito_tab_title) },
                 url = link,
                 domain = dom,
                 isHomepage = false,
@@ -32,7 +33,7 @@ internal class ContextMenuLinkHandler(
         state.tabs.value = state.tabs.value + incTab
         state.activeTabId.value = incTab.id
         web.getWebViewPool()?.loadUrl(incTab, link, web.effectiveSettings())
-        onToast("Dibuka di tab Incognito.")
+        feedback.toast(R.string.msg_link_opened_incognito)
     }
 
     /**
@@ -54,7 +55,7 @@ internal class ContextMenuLinkHandler(
         state.tabs.value = state.tabs.value + bgTab
         web.getWebViewPool()?.loadUrl(bgTab, link, web.effectiveSettings())
         state.onPersistTabs()
-        onToast("Dibuka di tab latar belakang.")
+        feedback.toast(R.string.msg_link_opened_background)
     }
 
     /**
@@ -73,7 +74,7 @@ internal class ContextMenuLinkHandler(
                 context.startActivity(intent)
             }.isSuccess
         if (!opened) {
-            onToast("Tidak ada aplikasi untuk membuka tautan ini.")
+            feedback.toast(R.string.msg_no_app_open_link)
         }
     }
 
@@ -115,12 +116,16 @@ internal class ContextMenuLinkHandler(
         when (actionId) {
             MENU_ACTION_COPY_LINK -> {
                 if (!link.isNullOrBlank()) {
-                    copyTextToClipboard(context, "Tautan", link)
+                    copyTextToClipboard(context, feedback.localize(R.string.msg_clipboard_link_label), link)
                 }
             }
 
             MENU_ACTION_COPY_LINK_TEXT -> {
-                copyTextToClipboard(context, "Teks tautan", extraText ?: link.orEmpty())
+                copyTextToClipboard(
+                    context,
+                    feedback.localize(R.string.msg_clipboard_link_text_label),
+                    extraText ?: link.orEmpty(),
+                )
             }
         }
     }
