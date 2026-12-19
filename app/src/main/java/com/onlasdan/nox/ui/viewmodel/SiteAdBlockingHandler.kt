@@ -1,12 +1,31 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.app.Application
+import androidx.annotation.StringRes
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
+import com.onlasdan.nox.i18n.AppLanguage
 
 /**
  * Toggles the per-site ad blocking override in the settings.
  */
-internal class SiteAdBlockingHandler(private val onToast: (String) -> Unit) {
+internal class SiteAdBlockingHandler(
+    private val application: Application,
+    private val language: () -> String,
+    private val onToast: (String) -> Unit,
+) {
+    private fun message(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage.localizedString(
+            base = application,
+            value = language(),
+            id = resId,
+            args = args,
+        )
+
     /**
      * Toggles the ad blocking override of one site in the settings.
      * @param cfg the current settings.
@@ -30,12 +49,12 @@ internal class SiteAdBlockingHandler(private val onToast: (String) -> Unit) {
      * @param enabledAfter whether ad blocking is enabled after the toggle.
      */
     public fun showSiteAdBlockingToast(clean: String, enabledAfter: Boolean) {
-        onToast(
+        val resId =
             if (enabledAfter) {
-                "Pemblokir konten aktif untuk $clean."
+                R.string.msg_site_blocker_enabled
             } else {
-                "Pemblokir konten dijeda untuk $clean."
-            },
-        )
+                R.string.msg_site_blocker_paused
+            }
+        onToast(message(resId, clean))
     }
 }

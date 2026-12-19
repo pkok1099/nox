@@ -1,10 +1,15 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.app.Application
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.repository.LocalSyncResult
 import com.onlasdan.nox.data.repository.NoxRepository
+import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.ui.state.DnsTestState
 import com.onlasdan.nox.ui.state.GlobalLoadingState
 import com.onlasdan.nox.webview.WebViewPool
@@ -35,6 +40,7 @@ internal data class LocalDataRefreshDeps(
     val onToast: (String) -> Unit,
     val repository: NoxRepository,
     val scope: CoroutineScope,
+    val application: Application,
 )
 
 internal data class LocalDataRefreshFlows(
@@ -52,6 +58,29 @@ internal class LocalDataRefreshHandler(
     private val deps: LocalDataRefreshDeps,
     private val flows: LocalDataRefreshFlows,
 ) {
+    private fun text(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage.localizedString(
+            base = deps.application,
+            value = state.settings.value.language,
+            id = resId,
+            args = args,
+        )
+
+    private fun pluralText(
+        @PluralsRes resId: Int,
+        quantity: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage
+            .wrap(
+                base = deps.application,
+                value = state.settings.value.language,
+            ).resources
+            .getQuantityString(resId, quantity, *args)
+
     /**
      * Refreshes the caches after a local data sync and waits out the minimum duration.
      * @param startedAt the sync start timestamp.
@@ -74,15 +103,21 @@ internal class LocalDataRefreshHandler(
     public fun showLocalDataRefreshResult(scopeLabel: String, result: Result<LocalSyncResult>) {
         result
             .onSuccess { summary ->
-                val suffix =
+                val message =
                     if (summary.prunedMissingFiles > 0) {
-                        " (${summary.prunedMissingFiles} file hilang dibersihkan)"
+                        pluralText(
+                            R.plurals.msg_local_sync_done_pruned,
+                            summary.prunedMissingFiles,
+                            scopeLabel,
+                            summary.prunedMissingFiles,
+                        )
                     } else {
-                        ""
+                        text(R.string.msg_local_sync_done, scopeLabel)
                     }
-                deps.onToast("$scopeLabel tersinkron$suffix.")
+                deps.onToast(message)
             }.onFailure { err ->
-                deps.onToast("Gagal menyinkronkan $scopeLabel: ${err.message ?: "kesalahan"}")
+                val fallback = text(R.string.msg_error_unknown)
+                deps.onToast(text(R.string.msg_local_sync_failed, scopeLabel, err.message ?: fallback))
             }
     }
 
@@ -125,7 +160,7 @@ internal class LocalDataRefreshHandler(
                 syncingWebDav -> {
                     GlobalLoadingState(
                         isLoading = true,
-                        message = "Menyinkronkan WebDAV…",
+                        message = text(R.string.msg_loading_sync_webdav),
                         blocksInput = true,
                     )
                 }
@@ -133,7 +168,7 @@ internal class LocalDataRefreshHandler(
                 updatingFilters -> {
                     GlobalLoadingState(
                         isLoading = true,
-                        message = "Memperbarui daftar filter…",
+                        message = text(R.string.msg_loading_update_filters),
                         blocksInput = false,
                     )
                 }
@@ -141,7 +176,7 @@ internal class LocalDataRefreshHandler(
                 updatingScripts -> {
                     GlobalLoadingState(
                         isLoading = true,
-                        message = "Memperbarui userscript…",
+                        message = text(R.string.msg_loading_update_scripts),
                         blocksInput = false,
                     )
                 }
@@ -149,7 +184,7 @@ internal class LocalDataRefreshHandler(
                 refreshingLocal -> {
                     GlobalLoadingState(
                         isLoading = true,
-                        message = "Menyinkronkan data lokal…",
+                        message = text(R.string.msg_loading_sync_local),
                         blocksInput = false,
                     )
                 }
@@ -157,7 +192,7 @@ internal class LocalDataRefreshHandler(
                 dnsTest.isLoading -> {
                     GlobalLoadingState(
                         isLoading = true,
-                        message = "Menguji koneksi DNS…",
+                        message = text(R.string.msg_loading_test_dns),
                         blocksInput = false,
                     )
                 }
@@ -189,7 +224,7 @@ internal class LocalDataRefreshHandler(
      * Performs the refresh local data operation.
      * @param scopeLabel the scope label.
      */
-    public fun refreshLocalData(scopeLabel: String = "Data lokal") {
+    public fun refreshLocalData(scopeLabel: String = text(R.string.msg_scope_local_data)) {
         if (_isRefreshingLocalData.value) {
             return
         }

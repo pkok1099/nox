@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import kotlinx.coroutines.launch
 
 /**
@@ -22,7 +23,7 @@ internal class HistoryHandler(private val state: BrowserState) {
     public fun clearSearchHistory() {
         state.scope.launch {
             state.repository.clearSearchHistory()
-            state.showToast("Riwayat pencarian dihapus.")
+            state.showToast(state.localizedString(R.string.msg_search_history_cleared))
         }
     }
 
@@ -52,7 +53,7 @@ internal class HistoryHandler(private val state: BrowserState) {
     public fun deleteBookmark(id: Long) {
         state.scope.launch {
             state.repository.deleteBookmark(id)
-            state.showToast("Bookmark dihapus.")
+            state.showToast(state.localizedString(R.string.msg_bookmark_deleted))
         }
     }
 }

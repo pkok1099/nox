@@ -2,6 +2,7 @@ package com.onlasdan.nox.ui.viewmodel
 
 import android.content.Context
 import android.net.Uri
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
@@ -51,12 +52,12 @@ internal class BackupHandler(
         state.scope.launch {
             val encrypted = PasswordCrypto.encrypt(plainPassword).getOrNull()
             if (encrypted == null) {
-                state.showToast(TOAST_ENCRYPTION_FAILED)
+                state.showToast(state.localizedString(TOAST_ENCRYPTION_FAILED))
             } else {
                 state.repository.updateSettings { cfg ->
                     cfg.copy(webDavSync = draft.copy(encryptedPassword = encrypted))
                 }
-                state.showToast("Pengaturan WebDAV disimpan.")
+                state.showToast(state.localizedString(R.string.msg_webdav_settings_saved))
             }
         }
     }
@@ -74,7 +75,7 @@ internal class BackupHandler(
     ) {
         state.scope.launch {
             val ok =
-                localDataRefreshHandler.withGlobalLoading("Membuat backup penuh…") {
+                localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_backup_creating)) {
                     val json =
                         state.repository.exportFullBackupJson(
                             includeFavorites = selection.favorites,
@@ -98,9 +99,9 @@ internal class BackupHandler(
                 }
             state.showToast(
                 if (ok) {
-                    "Backup penuh berhasil diekspor."
+                    state.localizedString(R.string.msg_backup_exported)
                 } else {
-                    "Gagal mengekspor data."
+                    state.localizedString(R.string.msg_backup_export_failed)
                 },
             )
         }
@@ -120,7 +121,7 @@ internal class BackupHandler(
         state.scope.launch {
             var importedTabs = false
             val summary =
-                localDataRefreshHandler.withGlobalLoading("Memulihkan backup penuh…") {
+                localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_backup_restoring)) {
                     val raw =
                         withContext(Dispatchers.IO) {
                             runCatching {
@@ -131,7 +132,7 @@ internal class BackupHandler(
                             }.getOrNull()
                         }
                     if (raw.isNullOrBlank()) {
-                        "File backup tidak dapat dibaca."
+                        state.localizedString(R.string.msg_backup_unreadable)
                     } else {
                         runCatching {
                             state.repository.importFullBackupJson(
@@ -149,7 +150,7 @@ internal class BackupHandler(
                                 importSearchHistory = selection.searchHistory,
                             )
                         }.onSuccess { importedTabs = selection.tabs }
-                            .getOrElse { "File backup tidak valid." }
+                            .getOrElse { state.localizedString(R.string.msg_backup_invalid) }
                     }
                 }
             // Restored tabs live in the database; reload the in-memory tab
@@ -171,7 +172,7 @@ internal class BackupHandler(
     public fun importPasswordsCsvFromUri(context: Context, uri: Uri) {
         state.scope.launch {
             val count =
-                localDataRefreshHandler.withGlobalLoading("Mengimpor kata sandi…") {
+                localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_importing_passwords)) {
                     val raw = bookmarksJsonHandler.readTextFromUri(context, uri)
                     if (raw.isNullOrBlank()) {
                         null
@@ -180,9 +181,11 @@ internal class BackupHandler(
                     }
                 }
             if (count == null) {
-                state.showToast("File CSV tidak dapat dibaca.")
+                state.showToast(state.localizedString(R.string.msg_csv_unreadable))
             } else {
-                state.showToast("Import selesai: $count kata sandi ditambahkan.")
+                state.showToast(
+                    state.localizedQuantityString(R.plurals.msg_passwords_imported, count, count),
+                )
             }
         }
     }
@@ -195,7 +198,7 @@ internal class BackupHandler(
     public fun exportPasswordsCsvToUri(context: Context, uri: Uri) {
         state.scope.launch {
             val ok =
-                localDataRefreshHandler.withGlobalLoading("Mengekspor kata sandi…") {
+                localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_exporting_passwords)) {
                     val csv = state.repository.exportPasswordsCsv()
                     withContext(Dispatchers.IO) {
                         writeTextToUri(
@@ -206,9 +209,9 @@ internal class BackupHandler(
                 }
             state.showToast(
                 if (ok) {
-                    "CSV diekspor. Hapus file setelah dipakai."
+                    state.localizedString(R.string.msg_csv_exported)
                 } else {
-                    "Gagal mengekspor CSV."
+                    state.localizedString(R.string.msg_csv_export_failed)
                 },
             )
         }

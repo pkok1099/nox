@@ -122,7 +122,7 @@ internal fun handlePendingFileChooser(req: PendingFileChooserRequest, deps: File
         ) == PackageManager.PERMISSION_GRANTED
     val captureIntent = buildCaptureIntent(params, hasCameraPermission, deps)
     val chooser =
-        Intent.createChooser(baseIntent, "Pilih file").apply {
+        Intent.createChooser(baseIntent, deps.viewModel.localizedString(R.string.msg_file_chooser_title)).apply {
             if (captureIntent != null) {
                 putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(captureIntent))
             }
@@ -151,7 +151,9 @@ internal fun launchFileChooser(chooser: Intent, deps: FileChooserDeps) {
     }.onFailure {
         deps.captureUriState.value = null
         deps.viewModel.interactionCallbacksHandler.completeFileChooser(null)
-        deps.viewModel.toastManager.showToast("Pemilih file tidak tersedia di perangkat ini.")
+        deps.viewModel.toastManager.showToast(
+            deps.viewModel.localizedString(R.string.msg_file_chooser_unavailable),
+        )
     }
 }
 

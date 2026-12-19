@@ -3,12 +3,14 @@ package com.onlasdan.nox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.ui.screens.BrowserScreenActions
 import com.onlasdan.nox.ui.state.MorphSheet
 import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
+import com.onlasdan.nox.ui.viewmodel.homepageModeLabelRes
 
 @Composable
 internal fun BrowserScreenActions.withAddressActions(viewModel: BrowserViewModel): BrowserScreenActions =
@@ -69,14 +71,22 @@ internal fun BrowserScreenActions.withNavigationBAActions(
 @Composable
 internal fun BrowserScreenActions.withNavigationBBAActions(viewModel: BrowserViewModel): BrowserScreenActions {
     val settings by viewModel.state.settings.collectAsStateWithLifecycle()
+    val homepageCurrent = stringResource(homepageModeLabelRes(settings.homepageMode))
+    val homepageOptions =
+        listOf(
+            stringResource(R.string.msg_homepage_default),
+            stringResource(R.string.msg_blank_page_title),
+            stringResource(R.string.bookmarks_title),
+            stringResource(R.string.msg_homepage_webpage),
+        )
     return copy(
         onReorderMenuItems = viewModel.menuSettingsHandler::reorderMenuItems,
         onSelectTabChip = viewModel.tabLifecycleHandler::selectTab,
         onOpenHomepagePicker = {
             viewModel.sheetHandler.pushSheet(
                 NoxSheet.HomepagePicker(
-                    current = settings.homepageMode.label,
-                    options = listOf("Default", "Blank page", MENU_LABEL_BOOKMARKS, "Webpage"),
+                    current = homepageCurrent,
+                    options = homepageOptions,
                 ),
             )
         },

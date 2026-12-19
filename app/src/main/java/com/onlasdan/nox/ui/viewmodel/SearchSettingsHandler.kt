@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.HomepageMode
 import com.onlasdan.nox.data.model.SearchEngine
 import com.onlasdan.nox.data.model.UserAgentPreset
@@ -32,7 +33,7 @@ internal class SearchSettingsHandler(
     public fun addCustomUserAgent(nameAndUa: String) {
         val trimmed = nameAndUa.trim()
         if (trimmed.isEmpty()) {
-            state.showToast("Isi dulu user-agent kustom.")
+            state.showToast(state.localizedString(R.string.msg_custom_user_agent_required))
             return
         }
         val label = userAgentLabel(trimmed)
@@ -81,7 +82,7 @@ internal class SearchSettingsHandler(
         val cleanName = name.trim()
         val cleanUrl = urlTemplate.trim()
         if (cleanName.isEmpty()) {
-            state.showToast("Isi dulu nama mesin.")
+            state.showToast(state.localizedString(R.string.msg_search_engine_name_required))
             return
         }
         val template = cleanUrl.ifEmpty { "https://www.ecosia.org/search?q=%s" }
@@ -118,7 +119,12 @@ internal class SearchSettingsHandler(
      * @param label the label.
      */
     public fun selectHomepageMode(label: String) {
-        val mode = HomepageMode.entries.firstOrNull { it.label == label } ?: HomepageMode.DEFAULT
+        val mode =
+            HomepageMode.entries.firstOrNull { it.label == label }
+                ?: HomepageMode.entries.firstOrNull {
+                    state.localizedString(homepageModeLabelRes(it)) == label
+                }
+                ?: HomepageMode.DEFAULT
         state.scope.launch {
             state.repository.updateSettings { it.copy(homepageMode = mode) }
         }

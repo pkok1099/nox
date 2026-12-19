@@ -1,7 +1,15 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import android.content.Context
+import androidx.annotation.StringRes
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.WebContextMenuTarget
+
+/** Localized labels and resource-based toasts shared by the context-menu handlers. */
+internal data class ContextMenuFeedback(
+    val localize: (Int) -> String,
+    val toast: (Int) -> Unit,
+)
 
 internal data class ContextMenuPageActions(
     val reloadActiveTab: () -> Unit,
@@ -25,7 +33,7 @@ internal class ContextMenuPageHandler(
     private val web: TabNavigationWeb,
     private val actions: ContextMenuPageActions,
     private val dispatch: ContextMenuDispatch,
-    private val onToast: (String) -> Unit,
+    private val feedback: ContextMenuFeedback,
 ) {
     /**
      * Handles the page-level context menu actions.
@@ -51,7 +59,7 @@ internal class ContextMenuPageHandler(
 
             "select_text" -> {
                 web.getWebViewPool()?.enableNextNativeTextSelection()
-                onToast("Tahan teks pada halaman sekarang untuk memilih.")
+                feedback.toast(R.string.msg_hold_text_to_select)
             }
         }
     }
@@ -61,6 +69,14 @@ internal class ContextMenuPageHandler(
      * @param target the context menu target.
      * @param pageUrl the page url, may be null.
      */
+    private fun copyLabeled(
+        context: Context,
+        @StringRes labelRes: Int,
+        text: String,
+    ) {
+        actions.copyTextToClipboard(context, feedback.localize(labelRes), text)
+    }
+
     private fun contextMenuShareText(target: WebContextMenuTarget, pageUrl: String?): String =
         target.linkUrl ?: target.imageUrl ?: pageUrl.orEmpty()
 
@@ -80,18 +96,22 @@ internal class ContextMenuPageHandler(
         when (actionId) {
             "copy_page_url" -> {
                 if (!pageUrl.isNullOrBlank()) {
-                    actions.copyTextToClipboard(context, "URL halaman", pageUrl)
+                    copyLabeled(context, R.string.msg_clipboard_page_url_label, pageUrl)
                 }
             }
 
             "copy_text" -> {
                 if (!target.extraText.isNullOrBlank()) {
-                    actions.copyTextToClipboard(context, "Teks", target.extraText)
+                    copyLabeled(context, R.string.msg_clipboard_text_label, target.extraText)
                 }
             }
 
             "share" -> {
-                shareRawText(context, contextMenuShareText(target, pageUrl), "Bagikan")
+                shareRawText(
+                    context,
+                    contextMenuShareText(target, pageUrl),
+                    feedback.localize(R.string.msg_share_title),
+                )
             }
         }
     }

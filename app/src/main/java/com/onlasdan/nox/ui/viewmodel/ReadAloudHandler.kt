@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
 
@@ -18,7 +19,7 @@ internal class ReadAloudHandler(private val state: BrowserState) {
         }
         val tab = state.activeTab.value?.takeIf { !it.isHomepage && it.url.isNotBlank() }
         if (tab == null) {
-            state.showToast("Buka halaman artikel terlebih dahulu.")
+            state.showToast(state.localizedString(R.string.msg_read_aloud_no_page))
             return
         }
         state.collapsePillPanel()

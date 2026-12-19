@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.data.repository.NoxRepository
@@ -24,6 +25,7 @@ internal data class TabCloseUi(
     val removeTabMedia: (Long) -> Unit,
     val showToast: (String, Boolean) -> Unit,
     val refreshCacheSize: (Long) -> Unit,
+    val localize: (Int) -> String,
 )
 
 /**
@@ -109,9 +111,9 @@ internal class TabCloseHandler(
     private fun showCloseTabToast(target: BrowserTab) {
         if (target.isIncognito) {
             ui.refreshCacheSize(CACHE_REFRESH_DELAY_MS)
-            ui.showToast("Tab Incognito ditutup. Cache & riwayat dibersihkan.", false)
+            ui.showToast(ui.localize(R.string.msg_incognito_tab_closed), false)
         } else if (deps.showUndoCloseTabToast()) {
-            ui.showToast("Tab ditutup.", true)
+            ui.showToast(ui.localize(R.string.msg_tab_closed), true)
         }
     }
 

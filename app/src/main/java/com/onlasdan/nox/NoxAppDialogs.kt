@@ -14,6 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import com.onlasdan.nox.ui.state.CustomVideoViewState
@@ -27,20 +28,20 @@ internal fun PendingPopupDialog(viewModel: BrowserViewModel, pendingPopupRequest
     pendingPopupRequest?.let { popupReq ->
         AlertDialog(
             onDismissRequest = viewModel.windowCallbacksHandler::dismissPendingPopup,
-            title = { Text("Izinkan pop-up?") },
+            title = { Text(stringResource(R.string.msg_popup_dialog_title)) },
             text = {
                 Text(
-                    text = "Situs ingin membuka jendela baru:\n${popupReq.url}",
+                    text = stringResource(R.string.msg_popup_dialog_message, popupReq.url),
                 )
             },
             confirmButton = {
                 TextButton(onClick = viewModel.windowCallbacksHandler::approvePendingPopup) {
-                    Text("Buka di tab baru")
+                    Text(stringResource(R.string.msg_popup_dialog_allow))
                 }
             },
             dismissButton = {
                 TextButton(onClick = viewModel.windowCallbacksHandler::dismissPendingPopup) {
-                    Text("Blokir")
+                    Text(stringResource(R.string.msg_popup_dialog_block))
                 }
             },
         )
@@ -57,18 +58,18 @@ internal fun PendingExternalAppDialog(
     pendingExternalAppRequest?.let { appReq ->
         AlertDialog(
             onDismissRequest = viewModel.windowCallbacksHandler::dismissPendingExternalApp,
-            title = { Text("Buka aplikasi eksternal?") },
+            title = { Text(stringResource(R.string.msg_external_app_dialog_title)) },
             text = { ExternalAppDialogText(appReq.url) },
             confirmButton = {
                 TextButton(
                     onClick = { openExternalApp(appReq, context, viewModel) },
                 ) {
-                    Text("Buka")
+                    Text(stringResource(R.string.msg_dialog_open))
                 }
             },
             dismissButton = {
                 TextButton(onClick = viewModel.windowCallbacksHandler::dismissPendingExternalApp) {
-                    Text("Batal")
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
         )
@@ -78,7 +79,7 @@ internal fun PendingExternalAppDialog(
 /** The body text of the external-app confirmation dialog. */
 @Composable
 internal fun ExternalAppDialogText(url: String) {
-    Text(text = "Tautan ini ingin membuka aplikasi lain:\n$url")
+    Text(text = stringResource(R.string.msg_external_app_dialog_message, url))
 }
 
 /** Opens the pending external-app URL, dismissing the request first. */
@@ -97,7 +98,7 @@ internal fun openExternalApp(
         context.startActivity(intent)
     }.onFailure {
         viewModel.toastManager.showToast(
-            "Tidak ada aplikasi yang dapat membuka tautan ini.",
+            viewModel.localizedString(R.string.msg_no_app_open_link_dialog),
         )
     }
 }

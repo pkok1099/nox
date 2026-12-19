@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import kotlinx.coroutines.launch
 
 /**
@@ -26,9 +27,9 @@ internal class PasswordHandler(private val state: BrowserState) {
                     plainPassword = password,
                 )
             if (res.isSuccess) {
-                state.showToast("Kata sandi tersimpan aman.")
+                state.showToast(state.localizedString(R.string.msg_password_saved))
             } else {
-                state.showToast(TOAST_ENCRYPTION_FAILED)
+                state.showToast(state.localizedString(TOAST_ENCRYPTION_FAILED))
             }
         }
     }
@@ -95,7 +96,7 @@ internal class PasswordHandler(private val state: BrowserState) {
         val p = state.pendingPasswordSaveMutable.value ?: return
         state.pendingPasswordSaveMutable.value = null
         addNeverSavePasswordDomain(p.domain)
-        state.showToast("${p.domain} ditambahkan ke pengecualian.")
+        state.showToast(state.localizedString(R.string.msg_domain_added_exclusion, p.domain))
     }
 
     /**

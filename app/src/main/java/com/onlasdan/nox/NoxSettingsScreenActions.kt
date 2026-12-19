@@ -9,6 +9,7 @@ import com.onlasdan.nox.ui.screens.SettingsScreenActions
 import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
+import com.onlasdan.nox.ui.viewmodel.homepageModeLabelRes
 
 internal fun SettingsScreenActions.withTogglesAActions(
     viewModel: BrowserViewModel,
@@ -83,8 +84,14 @@ internal fun SettingsScreenActions.withNavigationCActions(
         onOpenHomepage = {
             viewModel.sheetHandler.pushSheet(
                 NoxSheet.HomepagePicker(
-                    current = settings.homepageMode.label,
-                    options = listOf("Default", "Blank page", MENU_LABEL_BOOKMARKS, "Webpage"),
+                    current = viewModel.localizedString(homepageModeLabelRes(settings.homepageMode)),
+                    options =
+                        listOf(
+                            viewModel.localizedString(R.string.msg_homepage_default),
+                            viewModel.localizedString(R.string.msg_blank_page_title),
+                            viewModel.localizedString(R.string.bookmarks_title),
+                            viewModel.localizedString(R.string.msg_homepage_webpage),
+                        ),
                 ),
             )
         },

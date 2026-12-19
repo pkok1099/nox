@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.BookmarkEntity
 import com.onlasdan.nox.data.local.HistoryEntity
 import com.onlasdan.nox.data.local.SearchHistoryEntity
@@ -94,7 +95,7 @@ internal class SuggestionHandler(
                                     title = tab.title,
                                     url = tab.url,
                                     domain = tab.domain,
-                                    sourceLabel = "Tab terbuka",
+                                    sourceLabel = state.localizedString(R.string.msg_suggestion_source_open_tabs),
                                     existingTabId = tab.id,
                                 ),
                             )
@@ -112,7 +113,7 @@ internal class SuggestionHandler(
                                     title = fav.title,
                                     url = fav.url,
                                     domain = fav.domain,
-                                    sourceLabel = "Favorit",
+                                    sourceLabel = state.localizedString(R.string.section_favorites),
                                 ),
                             )
                         }
@@ -129,7 +130,7 @@ internal class SuggestionHandler(
                                     title = b.title,
                                     url = b.url,
                                     domain = b.domain,
-                                    sourceLabel = "Bookmark",
+                                    sourceLabel = state.localizedString(R.string.bookmarks_bookmark),
                                 ),
                             )
                         }
@@ -146,7 +147,7 @@ internal class SuggestionHandler(
                                     title = h.title,
                                     url = h.url,
                                     domain = h.domain,
-                                    sourceLabel = "Riwayat",
+                                    sourceLabel = state.localizedString(R.string.history_title),
                                 ),
                             )
                         }
@@ -171,7 +172,10 @@ internal class SuggestionHandler(
                                         title = sh.query,
                                         url = searchUrl,
                                         domain = activeEngine.name,
-                                        sourceLabel = "Riwayat cari",
+                                        sourceLabel =
+                                            state.localizedString(
+                                                R.string.msg_suggestion_source_search_history,
+                                            ),
                                         isSearchQuery = true,
                                         queryText = "$shortcutPrefix${sh.query}",
                                     ),
@@ -190,7 +194,11 @@ internal class SuggestionHandler(
                                         title = normalized,
                                         url = searchUrl,
                                         domain = activeEngine.name,
-                                        sourceLabel = "Saran ${activeEngine.name}",
+                                        sourceLabel =
+                                            state.localizedString(
+                                                R.string.msg_suggestion_source_remote,
+                                                activeEngine.name,
+                                            ),
                                         isSearchQuery = true,
                                         queryText = "$shortcutPrefix$normalized",
                                         isRemoteSuggestion = true,
@@ -205,10 +213,15 @@ internal class SuggestionHandler(
                         result.add(
                             SuggestionItem(
                                 id = "search_now",
-                                title = "Cari \"$effectiveQuery\" di ${activeEngine.name}",
+                                title =
+                                    state.localizedString(
+                                        R.string.msg_suggestion_search_title,
+                                        effectiveQuery,
+                                        activeEngine.name,
+                                    ),
                                 url = directSearchUrl,
                                 domain = activeEngine.name,
-                                sourceLabel = "Mesin pencari",
+                                sourceLabel = state.localizedString(R.string.msg_suggestion_source_search_engine),
                                 isSearchQuery = true,
                                 queryText = "$shortcutPrefix$effectiveQuery",
                             ),

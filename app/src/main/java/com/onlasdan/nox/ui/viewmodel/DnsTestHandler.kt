@@ -1,6 +1,10 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.app.Application
+import androidx.annotation.StringRes
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.DnsProviderMode
+import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.network.DnsDiagnosticsResult
 import com.onlasdan.nox.network.DnsOverHttpsResolver
 import com.onlasdan.nox.ui.state.DnsTestState
@@ -16,9 +20,22 @@ import kotlinx.coroutines.withContext
  * Runs DNS resolution diagnostics and owns the DNS test state.
  */
 internal class DnsTestHandler(
+    private val application: Application,
+    private val language: () -> String,
     private val resolver: DnsOverHttpsResolver,
     private val scope: CoroutineScope,
 ) {
+    private fun message(
+        @StringRes resId: Int,
+        vararg args: Any,
+    ): String =
+        AppLanguage.localizedString(
+            base = application,
+            value = language(),
+            id = resId,
+            args = args,
+        )
+
     private val _dnsTestState = MutableStateFlow(DnsTestState())
 
     /**
@@ -60,7 +77,7 @@ internal class DnsTestHandler(
             isLoading = false,
             domain = domain,
             endpointLabel = provider.displayName,
-            error = err.message ?: "Gagal melakukan resolusi DNS.",
+            error = err.message ?: message(R.string.msg_dns_resolution_failed),
         )
 
     private fun applyDnsTestResult(
@@ -125,7 +142,7 @@ internal class DnsTestHandler(
     ) {
         val domain = normalizedDnsDomain(domainInput)
         if (domain.isEmpty()) {
-            _dnsTestState.value = DnsTestState(error = "Masukkan nama domain untuk diuji.")
+            _dnsTestState.value = DnsTestState(error = message(R.string.msg_dns_domain_required))
             return
         }
         val endpoint = provider.resolveEndpoint(customUrl)
@@ -133,7 +150,7 @@ internal class DnsTestHandler(
             _dnsTestState.value =
                 DnsTestState(
                     domain = domain,
-                    error = "URL DoH kustom harus diawali https://",
+                    error = message(R.string.msg_doh_url_invalid),
                 )
             return
         }

@@ -1,16 +1,30 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.app.Application
+import androidx.annotation.StringRes
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.TabEntity
 import com.onlasdan.nox.data.model.HomepageMode
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.repository.UrlHelper
+import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.ui.state.BrowserTab
 
 /**
  * Pure tab construction helpers: initial tabs for each homepage mode and
  * conversion of the current tabs into entities for persistence.
  */
-internal class TabInitialHandler {
+internal class TabInitialHandler(private val application: Application) {
+    private fun title(
+        @StringRes resId: Int,
+        cfg: NoxSettings,
+    ): String =
+        AppLanguage.localizedString(
+            base = application,
+            value = cfg.language,
+            id = resId,
+        )
+
     /**
      * Creates the initial tab for the webpage homepage mode.
      * @param id the tab id.
@@ -48,7 +62,7 @@ internal class TabInitialHandler {
     ): BrowserTab =
         BrowserTab(
             id = id,
-            title = "Blank page",
+            title = title(R.string.msg_blank_page_title, cfg),
             url = "about:blank",
             domain = "nox.",
             isHomepage = true,
@@ -71,9 +85,9 @@ internal class TabInitialHandler {
             id = id,
             title =
                 if (incognito) {
-                    "Tab Incognito"
+                    title(R.string.msg_incognito_tab_title, cfg)
                 } else {
-                    "Tab baru"
+                    title(R.string.sidebar_new_tab, cfg)
                 },
             url = "",
             domain = "nox.",
