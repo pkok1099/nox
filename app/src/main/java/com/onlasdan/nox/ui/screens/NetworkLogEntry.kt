@@ -19,10 +19,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NetworkLogEntry
 import com.onlasdan.nox.ui.theme.JetBrainsMono
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -87,13 +89,7 @@ private fun NetworkLogEntryCardMeta(entry: NetworkLogEntry, timeFmt: SimpleDateF
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = NETWORK_LOG_MODE_BLOCKED.takeIf { entry.blocked } ?: entry.method,
-            fontFamily = JetBrainsMono,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            color = colors.accentLabel.takeIf { entry.blocked } ?: colors.ink,
-        )
+        NetworkLogEntryMethodText(entry)
         Text(text = entry.resourceType, fontSize = 12.sp, color = colors.muted)
         Text(
             text = timeFmt.format(Date(entry.timestamp)),
@@ -104,6 +100,24 @@ private fun NetworkLogEntryCardMeta(entry: NetworkLogEntry, timeFmt: SimpleDateF
     }
 }
 
+/** Renders the method or blocked badge text of a network log entry card. */
+@Composable
+private fun NetworkLogEntryMethodText(entry: NetworkLogEntry) {
+    val colors = LocalNoxColors.current
+    Text(
+        text =
+            if (entry.blocked) {
+                stringResource(R.string.data_network_log_blocked_badge)
+            } else {
+                entry.method
+            },
+        fontFamily = JetBrainsMono,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        color = colors.accentLabel.takeIf { entry.blocked } ?: colors.ink,
+    )
+}
+
 /** Renders the block-domain button of a network log entry card. */
 @Composable
 private fun NetworkLogBlockButton(entry: NetworkLogEntry, onBlockDomain: (String) -> Unit) {
@@ -111,7 +125,7 @@ private fun NetworkLogBlockButton(entry: NetworkLogEntry, onBlockDomain: (String
     IconButton(onClick = { onBlockDomain(entry.domain) }, modifier = Modifier.size(44.dp)) {
         Icon(
             Icons.Outlined.Block,
-            contentDescription = "Blokir ${entry.domain}",
+            contentDescription = stringResource(R.string.data_network_log_block_domain, entry.domain),
             tint = colors.muted,
             modifier = Modifier.size(18.dp),
         )

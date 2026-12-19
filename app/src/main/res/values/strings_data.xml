@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ad blocking -->
+    <string name="data_adblocking_title">Ad blocking</string>
+    <string name="data_adblocking_refresh_filters">Perbarui filter</string>
+    <string name="data_adblocking_custom_filters_title">Filter kustom &amp; iklan ditandai</string>
+    <string name="data_adblocking_delete_filter">Hapus filter</string>
+    <string name="data_adblocking_delete_marked_ad">Hapus iklan ditandai</string>
+    <string name="data_adblocking_builtin_title">Aktifkan filter bawaan</string>
+    <plurals name="data_adblocking_builtin_subtitle">
+        <item quantity="one">Blokir iklan &amp; pelacak umum (%1$d aturan)</item>
+        <item quantity="other">Blokir iklan &amp; pelacak umum (%1$d aturan)</item>
+    </plurals>
+    <string name="data_adblocking_mark_as_ad_title">Tandai sebagai iklan (pilih elemen di halaman)</string>
+    <string name="data_adblocking_mark_as_ad_subtitle">Ketuk langsung elemen iklan pada tab aktif untuk menyembunyikannya</string>
+    <string name="data_adblocking_delete_subscription">Hapus langganan</string>
+    <plurals name="data_adblocking_subscription_meta">
+        <item quantity="one">%1$d aturan · %2$s</item>
+        <item quantity="other">%1$d aturan · %2$s</item>
+    </plurals>
+    <string name="data_adblocking_add_subscription_title">Tambah langganan filter</string>
+    <string name="data_adblocking_download_and_save">Unduh &amp; Simpan</string>
+    <string name="data_adblocking_default_list_name">Daftar kustom</string>
+    <string name="data_adblocking_list_name_label">Nama daftar</string>
+    <string name="data_adblocking_list_url_label">URL (.txt Adblock Plus / hosts)</string>
+    <string name="data_adblocking_subscriptions_title">Langganan filter (Adblock Plus)</string>
+    <string name="data_adblocking_add_url">+ Tambah URL</string>
+    <string name="data_adblocking_downloading_filters">Mengunduh daftar filter…</string>
+    <string name="data_adblocking_preset_added">✓ %1$s</string>
+    <string name="data_adblocking_preset_add">+ %1$s</string>
+    <string name="data_timestamp_never_updated">Belum diperbarui</string>
+
+    <!-- Bookmarks -->
+    <string name="data_bookmarks_more_options">Opsi bookmark lainnya</string>
+    <string name="data_bookmarks_edit_tags">Edit tag bookmark</string>
+    <string name="data_bookmarks_filter_tag">#%1$s (%2$d)</string>
+    <string name="data_bookmarks_filter_untagged">Tanpa tag (%1$d)</string>
+    <string name="data_bookmarks_empty_title">Belum ada bookmark</string>
+    <string name="data_bookmarks_empty_filtered_title">Tidak ada bookmark di filter ini</string>
+    <string name="data_bookmarks_empty_hint">Simpan halaman lewat ikon bookmark atau Import JSON.</string>
+    <string name="data_bookmarks_empty_filtered_hint">Pilih filter lain atau tambahkan tag ke bookmark.</string>
+    <string name="data_bookmarks_show_all">Tampilkan semua</string>
+    <string name="data_bookmark_tag_editor_title">Tag bookmark</string>
+    <string name="data_bookmarks_tag_editor_quick_pick">Pilih cepat</string>
+    <string name="data_bookmarks_tag_editor_input_label">Pisahkan dengan koma</string>
+    <string name="data_bookmarks_tag_editor_input_placeholder">mis. Kerja, Referensi</string>
+    <string name="data_bookmarks_tag_label">#%1$s</string>
+    <string name="data_tag_preset_work">Kerja</string>
+    <string name="data_tag_preset_study">Belajar</string>
+    <string name="data_tag_preset_news">Berita</string>
+    <string name="data_tag_preset_reference">Referensi</string>
+    <string name="data_tag_preset_entertainment">Hiburan</string>
+    <string name="data_tag_preset_shopping">Belanja</string>
+
+    <!-- Clear data -->
+    <string name="data_clear_data_intro">Pilih data yang akan dihapus dari perangkat ini.</string>
+    <string name="data_clear_data_confirm">OK</string>
+
+    <!-- Downloads -->
+    <string name="data_downloads_system">Sistem</string>
+    <string name="data_downloads_location">Lokasi: %1$s</string>
+    <string name="data_downloads_empty_title">Belum ada unduhan</string>
+    <string name="data_downloads_empty_hint">File yang diunduh dari halaman web akan tampil di sini.</string>
+    <string name="data_download_status_failed">Gagal</string>
+    <string name="data_download_status_paused">Dijeda</string>
+    <string name="data_download_status_downloading">Mengunduh</string>
+
+    <!-- History -->
+    <string name="data_history_today">Hari ini</string>
+    <string name="data_history_yesterday">Kemarin</string>
+    <string name="data_history_last_week">7 hari terakhir</string>
+    <string name="data_history_older">Lebih lama</string>
+    <string name="data_history_search_placeholder">Cari riwayat…</string>
+    <string name="data_history_delete_entry">Hapus entri</string>
+
+    <!-- Network log -->
+    <string name="data_network_log_title">Log jaringan (%1$d)</string>
+    <string name="data_network_log_clear">Bersihkan log</string>
+    <string name="data_network_log_filter_placeholder">Filter domain atau URL…</string>
+    <string name="data_network_log_empty_title">Log jaringan kosong</string>
+    <string name="data_network_log_empty_hint">Permintaan HTTP/HTTPS dari tab aktif akan tercatat di sini secara langsung.</string>
+    <string name="data_network_log_filter_blocked">Diblokir (%1$d)</string>
+    <string name="data_network_log_filter_script">Script/API</string>
+    <string name="data_network_log_filter_media">Media</string>
+    <string name="data_network_log_block_domain">Blokir %1$s</string>
+    <string name="data_network_log_blocked_badge">DIBLOKIR</string>
+
+    <!-- Password manager -->
+    <string name="data_password_manager_title">Manajer kata sandi</string>
+    <string name="data_vault_offer_to_save_title">Tawarkan untuk menyimpan kata sandi</string>
+    <string name="data_vault_offer_to_save_subtitle">Terenkripsi lokal dengan Android Keystore (AES-GCM)</string>
+
+    <!-- Resource sniffer -->
+    <string name="data_sniffer_title">Resource sniffer (%1$d)</string>
+    <string name="data_sniffer_rescan">Pindai ulang media</string>
+    <string name="data_sniffer_clear">Bersihkan daftar</string>
+    <string name="data_sniffer_category_count">%1$s (%2$d)</string>
+    <string name="data_sniffer_category_video">Video</string>
+    <string name="data_sniffer_category_audio">Audio</string>
+    <string name="data_sniffer_category_image">Gambar</string>
+    <string name="data_sniffer_empty_title">Belum ada resource terdeteksi</string>
+    <string name="data_sniffer_empty_hint">Buka halaman berisi video, audio, atau gambar lalu ketuk tombol pindai ulang.</string>
+
+    <!-- Saved pages -->
+    <string name="data_saved_pages_title">Halaman tersimpan</string>
+    <string name="data_saved_pages_empty_title">Belum ada halaman tersimpan</string>
+    <string name="data_saved_pages_empty_hint">Gunakan aksi Save di Menu untuk menyimpan halaman web agar bisa dibaca offline.</string>
+    <string name="data_saved_pages_meta">%1$s · %2$d KB · %3$s</string>
+    <string name="data_saved_pages_delete">Hapus halaman tersimpan</string>
+
+    <!-- Scripts -->
+    <string name="data_scripts_title">Script</string>
+    <string name="data_scripts_update_button">PERBARUI</string>
+    <string name="data_scripts_updating">…</string>
+    <string name="data_scripts_add">Tambah userscript</string>
+    <string name="data_scripts_enable_title">Aktifkan script</string>
+    <string name="data_scripts_enable_subtitle">Jalankan userscript JavaScript yang cocok di setiap halaman</string>
+    <string name="data_scripts_delete">Hapus script</string>
+    <string name="data_scripts_match_meta">@match %1$s</string>
+    <string name="data_scripts_interval_daily">Setiap hari</string>
+    <string name="data_scripts_interval_three_days">Setiap 3 hari</string>
+    <string name="data_scripts_interval_weekly">Setiap minggu</string>
+    <string name="data_scripts_interval_manual">Manual</string>
+
+    <!-- Tools -->
+    <string name="data_tools_translate">Terjemahkan</string>
+    <string name="data_tools_translate_subtitle">Terjemahkan halaman aktif</string>
+    <string name="data_tools_view_source">Lihat sumber</string>
+    <string name="data_tools_read_aloud_active">Sedang membacakan…</string>
+    <string name="data_tools_read_aloud_subtitle">Bacakan artikel dengan TTS perangkat</string>
+    <string name="data_tools_show_images_on">Gambar dimuat</string>
+    <string name="data_tools_show_images_off">Gambar disembunyikan</string>
+    <string name="data_tools_resource_sniffer">Resource sniffer</string>
+    <string name="data_tools_resource_sniffer_subtitle">Deteksi video, audio, dan gambar</string>
+    <string name="data_tools_network_log">Log jaringan</string>
+    <string name="data_tools_network_log_subtitle">Catatan permintaan jaringan &amp; blokir iklan</string>
+    <string name="data_tools_mark_as_ad">Tandai sebagai iklan</string>
+    <string name="data_tools_mark_as_ad_subtitle">Pilih elemen di halaman untuk disembunyikan</string>
+    <plurals name="data_tools_scripts_active">
+        <item quantity="one">%1$d aktif</item>
+        <item quantity="other">%1$d aktif</item>
+    </plurals>
+    <plurals name="data_tools_adblocking_blocked">
+        <item quantity="one">%1$d diblokir sesi ini</item>
+        <item quantity="other">%1$d diblokir sesi ini</item>
+    </plurals>
+    <string name="data_status_inactive">Nonaktif</string>
+    <string name="data_tools_save_subtitle">Simpan halaman untuk dibaca offline</string>
+    <string name="data_tools_user_agent">User-agent</string>
+    <string name="data_tools_site_config_subtitle">Semua situs &amp; per situs</string>
+
+    <!-- WebDAV -->
+    <string name="data_webdav_title">Sinkronisasi &amp; Backup</string>
+    <string name="data_webdav_section_title">Sinkronisasi WebDAV</string>
+    <string name="data_webdav_save_config">Simpan pengaturan WebDAV</string>
+    <string name="data_webdav_status">Status: %1$s</string>
+    <string name="data_webdav_status_with_time">Status: %1$s · %2$s</string>
+    <string name="data_webdav_syncing">Menyinkronkan…</string>
+    <string name="data_webdav_upload">Unggah</string>
+    <string name="data_webdav_download">Unduh</string>
+    <string name="data_webdav_local_backup_title">Backup &amp; Restore Lokal</string>
+    <string name="data_webdav_local_backup_subtitle">Pilih jenis data yang disertakan dalam satu file JSON. Kata sandi tersimpan hanya dalam bentuk terenkripsi.</string>
+    <string name="data_webdav_ad_filters">Filter iklan</string>
+    <string name="data_webdav_saved_passwords">Kata sandi tersimpan</string>
+    <string name="data_webdav_search_history">Riwayat pencarian</string>
+    <string name="data_webdav_export_title">Ekspor data</string>
+    <string name="data_webdav_export_subtitle">Simpan bookmark, pengaturan, script, filter iklan</string>
+    <string name="data_webdav_import_title">Impor data</string>
+    <string name="data_webdav_import_subtitle">Pulihkan dari file backup JSON Nox</string>
+    <string name="data_webdav_e2e_title">Enkripsi ujung-ke-ujung (PQE)</string>
+    <string name="data_webdav_e2e_subtitle">ML-KEM-768 + AES-256-GCM, tanda tangan ML-DSA-65. Server hanya melihat ciphertext.</string>
+    <string name="data_webdav_passphrase_label">Passphrase enkripsi (min. 4 kata)</string>
+    <string name="data_webdav_show_passphrase">Tampilkan passphrase</string>
+    <string name="data_webdav_passphrase_hint">Minimal 4 kata dan 8 karakter. Passphrase ini satu-satunya kunci pemulihan; simpan salinan file backup di tempat offline sebagai cadangan kunci.</string>
+    <string name="data_webdav_url_label">Server URL WebDAV</string>
+    <string name="data_webdav_password_label">Kata sandi / token aplikasi</string>
+    <string name="data_webdav_show_password">Tampilkan password</string>
+    <string name="data_webdav_auto_sync_title">Sinkronisasi otomatis</string>
+    <string name="data_webdav_auto_sync_subtitle">Sinkronkan otomatis saat konfigurasi WebDAV terisi</string>
+    <string name="data_webdav_import_confirm_title">Impor backup?</string>
+</resources>

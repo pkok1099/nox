@@ -18,6 +18,8 @@ import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.components.NoxToggleSwitch
@@ -46,21 +48,21 @@ internal fun ToolsRowsA(
 ) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxRowItem(
-        title = "Find in page",
+        title = stringResource(R.string.find_in_page_hint),
         leadingIcon = Icons.Outlined.Search,
         onClick = onFindInPage,
         modifier = Modifier.testTag("tool_find_in_page"),
     )
     NoxRowItem(
-        title = "Translate",
-        subtitle = "Terjemahkan halaman aktif",
+        title = stringResource(R.string.data_tools_translate),
+        subtitle = stringResource(R.string.data_tools_translate_subtitle),
         value = settings.translateTargetLang.uppercase(),
         leadingIcon = Icons.Outlined.Translate,
         onClick = ext.actions.onOpenTranslate,
         modifier = Modifier.testTag("tool_translate"),
     )
     NoxRowItem(
-        title = "View source",
+        title = stringResource(R.string.data_tools_view_source),
         leadingIcon = Icons.Outlined.Code,
         onClick = onViewSource,
         modifier = Modifier.testTag("tool_view_source"),
@@ -83,7 +85,7 @@ internal fun ToolsRowsB(
         modifier = Modifier.testTag("tool_read_aloud"),
     )
     NoxRowItem(
-        title = "Reader mode",
+        title = stringResource(R.string.reader_mode_badge),
         leadingIcon = Icons.Outlined.Book,
         onClick = onReaderMode,
         modifier = Modifier.testTag("tool_reader_mode"),
@@ -107,28 +109,36 @@ private fun ShowImagesRow(showImages: Boolean, onToggleShowImages: () -> Unit) {
 }
 
 /** Returns the subtitle of the read-aloud row. */
+@Composable
 private fun readAloudSubtitle(isActive: Boolean): String =
-    "Sedang membacakan…".takeIf { isActive } ?: "Bacakan artikel dengan TTS perangkat"
+    stringResource(
+        R.string.data_tools_read_aloud_active.takeIf { isActive }
+            ?: R.string.data_tools_read_aloud_subtitle,
+    )
 
 /** Returns the subtitle of the show-images row. */
+@Composable
 private fun showImagesSubtitle(showImages: Boolean): String =
-    "Gambar dimuat".takeIf { showImages } ?: "Gambar disembunyikan"
+    stringResource(
+        R.string.data_tools_show_images_on.takeIf { showImages }
+            ?: R.string.data_tools_show_images_off,
+    )
 
 /** Renders the resource-sniffer and network-log rows of the tools screen. */
 @Composable
 internal fun ToolsRowsC() {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxRowItem(
-        title = "Resource sniffer",
-        subtitle = "Deteksi video, audio, dan gambar",
+        title = stringResource(R.string.data_tools_resource_sniffer),
+        subtitle = stringResource(R.string.data_tools_resource_sniffer_subtitle),
         value = countValueOrNull(ext.state.sniffedResources.size),
         leadingIcon = Icons.Outlined.Layers,
         onClick = ext.actions.onOpenResourceSniffer,
         modifier = Modifier.testTag("tool_resource_sniffer"),
     )
     NoxRowItem(
-        title = "Network log",
-        subtitle = "Catatan permintaan jaringan & blokir iklan",
+        title = stringResource(R.string.data_tools_network_log),
+        subtitle = stringResource(R.string.data_tools_network_log_subtitle),
         value = countValueOrNull(ext.state.networkLogs.size),
         leadingIcon = Icons.Outlined.Terminal,
         onClick = ext.actions.onOpenNetworkLog,

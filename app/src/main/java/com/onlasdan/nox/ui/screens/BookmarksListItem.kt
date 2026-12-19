@@ -15,8 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.BookmarkEntity
 import com.onlasdan.nox.data.local.tagList
 import com.onlasdan.nox.ui.components.NoxRowItem
@@ -92,7 +94,11 @@ private fun BookmarksFavoriteToggle(bookmark: BookmarkEntity) {
 private fun BookmarksFavoriteStar(bookmark: BookmarkEntity) {
     val colors = LocalNoxColors.current
     val starIcon = Icons.Filled.Star.takeIf { bookmark.isFavorite } ?: Icons.Outlined.StarOutline
-    val starDescription = "Hapus dari favorit".takeIf { bookmark.isFavorite } ?: "Jadikan favorit"
+    val starDescription =
+        stringResource(
+            R.string.bookmarks_remove_favorite.takeIf { bookmark.isFavorite }
+                ?: R.string.bookmarks_make_favorite,
+        )
     val starTint = colors.accent.takeIf { bookmark.isFavorite } ?: colors.muted
     Icon(
         imageVector = starIcon,
@@ -121,7 +127,7 @@ private fun BookmarksTagEditButton(
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Outlined.Label,
-            contentDescription = "Edit tag bookmark",
+            contentDescription = stringResource(R.string.data_bookmarks_edit_tags),
             tint =
                 if (itemTags.isNotEmpty()) {
                     colors.accentLabel
@@ -145,7 +151,7 @@ private fun BookmarksDeleteButton(bookmark: BookmarkEntity, state: BookmarksScre
     ) {
         Icon(
             imageVector = Icons.Outlined.DeleteOutline,
-            contentDescription = "Hapus bookmark",
+            contentDescription = stringResource(R.string.bookmarks_delete),
             tint = colors.muted,
             modifier = Modifier.size(20.dp),
         )

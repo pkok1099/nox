@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +41,7 @@ internal fun AdBlockingSubscriptionsList(state: AdBlockingScreenState, actions: 
 private fun AdBlockingSubscriptionCard(sub: AdFilterSubscriptionEntity, actions: AdBlockingScreenActions) {
     val colors = LocalNoxColors.current
     val activateLabel = stringResource(R.string.a11y_activate_item, sub.name)
+    val deleteLabel = stringResource(R.string.data_adblocking_delete_subscription)
     Surface(
         shape = RoundedCornerShape(4.dp),
         color = colors.softSurface,
@@ -56,7 +58,7 @@ private fun AdBlockingSubscriptionCard(sub: AdFilterSubscriptionEntity, actions:
                 onCheckedChange = { actions.onToggleSubscription(sub.id, it) },
                 modifier = Modifier.semantics { contentDescription = activateLabel },
             )
-            DeleteIconButton(description = "Hapus langganan") { actions.onDeleteSubscription(sub.id) }
+            DeleteIconButton(description = deleteLabel) { actions.onDeleteSubscription(sub.id) }
         }
     }
 }
@@ -67,8 +69,20 @@ private fun RowScope.AdBlockingSubscriptionTexts(sub: AdFilterSubscriptionEntity
     val colors = LocalNoxColors.current
     Column(modifier = Modifier.weight(1f)) {
         Text(sub.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink)
+        val updatedLabel =
+            if (sub.lastUpdatedAt <= 0L) {
+                stringResource(R.string.data_timestamp_never_updated)
+            } else {
+                formatTimestamp(sub.lastUpdatedAt)
+            }
         Text(
-            text = "${sub.ruleCount} aturan · ${formatTimestamp(sub.lastUpdatedAt)}",
+            text =
+                pluralStringResource(
+                    R.plurals.data_adblocking_subscription_meta,
+                    sub.ruleCount,
+                    sub.ruleCount,
+                    updatedLabel,
+                ),
             fontSize = 12.sp,
             color = colors.muted,
         )
@@ -84,13 +98,13 @@ internal fun AdBlockingAddSubscriptionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tambah Filter Subscription") },
+        title = { Text(stringResource(R.string.data_adblocking_add_subscription_title)) },
         text = { AdBlockingSubDialogFields(input.fields, input.onFieldsChange) },
         confirmButton = {
             AdBlockingSubDialogConfirmButton(input, onAddSubscription, onDismiss)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }
@@ -102,6 +116,7 @@ private fun AdBlockingSubDialogConfirmButton(
     onAddSubscription: (String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val defaultListName = stringResource(R.string.data_adblocking_default_list_name)
     TextButton(
         onClick = {
             if (input.fields.url
@@ -111,14 +126,14 @@ private fun AdBlockingSubDialogConfirmButton(
                 onAddSubscription(
                     input.fields.name
                         .trim()
-                        .ifBlank { "Custom List" },
+                        .ifBlank { defaultListName },
                     input.fields.url.trim(),
                 )
                 input.onFieldsChange(AdBlockingSubFields("", ""))
                 onDismiss()
             }
         },
-    ) { Text("Unduh & Simpan") }
+    ) { Text(stringResource(R.string.data_adblocking_download_and_save)) }
 }
 
 /** Renders the fields of the add-subscription dialog. */
@@ -128,14 +143,14 @@ private fun AdBlockingSubDialogFields(fields: AdBlockingSubFields, onFieldsChang
         OutlinedTextField(
             value = fields.name,
             onValueChange = { onFieldsChange(fields.copy(name = it)) },
-            label = { Text("Nama daftar") },
+            label = { Text(stringResource(R.string.data_adblocking_list_name_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = fields.url,
             onValueChange = { onFieldsChange(fields.copy(url = it)) },
-            label = { Text("URL (.txt Adblock Plus / hosts)") },
+            label = { Text(stringResource(R.string.data_adblocking_list_url_label)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )

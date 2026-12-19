@@ -105,8 +105,8 @@ private fun PasswordManagerToggles(
 @Composable
 private fun PasswordOfferRow(model: PasswordManagerModel) {
     NoxRowItem(
-        title = "Offer to save passwords",
-        subtitle = "Terenkripsi lokal dengan Android Keystore (AES-GCM)",
+        title = stringResource(R.string.data_vault_offer_to_save_title),
+        subtitle = stringResource(R.string.data_vault_offer_to_save_subtitle),
         showChevron = false,
         onClick = { model.actions.onToggleOfferToSave() },
         toggleChecked = model.offerToSave,

@@ -17,9 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.HistoryEntity
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.components.NoxRowItem
@@ -115,7 +117,7 @@ private fun HistoryListItemTrailing(item: HistoryEntity, state: HistoryScreenSta
         ) {
             Icon(
                 imageVector = Icons.Outlined.DeleteOutline,
-                contentDescription = "Hapus entri",
+                contentDescription = stringResource(R.string.data_history_delete_entry),
                 tint = colors.muted,
             )
         }

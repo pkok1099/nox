@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
@@ -87,7 +88,7 @@ private fun ColumnScope.ToolsBodyColumn(args: ToolsScreenArgs) {
 private fun ToolsRowsD(settings: NoxSettings) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxRowItem(
-        title = "Scripts",
+        title = stringResource(R.string.data_scripts_title),
         subtitle = scriptsSubtitle(settings.scriptsEnabled, ext.state.userScripts.count { it.enabled }),
         leadingIcon = Icons.Outlined.Code,
         onClick = ext.actions.onOpenScripts,
@@ -95,8 +96,8 @@ private fun ToolsRowsD(settings: NoxSettings) {
     )
     ToolsAdBlockingRow(settings, ext)
     NoxRowItem(
-        title = "Mark as ad",
-        subtitle = "Pilih elemen di halaman untuk disembunyikan",
+        title = stringResource(R.string.data_tools_mark_as_ad),
+        subtitle = stringResource(R.string.data_tools_mark_as_ad_subtitle),
         leadingIcon = Icons.Outlined.Block,
         onClick = ext.actions.onStartMarkAsAd,
         modifier = Modifier.testTag("tool_mark_as_ad"),
@@ -104,8 +105,13 @@ private fun ToolsRowsD(settings: NoxSettings) {
 }
 
 /** Returns the subtitle of the scripts row. */
+@Composable
 private fun scriptsSubtitle(scriptsEnabled: Boolean, activeCount: Int): String =
-    "$activeCount aktif".takeIf { scriptsEnabled } ?: "Nonaktif"
+    if (scriptsEnabled) {
+        pluralStringResource(R.plurals.data_tools_scripts_active, activeCount, activeCount)
+    } else {
+        stringResource(R.string.data_status_inactive)
+    }
 
 /** Renders the ad-blocking row of the tools screen. */
 @Composable
@@ -121,25 +127,36 @@ private fun ToolsAdBlockingRow(settings: NoxSettings, ext: com.onlasdan.nox.ui.s
 }
 
 /** Returns the subtitle of the ad-blocking row. */
+@Composable
 private fun adBlockingSubtitle(adBlockingEnabled: Boolean, blockedCount: Int): String =
-    "$blockedCount diblokir sesi ini".takeIf { adBlockingEnabled } ?: "Nonaktif"
+    if (adBlockingEnabled) {
+        pluralStringResource(R.plurals.data_tools_adblocking_blocked, blockedCount, blockedCount)
+    } else {
+        stringResource(R.string.data_status_inactive)
+    }
 
 /** Returns the value of the ad-blocking row. */
-private fun adBlockingValue(adBlockingEnabled: Boolean): String = "ON".takeIf { adBlockingEnabled } ?: "OFF"
+@Composable
+private fun adBlockingValue(adBlockingEnabled: Boolean): String =
+    if (adBlockingEnabled) {
+        stringResource(R.string.tabs_active_badge)
+    } else {
+        stringResource(R.string.data_status_inactive)
+    }
 
 /** Renders the save and saved-pages rows of the tools screen. */
 @Composable
 private fun ToolsRowsE() {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     NoxRowItem(
-        title = "Save",
-        subtitle = "Simpan halaman untuk dibaca offline",
+        title = stringResource(R.string.action_save),
+        subtitle = stringResource(R.string.data_tools_save_subtitle),
         leadingIcon = Icons.Outlined.Save,
         onClick = ext.actions.onSaveActivePageOffline,
         modifier = Modifier.testTag("tool_save_page"),
     )
     NoxRowItem(
-        title = "Saved pages",
+        title = stringResource(R.string.data_saved_pages_title),
         value = countValueOrNull(ext.state.savedPages.size),
         leadingIcon = Icons.Outlined.Bookmarks,
         onClick = ext.actions.onOpenSavedPages,
@@ -155,7 +172,7 @@ private fun ToolsRowsF(
     onOpenSiteConfig: () -> Unit,
 ) {
     NoxRowItem(
-        title = "User-agent",
+        title = stringResource(R.string.data_tools_user_agent),
         value = settings.userAgentName,
         leadingIcon = Icons.Outlined.Language,
         onClick = onOpenUserAgent,
@@ -163,7 +180,7 @@ private fun ToolsRowsF(
     )
     NoxRowItem(
         title = MENU_ITEM_SITE_CONFIGURATION,
-        subtitle = "All sites & per-situs",
+        subtitle = stringResource(R.string.data_tools_site_config_subtitle),
         leadingIcon = Icons.Outlined.Tune,
         onClick = onOpenSiteConfig,
         modifier = Modifier.testTag("tool_site_config"),

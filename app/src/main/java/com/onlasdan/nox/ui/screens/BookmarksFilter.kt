@@ -17,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.tagList
 
 /**
@@ -63,7 +65,7 @@ private fun LazyListScope.bookmarksFilterAllChip(state: BookmarksScreenState) {
         FilterChip(
             selected = state.selectedFilter.value == null,
             onClick = { state.selectedFilter.value = null },
-            label = { Text("Semua (${state.bookmarks.size})") },
+            label = { Text(stringResource(R.string.bookmarks_filter_all, state.bookmarks.size)) },
             modifier = Modifier.testTag("bookmark_filter_all"),
         )
     }
@@ -85,7 +87,7 @@ private fun LazyListScope.bookmarksFilterFavoritesChip(favoriteCount: Int, state
                             BOOKMARK_TAG_FAVORITES
                         }
                 },
-                label = { Text("Favorit ($favoriteCount)") },
+                label = { Text(stringResource(R.string.bookmarks_filter_favorites, favoriteCount)) },
                 modifier = Modifier.testTag("bookmark_filter_favorites"),
             )
         }
@@ -112,7 +114,7 @@ private fun BookmarksFilterTagChip(
                     tag
                 }
         },
-        label = { Text("#$tag ($count)") },
+        label = { Text(stringResource(R.string.data_bookmarks_filter_tag, tag, count)) },
         modifier = Modifier.testTag("bookmark_filter_tag_${tag.lowercase()}"),
     )
 }
@@ -133,7 +135,7 @@ private fun LazyListScope.bookmarksFilterUntaggedChip(untaggedCount: Int, state:
                             BOOKMARK_TAG_UNTAGGED
                         }
                 },
-                label = { Text("Tanpa tag ($untaggedCount)") },
+                label = { Text(stringResource(R.string.data_bookmarks_filter_untagged, untaggedCount)) },
                 modifier = Modifier.testTag("bookmark_filter_untagged"),
             )
         }

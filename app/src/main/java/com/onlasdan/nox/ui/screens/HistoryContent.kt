@@ -140,29 +140,25 @@ private fun historyDayStarts(now: Long): Triple<Long, Long, Long> {
 }
 
 /**
- * Returns the history bucket label for the given visit time.
- */
-private fun historyBucketLabel(visitedAt: Long, dayStarts: Triple<Long, Long, Long>): String =
-    when {
-        visitedAt >= dayStarts.first -> "Hari ini"
-        visitedAt >= dayStarts.second -> "Kemarin"
-        visitedAt >= dayStarts.third -> "7 hari terakhir"
-        else -> "Lebih lama"
-    }
-
-/**
  * Remembers the history grouped by time bucket.
  */
 @Composable
 private fun rememberGroupedHistory(displayedHistory: List<HistoryEntity>): List<Pair<String, List<HistoryEntity>>> {
+    val bucketLabels =
+        mapOf(
+            R.string.data_history_today to stringResource(R.string.data_history_today),
+            R.string.data_history_yesterday to stringResource(R.string.data_history_yesterday),
+            R.string.data_history_last_week to stringResource(R.string.data_history_last_week),
+            R.string.data_history_older to stringResource(R.string.data_history_older),
+        )
     val groupedHistory =
-        remember(displayedHistory) {
+        remember(displayedHistory, bucketLabels) {
             val now = System.currentTimeMillis()
             val dayStarts = historyDayStarts(now)
 
             val buckets = linkedMapOf<String, MutableList<HistoryEntity>>()
             for (item in displayedHistory) {
-                val label = historyBucketLabel(item.visitedAt, dayStarts)
+                val label = bucketLabels.getValue(historyBucketLabelRes(item.visitedAt, dayStarts))
                 buckets.getOrPut(label) { mutableListOf() }.add(item)
             }
             buckets.entries.map { it.key to it.value.toList() }
@@ -203,7 +199,7 @@ private fun ColumnScope.HistorySearchField(searchQuery: String, onQueryChange: (
     OutlinedTextField(
         value = searchQuery,
         onValueChange = onQueryChange,
-        placeholder = { Text("Cari riwayat…", color = colors.muted) },
+        placeholder = { Text(stringResource(R.string.data_history_search_placeholder), color = colors.muted) },
         leadingIcon = { HistorySearchLeadingIcon() },
         trailingIcon = historySearchTrailingIcon(searchQuery, onQueryChange),
         singleLine = true,

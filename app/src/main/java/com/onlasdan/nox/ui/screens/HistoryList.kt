@@ -34,9 +34,10 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 @Composable
 internal fun ColumnScope.HistoryList(state: HistoryScreenState) {
     val ext = LocalExtendedFeatures.current
+    val refreshLabel = stringResource(R.string.history_title)
     PullToRefreshBox(
         isRefreshing = ext.state.isRefreshingLocalData,
-        onRefresh = { ext.actions.onRefreshLocalData("Riwayat") },
+        onRefresh = { ext.actions.onRefreshLocalData(refreshLabel) },
         modifier =
             Modifier
                 .weight(1f)

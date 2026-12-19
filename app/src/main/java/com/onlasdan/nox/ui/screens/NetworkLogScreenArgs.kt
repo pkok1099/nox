@@ -20,8 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.state.NetworkLogEntry
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -86,7 +88,7 @@ private fun NetworkLogContentHeader(
 ) {
     NoxAdaptiveHeader(
         inSheet = chrome.inSheet,
-        title = "Network log (${entries.size})",
+        title = stringResource(R.string.data_network_log_title, entries.size),
         onBack = chrome.onBack,
         onCloseSheet = chrome.onCloseSheet,
         content = { NetworkLogHeaderTrailing(entries.isNotEmpty(), actions.onClear) },
@@ -124,7 +126,11 @@ private fun NetworkLogHeaderTrailing(hasEntries: Boolean, onClear: () -> Unit) {
     val colors = LocalNoxColors.current
     if (hasEntries) {
         IconButton(onClick = onClear) {
-            Icon(Icons.Outlined.DeleteSweep, contentDescription = "Bersihkan log", tint = colors.muted)
+            Icon(
+                Icons.Outlined.DeleteSweep,
+                contentDescription = stringResource(R.string.data_network_log_clear),
+                tint = colors.muted,
+            )
         }
     }
 }
@@ -135,7 +141,7 @@ private fun NetworkLogSearchField(search: String, onSearchChange: (String) -> Un
     OutlinedTextField(
         value = search,
         onValueChange = onSearchChange,
-        placeholder = { Text("Filter domain atau URL…", fontSize = 13.sp) },
+        placeholder = { Text(stringResource(R.string.data_network_log_filter_placeholder), fontSize = 13.sp) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
     )

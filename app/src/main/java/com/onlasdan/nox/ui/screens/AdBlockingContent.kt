@@ -28,7 +28,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -127,7 +129,7 @@ private fun AdBlockingHeader(state: AdBlockingScreenState, actions: AdBlockingSc
     val colors = LocalNoxColors.current
     NoxAdaptiveHeader(
         inSheet = state.inSheet,
-        title = "Ad blocking",
+        title = stringResource(R.string.data_adblocking_title),
         onBack = actions.onBack,
         onCloseSheet = actions.onCloseSheet,
         content = {
@@ -135,7 +137,11 @@ private fun AdBlockingHeader(state: AdBlockingScreenState, actions: AdBlockingSc
                 onClick = actions.onUpdateAllSubscriptions,
                 enabled = !state.isUpdatingFilters && state.subscriptions.isNotEmpty(),
             ) {
-                Icon(Icons.Outlined.Refresh, contentDescription = "Perbarui filter", tint = colors.ink)
+                Icon(
+                    Icons.Outlined.Refresh,
+                    contentDescription = stringResource(R.string.data_adblocking_refresh_filters),
+                    tint = colors.ink,
+                )
             }
         },
     )
