@@ -2,6 +2,7 @@
 
 package com.onlasdan.nox.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import kotlin.math.roundToInt
 
@@ -23,8 +26,7 @@ import kotlin.math.roundToInt
  * Configuration of a font scale slider section.
  */
 internal data class FontScaleConfig(
-    val title: String,
-    val subtitle: String,
+    @StringRes val titleRes: Int,
     val minPercent: Int,
     val maxPercent: Int,
     val testTag: String,
@@ -32,8 +34,7 @@ internal data class FontScaleConfig(
 
 internal val UI_FONT_SCALE_CONFIG =
     FontScaleConfig(
-        "UI font size",
-        "85–130%",
+        R.string.prefs_title_ui_font_scale,
         MIN_UI_FONT_SCALE_PERCENT,
         MAX_UI_FONT_SCALE_PERCENT,
         "font_ui_scale_slider",
@@ -41,8 +42,7 @@ internal val UI_FONT_SCALE_CONFIG =
 
 internal val WEB_FONT_SCALE_CONFIG =
     FontScaleConfig(
-        "Webpage text size",
-        "90–125%",
+        R.string.prefs_title_webpage_text_size,
         MIN_WEB_TEXT_SIZE_PERCENT,
         MAX_WEB_TEXT_SIZE_PERCENT,
         "font_webpage_size_slider",
@@ -59,11 +59,15 @@ private fun FontScaleHeader(config: FontScaleConfig, scalePercent: Int) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(config.title, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
-            Text(config.subtitle, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            Text(stringResource(config.titleRes), style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+            Text(
+                stringResource(R.string.prefs_font_scale_range, config.minPercent, config.maxPercent),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.muted,
+            )
         }
         Text(
-            text = "$scalePercent%",
+            text = stringResource(R.string.prefs_value_percent, scalePercent),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = colors.accentLabel,

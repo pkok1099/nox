@@ -110,9 +110,21 @@ private fun AboutHeader(state: AboutScreenState) {
  */
 @Composable
 private fun AboutInfoRows() {
-    NoxRowItem(title = "Versi", value = BuildConfig.VERSION_NAME, showChevron = false)
-    NoxRowItem(title = "Package", value = "com.onlasdan.nox", showChevron = false)
-    NoxRowItem(title = "Engine", value = "Android System WebView", showChevron = false)
-    NoxRowItem(title = "Penyimpanan", value = "Lokal (Room + DataStore)", showChevron = false)
-    NoxRowItem(title = "Lisensi", value = "MIT License", showChevron = false)
+    NoxRowItem(
+        title = stringResource(R.string.prefs_about_version),
+        value = BuildConfig.VERSION_NAME,
+        showChevron = false,
+    )
+    NoxRowItem(title = stringResource(R.string.prefs_about_package), value = "com.onlasdan.nox", showChevron = false)
+    NoxRowItem(
+        title = stringResource(R.string.prefs_about_engine),
+        value = "Android System WebView",
+        showChevron = false,
+    )
+    NoxRowItem(
+        title = stringResource(R.string.prefs_about_storage),
+        value = stringResource(R.string.prefs_about_storage_value),
+        showChevron = false,
+    )
+    NoxRowItem(title = stringResource(R.string.prefs_about_license), value = "MIT License", showChevron = false)
 }

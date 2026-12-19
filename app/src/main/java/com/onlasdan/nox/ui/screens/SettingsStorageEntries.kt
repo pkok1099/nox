@@ -12,19 +12,26 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 import java.util.Locale
 
 /**
  * Cache clearing entries of the storage section.
  */
+@Composable
 private fun storageClearEntries(cacheSizeMb: Double, actions: StorageActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "clear_cache",
             icon = Icons.Outlined.Cached,
-            title = "Clear cache",
-            value = String.format(Locale.US, "%.2f MB", cacheSizeMb),
+            title = stringResource(R.string.prefs_title_clear_cache),
+            value =
+                stringResource(
+                    R.string.prefs_cache_size_mb,
+                    String.format(Locale.US, "%.2f", cacheSizeMb),
+                ),
             keywords = "storage bersihkan tembolok",
             testTag = "setting_clear_cache",
             onClick = actions.onClearCache,
@@ -32,7 +39,7 @@ private fun storageClearEntries(cacheSizeMb: Double, actions: StorageActions): L
         SettingEntry(
             id = "clear_data",
             icon = Icons.Outlined.DeleteOutline,
-            title = "Clear data",
+            title = stringResource(R.string.clear_data_title),
             keywords = "history cookies form storage hapus",
             testTag = "setting_clear_data",
             onClick = actions.onOpenClearData,
@@ -49,7 +56,7 @@ private fun storagePrivacyEntries(settings: NoxSettings, actions: StorageActions
         SettingEntry(
             id = "privacy",
             icon = Icons.Outlined.Shield,
-            title = "Privacy",
+            title = stringResource(R.string.privacy_title),
             keywords = "privasi tracking do not track",
             testTag = "setting_privacy",
             onClick = actions.onOpenPrivacy,
@@ -57,7 +64,7 @@ private fun storagePrivacyEntries(settings: NoxSettings, actions: StorageActions
         SettingEntry(
             id = "sync_backup",
             icon = Icons.Outlined.Cached,
-            title = "Sync & backup (WebDAV)",
+            title = stringResource(R.string.prefs_title_sync_backup),
             value = syncBackupValue(settings = settings),
             keywords = "webdav export import json cadangkan sinkronisasi",
             testTag = "setting_sync_backup",
@@ -78,7 +85,7 @@ internal fun storageCacheEntries(
     (
         storageClearEntries(cacheSizeMb = cacheSizeMb, actions = actions) +
             storagePrivacyEntries(settings = settings, actions = actions)
-    ).map { it.copy(section = "Storage & privacy") }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_storage_privacy)) }
 
 /**
  * Displayed value of the password manager entry: saved count or nothing.
@@ -96,9 +103,9 @@ private fun passwordManagerValue(): String? =
 private fun adBlockingValue(settings: NoxSettings): String {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     return if (settings.adBlockingEnabled) {
-        "${ext.state.blockedSessionCount} blocked"
+        stringResource(R.string.prefs_blocked_count, ext.state.blockedSessionCount)
     } else {
-        "Off"
+        stringResource(R.string.prefs_value_off)
     }
 }
 
@@ -109,9 +116,9 @@ private fun adBlockingValue(settings: NoxSettings): String {
 private fun scriptsValue(settings: NoxSettings): String {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     return if (settings.scriptsEnabled) {
-        "${ext.state.userScripts.count { it.enabled }} aktif"
+        stringResource(R.string.prefs_active_count, ext.state.userScripts.count { it.enabled })
     } else {
-        "Off"
+        stringResource(R.string.prefs_value_off)
     }
 }
 
@@ -125,7 +132,7 @@ private fun storagePasswordEntries(settings: NoxSettings, actions: StorageAction
         SettingEntry(
             id = "password_manager",
             icon = Icons.Outlined.Lock,
-            title = "Password manager",
+            title = stringResource(R.string.prefs_title_password_manager),
             value = passwordManagerValue(),
             keywords = "sandi kata sandi login vault",
             testTag = "setting_password_manager",
@@ -134,7 +141,7 @@ private fun storagePasswordEntries(settings: NoxSettings, actions: StorageAction
         SettingEntry(
             id = "ad_blocking",
             icon = Icons.Outlined.Block,
-            title = "Ad blocking",
+            title = stringResource(R.string.prefs_title_ad_blocking),
             value = adBlockingValue(settings = settings),
             keywords = "adblock iklan filter abp",
             testTag = "setting_ad_block",
@@ -153,7 +160,7 @@ private fun storageScriptsEntry(settings: NoxSettings): List<SettingEntry> {
         SettingEntry(
             id = "scripts",
             icon = Icons.Outlined.Build,
-            title = "Scripts",
+            title = stringResource(R.string.prefs_title_scripts),
             value = scriptsValue(settings = settings),
             keywords = "userscript javascript custom js",
             testTag = "setting_scripts",
@@ -170,4 +177,4 @@ internal fun storageSecurityEntries(settings: NoxSettings, actions: StorageActio
     (
         storagePasswordEntries(settings = settings, actions = actions) +
             storageScriptsEntry(settings = settings)
-    ).map { it.copy(section = "Storage & privacy") }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_storage_privacy)) }

@@ -3,6 +3,8 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.SiteConfig
 
 /**
@@ -25,17 +27,17 @@ internal fun SiteConfigTextRows(
 private fun SiteConfigCookieRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
-        title = "Cookies",
-        value = siteConfig.cookiesMode,
+        title = stringResource(R.string.prefs_title_cookies),
+        value = localizedValue(siteConfig.cookiesMode, SettingsOptionLabels.siteConfigMode(siteConfig.cookiesMode)),
         onClick = { updateConfig { it.copy(cookiesMode = nextMode(it.cookiesMode, SITE_CONFIG_COOKIE_MODES)) } },
     )
     SettingsValueRow(
-        title = "Pop-ups",
-        value = siteConfig.popupsMode,
+        title = stringResource(R.string.prefs_title_popups),
+        value = localizedValue(siteConfig.popupsMode, SettingsOptionLabels.siteConfigMode(siteConfig.popupsMode)),
         onClick = { updateConfig { it.copy(popupsMode = nextMode(it.popupsMode, SITE_CONFIG_ASK_MODES)) } },
     )
     SettingsValueRow(
-        title = "Ad blocking",
+        title = stringResource(R.string.prefs_title_ad_blocking),
         value = onOffLabel(siteConfig.adBlocking),
         onClick = { updateConfig { it.copy(adBlocking = !it.adBlocking) } },
     )
@@ -48,8 +50,8 @@ private fun SiteConfigCookieRows(siteConfig: SiteConfig, actions: SiteConfigActi
 private fun SiteConfigOpenAppRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
-        title = "Open app",
-        value = siteConfig.openAppMode,
+        title = stringResource(R.string.prefs_title_open_app),
+        value = localizedValue(siteConfig.openAppMode, SettingsOptionLabels.siteConfigMode(siteConfig.openAppMode)),
         onClick = { updateConfig { it.copy(openAppMode = nextMode(it.openAppMode, SITE_CONFIG_ASK_MODES)) } },
     )
 }
@@ -70,17 +72,17 @@ internal fun SiteConfigPrivacyRows(siteConfig: SiteConfig, actions: SiteConfigAc
 private fun SiteConfigDevicePermissionRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
-        title = "Location",
+        title = stringResource(R.string.prefs_title_location),
         value = allowedLabel(siteConfig.locationAllowed),
         onClick = { updateConfig { it.copy(locationAllowed = !it.locationAllowed) } },
     )
     SettingsValueRow(
-        title = "Camera",
+        title = stringResource(R.string.prefs_title_camera),
         value = allowedLabel(siteConfig.cameraAllowed),
         onClick = { updateConfig { it.copy(cameraAllowed = !it.cameraAllowed) } },
     )
     SettingsValueRow(
-        title = "Microphone",
+        title = stringResource(R.string.prefs_title_microphone),
         value = allowedLabel(siteConfig.microphoneAllowed),
         onClick = { updateConfig { it.copy(microphoneAllowed = !it.microphoneAllowed) } },
     )
@@ -93,14 +95,18 @@ private fun SiteConfigDevicePermissionRows(siteConfig: SiteConfig, actions: Site
 private fun SiteConfigPagePermissionRows(siteConfig: SiteConfig, actions: SiteConfigActions) {
     val updateConfig = actions.onUpdateSiteConfig
     SettingsValueRow(
-        title = "Page redirection",
-        value = siteConfig.pageRedirectionMode,
+        title = stringResource(R.string.prefs_title_page_redirection),
+        value =
+            localizedValue(
+                siteConfig.pageRedirectionMode,
+                SettingsOptionLabels.siteConfigMode(siteConfig.pageRedirectionMode),
+            ),
         onClick = {
             updateConfig { it.copy(pageRedirectionMode = nextMode(it.pageRedirectionMode, SITE_CONFIG_ASK_MODES)) }
         },
     )
     SettingsValueRow(
-        title = "Go back without reloading",
+        title = stringResource(R.string.prefs_title_go_back_without_reload),
         value = onOffLabel(siteConfig.goBackWithoutReloading),
         onClick = { updateConfig { it.copy(goBackWithoutReloading = !it.goBackWithoutReloading) } },
     )

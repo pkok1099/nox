@@ -103,7 +103,7 @@ private fun ColumnScope.ProxySettingsFields(state: ProxySettingsScreenState) {
 private fun ProxySettingsIntroText() {
     val colors = LocalNoxColors.current
     Text(
-        text = "Arahkan trafik System WebView melalui HTTP proxy lokal/eksternal (AndroidX ProxyController).",
+        text = stringResource(R.string.prefs_proxy_intro),
         style = MaterialTheme.typography.bodyMedium,
         color = colors.muted,
     )
@@ -115,7 +115,7 @@ private fun ProxySettingsIntroText() {
 @Composable
 private fun ProxySettingsEnableRow(state: ProxySettingsScreenState) {
     NoxRowItem(
-        title = "Aktifkan proxy in-app",
+        title = stringResource(R.string.prefs_title_enable_in_app_proxy),
         showChevron = false,
         onClick = { state.enabled.value = !state.enabled.value },
         toggleChecked = state.enabled.value,
@@ -159,7 +159,7 @@ private fun ProxySettingsHostField(state: ProxySettingsScreenState) {
     OutlinedTextField(
         value = state.host.value,
         onValueChange = { state.host.value = it },
-        label = { Text("Host (mis. 127.0.0.1)") },
+        label = { Text(stringResource(R.string.prefs_proxy_host_label)) },
         singleLine = true,
         colors = proxyTextFieldColors(state.colors),
         modifier =
@@ -177,7 +177,7 @@ private fun ProxySettingsPortField(state: ProxySettingsScreenState) {
     OutlinedTextField(
         value = state.portText.value,
         onValueChange = { state.portText.value = it.filter { ch -> ch.isDigit() } },
-        label = { Text("Port (mis. 8080)") },
+        label = { Text(stringResource(R.string.prefs_proxy_port_label)) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         singleLine = true,
         colors = proxyTextFieldColors(state.colors),
@@ -210,6 +210,6 @@ private fun ProxySettingsApplyButton(state: ProxySettingsScreenState) {
                 .height(48.dp)
                 .testTag("proxy_save_button"),
     ) {
-        Text("Terapkan Proxy", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.prefs_proxy_apply), fontWeight = FontWeight.Bold)
     }
 }

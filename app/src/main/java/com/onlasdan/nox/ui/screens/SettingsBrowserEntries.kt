@@ -16,18 +16,21 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewAgenda
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 
 /**
  * Search engine and homepage entries of the browser section.
  */
+@Composable
 private fun browserSearchEngineEntries(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "search_engine",
             icon = Icons.Outlined.Search,
-            title = "Search settings",
+            title = stringResource(R.string.prefs_title_search_engine),
             value = settings.searchEngineName,
             keywords = "mesin pencari duckduckgo",
             testTag = "setting_search_engine",
@@ -36,8 +39,8 @@ private fun browserSearchEngineEntries(settings: NoxSettings, actions: BrowserAc
         SettingEntry(
             id = "homepage",
             icon = Icons.Outlined.Home,
-            title = "Homepage",
-            value = settings.homepageMode.label,
+            title = stringResource(R.string.tabs_homepage_label),
+            value = stringResource(SettingsDisplayLabels.homepageMode(settings.homepageMode)),
             keywords = "beranda halaman utama",
             testTag = "setting_homepage",
             onClick = actions.onOpenHomepage,
@@ -47,12 +50,13 @@ private fun browserSearchEngineEntries(settings: NoxSettings, actions: BrowserAc
 /**
  * User-agent and site configuration entries of the browser section.
  */
+@Composable
 private fun browserNavigationEntries(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "user_agent",
             icon = Icons.Outlined.Devices,
-            title = "User-agent",
+            title = stringResource(R.string.prefs_title_user_agent),
             value = settings.userAgentName,
             testTag = "setting_user_agent",
             onClick = actions.onOpenUserAgent,
@@ -60,7 +64,7 @@ private fun browserNavigationEntries(settings: NoxSettings, actions: BrowserActi
         SettingEntry(
             id = "site_config",
             icon = Icons.Outlined.Tune,
-            title = "Site configuration",
+            title = stringResource(R.string.site_config_title),
             keywords = "per-site javascript cookies zoom",
             testTag = "setting_site_config",
             onClick = actions.onOpenSiteConfig,
@@ -70,13 +74,14 @@ private fun browserNavigationEntries(settings: NoxSettings, actions: BrowserActi
 /**
  * Reader mode entry of the browser section.
  */
+@Composable
 private fun browserReaderEntry(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "reader_mode",
             icon = Icons.Outlined.Book,
-            title = "Reader mode",
-            value = settings.readerTheme.displayName,
+            title = stringResource(R.string.reader_mode_title),
+            value = stringResource(SettingsDisplayLabels.readerTheme(settings.readerTheme)),
             keywords = "mode baca artikel",
             testTag = "setting_reader_mode",
             onClick = actions.onOpenReaderMode,
@@ -86,12 +91,13 @@ private fun browserReaderEntry(settings: NoxSettings, actions: BrowserActions): 
 /**
  * Search and navigation entries of the browser section.
  */
+@Composable
 internal fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions): List<SettingEntry> =
     (
         browserSearchEngineEntries(settings = settings, actions = actions) +
             browserNavigationEntries(settings = settings, actions = actions) +
             browserReaderEntry(settings = settings, actions = actions)
-    ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_browser_interface)) }
 
 /**
  * Toolbar and sidebar entries of the browser section.
@@ -99,11 +105,12 @@ internal fun browserSearchEntries(settings: NoxSettings, actions: BrowserActions
 @Composable
 private fun browserToolbarEntries(settings: NoxSettings, interfaceActions: InterfaceActions): List<SettingEntry> {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    val rightSidebar = settings.rightSidebarContent
     return listOf(
         SettingEntry(
             id = "toolbars",
             icon = Icons.Outlined.ViewAgenda,
-            title = "Toolbars",
+            title = stringResource(R.string.toolbars_title),
             keywords = "navbar dock bilah alamat",
             testTag = "setting_toolbars",
             onClick = interfaceActions.onOpenToolbars,
@@ -111,8 +118,8 @@ private fun browserToolbarEntries(settings: NoxSettings, interfaceActions: Inter
         SettingEntry(
             id = "right_sidebar",
             icon = Icons.Outlined.Layers,
-            title = "Right sidebar",
-            value = settings.rightSidebarContent,
+            title = stringResource(R.string.prefs_title_right_sidebar),
+            value = localizedValue(rightSidebar, SettingsDisplayLabels.browserOption(rightSidebar)),
             keywords = "sidebar kanan tab switcher history riwayat panel",
             testTag = "setting_right_sidebar",
             onClick = ext.actions.onOpenRightSidebarPicker,
@@ -126,12 +133,13 @@ private fun browserToolbarEntries(settings: NoxSettings, interfaceActions: Inter
 @Composable
 private fun browserDisplayEntries(settings: NoxSettings): List<SettingEntry> {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    val (addressBar, tabDisplay) = settings.addressBarButton to settings.tabDisplayForm
     return listOf(
         SettingEntry(
             id = "address_bar_button",
             icon = Icons.Outlined.Layers,
-            title = "Address bar button",
-            value = settings.addressBarButton,
+            title = stringResource(R.string.prefs_title_address_bar_button),
+            value = localizedValue(addressBar, SettingsDisplayLabels.browserOption(addressBar)),
             keywords = "address bar url tab history tombol bilah alamat",
             testTag = "setting_address_bar_button",
             onClick = ext.actions.onOpenAddressBarButtonPicker,
@@ -139,8 +147,8 @@ private fun browserDisplayEntries(settings: NoxSettings): List<SettingEntry> {
         SettingEntry(
             id = "tab_display_form",
             icon = Icons.Outlined.ViewAgenda,
-            title = "Tab display",
-            value = settings.tabDisplayForm,
+            title = stringResource(R.string.prefs_title_tab_display),
+            value = localizedValue(tabDisplay, SettingsDisplayLabels.browserOption(tabDisplay)),
             keywords = "tab list grid thumbnail preview tampilan tab",
             testTag = "setting_tab_display_form",
             onClick = ext.actions.onOpenTabDisplayFormPicker,
@@ -151,12 +159,13 @@ private fun browserDisplayEntries(settings: NoxSettings): List<SettingEntry> {
 /**
  * Customization entry of the browser section.
  */
+@Composable
 private fun browserCustomizationEntry(interfaceActions: InterfaceActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "customization",
             icon = Icons.Outlined.Palette,
-            title = "Customization",
+            title = stringResource(R.string.customization_title),
             keywords = "logo search bar background wallpaper gallery favorites kustomisasi",
             testTag = "setting_customization",
             onClick = interfaceActions.onOpenCustomization,
@@ -172,18 +181,24 @@ internal fun browserCustomizeEntries(settings: NoxSettings, interfaceActions: In
         browserToolbarEntries(settings = settings, interfaceActions = interfaceActions) +
             browserDisplayEntries(settings = settings) +
             browserCustomizationEntry(interfaceActions = interfaceActions)
-    ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_browser_interface)) }
 
 /**
  * Menu customization entries of the browser section.
  */
+@Composable
 internal fun browserMenuEntries(settings: NoxSettings, actions: InterfaceActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "customize_menu",
             icon = Icons.Outlined.Menu,
-            title = "Customize menu",
-            value = "${settings.activeMenuItems.size}/${NoxDefaults.allCustomizeMenuItems.size}",
+            title = stringResource(R.string.customize_menu_title),
+            value =
+                stringResource(
+                    R.string.prefs_count_ratio,
+                    settings.activeMenuItems.size,
+                    NoxDefaults.allCustomizeMenuItems.size,
+                ),
             keywords = "atur menu ikon fitur",
             testTag = "setting_customize_menu",
             onClick = actions.onOpenCustomizeMenu,
@@ -191,8 +206,8 @@ internal fun browserMenuEntries(settings: NoxSettings, actions: InterfaceActions
         SettingEntry(
             id = "customize_context_menu",
             icon = Icons.Outlined.TouchApp,
-            title = "Customize context menu",
+            title = stringResource(R.string.customize_context_title),
             testTag = "setting_customize_context",
             onClick = actions.onOpenCustomizeContext,
         ),
-    ).map { it.copy(section = SETTINGS_SECTION_BROWSER_INTERFACE) }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_browser_interface)) }

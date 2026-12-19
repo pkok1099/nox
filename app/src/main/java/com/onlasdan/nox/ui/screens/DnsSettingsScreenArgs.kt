@@ -21,8 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.state.DnsTestState
@@ -89,7 +91,7 @@ private fun DnsCustomUrlField(state: DnsSettingsState) {
     OutlinedTextField(
         value = state.customUrl.value,
         onValueChange = { state.customUrl.value = it },
-        label = { Text("Endpoint DoH (https://…)") },
+        label = { Text(stringResource(R.string.prefs_dns_custom_endpoint_label)) },
         placeholder = { Text("https://dns.quad9.net/dns-query") },
         singleLine = true,
         colors = dnsTextFieldColors(colors),
@@ -120,7 +122,7 @@ private fun DnsCustomApplyButton(state: DnsSettingsState) {
                 .height(48.dp)
                 .testTag("dns_custom_save_button"),
     ) {
-        Text("Terapkan Custom DoH", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.prefs_dns_custom_apply), fontWeight = FontWeight.Bold)
     }
 }
 

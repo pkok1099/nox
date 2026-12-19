@@ -26,7 +26,7 @@ private fun systemAdvancedEntries(settings: NoxSettings, actions: SystemMoreActi
         SettingEntry(
             id = "advanced",
             icon = Icons.Outlined.Build,
-            title = "Advanced",
+            title = stringResource(R.string.advanced_title),
             keywords = "lanjutan sniffer developer",
             testTag = "setting_advanced",
             onClick = actions.onOpenAdvanced,
@@ -35,7 +35,10 @@ private fun systemAdvancedEntries(settings: NoxSettings, actions: SystemMoreActi
             id = "language",
             icon = Icons.Outlined.Language,
             title = stringResource(R.string.settings_language_title),
-            value = settings.language,
+            value =
+                stringResource(
+                    SettingsDisplayLabels.language(settings.language),
+                ),
             keywords = "bahasa language",
             testTag = "setting_language",
             onClick = actions.onOpenLanguage,
@@ -45,13 +48,15 @@ private fun systemAdvancedEntries(settings: NoxSettings, actions: SystemMoreActi
 /**
  * Orientation and font entries of the downloads section.
  */
-private fun systemAppearanceEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> =
-    listOf(
+@Composable
+private fun systemAppearanceEntries(settings: NoxSettings, actions: SystemMoreActions): List<SettingEntry> {
+    val fontLabel = localizedValue(settings.fontChoice, SettingsDisplayLabels.fontFamily(settings.fontChoice))
+    return listOf(
         SettingEntry(
             id = "orientation",
             icon = Icons.Outlined.ScreenRotation,
-            title = "Orientation",
-            value = settings.orientation,
+            title = stringResource(R.string.prefs_title_orientation),
+            value = localizedValue(settings.orientation, SettingsDisplayLabels.orientation(settings.orientation)),
             keywords = "rotasi layar portrait landscape",
             testTag = "setting_orientation",
             onClick = actions.onOpenOrientation,
@@ -59,13 +64,14 @@ private fun systemAppearanceEntries(settings: NoxSettings, actions: SystemMoreAc
         SettingEntry(
             id = "font",
             icon = Icons.Outlined.TextFields,
-            title = "Font",
-            value = "${settings.fontChoice} · ${settings.uiFontScalePercent}%",
+            title = stringResource(R.string.prefs_title_font),
+            value = stringResource(R.string.prefs_font_entry_value, fontLabel, settings.uiFontScalePercent),
             keywords = "huruf typeface font size ui webpage text size ukuran teks",
             testTag = "setting_font",
             onClick = actions.onOpenFont,
         ),
     )
+}
 
 /**
  * General entries of the downloads section.
@@ -75,17 +81,18 @@ internal fun systemGeneralEntries(settings: NoxSettings, actions: SystemMoreActi
     (
         systemAdvancedEntries(settings = settings, actions = actions) +
             systemAppearanceEntries(settings = settings, actions = actions)
-    ).map { it.copy(section = "Downloads & system") }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_downloads_system)) }
 
 /**
  * Entries of the about section.
  */
+@Composable
 internal fun aboutEntries(actions: SystemMoreActions): List<SettingEntry> =
     listOf(
         SettingEntry(
             id = "about",
             icon = Icons.Outlined.Info,
-            title = "About",
+            title = stringResource(R.string.prefs_section_about),
             keywords = "nox browser tentang",
             testTag = "setting_about",
             onClick = actions.onOpenAbout,
@@ -93,12 +100,12 @@ internal fun aboutEntries(actions: SystemMoreActions): List<SettingEntry> =
         SettingEntry(
             id = "app_version",
             icon = Icons.Outlined.Verified,
-            title = "App version",
+            title = stringResource(R.string.prefs_title_app_version),
             value = BuildConfig.VERSION_NAME,
             testTag = "setting_app_version",
             onClick = null,
         ),
-    ).map { it.copy(section = "About") }
+    ).map { it.copy(section = stringResource(R.string.prefs_section_about)) }
 
 /**
  * Entries of the settings panel filtered by the search query.

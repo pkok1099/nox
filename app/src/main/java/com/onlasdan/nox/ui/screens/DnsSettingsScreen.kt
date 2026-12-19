@@ -111,13 +111,13 @@ private fun ColumnScope.DnsSettingsSections(state: DnsSettingsState) {
         contentPadding = PaddingValues(bottom = 16.dp),
     ) {
         item { DnsStatusCard(state) }
-        item { DnsSectionLabel("PILIH PENYEDIA DNS", Modifier.padding(top = 4.dp)) }
+        item { DnsSectionLabel(stringResource(R.string.prefs_dns_section_choose), Modifier.padding(top = 4.dp)) }
         items(DnsProviderMode.entries) { mode ->
             DnsProviderRow(state, mode)
         }
         item { DnsCustomSection(state) }
         item { Spacer(modifier = Modifier.height(4.dp)) }
-        item { DnsSectionLabel("UJI RESOLUSI DNS LANGSUNG") }
+        item { DnsSectionLabel(stringResource(R.string.prefs_dns_section_test)) }
         item { DnsTestSection(state) }
     }
 }

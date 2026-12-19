@@ -22,8 +22,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -116,30 +118,41 @@ private fun DnsStatusCardIcon(state: DnsSettingsState) {
 /**
  * Returns the active DNS status title for the given settings.
  */
+@Composable
 private fun dnsStatusTitle(settings: NoxSettings, isProxyBlockingDoh: Boolean): String =
     when {
-        isProxyBlockingDoh -> "In-app proxy sedang aktif"
-        settings.dnsProvider == DnsProviderMode.SYSTEM -> "DNS Sistem Bawaan"
-        else -> "DoH Aktif · ${settings.dnsProvider.displayName}"
+        isProxyBlockingDoh -> {
+            stringResource(R.string.prefs_dns_status_proxy_title)
+        }
+
+        settings.dnsProvider == DnsProviderMode.SYSTEM -> {
+            stringResource(R.string.prefs_dns_status_system_title)
+        }
+
+        else -> {
+            stringResource(
+                R.string.prefs_dns_status_doh_title,
+                stringResource(SettingsOptionLabels.dnsProvider(settings.dnsProvider)),
+            )
+        }
     }
 
 /**
  * Returns the active DNS status subtitle for the given settings.
  */
+@Composable
 private fun dnsStatusSubtitle(settings: NoxSettings, isProxyBlockingDoh: Boolean): String =
     when {
         isProxyBlockingDoh -> {
-            "Matikan In-app proxy agar " +
-                "tunnel DNS-over-HTTPS WebView dapat mengambil alih trafik."
+            stringResource(R.string.prefs_dns_status_proxy_subtitle)
         }
 
         settings.dnsProvider == DnsProviderMode.SYSTEM -> {
-            "Resolusi nama " +
-                "domain mengikuti DNS jaringan atau Private DNS OS."
+            stringResource(R.string.prefs_dns_status_system_subtitle)
         }
 
         else -> {
-            dnsStatusActiveEndpoint(settings).ifBlank { "Menunggu URL DoH kustom…" }
+            dnsStatusActiveEndpoint(settings).ifBlank { stringResource(R.string.prefs_dns_status_waiting) }
         }
     }
 

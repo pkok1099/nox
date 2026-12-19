@@ -65,7 +65,7 @@ private fun CustomizationPreviewSearchRow(previewColors: NoxColors) {
     ) {
         CustomizationPreviewSearchIcon(previewColors)
         Text(
-            text = "Cari atau ketik alamat",
+            text = stringResource(R.string.search_hint),
             fontSize = 13.sp,
             color = previewColors.muted,
             maxLines = 1,

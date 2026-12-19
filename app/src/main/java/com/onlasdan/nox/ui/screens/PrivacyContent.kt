@@ -61,19 +61,19 @@ internal fun PrivacyScreenImpl(args: PrivacyScreenArgs) {
 @Composable
 private fun PrivacyToggleRows(args: PrivacyScreenArgs) {
     SettingsToggleRow(
-        title = "Do not track",
+        title = stringResource(R.string.prefs_title_do_not_track),
         checked = args.settings.privacy.doNotTrack,
         onToggle = args.onToggleDnt,
     )
     SettingsToggleRow(
-        title = "Disable WebRTC",
+        title = stringResource(R.string.prefs_title_disable_webrtc),
         checked = args.settings.privacy.disableWebRtc,
         onToggle = args.onToggleWebRtc,
     )
     SettingsToggleRow(
-        title = "Do not sell or share data",
+        title = stringResource(R.string.prefs_title_do_not_sell),
         checked = args.settings.privacy.doNotSellOrShareData,
         onToggle = args.onToggleDoNotSell,
-        subtitle = "Kirim sinyal Sec-GPC ke situs web",
+        subtitle = stringResource(R.string.prefs_privacy_gpc_subtitle),
     )
 }

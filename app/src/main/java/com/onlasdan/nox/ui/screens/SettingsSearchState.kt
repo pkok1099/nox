@@ -9,7 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxSearchField
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -29,7 +31,7 @@ internal data class SettingsSearchState(
 private fun SettingsSearchCount(filteredCount: Int, totalCount: Int) {
     val colors = LocalNoxColors.current
     Text(
-        text = "$filteredCount/$totalCount",
+        text = stringResource(R.string.prefs_count_ratio, filteredCount, totalCount),
         color =
             if (filteredCount > 0) {
                 colors.accentLabel
@@ -91,10 +93,10 @@ internal fun SettingsSearchField(state: SettingsSearchState, onQueryChange: (Str
     NoxSearchField(
         query = state.query,
         onQueryChange = onQueryChange,
-        placeholder = "Cari pengaturan…",
+        placeholder = stringResource(R.string.prefs_search_placeholder),
         inputTestTag = "settings_search_input",
         clearTestTag = "settings_search_clear_button",
-        clearContentDescription = "Hapus pencarian",
+        clearContentDescription = stringResource(R.string.action_clear_search),
         containerColor = colors.softSurface,
         borderColor = borderColor,
         textColor = colors.ink,

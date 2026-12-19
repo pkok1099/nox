@@ -25,9 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.theme.NoxColors
@@ -87,7 +89,7 @@ private fun RowScope.DnsProviderRowTexts(mode: DnsProviderMode, isSelected: Bool
     val colors = LocalNoxColors.current
     Column(modifier = Modifier.weight(1f)) {
         Text(
-            text = mode.displayName,
+            text = stringResource(SettingsOptionLabels.dnsProvider(mode)),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight =
                 if (isSelected) {
@@ -98,7 +100,7 @@ private fun RowScope.DnsProviderRowTexts(mode: DnsProviderMode, isSelected: Bool
             color = colors.ink,
         )
         Text(
-            text = mode.description,
+            text = stringResource(SettingsOptionLabels.dnsProviderDescription(mode)),
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 12.sp,
             color = colors.muted,
@@ -131,7 +133,7 @@ private fun DnsProviderActiveIcon() {
     val colors = LocalNoxColors.current
     Icon(
         imageVector = Icons.Outlined.CheckCircle,
-        contentDescription = "Aktif",
+        contentDescription = stringResource(R.string.tabs_active_badge),
         tint = colors.accentLabel,
         modifier = Modifier.size(18.dp),
     )

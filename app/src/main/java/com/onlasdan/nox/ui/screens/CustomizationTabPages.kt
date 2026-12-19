@@ -2,7 +2,10 @@
 
 package com.onlasdan.nox.ui.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxRowItem
 
 /**
@@ -10,10 +13,11 @@ import com.onlasdan.nox.ui.components.NoxRowItem
  */
 @Composable
 internal fun CustomizationLogoTab(state: CustomizationScreenState) {
-    NoxConnectedOptionGroup(
-        NoxConnectedOptionGroupArgs(
-            label = "Logo width",
-            options = listOf("Adaptive", "Fixed"),
+    CustomizationOptionGroup(
+        CustomizationOptionGroupArgs(
+            label = stringResource(R.string.prefs_title_logo_width),
+            testTagKey = "logo_width",
+            options = CUSTOMIZATION_LOGO_WIDTH_OPTIONS,
             selected = state.customization.logoWidthMode,
             onSelect = { mode -> state.onUpdateCustomization { it.copy(logoWidthMode = mode) } },
         ),
@@ -27,10 +31,11 @@ internal fun CustomizationLogoTab(state: CustomizationScreenState) {
  */
 @Composable
 internal fun CustomizationSearchBarTab(state: CustomizationScreenState) {
-    NoxConnectedOptionGroup(
-        NoxConnectedOptionGroupArgs(
-            label = "Bar style",
-            options = listOf("Line", "Filled"),
+    CustomizationOptionGroup(
+        CustomizationOptionGroupArgs(
+            label = stringResource(R.string.prefs_title_bar_style),
+            testTagKey = "bar_style",
+            options = CUSTOMIZATION_BAR_STYLE_OPTIONS,
             selected = state.customization.searchBarStyle,
             onSelect = { style -> state.onUpdateCustomization { it.copy(searchBarStyle = style) } },
         ),
@@ -45,10 +50,11 @@ internal fun CustomizationSearchBarTab(state: CustomizationScreenState) {
  */
 @Composable
 internal fun CustomizationBackgroundTab(state: CustomizationScreenState) {
-    NoxConnectedOptionGroup(
-        NoxConnectedOptionGroupArgs(
-            label = "Theme color",
-            options = listOf("Light", "Dark"),
+    CustomizationOptionGroup(
+        CustomizationOptionGroupArgs(
+            label = stringResource(R.string.prefs_title_theme_color),
+            testTagKey = "theme_color",
+            options = CUSTOMIZATION_THEME_COLOR_OPTIONS,
             selected = state.customization.backgroundThemeColor,
             onSelect = { theme -> state.onUpdateCustomization { it.copy(backgroundThemeColor = theme) } },
         ),
@@ -59,14 +65,38 @@ internal fun CustomizationBackgroundTab(state: CustomizationScreenState) {
 }
 
 /**
+ * Displays one customization option row with a localized value.
+ */
+@Composable
+private fun CustomizationOptionValueRow(
+    @StringRes titleRes: Int,
+    storedValue: String,
+) {
+    NoxRowItem(
+        title = stringResource(titleRes),
+        value = localizedValue(storedValue, SettingsOptionLabels.customizationOption(storedValue)),
+        showChevron = false,
+    )
+}
+
+/**
  * Displays the favorites customization tab.
  */
 @Composable
 internal fun CustomizationFavoritesTab(state: CustomizationScreenState) {
     CustomizationFavoriteWidthRow(state)
-    NoxRowItem(title = "Height", value = state.customization.favoriteHeightMode, showChevron = false)
-    NoxRowItem(title = "Icon style", value = state.customization.favoriteIconStyle, showChevron = false)
-    NoxRowItem(title = "Icon color", value = state.customization.favoriteIconColor, showChevron = false)
+    CustomizationOptionValueRow(
+        titleRes = R.string.prefs_title_height,
+        storedValue = state.customization.favoriteHeightMode,
+    )
+    CustomizationOptionValueRow(
+        titleRes = R.string.prefs_title_icon_style,
+        storedValue = state.customization.favoriteIconStyle,
+    )
+    CustomizationOptionValueRow(
+        titleRes = R.string.prefs_title_icon_color,
+        storedValue = state.customization.favoriteIconColor,
+    )
     CustomizationFavoriteCornerRadiusRow(state)
     CustomizationFavoriteCornerRadiusSlider(state)
 }
@@ -76,18 +106,20 @@ internal fun CustomizationFavoritesTab(state: CustomizationScreenState) {
  */
 @Composable
 internal fun CustomizationAdvancedTab(state: CustomizationScreenState) {
-    NoxConnectedOptionGroup(
-        NoxConnectedOptionGroupArgs(
-            label = "Search location",
-            options = listOf("Top", "Center"),
+    CustomizationOptionGroup(
+        CustomizationOptionGroupArgs(
+            label = stringResource(R.string.prefs_title_search_location),
+            testTagKey = "search_location",
+            options = CUSTOMIZATION_SEARCH_LOCATION_OPTIONS,
             selected = state.customization.searchLocation,
             onSelect = { loc -> state.onUpdateCustomization { it.copy(searchLocation = loc) } },
         ),
     )
-    NoxConnectedOptionGroup(
-        NoxConnectedOptionGroupArgs(
-            label = "Efek blur (navbar & sheet)",
-            options = listOf("Blur", "Solid", "Transparan"),
+    CustomizationOptionGroup(
+        CustomizationOptionGroupArgs(
+            label = stringResource(R.string.prefs_title_backdrop_blur),
+            testTagKey = "efek_blur_(navbar_&_sheet)",
+            options = CUSTOMIZATION_BACKDROP_OPTIONS,
             selected = state.customization.backdropStyle,
             onSelect = { style -> state.onUpdateCustomization { it.copy(backdropStyle = style) } },
         ),

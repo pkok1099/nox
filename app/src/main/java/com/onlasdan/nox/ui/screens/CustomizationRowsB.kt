@@ -4,6 +4,7 @@ package com.onlasdan.nox.ui.screens
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -16,10 +17,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.theme.NoxColors
 import kotlin.math.roundToInt
+
+/**
+ * Displays the labels of the favorite corner radius row.
+ */
+@Composable
+private fun RowScope.CustomizationCornerRadiusLabels(state: CustomizationScreenState) {
+    val colors = state.colors
+    Column(modifier = Modifier.weight(1f)) {
+        Text(
+            stringResource(R.string.prefs_title_corner_radius),
+            style = MaterialTheme.typography.bodyLarge,
+            color = colors.ink,
+        )
+        Text(
+            stringResource(R.string.prefs_favorite_corner_range),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.muted,
+        )
+    }
+}
 
 /**
  * Displays the favorite corner radius row.
@@ -30,14 +53,14 @@ internal fun CustomizationFavoriteCornerRadiusRow(state: CustomizationScreenStat
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(LOGO_CORNER_RADIUS_LABEL, style = MaterialTheme.typography.bodyLarge, color = state.colors.ink)
-            Text("0–20dp", style = MaterialTheme.typography.bodyMedium, color = state.colors.muted)
-        }
+        CustomizationCornerRadiusLabels(state)
         Text(
             text =
-                "${state.customization.favoriteCornerRadiusPercent}% · " +
-                    "${(state.customization.favoriteCornerRadiusPercent * 0.2f).roundToInt()}dp",
+                stringResource(
+                    R.string.prefs_value_percent_dp,
+                    state.customization.favoriteCornerRadiusPercent,
+                    (state.customization.favoriteCornerRadiusPercent * FAVORITE_CORNER_RADIUS_FACTOR).roundToInt(),
+                ),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = state.colors.accentLabel,
@@ -84,12 +107,16 @@ private fun customizationFavoriteSliderColors(colors: NoxColors): SliderColors =
 /**
  * Returns the search part value label.
  */
-private fun customizationSearchPartValue(show: Boolean): String =
-    if (show) {
-        "Show"
-    } else {
-        "Hide"
-    }
+@Composable
+private fun customizationSearchPartValue(show: Boolean): String {
+    val storedValue =
+        if (show) {
+            "Show"
+        } else {
+            "Hide"
+        }
+    return localizedValue(storedValue, SettingsOptionLabels.customizationOption(storedValue))
+}
 
 /**
  * Displays the search part row.
@@ -97,7 +124,7 @@ private fun customizationSearchPartValue(show: Boolean): String =
 @Composable
 internal fun CustomizationSearchPartRow(state: CustomizationScreenState) {
     NoxRowItem(
-        title = "Search part",
+        title = stringResource(R.string.prefs_title_search_part),
         value = customizationSearchPartValue(state.customization.searchPartShow),
         onClick = { state.onUpdateCustomization { it.copy(searchPartShow = !it.searchPartShow) } },
     )

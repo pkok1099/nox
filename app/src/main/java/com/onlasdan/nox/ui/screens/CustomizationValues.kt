@@ -2,6 +2,10 @@
 
 package com.onlasdan.nox.ui.screens
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
+
 /**
  * Returns the next logo height in the cycle.
  */
@@ -57,9 +61,12 @@ internal fun customizationNextFavoriteWidth(current: Int): Int =
 /**
  * Returns the background gallery value label.
  */
+@Composable
 internal fun customizationBackgroundValue(hasCustomImage: Boolean): String =
-    if (hasCustomImage) {
-        "Custom"
-    } else {
-        "None"
-    }
+    stringResource(
+        if (hasCustomImage) {
+            R.string.prefs_value_custom
+        } else {
+            R.string.prefs_value_none
+        },
+    )

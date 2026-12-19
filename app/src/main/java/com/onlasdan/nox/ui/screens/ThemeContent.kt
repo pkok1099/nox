@@ -11,7 +11,9 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 
 /**
@@ -24,14 +26,14 @@ private fun ThemeModeRows(
     onToggleDynamicColor: () -> Unit,
 ) {
     SettingsToggleRow(
-        title = "Dark mode",
+        title = stringResource(R.string.prefs_title_dark_mode),
         checked = settings.nightMode,
         onToggle = onToggleNightMode,
         icon = Icons.Outlined.DarkMode,
         testTag = "theme_dark_mode_toggle",
     )
     SettingsToggleRow(
-        title = "Dynamic color",
+        title = stringResource(R.string.prefs_title_dynamic_color),
         checked = settings.dynamicColorEnabled,
         onToggle = onToggleDynamicColor,
         icon = Icons.Outlined.Palette,
@@ -45,7 +47,7 @@ private fun ThemeModeRows(
 @Composable
 private fun ThemeBlurRow(settings: NoxSettings, onToggleBlurEffect: () -> Unit) {
     SettingsToggleRow(
-        title = "Efek blur",
+        title = stringResource(R.string.prefs_title_blur_effect),
         checked = settings.customization.backdropStyle == "Blur",
         onToggle = onToggleBlurEffect,
         icon = Icons.Outlined.BlurOn,
@@ -96,7 +98,7 @@ internal data class ThemeSettingsScreenArgs(
 internal fun ThemeSettingsScreenImpl(args: ThemeSettingsScreenArgs) {
     SettingsScreenScaffold(
         inSheet = args.inSheet,
-        title = "Theme",
+        title = stringResource(R.string.prefs_title_theme),
         onBack = args.onBack,
         onCloseSheet = args.onCloseSheet,
     ) {
