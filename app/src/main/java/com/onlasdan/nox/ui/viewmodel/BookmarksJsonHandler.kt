@@ -34,6 +34,45 @@ private fun recordFailure(
     NoxErrorDiagnostics.record(area = area, spec = spec)
 }
 
+/** Records the blank-document diagnostic; a null reader result was already recorded. */
+private fun recordBlankBookmarkImport(raw: String?) {
+    if (raw != null) {
+        NoxErrorDiagnostics.record(
+            area = NoxErrorArea.BOOKMARK,
+            code = "bookmark_import_unreadable",
+            detail = "Bookmark JSON file was empty",
+        )
+    }
+}
+
+/**
+ * Imports bookmark JSON [raw], returning null when the text is blank or the
+ * import fails. A null [raw] means the reader already recorded its own failure,
+ * so no second diagnostic is recorded here.
+ */
+internal suspend fun importBookmarkJsonTextWith(
+    raw: String?,
+    importJson: suspend (String) -> BookmarkImportResult,
+): BookmarkImportResult? {
+    if (raw.isNullOrBlank()) {
+        recordBlankBookmarkImport(raw)
+        return null
+    }
+    val result = runCatching { importJson(raw) }
+    result.exceptionOrNull()?.let { failure ->
+        recordFailure(area = NoxErrorArea.BOOKMARK, failure = failure)
+    }
+    val imported = result.getOrNull()
+    if (imported?.invalidFormat == true) {
+        NoxErrorDiagnostics.record(
+            area = NoxErrorArea.BOOKMARK,
+            code = "bookmark_import_invalid_format",
+            detail = "Bookmark JSON did not match the expected format",
+        )
+    }
+    return imported
+}
+
 /**
  * Reads and writes bookmark JSON snapshots for export and import.
  */
@@ -125,26 +164,12 @@ internal class BookmarksJsonHandler(
      * Imports bookmark json text, or null when the text is blank.
      * @param raw the bookmark json text.
      */
-    public suspend fun importBookmarksJsonText(raw: String?): BookmarkImportResult? {
-        if (raw.isNullOrBlank()) {
-            return null
-        }
-        return withContext(Dispatchers.IO) {
-            val result = runCatching { repository.importBookmarksJson(raw) }
-            result.exceptionOrNull()?.let { failure ->
-                recordFailure(area = NoxErrorArea.BOOKMARK, failure = failure)
+    public suspend fun importBookmarksJsonText(raw: String?): BookmarkImportResult? =
+        withContext(Dispatchers.IO) {
+            importBookmarkJsonTextWith(raw = raw) { json ->
+                repository.importBookmarksJson(json)
             }
-            val imported = result.getOrNull()
-            if (imported?.invalidFormat == true) {
-                NoxErrorDiagnostics.record(
-                    area = NoxErrorArea.BOOKMARK,
-                    code = "bookmark_import_invalid_format",
-                    detail = "Bookmark JSON did not match the expected format",
-                )
-            }
-            imported
         }
-    }
 
     /**
      * Shows the toast for a bookmark import result.

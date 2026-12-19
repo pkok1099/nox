@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.annotation.StringRes
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.BackupCrypto
-import com.onlasdan.nox.data.local.BackupCryptoError
 import com.onlasdan.nox.data.local.BackupCryptoException
 import com.onlasdan.nox.data.local.DecryptedBackup
 import com.onlasdan.nox.data.local.EnvelopeClass
@@ -21,8 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 /** A decrypted backup waiting for the user to confirm its import. */
 public data class PendingBackupConfirmation(

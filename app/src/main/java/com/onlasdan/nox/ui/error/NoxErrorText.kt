@@ -8,9 +8,10 @@ import com.onlasdan.nox.i18n.AppLanguage
  * @param context the base context used to read the string resource.
  * @param language the stored language value.
  */
+@Suppress("SpreadOperator")
 public fun UserErrorSpec.localized(context: Context, language: String?): String =
     if (formatArgs.isEmpty()) {
         AppLanguage.localizedString(base = context, value = language, id = messageRes)
     } else {
-        AppLanguage.localizedString(context, language, messageRes, formatArgs[0])
+        AppLanguage.localizedString(context, language, messageRes, *formatArgs.toTypedArray())
     }

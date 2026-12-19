@@ -66,6 +66,35 @@ private fun recordBackupFailure(failure: Throwable, export: Boolean = false) {
 }
 
 /**
+ * Imports password CSV [raw] read from [source], returning null when the text
+ * is blank or the import fails. A null [raw] means the reader already recorded
+ * its own failure, so no second diagnostic is recorded here.
+ */
+internal suspend fun importPasswordCsvText(
+    raw: String?,
+    source: String,
+    importCsv: suspend (String) -> Int,
+): Int? {
+    if (raw.isNullOrBlank()) {
+        if (raw != null) {
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.BACKUP,
+                code = "password_csv_unreadable",
+                detail = "Password CSV file was empty: $source",
+            )
+        }
+        return null
+    }
+    return runCatching { importCsv(raw) }.fold(
+        onSuccess = { it },
+        onFailure = { failure ->
+            recordBackupFailure(failure)
+            null
+        },
+    )
+}
+
+/**
  * Exports and imports the full backup, WebDAV config and passwords.
  */
 internal class BackupHandler(
@@ -279,22 +308,15 @@ internal class BackupHandler(
 
     /** Imports the password CSV at [uri], or null when it cannot be read. */
     private suspend fun importPasswordsCsvFile(context: Context, uri: Uri): Int? {
-        val importResult =
-            runCatching {
-                val raw = bookmarksJsonHandler.readTextFromUri(context, uri)
-                if (raw.isNullOrBlank()) {
+        val raw =
+            runCatching { bookmarksJsonHandler.readTextFromUri(context, uri) }
+                .getOrElse { failure ->
+                    recordBackupFailure(failure)
                     null
-                } else {
-                    state.repository.importPasswordsCsv(raw)
                 }
-            }
-        return importResult.fold(
-            onSuccess = { it },
-            onFailure = { failure ->
-                recordBackupFailure(failure)
-                null
-            },
-        )
+        return importPasswordCsvText(raw = raw, source = uri.toString()) { csv ->
+            state.repository.importPasswordsCsv(csv)
+        }
     }
 
     /** Exports the password CSV to [uri], returning whether the write succeeded. */
