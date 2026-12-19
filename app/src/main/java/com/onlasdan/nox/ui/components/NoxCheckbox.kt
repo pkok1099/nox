@@ -58,7 +58,7 @@ public fun ClearDataChecklist(selection: ClearDataSelection, onUpdate: (ClearDat
 @Composable
 private fun clearDataChecklistItems(
     selection: ClearDataSelection,
-): List<Triple<String, Boolean, (ClearDataSelection) -> Unit>> =
+): List<Triple<String, Boolean, (ClearDataSelection) -> ClearDataSelection>> =
     listOf(
         Triple(stringResource(R.string.browser_clear_data_cache), selection.cache) { s -> s.copy(cache = !s.cache) },
         Triple(
