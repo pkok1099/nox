@@ -227,4 +227,5 @@
     <string name="history_no_results_title">Tidak ditemukan</string>
     <string name="history_empty_hint">Halaman yang kamu buka akan muncul di sini.</string>
     <string name="history_no_match">Tidak ada riwayat yang cocok dengan “%1$s”.</string>
+    <string name="view_source_copied_truncated">Sumber halaman disalin (dipotong).</string>
 </resources>

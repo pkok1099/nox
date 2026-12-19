@@ -8,7 +8,38 @@ import com.onlasdan.nox.ui.viewmodel.isNeverSavePasswordHost
 import org.json.JSONObject
 
 /** Largest page source kept for view-source, in characters. */
-private const val MAX_VIEW_SOURCE_CHARS = 2 * 1024 * 1024
+internal const val MAX_VIEW_SOURCE_CHARS = 2 * 1024 * 1024
+
+/** Marker appended when extracted view-source exceeds [MAX_VIEW_SOURCE_CHARS]. */
+internal const val VIEW_SOURCE_TRUNCATED_MARKER = "\n<!-- dipotong -->"
+
+/** Extra character sent from JS so Kotlin can detect that the source was cut. */
+private const val VIEW_SOURCE_JS_PROBE_EXTRA_CHARS = 1
+
+/**
+ * Builds the JavaScript that returns the page source, sliced in the renderer
+ * so a huge DOM is never transferred to the app in full. Sending at most
+ * `maxChars + 1` characters lets Kotlin detect truncation with the same
+ * UTF-16 length semantics it uses for its own cap.
+ */
+internal fun buildViewSourceExtractScript(maxChars: Int = MAX_VIEW_SOURCE_CHARS): String {
+    require(maxChars >= 0) { "maxChars must not be negative" }
+    val probeLength = maxChars + VIEW_SOURCE_JS_PROBE_EXTRA_CHARS
+    return "(function(){var s=document.documentElement?" +
+        "document.documentElement.outerHTML:'';" +
+        "return s.length>$maxChars?s.slice(0,$probeLength):s;})()"
+}
+
+/**
+ * Caps extracted view-source to [maxChars] and appends
+ * [VIEW_SOURCE_TRUNCATED_MARKER] when the source was cut.
+ */
+internal fun capViewSource(html: String, maxChars: Int = MAX_VIEW_SOURCE_CHARS): String {
+    if (html.length > maxChars) {
+        return html.take(maxChars) + VIEW_SOURCE_TRUNCATED_MARKER
+    }
+    return html
+}
 
 /** Applies per-page enhancements when a page load finishes. */
 internal class WebViewPageFinishedHandler(
@@ -238,20 +269,15 @@ internal class UserScriptInjector(private val state: WebViewPoolState) : WebView
             onResult("<!-- Tidak ada halaman aktif -->")
             return
         }
-        wv.evaluateJavascript("document.documentElement.outerHTML") { raw ->
+        wv.evaluateJavascript(buildViewSourceExtractScript()) { raw ->
             val unescaped =
                 runCatching {
                     JSONObject("{\"v\":$raw}").getString("v")
                 }.getOrElse { raw ?: "<!-- Sumber kosong -->" }
             // Cap the extracted HTML: a page with a huge DOM used to be laid out in a
-            // single Compose Text and copied whole to the clipboard.
-            onResult(
-                if (unescaped.length > MAX_VIEW_SOURCE_CHARS) {
-                    unescaped.take(MAX_VIEW_SOURCE_CHARS) + "\n<!-- dipotong -->"
-                } else {
-                    unescaped
-                },
-            )
+            // single Compose Text and copied whole to the clipboard. The JS side
+            // already slices before transfer; this cap stays as the second line of defense.
+            onResult(capViewSource(unescaped))
         }
     }
 

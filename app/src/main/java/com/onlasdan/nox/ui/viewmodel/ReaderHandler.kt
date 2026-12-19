@@ -3,8 +3,28 @@ package com.onlasdan.nox.ui.viewmodel
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
+
+/**
+ * Largest view-source string copied to the clipboard, in characters. This is
+ * separate from [com.onlasdan.nox.webview.MAX_VIEW_SOURCE_CHARS] and stays far
+ * below the Binder transaction buffer even after UTF-16 encoding.
+ */
+internal const val MAX_VIEW_SOURCE_CLIPBOARD_CHARS = 200_000
+
+/**
+ * Caps view-source before it is placed on the clipboard. Values at or below
+ * [maxChars] are kept as-is; larger values are truncated to [maxChars].
+ */
+internal fun capViewSourceForClipboard(html: String, maxChars: Int = MAX_VIEW_SOURCE_CLIPBOARD_CHARS): String =
+    html.take(maxChars)
+
+/**
+ * Returns whether [html] exceeds the clipboard cap and will be truncated when copied.
+ */
+internal fun isViewSourceTruncated(html: String): Boolean = html.length > MAX_VIEW_SOURCE_CLIPBOARD_CHARS
 
 /**
  * Opens the reader mode, the view source and the find-in-page state.
@@ -101,7 +121,21 @@ internal class ReaderHandler(private val state: BrowserState) {
     public fun copyViewSource(context: Context) {
         val html = state.viewSourceHtmlMutable.value ?: return
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("HTML Source", html))
-        state.showToast("Sumber halaman disalin.")
+        val text = capViewSourceForClipboard(html)
+        val copied =
+            runCatching {
+                clipboard.setPrimaryClip(ClipData.newPlainText("HTML Source", text))
+            }
+        if (copied.isSuccess) {
+            val message =
+                if (isViewSourceTruncated(html)) {
+                    context.getString(R.string.view_source_copied_truncated)
+                } else {
+                    "Sumber halaman disalin."
+                }
+            state.showToast(message)
+        } else {
+            state.showToast("Gagal menyalin sumber halaman.")
+        }
     }
 }
