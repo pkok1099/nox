@@ -27,7 +27,6 @@ public class BackupHandlerWriteTest {
             if (failOnWrite) {
                 throw IOException("write failed")
             }
-            super.write(b)
         }
 
         override fun close() {
