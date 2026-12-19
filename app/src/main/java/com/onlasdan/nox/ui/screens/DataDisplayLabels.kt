@@ -59,6 +59,37 @@ internal fun scriptsIntervalLabelRes(interval: String): Int? =
         else -> null
     }
 
+/**
+ * Returns the display label resource of a stored WebDAV last-sync status.
+ *
+ * Only stable status messages persisted by `WebDavSyncHandler` are mapped;
+ * dynamic or unknown values return `null` so callers fall back to the raw stored status.
+ */
+@StringRes
+internal fun lastSyncStatusLabelRes(status: String): Int? = lastSyncStatusLabels[status]
+
+private val lastSyncStatusLabels: Map<String, Int> =
+    mapOf(
+        "Belum pernah sinkron" to R.string.data_webdav_status_never_synced,
+        "Format backup tidak valid." to R.string.data_webdav_status_invalid_backup,
+        "Impor backup dibatalkan." to R.string.data_webdav_status_import_cancelled,
+        "Backup melebihi batas ukuran 32 MB. Unduhan ditolak." to
+            R.string.data_webdav_status_backup_too_large,
+        "Versi envelope backup tidak dikenal. Perbarui aplikasi untuk mengimpornya." to
+            R.string.data_webdav_status_unknown_envelope_version,
+        "Server menyajikan backup tidak terenkripsi padahal enkripsi aktif. " +
+            "Unduhan ditolak; periksa server atau matikan enkripsi untuk mengimpor backup polos." to
+            R.string.data_webdav_status_plaintext_rejected,
+        "Backup ini terenkripsi. Aktifkan enkripsi dan isi passphrase untuk mengunduhnya." to
+            R.string.data_webdav_status_encryption_required,
+        "Passphrase enkripsi belum diisi." to R.string.data_webdav_status_passphrase_missing,
+        "Passphrase salah. Backup tidak dapat dibuka." to R.string.data_webdav_status_wrong_passphrase,
+        "Backup rusak atau telah diubah. Unduhan ditolak." to R.string.data_webdav_status_tampered_backup,
+        "Parameter enkripsi backup tidak dikenal. Perbarui aplikasi untuk mengimpornya." to
+            R.string.data_webdav_status_unknown_encryption_suite,
+        "Gagal membuka backup terenkripsi." to R.string.data_webdav_status_decrypt_failed,
+    )
+
 /** Returns the display label resource of a sniffed resource category. */
 @StringRes
 internal fun sniffedCategoryLabelRes(category: SniffedCategory): Int =

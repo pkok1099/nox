@@ -94,6 +94,8 @@
     <string name="data_sniffer_title">Resource sniffer (%1$d)</string>
     <string name="data_sniffer_rescan">Rescan media</string>
     <string name="data_sniffer_clear">Clear list</string>
+    <string name="data_sniffer_play_external">Play externally</string>
+    <string name="data_sniffer_copy_url">Copy URL</string>
     <string name="data_sniffer_category_count">%1$s (%2$d)</string>
     <string name="data_sniffer_category_video">Video</string>
     <string name="data_sniffer_category_audio">Audio</string>
@@ -155,6 +157,18 @@
     <string name="data_webdav_save_config">Save WebDAV settings</string>
     <string name="data_webdav_status">Status: %1$s</string>
     <string name="data_webdav_status_with_time">Status: %1$s · %2$s</string>
+    <string name="data_webdav_status_never_synced">Never synced</string>
+    <string name="data_webdav_status_invalid_backup">Invalid backup format.</string>
+    <string name="data_webdav_status_import_cancelled">Backup import cancelled.</string>
+    <string name="data_webdav_status_backup_too_large">Backup exceeds the 32 MB size limit. Download rejected.</string>
+    <string name="data_webdav_status_unknown_envelope_version">Unknown backup envelope version. Update the app to import it.</string>
+    <string name="data_webdav_status_plaintext_rejected">Server served an unencrypted backup while encryption is enabled. Download rejected; check the server or disable encryption to import a plaintext backup.</string>
+    <string name="data_webdav_status_encryption_required">This backup is encrypted. Enable encryption and enter the passphrase to download it.</string>
+    <string name="data_webdav_status_passphrase_missing">Encryption passphrase is empty.</string>
+    <string name="data_webdav_status_wrong_passphrase">Wrong passphrase. The backup cannot be opened.</string>
+    <string name="data_webdav_status_tampered_backup">Backup is corrupted or has been modified. Download rejected.</string>
+    <string name="data_webdav_status_unknown_encryption_suite">Unknown backup encryption parameters. Update the app to import it.</string>
+    <string name="data_webdav_status_decrypt_failed">Failed to open encrypted backup.</string>
     <string name="data_webdav_syncing">Syncing…</string>
     <string name="data_webdav_upload">Upload</string>
     <string name="data_webdav_download">Download</string>

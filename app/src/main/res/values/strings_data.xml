@@ -94,6 +94,8 @@
     <string name="data_sniffer_title">Resource sniffer (%1$d)</string>
     <string name="data_sniffer_rescan">Pindai ulang media</string>
     <string name="data_sniffer_clear">Bersihkan daftar</string>
+    <string name="data_sniffer_play_external">Putar eksternal</string>
+    <string name="data_sniffer_copy_url">Salin URL</string>
     <string name="data_sniffer_category_count">%1$s (%2$d)</string>
     <string name="data_sniffer_category_video">Video</string>
     <string name="data_sniffer_category_audio">Audio</string>
@@ -155,6 +157,18 @@
     <string name="data_webdav_save_config">Simpan pengaturan WebDAV</string>
     <string name="data_webdav_status">Status: %1$s</string>
     <string name="data_webdav_status_with_time">Status: %1$s · %2$s</string>
+    <string name="data_webdav_status_never_synced">Belum pernah sinkron</string>
+    <string name="data_webdav_status_invalid_backup">Format backup tidak valid.</string>
+    <string name="data_webdav_status_import_cancelled">Impor backup dibatalkan.</string>
+    <string name="data_webdav_status_backup_too_large">Backup melebihi batas ukuran 32 MB. Unduhan ditolak.</string>
+    <string name="data_webdav_status_unknown_envelope_version">Versi envelope backup tidak dikenal. Perbarui aplikasi untuk mengimpornya.</string>
+    <string name="data_webdav_status_plaintext_rejected">Server menyajikan backup tidak terenkripsi padahal enkripsi aktif. Unduhan ditolak; periksa server atau matikan enkripsi untuk mengimpor backup polos.</string>
+    <string name="data_webdav_status_encryption_required">Backup ini terenkripsi. Aktifkan enkripsi dan isi passphrase untuk mengunduhnya.</string>
+    <string name="data_webdav_status_passphrase_missing">Passphrase enkripsi belum diisi.</string>
+    <string name="data_webdav_status_wrong_passphrase">Passphrase salah. Backup tidak dapat dibuka.</string>
+    <string name="data_webdav_status_tampered_backup">Backup rusak atau telah diubah. Unduhan ditolak.</string>
+    <string name="data_webdav_status_unknown_encryption_suite">Parameter enkripsi backup tidak dikenal. Perbarui aplikasi untuk mengimpornya.</string>
+    <string name="data_webdav_status_decrypt_failed">Gagal membuka backup terenkripsi.</string>
     <string name="data_webdav_syncing">Menyinkronkan…</string>
     <string name="data_webdav_upload">Unggah</string>
     <string name="data_webdav_download">Unduh</string>

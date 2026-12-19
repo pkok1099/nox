@@ -62,15 +62,17 @@ internal fun ColumnScope.WebDavFormActions(form: WebDavForm, ops: WebDavSyncOps)
 @Composable
 private fun WebDavStatusText(cfg: WebDavSyncSettings) {
     val colors = LocalNoxColors.current
+    val statusLabel =
+        lastSyncStatusLabelRes(cfg.lastSyncStatus)?.let { stringResource(it) } ?: cfg.lastSyncStatus
     val statusText =
         if (cfg.lastSyncAt > 0L) {
             stringResource(
                 R.string.data_webdav_status_with_time,
-                cfg.lastSyncStatus,
+                statusLabel,
                 formatTimestamp(cfg.lastSyncAt),
             )
         } else {
-            stringResource(R.string.data_webdav_status, cfg.lastSyncStatus)
+            stringResource(R.string.data_webdav_status, statusLabel)
         }
     Text(
         text = statusText,

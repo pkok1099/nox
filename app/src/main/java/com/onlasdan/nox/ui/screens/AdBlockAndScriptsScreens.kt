@@ -18,10 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.AdFilterSubscriptionEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.NoxSettings
@@ -277,9 +279,10 @@ public fun WebDavSyncScreen(
     )
 }
 
+@Composable
 internal fun formatTimestamp(ms: Long): String {
     if (ms <= 0L) {
-        return "Belum diperbarui"
+        return stringResource(R.string.data_timestamp_never_updated)
     }
     return SimpleDateFormat("dd MMM HH:mm", Locale.getDefault()).format(Date(ms))
 }
