@@ -151,7 +151,7 @@ private fun SearchFieldClearButton(
         return
     }
     val resolvedDescription = clearContentDescription ?: stringResource(R.string.action_clear_search)
-    IconButton(onClick = onClear, modifier = clearButtonModifier(clearTestTag)) {
+    IconButton(onClick = onClear, modifier = Modifier.clearButtonModifier(clearTestTag)) {
         Icon(
             imageVector = Icons.Default.Close,
             contentDescription = resolvedDescription,
@@ -162,8 +162,8 @@ private fun SearchFieldClearButton(
 }
 
 /** Builds the clear-button modifier, adding its test tag when one is configured. */
-private fun clearButtonModifier(clearTestTag: String?): Modifier =
-    Modifier.size(44.dp).then(
+private fun Modifier.clearButtonModifier(clearTestTag: String?): Modifier =
+    size(44.dp).then(
         if (clearTestTag != null) {
             Modifier.testTag(clearTestTag)
         } else {

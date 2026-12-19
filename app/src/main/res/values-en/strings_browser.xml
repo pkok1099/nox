@@ -26,7 +26,7 @@
     <string name="browser_home_favorites_empty">No favorites yet. Tap the bookmark icon at the top left to save a URL.</string>
     <string name="browser_home_drawer_link">Drawer ›</string>
     <string name="browser_menu_customize_count">Customize (%1$d/%2$d)</string>
-    <string name="browser_menu_search_hint">Search %1$d menu icons…</string>
+    <string name="browser_menu_search_hint">Search menu icons (%1$d)…</string>
     <string name="browser_menu_search_count">%1$d/%2$d</string>
     <string name="browser_incognito_tab">Incognito tab</string>
     <string name="browser_new_tab_menu">New tab menu</string>
@@ -186,9 +186,9 @@
     <string name="browser_translate_lang_fr">Français (French)</string>
     <string name="browser_translate_lang_de">Deutsch (German)</string>
     <string name="browser_customize_title_count">Customize menu (%1$d)</string>
-    <string name="browser_customize_search_hint">Search among %1$d menu items…</string>
+    <string name="browser_customize_search_hint">Search menu items (%1$d)…</string>
     <string name="browser_customize_active_header">Active in menu (%1$d/%2$d) — tap an arrow to reorder or - to remove</string>
-    <string name="browser_customize_available_header">Available (%1$d of %2$d) — tap + to add to the menu</string>
+    <string name="browser_customize_available_header">Available (%1$d/%2$d) — tap + to add to the menu</string>
     <string name="browser_remove_from_menu">Remove</string>
     <string name="browser_move_up">Move up</string>
     <string name="browser_move_down">Move down</string>
