@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -185,50 +182,5 @@ private fun IncognitoToggleSwitch(isIncognitoMode: Boolean, onToggleIncognito: (
                             "Nonaktif"
                         }
                 }.testTag("tabs_incognito_toggle"),
-    )
-}
-
-/** Renders the close-all-incognito row of the incognito toggle card, when any exist. */
-@Composable
-private fun IncognitoCloseAllSection(incognitoCount: Int, onCloseAllIncognito: () -> Unit) {
-    val colors = LocalNoxColors.current
-    if (incognitoCount > 0) {
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = colors.divider.copy(alpha = 0.7f),
-        )
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("tabs_close_incognito_button")
-                    .clickable(onClick = onCloseAllIncognito)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IncognitoCloseAllContent(incognitoCount)
-        }
-    }
-}
-
-/** Renders the icon and label of the close-all-incognito row. */
-@Composable
-private fun IncognitoCloseAllContent(incognitoCount: Int) {
-    val colors = LocalNoxColors.current
-    Icon(
-        imageVector = Icons.Outlined.DeleteOutline,
-        contentDescription = null,
-        tint = colors.accentLabel,
-        modifier = Modifier.size(18.dp),
-    )
-    Text(
-        text = pluralStringResource(R.plurals.tabs_incognito_close_all, incognitoCount, incognitoCount),
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = colors.accentLabel,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
     )
 }

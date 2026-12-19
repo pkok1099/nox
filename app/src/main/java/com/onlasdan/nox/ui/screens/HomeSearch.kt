@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.SearchHistoryEntity
 import com.onlasdan.nox.data.model.CustomizationSettings
+import com.onlasdan.nox.ui.components.NoxConfirmAction
+import com.onlasdan.nox.ui.components.NoxConfirmActionArgs
 import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -188,19 +190,26 @@ private fun HomeRecentSearchesHeader(state: HomepageContentState) {
 @Composable
 private fun HomeClearSearchHistoryButton(state: HomepageContentState) {
     val homeColors = LocalNoxColors.current
-    val ext = LocalExtendedFeatures.current
-    TextButton(
-        onClick = ext.actions.onClearSearchHistory,
-        enabled = state.interactionsEnabled,
-        modifier = Modifier.testTag("home_clear_search_history"),
-    ) {
-        Text(
-            text = "Hapus",
-            color = homeColors.accentLabel,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+    val label = stringResource(R.string.action_clear)
+    NoxConfirmAction(
+        args =
+            NoxConfirmActionArgs(
+                title = stringResource(R.string.clear_search_history_confirm_title),
+                message = stringResource(R.string.clear_search_history_confirm_message),
+                confirmLabel = label,
+                confirmTestTag = "confirm_clear_search_history_button",
+                onConfirm = LocalExtendedFeatures.current.actions.onClearSearchHistory,
+            ),
+        trigger = { onClick ->
+            TextButton(
+                onClick = onClick,
+                enabled = state.interactionsEnabled,
+                modifier = Modifier.testTag("home_clear_search_history"),
+            ) {
+                Text(text = label, color = homeColors.accentLabel, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    )
 }
 
 /**

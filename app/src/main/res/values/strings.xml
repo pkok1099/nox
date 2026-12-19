@@ -33,6 +33,20 @@
         <item quantity="one">Tutup %1$d tab Incognito &amp; bersihkan</item>
         <item quantity="other">Tutup %1$d tab Incognito &amp; bersihkan</item>
     </plurals>
+    <string name="close_all_tabs_confirm_title">Tutup semua tab?</string>
+    <plurals name="close_all_tabs_confirm_message">
+        <item quantity="one">%1$d tab akan ditutup. Tindakan ini tidak dapat dibatalkan.</item>
+        <item quantity="other">%1$d tab akan ditutup. Tindakan ini tidak dapat dibatalkan.</item>
+    </plurals>
+    <string name="close_incognito_tabs_confirm_title">Tutup semua tab Incognito?</string>
+    <plurals name="close_incognito_tabs_confirm_message">
+        <item quantity="one">%1$d tab Incognito akan ditutup. Cache &amp; riwayat Incognito dibersihkan.</item>
+        <item quantity="other">%1$d tab Incognito akan ditutup. Cache &amp; riwayat Incognito dibersihkan.</item>
+    </plurals>
+    <string name="clear_history_confirm_title">Hapus semua riwayat?</string>
+    <string name="clear_history_confirm_message">Semua riwayat penjelajahan akan dihapus. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="clear_search_history_confirm_title">Hapus riwayat pencarian?</string>
+    <string name="clear_search_history_confirm_message">Semua riwayat pencarian akan dihapus. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="action_copy_link">Salin tautan</string>
     <string name="action_share_link">Bagikan tautan</string>
     <string name="action_edit_address">Edit alamat</string>

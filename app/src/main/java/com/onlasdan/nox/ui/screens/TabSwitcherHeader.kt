@@ -26,11 +26,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.components.NoxConfirmAction
+import com.onlasdan.nox.ui.components.NoxConfirmActionArgs
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -43,19 +46,25 @@ internal data class TabSwitcherHeaderActions(
 
 /** Renders the close-all-tabs button of the tab switcher header. */
 @Composable
-internal fun TabsCloseAllButton() {
+internal fun TabsCloseAllButton(tabCount: Int) {
     val colors = LocalNoxColors.current
     val ext = LocalExtendedFeatures.current
-    TextButton(
-        onClick = ext.actions.onCloseAllTabs,
-        modifier = Modifier.testTag("tabs_close_all_button"),
-    ) {
-        Text(
-            text = stringResource(R.string.tabs_close_all),
-            color = colors.muted,
-            fontWeight = FontWeight.Medium,
-        )
-    }
+    val label = stringResource(R.string.tabs_close_all)
+    NoxConfirmAction(
+        args =
+            NoxConfirmActionArgs(
+                title = stringResource(R.string.close_all_tabs_confirm_title),
+                message = pluralStringResource(R.plurals.close_all_tabs_confirm_message, tabCount, tabCount),
+                confirmLabel = label,
+                confirmTestTag = "confirm_close_all_tabs_button",
+                onConfirm = ext.actions.onCloseAllTabs,
+            ),
+        trigger = { onClick ->
+            TextButton(onClick = onClick, modifier = Modifier.testTag("tabs_close_all_button")) {
+                Text(text = label, color = colors.muted, fontWeight = FontWeight.Medium)
+            }
+        },
+    )
 }
 
 /** Renders the done button of the tab switcher header. */
