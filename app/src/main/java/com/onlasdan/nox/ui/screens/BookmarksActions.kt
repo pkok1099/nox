@@ -108,9 +108,10 @@ private fun bookmarkSplitChevronRotation(expanded: Boolean): Float {
 @Composable
 private fun Modifier.bookmarkSplitMenuButtonModifier(expanded: Boolean): Modifier {
     val stateLabel = stringResource(expandedStateLabelRes(expanded = expanded))
+    val moreOptionsLabel = stringResource(R.string.data_bookmarks_more_options)
     return semantics {
         stateDescription = stateLabel
-        contentDescription = stringResource(R.string.data_bookmarks_more_options)
+        contentDescription = moreOptionsLabel
     }.testTag("bookmarks_split_menu_button")
 }
 
