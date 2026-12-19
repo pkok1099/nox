@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Ad blocking -->
-    <string name="data_adblocking_title">Ad blocking</string>
+    <string name="data_adblocking_title">@string/browser_menu_ad_blocking</string>
     <string name="data_adblocking_refresh_filters">Refresh filters</string>
     <string name="data_adblocking_custom_filters_title">Custom filters &amp; marked ads</string>
     <string name="data_adblocking_delete_filter">Delete filter</string>
@@ -57,7 +57,7 @@
     <string name="data_clear_data_confirm">OK</string>
 
     <!-- Downloads -->
-    <string name="data_downloads_system">System</string>
+    <string name="data_downloads_system">@string/browser_option_system</string>
     <string name="data_downloads_location">Location: %1$s</string>
     <string name="data_downloads_empty_title">No downloads yet</string>
     <string name="data_downloads_empty_hint">Files you download from web pages will appear here.</string>
@@ -81,9 +81,9 @@
     <string name="data_network_log_empty_hint">HTTP/HTTPS requests from the active tab appear here live.</string>
     <string name="data_network_log_filter_blocked">Blocked (%1$d)</string>
     <string name="data_network_log_filter_script">Script/API</string>
-    <string name="data_network_log_filter_media">Media</string>
+    <string name="data_network_log_filter_media">@string/browser_label_media</string>
     <string name="data_network_log_block_domain">Block %1$s</string>
-    <string name="data_network_log_blocked_badge">BLOCKED</string>
+    <string name="data_network_log_blocked_badge">@string/prefs_value_blocked</string>
 
     <!-- Password manager -->
     <string name="data_password_manager_title">Password manager</string>
@@ -99,19 +99,19 @@
     <string name="data_sniffer_category_count">%1$s (%2$d)</string>
     <string name="data_sniffer_category_video">Video</string>
     <string name="data_sniffer_category_audio">Audio</string>
-    <string name="data_sniffer_category_image">Image</string>
+    <string name="data_sniffer_category_image">@string/browser_label_image</string>
     <string name="data_sniffer_empty_title">No resources detected yet</string>
     <string name="data_sniffer_empty_hint">Open a page with video, audio, or images, then tap rescan.</string>
 
     <!-- Saved pages -->
-    <string name="data_saved_pages_title">Saved pages</string>
+    <string name="data_saved_pages_title">@string/browser_menu_saved_pages</string>
     <string name="data_saved_pages_empty_title">No saved pages yet</string>
     <string name="data_saved_pages_empty_hint">Use the Save action in the Menu to save web pages for offline reading.</string>
     <string name="data_saved_pages_meta">%1$s · %2$d KB · %3$s</string>
     <string name="data_saved_pages_delete">Delete saved page</string>
 
     <!-- Scripts -->
-    <string name="data_scripts_title">Scripts</string>
+    <string name="data_scripts_title">@string/browser_menu_scripts</string>
     <string name="data_scripts_update_button">UPDATE</string>
     <string name="data_scripts_updating">…</string>
     <string name="data_scripts_enable_title">Enable scripts</string>
@@ -124,18 +124,18 @@
     <string name="data_scripts_interval_manual">Manual</string>
 
     <!-- Tools -->
-    <string name="data_tools_translate">Translate</string>
+    <string name="data_tools_translate">@string/browser_menu_translate</string>
     <string name="data_tools_translate_subtitle">Translate the active page</string>
-    <string name="data_tools_view_source">View source</string>
+    <string name="data_tools_view_source">@string/browser_menu_view_source</string>
     <string name="data_tools_read_aloud_active">Reading aloud…</string>
     <string name="data_tools_read_aloud_subtitle">Read the article with device TTS</string>
     <string name="data_tools_show_images_on">Images shown</string>
     <string name="data_tools_show_images_off">Images hidden</string>
-    <string name="data_tools_resource_sniffer">Resource sniffer</string>
+    <string name="data_tools_resource_sniffer">@string/browser_menu_resource_sniffer</string>
     <string name="data_tools_resource_sniffer_subtitle">Detect video, audio, and images</string>
-    <string name="data_tools_network_log">Network log</string>
+    <string name="data_tools_network_log">@string/browser_menu_network_log</string>
     <string name="data_tools_network_log_subtitle">Network request &amp; ad blocking log</string>
-    <string name="data_tools_mark_as_ad">Mark as ad</string>
+    <string name="data_tools_mark_as_ad">@string/browser_menu_mark_as_ad</string>
     <string name="data_tools_mark_as_ad_subtitle">Pick an element on the page to hide</string>
     <plurals name="data_tools_scripts_active">
         <item quantity="one">%1$d active</item>
@@ -147,7 +147,7 @@
     </plurals>
     <string name="data_status_inactive">Off</string>
     <string name="data_tools_save_subtitle">Save the page for offline reading</string>
-    <string name="data_tools_user_agent">User-agent</string>
+    <string name="data_tools_user_agent">@string/browser_menu_user_agent</string>
     <string name="data_tools_site_config_subtitle">All sites &amp; per site</string>
 
     <!-- WebDAV -->

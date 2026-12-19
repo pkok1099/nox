@@ -57,7 +57,7 @@
     <string name="data_clear_data_confirm">OK</string>
 
     <!-- Downloads -->
-    <string name="data_downloads_system">Sistem</string>
+    <string name="data_downloads_system">@string/browser_option_system</string>
     <string name="data_downloads_location">Lokasi: %1$s</string>
     <string name="data_downloads_empty_title">Belum ada unduhan</string>
     <string name="data_downloads_empty_hint">File yang diunduh dari halaman web akan tampil di sini.</string>
@@ -81,9 +81,9 @@
     <string name="data_network_log_empty_hint">Permintaan HTTP/HTTPS dari tab aktif akan tercatat di sini secara langsung.</string>
     <string name="data_network_log_filter_blocked">Diblokir (%1$d)</string>
     <string name="data_network_log_filter_script">Script/API</string>
-    <string name="data_network_log_filter_media">Media</string>
+    <string name="data_network_log_filter_media">@string/browser_label_media</string>
     <string name="data_network_log_block_domain">Blokir %1$s</string>
-    <string name="data_network_log_blocked_badge">DIBLOKIR</string>
+    <string name="data_network_log_blocked_badge">@string/prefs_value_blocked</string>
 
     <!-- Password manager -->
     <string name="data_password_manager_title">Manajer kata sandi</string>
@@ -99,12 +99,12 @@
     <string name="data_sniffer_category_count">%1$s (%2$d)</string>
     <string name="data_sniffer_category_video">Video</string>
     <string name="data_sniffer_category_audio">Audio</string>
-    <string name="data_sniffer_category_image">Gambar</string>
+    <string name="data_sniffer_category_image">@string/browser_label_image</string>
     <string name="data_sniffer_empty_title">Belum ada resource terdeteksi</string>
     <string name="data_sniffer_empty_hint">Buka halaman berisi video, audio, atau gambar lalu ketuk tombol pindai ulang.</string>
 
     <!-- Saved pages -->
-    <string name="data_saved_pages_title">Halaman tersimpan</string>
+    <string name="data_saved_pages_title">@string/browser_menu_saved_pages</string>
     <string name="data_saved_pages_empty_title">Belum ada halaman tersimpan</string>
     <string name="data_saved_pages_empty_hint">Gunakan aksi Save di Menu untuk menyimpan halaman web agar bisa dibaca offline.</string>
     <string name="data_saved_pages_meta">%1$s · %2$d KB · %3$s</string>
@@ -124,18 +124,18 @@
     <string name="data_scripts_interval_manual">Manual</string>
 
     <!-- Tools -->
-    <string name="data_tools_translate">Terjemahkan</string>
+    <string name="data_tools_translate">@string/browser_menu_translate</string>
     <string name="data_tools_translate_subtitle">Terjemahkan halaman aktif</string>
-    <string name="data_tools_view_source">Lihat sumber</string>
+    <string name="data_tools_view_source">@string/browser_menu_view_source</string>
     <string name="data_tools_read_aloud_active">Sedang membacakan…</string>
     <string name="data_tools_read_aloud_subtitle">Bacakan artikel dengan TTS perangkat</string>
     <string name="data_tools_show_images_on">Gambar dimuat</string>
     <string name="data_tools_show_images_off">Gambar disembunyikan</string>
-    <string name="data_tools_resource_sniffer">Resource sniffer</string>
+    <string name="data_tools_resource_sniffer">@string/browser_menu_resource_sniffer</string>
     <string name="data_tools_resource_sniffer_subtitle">Deteksi video, audio, dan gambar</string>
-    <string name="data_tools_network_log">Log jaringan</string>
+    <string name="data_tools_network_log">@string/browser_menu_network_log</string>
     <string name="data_tools_network_log_subtitle">Catatan permintaan jaringan &amp; blokir iklan</string>
-    <string name="data_tools_mark_as_ad">Tandai sebagai iklan</string>
+    <string name="data_tools_mark_as_ad">@string/browser_menu_mark_as_ad</string>
     <string name="data_tools_mark_as_ad_subtitle">Pilih elemen di halaman untuk disembunyikan</string>
     <plurals name="data_tools_scripts_active">
         <item quantity="one">%1$d aktif</item>
@@ -145,9 +145,9 @@
         <item quantity="one">%1$d diblokir sesi ini</item>
         <item quantity="other">%1$d diblokir sesi ini</item>
     </plurals>
-    <string name="data_status_inactive">Nonaktif</string>
+    <string name="data_status_inactive">@string/browser_option_disabled</string>
     <string name="data_tools_save_subtitle">Simpan halaman untuk dibaca offline</string>
-    <string name="data_tools_user_agent">User-agent</string>
+    <string name="data_tools_user_agent">@string/browser_menu_user_agent</string>
     <string name="data_tools_site_config_subtitle">Semua situs &amp; per situs</string>
 
     <!-- WebDAV -->
