@@ -114,7 +114,6 @@
     <string name="data_scripts_title">Script</string>
     <string name="data_scripts_update_button">PERBARUI</string>
     <string name="data_scripts_updating">…</string>
-    <string name="data_scripts_add">Tambah userscript</string>
     <string name="data_scripts_enable_title">Aktifkan script</string>
     <string name="data_scripts_enable_subtitle">Jalankan userscript JavaScript yang cocok di setiap halaman</string>
     <string name="data_scripts_delete">Hapus script</string>

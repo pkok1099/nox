@@ -230,7 +230,7 @@ private fun ScriptsHeaderTrailing(
         ) {
             Icon(
                 Icons.Outlined.Add,
-                contentDescription = stringResource(R.string.data_scripts_add),
+                contentDescription = stringResource(R.string.scripts_editor_add_title),
                 tint = colors.ink,
             )
         }

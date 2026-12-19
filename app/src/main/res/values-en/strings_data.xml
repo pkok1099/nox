@@ -114,7 +114,6 @@
     <string name="data_scripts_title">Scripts</string>
     <string name="data_scripts_update_button">UPDATE</string>
     <string name="data_scripts_updating">…</string>
-    <string name="data_scripts_add">Add userscript</string>
     <string name="data_scripts_enable_title">Enable scripts</string>
     <string name="data_scripts_enable_subtitle">Run matching JavaScript userscripts on every page</string>
     <string name="data_scripts_delete">Delete script</string>
