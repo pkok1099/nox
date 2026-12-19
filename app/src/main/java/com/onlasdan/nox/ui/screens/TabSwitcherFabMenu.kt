@@ -58,6 +58,7 @@ internal fun BoxScope.TabsFabMenu(
 private fun TabsFabToggleButton(expanded: Boolean, onExpandedChange: (Boolean) -> Unit) {
     val colors = LocalNoxColors.current
     val stateLabel = stringResource(expandedStateLabelRes(expanded = expanded))
+    val newTabMenuLabel = stringResource(R.string.browser_new_tab_menu)
     ToggleFloatingActionButton(
         checked = expanded,
         onCheckedChange = { onExpandedChange(!expanded) },
@@ -67,7 +68,7 @@ private fun TabsFabToggleButton(expanded: Boolean, onExpandedChange: (Boolean) -
                 .semantics {
                     traversalIndex = -1f
                     stateDescription = stateLabel
-                    contentDescription = stringResource(R.string.browser_new_tab_menu)
+                    contentDescription = newTabMenuLabel
                 }.testTag("tabs_fab_menu_toggle"),
     ) {
         FabMenuToggleIcon(checkedProgress = checkedProgress)

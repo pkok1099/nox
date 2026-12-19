@@ -2,7 +2,6 @@ package com.onlasdan.nox.ui.screens
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.onlasdan.nox.R
 import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.ui.components.contextMenuLabelRes
 import com.onlasdan.nox.ui.components.hitTypeLabelRes
@@ -63,6 +62,7 @@ public class BrowserDisplayLabelsTest {
             AppLanguage.localizedString(base = base, value = "English", id = openBackground ?: 0),
         )
         val hitType = hitTypeLabelRes(hitTypeLabel = "Halaman")
+        assertNotNull(hitType)
         assertEquals("Halaman", AppLanguage.localizedString(base = base, value = "Indonesian", id = hitType ?: 0))
         assertEquals("Page", AppLanguage.localizedString(base = base, value = "English", id = hitType ?: 0))
     }
@@ -76,6 +76,7 @@ public class BrowserDisplayLabelsTest {
         assertEquals("Nonaktif", AppLanguage.localizedString(base = base, value = "Indonesian", id = disabled ?: 0))
         assertEquals("Disabled", AppLanguage.localizedString(base = base, value = "English", id = disabled ?: 0))
         val language = sheetOptionLabelRes(value = "Indonesian")
+        assertNotNull(language)
         assertEquals(
             "Bahasa Indonesia",
             AppLanguage.localizedString(

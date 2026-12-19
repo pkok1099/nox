@@ -29,6 +29,7 @@ import com.onlasdan.nox.ui.theme.LocalNoxColors
 @Composable
 internal fun ReportAbuseContent(sheet: NoxSheet.ReportAbuseSheet, onDismissTop: () -> Unit) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    val clipboardLabel = stringResource(R.string.browser_clipboard_url)
     Text(
         text = sheet.url,
         fontSize = 12.sp,
@@ -40,7 +41,7 @@ internal fun ReportAbuseContent(sheet: NoxSheet.ReportAbuseSheet, onDismissTop: 
         title = stringResource(R.string.action_copy_link),
         onClick = {
             onDismissTop()
-            ext.actions.onCopyText(stringResource(R.string.browser_clipboard_url), sheet.url)
+            ext.actions.onCopyText(clipboardLabel, sheet.url)
         },
     )
 }
@@ -127,11 +128,8 @@ private fun pageInfoSiteToggleSubtitle(siteBlockActive: Boolean, blockedCount: I
 @Composable
 private fun PageInfoConnectionRows(sheet: NoxSheet.PageInfoSheet) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
-    NoxRowItem(
-        title = pageInfoConnectionTitle(isHttps = sheet.isHttps),
-        subtitle = sheet.domain,
-        showChevron = false,
-    )
+    val clipboardLabel = stringResource(R.string.browser_clipboard_url)
+    NoxRowItem(title = pageInfoConnectionTitle(isHttps = sheet.isHttps), subtitle = sheet.domain, showChevron = false)
     NoxRowItem(
         title = stringResource(R.string.browser_page_title_label),
         subtitle = sheet.pageTitle,
@@ -141,7 +139,7 @@ private fun PageInfoConnectionRows(sheet: NoxSheet.PageInfoSheet) {
         title = stringResource(R.string.browser_full_url_label),
         subtitle = sheet.url,
         showChevron = false,
-        onClick = { ext.actions.onCopyText(stringResource(R.string.browser_clipboard_url), sheet.url) },
+        onClick = { ext.actions.onCopyText(clipboardLabel, sheet.url) },
     )
     NoxRowItem(
         title = stringResource(R.string.browser_blocked_tab_session),
