@@ -1,5 +1,6 @@
 package com.onlasdan.nox
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,6 +8,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.onlasdan.nox.data.local.AppDatabase
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.NoxRepositoryContent
@@ -59,8 +62,23 @@ public class MainActivity : ComponentActivity() {
     private val webViewPoolLazy = lazy { WebViewPool(this, viewModel.callbacks) }
     private val webViewPool: WebViewPool by webViewPoolLazy
 
+    /**
+     * Coordinates clearing data when the activity leaves the foreground.
+     */
+    internal val clearOnExit = ClearOnExitCoordinator()
+    private val clearOnExitObserver =
+        LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> clearOnExit.onStart()
+                Lifecycle.Event.ON_RESUME -> clearOnExit.onResume()
+                Lifecycle.Event.ON_PAUSE -> clearOnExit.onPause()
+                else -> Unit
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(clearOnExitObserver)
         enableEdgeToEdge()
 
         viewModel.webViewPoolHandler.attachWebViewPool(webViewPool)
@@ -85,6 +103,68 @@ public class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingIntent(intent)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        clearOnExit.onUserLeaveHint()
+    }
+
+    override fun onStop() {
+        val shouldClear =
+            clearOnExit.onStop(
+                enabled = viewModel.state.settings.value.clearDataOnExitEnabled,
+                isFinishing = isFinishing,
+                isChangingConfigurations = isChangingConfigurations,
+            )
+        if (shouldClear) {
+            viewModel.clearDataHandler.clearOnExit()
+        }
+        super.onStop()
+    }
+
+    // Legacy override is required to intercept external launches;
+    // the Activity Result API still routes through this method.
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun startActivityForResult(intent: Intent, requestCode: Int) {
+        val external =
+            clearOnExit.markExternalIntent(
+                intent = intent,
+                packageName = packageName,
+                packageManager = packageManager,
+            )
+        try {
+            super.startActivityForResult(intent, requestCode)
+        } catch (error: ActivityNotFoundException) {
+            if (external) {
+                clearOnExit.cancelExternalLaunch()
+            }
+            throw error
+        }
+    }
+
+    // Legacy override is required to intercept external launches;
+    // the Activity Result API still routes through this method.
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun startActivityForResult(
+        intent: Intent,
+        requestCode: Int,
+        options: Bundle?,
+    ) {
+        val external =
+            clearOnExit.markExternalIntent(
+                intent = intent,
+                packageName = packageName,
+                packageManager = packageManager,
+            )
+        try {
+            super.startActivityForResult(intent, requestCode, options)
+        } catch (error: ActivityNotFoundException) {
+            if (external) {
+                clearOnExit.cancelExternalLaunch()
+            }
+            throw error
+        }
     }
 
     private fun handleIncomingIntent(intent: Intent?) {

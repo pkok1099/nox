@@ -136,7 +136,10 @@ private fun preferenceTabEntries(
             id = "clear_on_exit",
             icon = Icons.Outlined.DeleteSweep,
             title = "Clear data on exit",
-            keywords = "hapus data saat keluar",
+            subtitle =
+                "Data terpilih dibersihkan saat Nox ditinggalkan (Home, recents, atau tombol kembali). " +
+                    "Force-stop oleh sistem tidak dapat dijamin.",
+            keywords = "hapus data saat keluar background latar belakang",
             testTag = "setting_clear_on_exit_toggle",
             toggleChecked = settings.clearDataOnExitEnabled,
             onToggle = storage.onToggleClearOnExit,

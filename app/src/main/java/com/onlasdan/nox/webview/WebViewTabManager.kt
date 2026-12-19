@@ -13,6 +13,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import androidx.core.graphics.createBitmap
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.markExternalLaunch
 import com.onlasdan.nox.ui.state.BrowserTab
 
 /** Owns the lifecycle of a tab's WebView: creation, parking, and destruction. */
@@ -118,6 +119,7 @@ internal class WebViewTabManager(
         val printManager = activity.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return false
         val jobName = (wv.title?.takeIf { it.isNotBlank() } ?: "Nox Page")
         val adapter = wv.createPrintDocumentAdapter(jobName)
+        markExternalLaunch(activity)
         printManager.print(jobName, adapter, PrintAttributes.Builder().build())
         return true
     }

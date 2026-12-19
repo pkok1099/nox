@@ -52,8 +52,7 @@ internal fun BrowserScreenActions.withNetworkToastActions(viewModel: BrowserView
         onTestDns = viewModel.dnsTestHandler::testDnsResolution,
         onToastMessage = { msg -> viewModel.toastManager.showToast(msg) },
         onConfirmPadam = viewModel.clearDataHandler::confirmPadam,
-        onConfirmClearOnExit = { sel ->
-            viewModel.clearDataHandler.executeClearData(sel)
+        onConfirmClearOnExit = {
             viewModel.sheetHandler.clearSheets()
             (context as? Activity)?.finish()
         },
