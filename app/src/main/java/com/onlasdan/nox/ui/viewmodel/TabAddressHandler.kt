@@ -6,6 +6,7 @@ import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.NoxRoute
+import com.onlasdan.nox.ui.state.clearPageError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -79,15 +80,15 @@ internal class TabAddressHandler(
      * @param spec the tab load parameters.
      */
     private fun tabWithLoadedUrl(spec: TabLoadSpec): BrowserTab =
-        spec.tab.copy(
-            url = spec.url,
-            domain = spec.dom,
-            title = spec.fallbackTitle,
-            isHomepage = false,
-            isLoading = true,
-            progress = 15,
-            errorMessage = null,
-        )
+        spec.tab
+            .copy(
+                url = spec.url,
+                domain = spec.dom,
+                title = spec.fallbackTitle,
+                isHomepage = false,
+                isLoading = true,
+                progress = 15,
+            ).clearPageError()
 
     public fun loadUrlInTab(
         tabId: Long,
@@ -140,14 +141,14 @@ internal class TabAddressHandler(
         state.tabs.value =
             state.tabs.value.map {
                 if (it.id == tab.id) {
-                    it.copy(
-                        isHomepage = true,
-                        errorMessage = null,
-                        isLoading = false,
-                        progress = 100,
-                        canGoBack = false,
-                        canGoForward = it.url.isNotBlank(),
-                    )
+                    it
+                        .copy(
+                            isHomepage = true,
+                            isLoading = false,
+                            progress = 100,
+                            canGoBack = false,
+                            canGoForward = it.url.isNotBlank(),
+                        ).clearPageError()
                 } else {
                     it
                 }
@@ -206,7 +207,7 @@ internal class TabAddressHandler(
         state.tabs.value =
             state.tabs.value.map {
                 if (it.id == tab.id) {
-                    it.copy(isHomepage = true, errorMessage = null)
+                    it.copy(isHomepage = true).clearPageError()
                 } else {
                     it
                 }

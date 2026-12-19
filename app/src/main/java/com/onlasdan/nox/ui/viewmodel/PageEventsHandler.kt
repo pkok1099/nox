@@ -3,6 +3,7 @@ package com.onlasdan.nox.ui.viewmodel
 import android.graphics.Bitmap
 import com.onlasdan.nox.data.local.FaviconCache
 import com.onlasdan.nox.data.repository.UrlHelper
+import com.onlasdan.nox.ui.state.withPageError
 import com.onlasdan.nox.webview.WebViewPageCallbacks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
@@ -95,11 +96,15 @@ internal class PageEventsHandler(
             }
     }
 
-    override fun onPageError(tabId: Long, description: String) {
+    override fun onPageError(
+        tabId: Long,
+        message: String,
+        detail: String?,
+    ) {
         state.tabsMutable.value =
             state.tabsMutable.value.map { tab ->
                 if (tab.id == tabId) {
-                    tab.copy(isLoading = false, progress = 100, errorMessage = description)
+                    tab.withPageError(message = message, detail = detail)
                 } else {
                     tab
                 }

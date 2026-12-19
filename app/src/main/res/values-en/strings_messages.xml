@@ -78,7 +78,6 @@
     <string name="msg_downloading_file">Downloading %1$s</string>
     <string name="msg_download_failed_start">Failed to start downloading %1$s</string>
     <string name="msg_download_complete_file">Done: %1$s</string>
-    <string name="msg_download_save_failed">Failed to save %1$s to the selected folder</string>
     <string name="msg_download_notification_description">Nox Download</string>
     <string name="msg_download_location_set">Download location: %1$s</string>
     <string name="msg_download_file_not_available">The file %1$s is not available in storage yet.</string>
@@ -93,7 +92,6 @@
         <item quantity="one">%1$s loaded (%2$d rule).</item>
         <item quantity="other">%1$s loaded (%2$d rules).</item>
     </plurals>
-    <string name="msg_ad_filter_download_failed">Failed to download filter: %1$s</string>
     <plurals name="msg_ad_filters_updated">
         <item quantity="one">Filters updated: %1$d/%2$d list.</item>
         <item quantity="other">Filters updated: %1$d/%2$d lists.</item>
@@ -164,9 +162,6 @@
     <string name="msg_search_history_cleared">Search history cleared.</string>
     <string name="msg_backup_invalid_format">@string/data_webdav_status_invalid_backup</string>
     <string name="msg_backup_passphrase_too_weak">The encryption passphrase must be at least 4 words and 8 characters.</string>
-    <string name="msg_sync_failed_detail">Failed: %1$s</string>
-    <string name="msg_backup_encryption_failed">encryption failed.</string>
-    <string name="msg_error_unknown">error</string>
     <string name="msg_upload_success">Upload succeeded (HTTP %1$d)</string>
     <string name="msg_backup_too_large">The backup exceeds the 32 MB size limit. Download rejected.</string>
     <string name="msg_backup_unknown_version">@string/data_webdav_status_unknown_envelope_version</string>

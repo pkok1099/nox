@@ -1,6 +1,13 @@
 package com.onlasdan.nox.webview
 
+import android.content.Context
 import com.onlasdan.nox.data.repository.UrlHelper
+import com.onlasdan.nox.i18n.AppLanguage
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxErrorMapper
+import com.onlasdan.nox.ui.error.NoxReaderErrorMapper
+import com.onlasdan.nox.ui.error.ReaderFallbackReason
 import com.onlasdan.nox.ui.state.ReaderBlock
 import com.onlasdan.nox.ui.state.ReaderBlockType
 import com.onlasdan.nox.ui.state.ReaderContent
@@ -9,6 +16,64 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 private const val WORDS_PER_MINUTE = 210.0
+
+/**
+ * Localized messages used when reader extraction falls back. Production
+ * callers build them from string resources; [DEFAULT] keeps the Indonesian
+ * text for unit tests that parse without a Context.
+ */
+public data class ReaderFallbackMessages(
+    /** Message when extraction returned no usable JSON. */
+    public val noContent: String,
+    /** Message when the article JSON contained no content blocks. */
+    public val noMainContent: String,
+    /** Message when parsing the extraction result failed. */
+    public val extractFailed: String,
+    /** Message when there is no active WebView to extract from. */
+    public val noActivePage: String,
+) {
+    /** The Indonesian defaults used when no Context is available. */
+    public companion object {
+        /** Default fallback messages. */
+        public val DEFAULT: ReaderFallbackMessages =
+            ReaderFallbackMessages(
+                noContent = "Konten artikel tidak ditemukan pada halaman ini.",
+                noMainContent = "Konten artikel utama tidak ditemukan pada halaman ini.",
+                extractFailed = "Tidak dapat mengekstrak artikel dari halaman ini.",
+                noActivePage = "Tidak ada halaman aktif.",
+            )
+    }
+}
+
+/**
+ * Resolves the reader fallback messages from string resources for [language].
+ * @param base the context used to read the resources.
+ * @param language the stored language value.
+ */
+internal fun readerFallbackMessages(base: Context?, language: String?): ReaderFallbackMessages {
+    if (base == null) {
+        return ReaderFallbackMessages.DEFAULT
+    }
+
+    fun label(reason: ReaderFallbackReason): String =
+        AppLanguage.localizedString(
+            base = base,
+            value = language,
+            id = NoxReaderErrorMapper.mapFallback(reason = reason).messageRes,
+        )
+    return ReaderFallbackMessages(
+        noContent = label(ReaderFallbackReason.NO_CONTENT),
+        noMainContent = label(ReaderFallbackReason.NO_MAIN_CONTENT),
+        extractFailed = label(ReaderFallbackReason.EXTRACT_FAILED),
+        noActivePage = label(ReaderFallbackReason.NO_ACTIVE_PAGE),
+    )
+}
+
+/** Records one reader fallback with its original detail. */
+internal fun recordReaderFailure(reason: ReaderFallbackReason, detail: String) {
+    val spec = NoxReaderErrorMapper.mapFallback(reason = reason, technicalDetail = detail)
+    NoxErrorDiagnostics.record(area = NoxErrorArea.READER, spec = spec)
+}
 
 /**
  * The reader extractor singleton.
@@ -315,26 +380,53 @@ public object ReaderExtractor {
         rawEvalResult: String?,
         fallbackTitle: String?,
         fallbackUrl: String?,
+        fallbackMessages: ReaderFallbackMessages = ReaderFallbackMessages.DEFAULT,
     ): ReaderContent {
         val fallbackDomain = UrlHelper.extractDomain(fallbackUrl.orEmpty())
         val fallbackTitleClean = fallbackTitle?.takeIf { it.isNotBlank() } ?: "Reader mode"
         if (rawEvalResult.isNullOrBlank() || rawEvalResult == "null") {
-            return fallbackReaderContent(
-                title = fallbackTitleClean,
-                domain = fallbackDomain,
-                message = "Konten artikel tidak ditemukan pada halaman ini.",
+            recordReaderFailure(
+                reason = ReaderFallbackReason.NO_CONTENT,
+                detail = "Reader extraction returned ${rawEvalResult ?: "null"}",
             )
+            return fallbackReaderContent(fallbackTitleClean, fallbackDomain, fallbackMessages.noContent)
         }
-        return runCatching {
-            val obj = JSONObject(JSONObject("{\"v\":$rawEvalResult}").getString("v"))
-            readerContentFromJson(obj, fallbackTitleClean, fallbackDomain)
-        }.getOrElse {
-            fallbackReaderContent(
-                title = fallbackTitleClean,
-                domain = fallbackDomain,
-                message = "Tidak dapat mengekstrak artikel dari halaman ini.",
-            )
+        return runCatching { parseReaderJson(rawEvalResult, fallbackTitleClean, fallbackDomain) }.fold(
+            onSuccess = { content -> handleParsedContent(content, fallbackMessages) },
+            onFailure = { failure ->
+                recordReaderFailure(
+                    reason = ReaderFallbackReason.EXTRACT_FAILED,
+                    detail = NoxErrorMapper.throwableDetail(failure),
+                )
+                fallbackReaderContent(fallbackTitleClean, fallbackDomain, fallbackMessages.extractFailed)
+            },
+        )
+    }
+
+    /** Parses the wrapped JSON result returned by WebView. */
+    private fun parseReaderJson(
+        rawEvalResult: String,
+        fallbackTitle: String,
+        fallbackDomain: String,
+    ): ReaderContent {
+        val obj = JSONObject(JSONObject("{\"v\":$rawEvalResult}").getString("v"))
+        return readerContentFromJson(obj, fallbackTitle, fallbackDomain)
+    }
+
+    /** Replaces an empty parsed article with the localized no-content placeholder. */
+    private fun handleParsedContent(content: ReaderContent, fallbackMessages: ReaderFallbackMessages): ReaderContent {
+        if (content.blocks.isNotEmpty()) {
+            return content
         }
+        recordReaderFailure(
+            reason = ReaderFallbackReason.NO_MAIN_CONTENT,
+            detail = "Reader extraction returned no content blocks",
+        )
+        return content.copy(
+            paragraphs = listOf(fallbackMessages.noMainContent),
+            blocks = listOf(ReaderBlock(ReaderBlockType.PARAGRAPH, fallbackMessages.noMainContent)),
+            isArticleExtracted = false,
+        )
     }
 
     /**
@@ -344,21 +436,6 @@ public object ReaderExtractor {
         val arr = obj.optJSONArray("blocks") ?: return emptyList()
         return (0 until arr.length()).mapNotNull { parseReaderBlock(arr.optJSONObject(it)) }
     }
-
-    /**
-     * Returns the final reader blocks, with a placeholder when extraction found none.
-     */
-    private fun finalReaderBlocks(blocks: List<ReaderBlock>): List<ReaderBlock> =
-        if (blocks.isEmpty()) {
-            listOf(
-                ReaderBlock(
-                    type = ReaderBlockType.PARAGRAPH,
-                    text = "Konten artikel utama tidak ditemukan pada halaman ini.",
-                ),
-            )
-        } else {
-            blocks
-        }
 
     /**
      * Counts the words in the final reader blocks.
@@ -377,16 +454,15 @@ public object ReaderExtractor {
         fallbackDomain: String,
     ): ReaderContent {
         val blocks = parseReaderBlocks(obj)
-        val finalBlocks = finalReaderBlocks(blocks)
-        val paragraphs = finalBlocks.map { it.text }
-        val wordCount = readerWordCount(finalBlocks)
+        val paragraphs = blocks.map { it.text }
+        val wordCount = readerWordCount(blocks)
         val siteName = obj.optString("siteName").ifBlank { fallbackDomain }
         val byline = obj.optString("byline").ifBlank { siteName }
         return ReaderContent(
             title = obj.optString("title").ifBlank { fallbackTitle },
             byline = byline,
             paragraphs = paragraphs,
-            blocks = finalBlocks,
+            blocks = blocks,
             siteName = siteName,
             publishedTime = obj.optString("publishedTime"),
             wordCount = wordCount,

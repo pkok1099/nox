@@ -78,7 +78,6 @@
     <string name="msg_downloading_file">Mengunduh %1$s</string>
     <string name="msg_download_failed_start">Gagal memulai unduhan %1$s</string>
     <string name="msg_download_complete_file">Selesai: %1$s</string>
-    <string name="msg_download_save_failed">Gagal menyimpan %1$s ke folder pilihan</string>
     <string name="msg_download_notification_description">Nox Download</string>
     <string name="msg_download_location_set">Lokasi unduhan: %1$s</string>
     <string name="msg_download_file_not_available">File %1$s belum tersedia di penyimpanan.</string>
@@ -93,7 +92,6 @@
         <item quantity="one">%1$s dimuat (%2$d aturan).</item>
         <item quantity="other">%1$s dimuat (%2$d aturan).</item>
     </plurals>
-    <string name="msg_ad_filter_download_failed">Gagal unduh filter: %1$s</string>
     <plurals name="msg_ad_filters_updated">
         <item quantity="one">Filter diperbarui: %1$d/%2$d daftar.</item>
         <item quantity="other">Filter diperbarui: %1$d/%2$d daftar.</item>
@@ -164,9 +162,6 @@
     <string name="msg_search_history_cleared">Riwayat pencarian dihapus.</string>
     <string name="msg_backup_invalid_format">@string/data_webdav_status_invalid_backup</string>
     <string name="msg_backup_passphrase_too_weak">Passphrase enkripsi minimal 4 kata dan 8 karakter.</string>
-    <string name="msg_sync_failed_detail">Gagal: %1$s</string>
-    <string name="msg_backup_encryption_failed">enkripsi gagal.</string>
-    <string name="msg_error_unknown">kesalahan</string>
     <string name="msg_upload_success">Unggah berhasil (HTTP %1$d)</string>
     <string name="msg_backup_too_large">@string/data_webdav_status_backup_too_large</string>
     <string name="msg_backup_unknown_version">@string/data_webdav_status_unknown_envelope_version</string>

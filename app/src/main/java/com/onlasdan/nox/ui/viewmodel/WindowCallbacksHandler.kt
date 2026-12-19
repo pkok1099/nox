@@ -6,8 +6,11 @@ import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import androidx.core.content.ContextCompat
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
 import com.onlasdan.nox.ui.state.PendingExternalAppRequest
 import com.onlasdan.nox.ui.state.PendingWebPermissionRequest
+import com.onlasdan.nox.ui.state.withPageError
 import com.onlasdan.nox.webview.WebViewWindowCallbacks
 import com.onlasdan.nox.webview.permissionOriginHost
 import kotlinx.coroutines.flow.map
@@ -104,16 +107,18 @@ internal class WindowCallbacksHandler(
     }
 
     override fun onRenderProcessGone(tabId: Long, didCrash: Boolean) {
-        val msg =
+        val (msg, code) =
             if (didCrash) {
-                state.localizedString(R.string.msg_page_crashed)
+                state.localizedString(R.string.msg_page_crashed) to "renderer_crashed"
             } else {
-                state.localizedString(R.string.msg_page_freed_memory)
+                state.localizedString(R.string.msg_page_freed_memory) to "renderer_freed_memory"
             }
+        val detail = "Render process gone for tab $tabId (didCrash=$didCrash)"
+        NoxErrorDiagnostics.record(area = NoxErrorArea.PAGE_LOAD, code = code, detail = detail)
         state.tabsMutable.value =
             state.tabsMutable.value.map { tab ->
                 if (tab.id == tabId) {
-                    tab.copy(isLoading = false, errorMessage = msg)
+                    tab.withPageError(message = msg, detail = detail)
                 } else {
                     tab
                 }

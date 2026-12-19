@@ -805,8 +805,11 @@ public class AdBlockerEngine {
 
         /** Rejects a subscription source that is not an absolute https URL. */
         private fun requireHttpsFilterUrl(url: String) {
-            require(isHttpsUrlWithHost(url)) {
-                "Langganan filter harus berupa URL https://"
+            if (!isHttpsUrlWithHost(url)) {
+                throw FilterDownloadException(
+                    reason = FilterDownloadReason.INSECURE_URL,
+                    message = "Langganan filter harus berupa URL https://",
+                )
             }
         }
 
@@ -830,7 +833,11 @@ public class AdBlockerEngine {
             try {
                 val code = conn.responseCode
                 if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-                    error("HTTP $code saat mengunduh filter.")
+                    throw FilterDownloadException(
+                        reason = FilterDownloadReason.HTTP_ERROR,
+                        httpCode = code,
+                        message = "HTTP $code saat mengunduh filter.",
+                    )
                 }
                 // SECURITY: bounded read (bytes and lines). A hostile list could otherwise push
                 // an arbitrarily large body into the rule set and the database.

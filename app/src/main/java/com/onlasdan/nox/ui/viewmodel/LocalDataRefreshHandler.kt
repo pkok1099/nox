@@ -10,6 +10,10 @@ import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.repository.LocalSyncResult
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.i18n.AppLanguage
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxTransferErrorMapper
+import com.onlasdan.nox.ui.error.localized
 import com.onlasdan.nox.ui.state.DnsTestState
 import com.onlasdan.nox.ui.state.GlobalLoadingState
 import com.onlasdan.nox.webview.WebViewPool
@@ -116,8 +120,10 @@ internal class LocalDataRefreshHandler(
                     }
                 deps.onToast(message)
             }.onFailure { err ->
-                val fallback = text(R.string.msg_error_unknown)
-                deps.onToast(text(R.string.msg_local_sync_failed, scopeLabel, err.message ?: fallback))
+                val spec = NoxTransferErrorMapper.mapLocalRefreshFailure(err)
+                NoxErrorDiagnostics.record(area = NoxErrorArea.LOCAL_REFRESH, spec = spec)
+                val reason = spec.localized(context = deps.application, language = state.settings.value.language)
+                deps.onToast(text(R.string.msg_local_sync_failed, scopeLabel, reason))
             }
     }
 

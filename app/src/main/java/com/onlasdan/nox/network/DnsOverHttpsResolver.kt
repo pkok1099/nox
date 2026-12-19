@@ -91,7 +91,7 @@ public class DnsOverHttpsResolver {
      */
     public fun lookupForDiagnostics(hostname: String, dohEndpoint: String?): DnsDiagnosticsResult {
         val cleanHost = hostname.trim().trimEnd('.')
-        require(cleanHost.isNotEmpty()) { "Domain tidak boleh kosong." }
+        requireDnsDomain(cleanHost)
 
         val startedAt = System.nanoTime()
         val endpoint = dohEndpoint?.trim().orEmpty()
@@ -108,7 +108,7 @@ public class DnsOverHttpsResolver {
                     queryRecord(cleanHost, endpoint, RECORD_TYPE_AAAA).first
                 }
             val ips = combined.mapNotNull { it.hostAddress }.distinct()
-            check(ips.isNotEmpty()) { "Server DoH tidak mengembalikan alamat IP untuk $cleanHost." }
+            requireDnsAddresses(ips, cleanHost)
             val elapsedMs = ((System.nanoTime() - startedAt) / NANOS_PER_MILLISECOND).coerceAtLeast(1L)
             DnsDiagnosticsResult(addresses = ips, latencyMs = elapsedMs, usedDoh = true)
         }
@@ -123,7 +123,10 @@ public class DnsOverHttpsResolver {
         val url = URL(dohEndpoint)
         val conn =
             (url.openConnection(Proxy.NO_PROXY) as? HttpsURLConnection)
-                ?: throw IllegalArgumentException("Endpoint DoH harus menggunakan HTTPS.")
+                ?: throw DnsLookupException(
+                    reason = DnsLookupReason.INSECURE_ENDPOINT,
+                    message = "Endpoint DoH harus menggunakan HTTPS.",
+                )
         return try {
             executeDohPost(conn, hostname, wireQuery)
         } finally {
@@ -157,7 +160,11 @@ public class DnsOverHttpsResolver {
         }
         val code = conn.responseCode
         if (code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {
-            error("DoH HTTP $code")
+            throw DnsLookupException(
+                reason = DnsLookupReason.HTTP_ERROR,
+                httpCode = code,
+                message = "DoH HTTP $code",
+            )
         }
         val responseBytes = conn.inputStream.use { it.readBytes() }
         return DnsResponseParser(hostname, responseBytes).parse()
@@ -483,4 +490,24 @@ internal fun isIpLiteral(host: String): Boolean {
     val clean = host.removePrefix("[").removeSuffix("]")
     val ipv4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
     return ipv4.matches(clean) || clean.contains(':')
+}
+
+/** Rejects an empty DNS domain before any lookup. */
+internal fun requireDnsDomain(domain: String) {
+    if (domain.isEmpty()) {
+        throw DnsLookupException(
+            reason = DnsLookupReason.EMPTY_DOMAIN,
+            message = "Domain tidak boleh kosong.",
+        )
+    }
+}
+
+/** Rejects an empty DoH answer for [host]. */
+internal fun requireDnsAddresses(ips: List<String>, host: String) {
+    if (ips.isEmpty()) {
+        throw DnsLookupException(
+            reason = DnsLookupReason.NO_ADDRESSES,
+            message = "Server DoH tidak mengembalikan alamat IP untuk $host.",
+        )
+    }
 }

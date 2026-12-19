@@ -1,7 +1,11 @@
 package com.onlasdan.nox.webview
 
+import android.content.Context
 import android.webkit.WebView
 import com.onlasdan.nox.data.repository.UrlHelper
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxErrorMapper
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ReaderContent
 import com.onlasdan.nox.ui.viewmodel.isNeverSavePasswordHost
@@ -39,6 +43,21 @@ internal fun capViewSource(html: String, maxChars: Int = MAX_VIEW_SOURCE_CHARS):
         return html.take(maxChars) + VIEW_SOURCE_TRUNCATED_MARKER
     }
     return html
+}
+
+/** Records a missing WebView and builds the reader fallback content. */
+internal fun missingReaderPageContent(tabId: Long, message: String): ReaderContent {
+    NoxErrorDiagnostics.record(
+        area = NoxErrorArea.READER,
+        code = "reader_no_active_page",
+        detail = "No WebView for tab $tabId",
+    )
+    return ReaderContent(
+        title = "Reader mode",
+        byline = "",
+        paragraphs = listOf(message),
+        isArticleExtracted = false,
+    )
 }
 
 /** Applies per-page enhancements when a page load finishes. */
@@ -173,7 +192,10 @@ internal class WebViewPageFinishedHandler(
 }
 
 /** Injects user scripts and bridge hooks into loaded pages. */
-internal class UserScriptInjector(private val state: WebViewPoolState) : WebViewPoolPageTools {
+internal class UserScriptInjector(
+    private val state: WebViewPoolState,
+    private val context: Context? = null,
+) : WebViewPoolPageTools {
     internal fun injectMatchingUserScripts(view: WebView?, url: String) {
         if (view == null || !url.startsWith("http")) {
             return
@@ -270,10 +292,18 @@ internal class UserScriptInjector(private val state: WebViewPoolState) : WebView
             return
         }
         wv.evaluateJavascript(buildViewSourceExtractScript()) { raw ->
-            val unescaped =
+            val unescapedResult =
                 runCatching {
                     JSONObject("{\"v\":$raw}").getString("v")
-                }.getOrElse { raw ?: "<!-- Sumber kosong -->" }
+                }
+            unescapedResult.exceptionOrNull()?.let { failure ->
+                NoxErrorDiagnostics.record(
+                    area = NoxErrorArea.UI_ACTION,
+                    code = "view_source_parse_failed",
+                    detail = NoxErrorMapper.throwableDetail(failure),
+                )
+            }
+            val unescaped = unescapedResult.getOrElse { raw ?: "<!-- Sumber kosong -->" }
             // Cap the extracted HTML: a page with a huge DOM used to be laid out in a
             // single Compose Text and copied whole to the clipboard. The JS side
             // already slices before transfer; this cap stays as the second line of defense.
@@ -287,16 +317,10 @@ internal class UserScriptInjector(private val state: WebViewPoolState) : WebView
      * @param onResult the on result.
      */
     override fun extractReaderContent(tabId: Long, onResult: (ReaderContent) -> Unit) {
+        val fallbackMessages = readerFallbackMessages(base = context, language = state.currentSettings.language)
         val wv = state.views[tabId]
         if (wv == null) {
-            onResult(
-                ReaderContent(
-                    title = "Reader mode",
-                    byline = "",
-                    paragraphs = listOf("Tidak ada konten untuk dibaca."),
-                    isArticleExtracted = false,
-                ),
-            )
+            onResult(missingReaderPageContent(tabId = tabId, message = fallbackMessages.noActivePage))
             return
         }
         wv.evaluateJavascript(ReaderExtractor.extractionScript) { raw ->
@@ -305,6 +329,7 @@ internal class UserScriptInjector(private val state: WebViewPoolState) : WebView
                     rawEvalResult = raw,
                     fallbackTitle = wv.title,
                     fallbackUrl = wv.url,
+                    fallbackMessages = fallbackMessages,
                 ),
             )
         }

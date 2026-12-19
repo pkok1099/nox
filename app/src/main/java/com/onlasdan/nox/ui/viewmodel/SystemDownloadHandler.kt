@@ -9,6 +9,9 @@ import androidx.core.net.toUri
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.i18n.AppLanguage
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxTransferErrorMapper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -17,6 +20,14 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_DOWNLOAD_STATUS_ATTEMPTS = 150
 private const val DOWNLOAD_STATUS_POLL_DELAY_MS = 800L
+private const val NO_DOWNLOAD_REASON = 0
+
+/** The status, size and failure reason of one system download row. */
+private data class DownloadSnapshot(
+    val status: Int,
+    val totalBytes: Long,
+    val reason: Int,
+)
 
 /**
  * Enqueues downloads with the system DownloadManager and polls their status.
@@ -42,9 +53,10 @@ internal class SystemDownloadHandler(
      * Reads the status and total bytes of a system download from its cursor.
      * @param cursor the download query cursor positioned at the row.
      */
-    private fun readDownloadStatus(cursor: Cursor): Pair<Int, Long> {
+    private fun readDownloadStatus(cursor: Cursor): DownloadSnapshot {
         val statusCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
         val totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+        val reasonCol = cursor.getColumnIndex(DownloadManager.COLUMN_REASON)
         val status =
             if (statusCol >= 0) {
                 cursor.getInt(statusCol)
@@ -57,7 +69,13 @@ internal class SystemDownloadHandler(
             } else {
                 0L
             }
-        return status to totalBytes
+        val reason =
+            if (reasonCol >= 0) {
+                cursor.getInt(reasonCol)
+            } else {
+                NO_DOWNLOAD_REASON
+            }
+        return DownloadSnapshot(status = status, totalBytes = totalBytes, reason = reason)
     }
 
     private suspend fun queryDownloadStatus(
@@ -68,8 +86,7 @@ internal class SystemDownloadHandler(
         var done = false
         dm.query(query)?.use { cursor ->
             if (cursor.moveToFirst()) {
-                val (status, totalBytes) = readDownloadStatus(cursor)
-                done = updateDownloadStatusFromCursor(status, totalBytes, rowId)
+                done = updateDownloadStatusFromCursor(readDownloadStatus(cursor), rowId)
             } else {
                 done = true
             }
@@ -105,17 +122,23 @@ internal class SystemDownloadHandler(
             }
         }
 
-    private suspend fun updateDownloadStatusFromCursor(
-        status: Int,
-        totalBytes: Long,
-        rowId: Long,
-    ): Boolean {
-        val done = status == DownloadManager.STATUS_SUCCESSFUL || status == DownloadManager.STATUS_FAILED
-        val label = downloadStatusLabel(status, totalBytes)
+    private suspend fun updateDownloadStatusFromCursor(snapshot: DownloadSnapshot, rowId: Long): Boolean {
+        val done =
+            snapshot.status == DownloadManager.STATUS_SUCCESSFUL || snapshot.status == DownloadManager.STATUS_FAILED
+        val label = downloadStatusLabel(snapshot.status, snapshot.totalBytes)
         if (label == null) {
             return false
         }
-        repository.updateDownloadStatus(rowId, label, totalBytes)
+        if (snapshot.status == DownloadManager.STATUS_FAILED) {
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.DOWNLOAD,
+                code = "download_manager_failed",
+                detail =
+                    "DownloadManager status=${snapshot.status}, reason=${snapshot.reason}, " +
+                        "totalBytes=${snapshot.totalBytes}",
+            )
+        }
+        repository.updateDownloadStatus(rowId, label, snapshot.totalBytes)
         return done
     }
 
@@ -124,21 +147,30 @@ internal class SystemDownloadHandler(
      * @param dm the download manager.
      * @param request the download request.
      */
-    public fun enqueueSystemDownload(dm: DownloadManager, request: DownloadRequest): Long =
-        runCatching {
-            val req =
-                DownloadManager.Request(request.url.toUri()).apply {
-                    setTitle(request.fileName)
-                    setDescription(message(R.string.msg_download_notification_description))
-                    setMimeType(request.mimeType)
-                    if (request.userAgent.isNotBlank()) {
-                        addRequestHeader(HTTP_HEADER_USER_AGENT, request.userAgent)
+    public fun enqueueSystemDownload(dm: DownloadManager, request: DownloadRequest): Long {
+        val result =
+            runCatching {
+                val req =
+                    DownloadManager.Request(request.url.toUri()).apply {
+                        setTitle(request.fileName)
+                        setDescription(message(R.string.msg_download_notification_description))
+                        setMimeType(request.mimeType)
+                        if (request.userAgent.isNotBlank()) {
+                            addRequestHeader(HTTP_HEADER_USER_AGENT, request.userAgent)
+                        }
+                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, request.fileName)
                     }
-                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, request.fileName)
-                }
-            dm.enqueue(req)
-        }.getOrDefault(-1L)
+                dm.enqueue(req)
+            }
+        val failure = result.exceptionOrNull()
+        if (failure != null) {
+            val spec = NoxTransferErrorMapper.mapDownloadFailure(failure)
+            NoxErrorDiagnostics.record(area = NoxErrorArea.DOWNLOAD, spec = spec)
+            return -1L
+        }
+        return result.getOrThrow()
+    }
 
     /**
      * Records a system download and polls its status until it finishes.

@@ -4,6 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxErrorMapper
 import com.onlasdan.nox.ui.state.NoxRoute
 import kotlinx.coroutines.launch
 
@@ -25,6 +28,15 @@ internal fun capViewSourceForClipboard(html: String, maxChars: Int = MAX_VIEW_SO
  * Returns whether [html] exceeds the clipboard cap and will be truncated when copied.
  */
 internal fun isViewSourceTruncated(html: String): Boolean = html.length > MAX_VIEW_SOURCE_CLIPBOARD_CHARS
+
+/** Records a clipboard failure with its original detail. */
+internal fun recordCopyFailure(failure: Throwable) {
+    NoxErrorDiagnostics.record(
+        area = NoxErrorArea.UI_ACTION,
+        code = "copy_view_source_failed",
+        detail = NoxErrorMapper.throwableDetail(failure),
+    )
+}
 
 /**
  * Opens the reader mode, the view source and the find-in-page state.
@@ -128,6 +140,7 @@ internal class ReaderHandler(private val state: BrowserState) {
                     ClipData.newPlainText(state.localizedString(R.string.msg_clipboard_html_source_label), text),
                 )
             }
+        copied.exceptionOrNull()?.let { failure -> recordCopyFailure(failure) }
         if (copied.isSuccess) {
             val message =
                 if (isViewSourceTruncated(html)) {

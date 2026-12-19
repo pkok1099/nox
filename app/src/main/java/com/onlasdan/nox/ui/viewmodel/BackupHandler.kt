@@ -7,6 +7,9 @@ import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
 import com.onlasdan.nox.data.repository.readTextLimited
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxErrorMapper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -22,16 +25,73 @@ private const val MAX_IMPORTED_TEXT_CHARS = 4 * 1024 * 1024
  * closing fails, so callers never report a false success for an empty or missing file.
  */
 internal fun writeTextToUri(openOutputStream: () -> OutputStream?, text: String): Boolean {
-    val stream =
-        runCatching { openOutputStream() }
-            .getOrNull()
-            ?: return false
-    return runCatching {
-        stream.use { out ->
-            out.write(text.toByteArray(Charsets.UTF_8))
-            out.flush()
+    val opened = runCatching { openOutputStream() }
+    opened.exceptionOrNull()?.let { failure ->
+        recordFileIoFailure(code = "file_open_failed", detail = NoxErrorMapper.throwableDetail(failure))
+    }
+    val stream = opened.getOrNull()
+    if (stream == null) {
+        if (opened.isSuccess) {
+            recordFileIoFailure(code = "file_open_failed", detail = "Output stream is null")
         }
-    }.isSuccess
+        return false
+    }
+    val written =
+        runCatching {
+            stream.use { out ->
+                out.write(text.toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+        }
+    written.exceptionOrNull()?.let { failure ->
+        recordFileIoFailure(code = "file_write_failed", detail = NoxErrorMapper.throwableDetail(failure))
+    }
+    return written.isSuccess
+}
+
+/** Records a file I/O failure detail under [code]. */
+private fun recordFileIoFailure(code: String, detail: String) {
+    NoxErrorDiagnostics.record(area = NoxErrorArea.FILE_IO, code = code, detail = detail)
+}
+
+/** Records a backup failure mapped from [failure]. */
+internal fun recordBackupFailure(failure: Throwable, export: Boolean = false) {
+    val spec =
+        if (export) {
+            NoxErrorMapper.mapBackupExportFailure(failure)
+        } else {
+            NoxErrorMapper.mapBackupFailure(failure)
+        }
+    NoxErrorDiagnostics.record(area = NoxErrorArea.BACKUP, spec = spec)
+}
+
+/**
+ * Imports password CSV [raw] read from [source], returning null when the text
+ * is blank or the import fails. A null [raw] means the reader already recorded
+ * its own failure, so no second diagnostic is recorded here.
+ */
+internal suspend fun importPasswordCsvText(
+    raw: String?,
+    source: String,
+    importCsv: suspend (String) -> Int,
+): Int? {
+    if (raw.isNullOrBlank()) {
+        if (raw != null) {
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.BACKUP,
+                code = "password_csv_unreadable",
+                detail = "Password CSV file was empty: $source",
+            )
+        }
+        return null
+    }
+    return runCatching { importCsv(raw) }.fold(
+        onSuccess = { it },
+        onFailure = { failure ->
+            recordBackupFailure(failure)
+            null
+        },
+    )
 }
 
 /**
@@ -50,8 +110,15 @@ internal class BackupHandler(
      */
     public fun saveWebDavConfig(draft: WebDavSyncSettings, plainPassword: String) {
         state.scope.launch {
-            val encrypted = PasswordCrypto.encrypt(plainPassword).getOrNull()
+            val encryptResult = PasswordCrypto.encrypt(plainPassword)
+            val encrypted = encryptResult.getOrNull()
             if (encrypted == null) {
+                encryptResult.exceptionOrNull()?.let { failure ->
+                    NoxErrorDiagnostics.record(
+                        area = NoxErrorArea.BACKUP,
+                        spec = NoxErrorMapper.mapEncryptionFailure(failure),
+                    )
+                }
                 state.showToast(state.localizedString(TOAST_ENCRYPTION_FAILED))
             } else {
                 state.repository.updateSettings { cfg ->
@@ -76,26 +143,36 @@ internal class BackupHandler(
         state.scope.launch {
             val ok =
                 localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_backup_creating)) {
-                    val json =
-                        state.repository.exportFullBackupJson(
-                            includeFavorites = selection.favorites,
-                            includeBookmarks = selection.bookmarks,
-                            includeSettings = selection.settings,
-                            includeScripts = selection.scripts,
-                            includeAdFilters = selection.adFilters,
-                            includeHistory = selection.history,
-                            includeTabs = selection.tabs,
-                            includeDownloads = selection.downloads,
-                            includeSavedPasswords = selection.savedPasswords,
-                            includeSavedPages = selection.savedPages,
-                            includeSearchHistory = selection.searchHistory,
-                        )
-                    withContext(Dispatchers.IO) {
-                        writeTextToUri(
-                            openOutputStream = { context.contentResolver.openOutputStream(uri) },
-                            text = json,
-                        )
-                    }
+                    val exportResult =
+                        runCatching {
+                            val json =
+                                state.repository.exportFullBackupJson(
+                                    includeFavorites = selection.favorites,
+                                    includeBookmarks = selection.bookmarks,
+                                    includeSettings = selection.settings,
+                                    includeScripts = selection.scripts,
+                                    includeAdFilters = selection.adFilters,
+                                    includeHistory = selection.history,
+                                    includeTabs = selection.tabs,
+                                    includeDownloads = selection.downloads,
+                                    includeSavedPasswords = selection.savedPasswords,
+                                    includeSavedPages = selection.savedPages,
+                                    includeSearchHistory = selection.searchHistory,
+                                )
+                            withContext(Dispatchers.IO) {
+                                writeTextToUri(
+                                    openOutputStream = { context.contentResolver.openOutputStream(uri) },
+                                    text = json,
+                                )
+                            }
+                        }
+                    exportResult.fold(
+                        onSuccess = { it },
+                        onFailure = { failure ->
+                            recordBackupFailure(failure = failure, export = true)
+                            false
+                        },
+                    )
                 }
             state.showToast(
                 if (ok) {
@@ -122,35 +199,58 @@ internal class BackupHandler(
             var importedTabs = false
             val summary =
                 localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_backup_restoring)) {
-                    val raw =
+                    val rawResult =
                         withContext(Dispatchers.IO) {
                             runCatching {
                                 context.contentResolver
                                     .openInputStream(uri)
                                     ?.bufferedReader()
                                     ?.use { readTextLimited(it, MAX_IMPORTED_TEXT_CHARS, "File backup") }
-                            }.getOrNull()
+                            }
                         }
+                    val raw =
+                        rawResult.fold(
+                            onSuccess = { it },
+                            onFailure = { failure ->
+                                recordBackupFailure(failure)
+                                null
+                            },
+                        )
                     if (raw.isNullOrBlank()) {
+                        NoxErrorDiagnostics.record(
+                            area = NoxErrorArea.BACKUP,
+                            code = "backup_unreadable",
+                            detail = "Backup file was empty or unreadable",
+                        )
                         state.localizedString(R.string.msg_backup_unreadable)
                     } else {
-                        runCatching {
-                            state.repository.importFullBackupJson(
-                                raw = raw,
-                                importFavorites = selection.favorites,
-                                importBookmarks = selection.bookmarks,
-                                importSettings = selection.settings,
-                                importScripts = selection.scripts,
-                                importAdFilters = selection.adFilters,
-                                importHistory = selection.history,
-                                importTabs = selection.tabs,
-                                importDownloads = selection.downloads,
-                                importSavedPasswords = selection.savedPasswords,
-                                importSavedPages = selection.savedPages,
-                                importSearchHistory = selection.searchHistory,
-                            )
-                        }.onSuccess { importedTabs = selection.tabs }
-                            .getOrElse { state.localizedString(R.string.msg_backup_invalid) }
+                        val importResult =
+                            runCatching {
+                                state.repository.importFullBackupJson(
+                                    raw = raw,
+                                    importFavorites = selection.favorites,
+                                    importBookmarks = selection.bookmarks,
+                                    importSettings = selection.settings,
+                                    importScripts = selection.scripts,
+                                    importAdFilters = selection.adFilters,
+                                    importHistory = selection.history,
+                                    importTabs = selection.tabs,
+                                    importDownloads = selection.downloads,
+                                    importSavedPasswords = selection.savedPasswords,
+                                    importSavedPages = selection.savedPages,
+                                    importSearchHistory = selection.searchHistory,
+                                )
+                            }
+                        importResult.fold(
+                            onSuccess = {
+                                importedTabs = selection.tabs
+                                it
+                            },
+                            onFailure = { failure ->
+                                recordBackupFailure(failure)
+                                state.localizedString(R.string.msg_backup_invalid)
+                            },
+                        )
                     }
                 }
             // Restored tabs live in the database; reload the in-memory tab
@@ -173,12 +273,7 @@ internal class BackupHandler(
         state.scope.launch {
             val count =
                 localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_importing_passwords)) {
-                    val raw = bookmarksJsonHandler.readTextFromUri(context, uri)
-                    if (raw.isNullOrBlank()) {
-                        null
-                    } else {
-                        state.repository.importPasswordsCsv(raw)
-                    }
+                    importPasswordsCsvFile(context, uri)
                 }
             if (count == null) {
                 state.showToast(state.localizedString(R.string.msg_csv_unreadable))
@@ -199,13 +294,7 @@ internal class BackupHandler(
         state.scope.launch {
             val ok =
                 localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_exporting_passwords)) {
-                    val csv = state.repository.exportPasswordsCsv()
-                    withContext(Dispatchers.IO) {
-                        writeTextToUri(
-                            openOutputStream = { context.contentResolver.openOutputStream(uri) },
-                            text = csv,
-                        )
-                    }
+                    exportPasswordsCsvFile(context, uri)
                 }
             state.showToast(
                 if (ok) {
@@ -215,6 +304,40 @@ internal class BackupHandler(
                 },
             )
         }
+    }
+
+    /** Imports the password CSV at [uri], or null when it cannot be read. */
+    private suspend fun importPasswordsCsvFile(context: Context, uri: Uri): Int? {
+        val raw =
+            runCatching { bookmarksJsonHandler.readTextFromUri(context, uri) }
+                .getOrElse { failure ->
+                    recordBackupFailure(failure)
+                    null
+                }
+        return importPasswordCsvText(raw = raw, source = uri.toString()) { csv ->
+            state.repository.importPasswordsCsv(csv)
+        }
+    }
+
+    /** Exports the password CSV to [uri], returning whether the write succeeded. */
+    private suspend fun exportPasswordsCsvFile(context: Context, uri: Uri): Boolean {
+        val exportResult =
+            runCatching {
+                val csv = state.repository.exportPasswordsCsv()
+                withContext(Dispatchers.IO) {
+                    writeTextToUri(
+                        openOutputStream = { context.contentResolver.openOutputStream(uri) },
+                        text = csv,
+                    )
+                }
+            }
+        return exportResult.fold(
+            onSuccess = { it },
+            onFailure = { failure ->
+                recordBackupFailure(failure = failure, export = true)
+                false
+            },
+        )
     }
 
     // --- WebDAV Sync & Full Backup ---
