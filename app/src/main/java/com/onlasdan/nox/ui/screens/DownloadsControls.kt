@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -59,7 +59,7 @@ internal fun DownloadsSortControl(state: DownloadsScreenState) {
         ) {
             val colors = LocalNoxColors.current
             Icon(
-                imageVector = Icons.Outlined.Sort,
+                imageVector = Icons.AutoMirrored.Outlined.Sort,
                 contentDescription = null,
                 tint = colors.muted,
             )
