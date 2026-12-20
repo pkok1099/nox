@@ -54,13 +54,12 @@ internal class TabLifecycleHandler(
      * Performs the undo close tab operation.
      */
     public fun undoCloseTab() {
-        val snap = state.lastClosedTab ?: return
-        state.lastClosedTab = null
-        val list = state.tabsMutable.value.toMutableList()
-        val insertIndex = snap.index.coerceIn(0, list.size)
-        list.add(insertIndex, snap.tab)
-        state.tabsMutable.value = list
-        state.activeTabIdMutable.value = snap.tab.id
+        val selection = takeNewestClosedTab(state.recentlyClosedTabsMutable.value) ?: return
+        state.recentlyClosedTabsMutable.value = selection.remaining
+        val restored =
+            restoreClosedTab(state.tabsMutable.value, selection.snapshot) { state.nextTabId() } ?: return
+        state.tabsMutable.value = restored.tabs
+        state.activeTabIdMutable.value = restored.tab.id
         state.toastManager.dismissToast()
         state.persistTabs()
     }

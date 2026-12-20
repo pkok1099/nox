@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Recently closed tabs -->
+    <string name="tabs_recently_closed_title">Baru ditutup</string>
+    <string name="tabs_recently_closed_restore_label">Pulihkan %1$s</string>
+</resources>

@@ -63,9 +63,8 @@ internal class ClearDataHandler(
     ) {
         val plan = clearDataPlan(selection)
         clearWebData(plan)
-        if (plan.closedTabs) {
-            state.lastClosedTab = null
-        }
+        state.recentlyClosedTabsMutable.value =
+            closedTabsAfterClear(state.recentlyClosedTabsMutable.value, plan)
         clearStoredData(plan, selection.takeIf { mode.persistSelection }, scope)
         if (plan.cache) {
             state.cacheHandler.refreshCacheSize(delayMs = 150L)
@@ -145,7 +144,7 @@ internal class ClearDataHandler(
         state.webViewPool?.destroyAll()
         state.tabsMutable.value = emptyList()
         state.activeTabIdMutable.value = null
-        state.lastClosedTab = null
+        state.recentlyClosedTabsMutable.value = emptyList()
         state.isEditingAddressMutable.value = false
         state.isFindOpenMutable.value = false
         state.viewSourceHtmlMutable.value = null

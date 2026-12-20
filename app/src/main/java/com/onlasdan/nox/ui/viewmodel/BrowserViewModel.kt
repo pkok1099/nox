@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.onlasdan.nox.R
+import com.onlasdan.nox.data.model.TabGroup
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.webview.WebViewCallbacks
 import kotlinx.coroutines.flow.StateFlow
@@ -307,6 +308,7 @@ public class BrowserViewModel(
                     )
                 },
                 { state.settings.value.showUndoCloseTabToast },
+                tabLifecycleHandler::selectTab,
             ),
             state.tabCloseUi,
             { group, tabId -> tabGroupHandler.removeTabFromGroupEntry(group, tabId) },
@@ -328,11 +330,21 @@ public class BrowserViewModel(
             tabLifecycleHandler::clearClosedTabsUiState,
         )
 
+    private val defaultTabGroupName: (List<TabGroup>) -> String =
+        { groups ->
+            uniqueDefaultTabGroupName(groups.map { it.name }) { index ->
+                localizedString(R.string.sidebar_new_group_default, index)
+            }
+        }
+
     /** The tab group handler. */
     internal val tabGroupHandler: TabGroupHandler =
         TabGroupHandler(
-            state.repository,
-            state.scope,
+            TabGroupDeps(
+                repository = state.repository,
+                scope = state.scope,
+                defaultGroupName = defaultTabGroupName,
+            ),
             { id -> state.tabsMutable.value.firstOrNull { it.id == id } },
             { state.settings.value.tabGroups },
             tabCloseHandler::closeTab,
@@ -343,9 +355,8 @@ public class BrowserViewModel(
         TabDropHandler(
             state.repository,
             state.scope,
-            { state.tabsMutable.value },
-            { state.tabsMutable.value = it },
-            state::persistTabs,
+            state.tabNavigationState,
+            defaultTabGroupName,
         )
 
     /** The address bar handler. */

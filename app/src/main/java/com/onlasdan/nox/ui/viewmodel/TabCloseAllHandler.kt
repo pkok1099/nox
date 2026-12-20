@@ -57,7 +57,7 @@ internal class TabCloseAllHandler(
             purgeIncognitoSessionTraces(incognitoIds)
         }
         destroyAllTabs(current, hadIncognito)
-        ui.setLastClosedTab(null)
+        ui.setRecentlyClosedTabs(addClosedTabs(ui.getRecentlyClosedTabs(), current))
         state.tabs.value = emptyList()
         state.activeTabId.value = null
         onClearClosedTabsUiState()
@@ -92,9 +92,7 @@ internal class TabCloseAllHandler(
         val incognitoIds = incognitoTabs.map { it.id }.toSet()
         val remaining = current.filterNot { it.isIncognito }
         purgeIncognitoSessionTraces(incognitoIds)
-        if (ui.getLastClosedTab()?.tab?.isIncognito == true) {
-            ui.setLastClosedTab(null)
-        }
+        ui.setRecentlyClosedTabs(purgeIncognitoClosedTabs(ui.getRecentlyClosedTabs()))
         val noNormalTabsLeft = remaining.none { !it.isIncognito }
         destroyIncognitoTabs(incognitoTabs, noNormalTabsLeft)
         state.tabs.value = remaining

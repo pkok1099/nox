@@ -469,7 +469,13 @@ internal class BrowserState(
 
     internal var routeSheetsToMorphStack: Boolean = true
 
-    internal var lastClosedTab: ClosedTabSnapshot? = null
+    internal val recentlyClosedTabsMutable = MutableStateFlow<List<ClosedTabSnapshot>>(emptyList())
+
+    /**
+     * The recently closed tabs, newest first, capped in memory.
+     */
+    public val recentlyClosedTabs: StateFlow<List<ClosedTabSnapshot>> =
+        recentlyClosedTabsMutable.asStateFlow()
 
     internal var webViewPool: WebViewPool? = null
 
@@ -539,8 +545,8 @@ internal class BrowserState(
 
     internal val tabCloseUi =
         TabCloseUi(
-            { lastClosedTab },
-            { lastClosedTab = it },
+            { recentlyClosedTabsMutable.value },
+            { recentlyClosedTabsMutable.value = it },
             { id ->
                 tabFaviconsMutable.value = tabFaviconsMutable.value - id
                 tabThumbnailsMutable.value = tabThumbnailsMutable.value - id

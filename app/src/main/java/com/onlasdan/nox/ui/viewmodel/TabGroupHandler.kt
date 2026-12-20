@@ -8,11 +8,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
+ * The dependencies of [TabGroupHandler].
+ */
+internal data class TabGroupDeps(
+    /** The repository for settings updates. */
+    val repository: NoxRepository,
+    /** The coroutine scope for settings updates. */
+    val scope: CoroutineScope,
+    /** The provider for a unique localized default group name. */
+    val defaultGroupName: (List<TabGroup>) -> String,
+)
+
+/**
  * Creates, updates, moves and closes tab groups, and strips tabs from groups.
  */
 internal class TabGroupHandler(
-    private val repository: NoxRepository,
-    private val scope: CoroutineScope,
+    private val deps: TabGroupDeps,
     private val findTab: (Long) -> BrowserTab?,
     private val getTabGroups: () -> List<TabGroup>,
     private val onCloseTab: (Long) -> Unit,
@@ -75,13 +86,13 @@ internal class TabGroupHandler(
         colorHex: Long,
     ): NoxSettings {
         val newId = System.currentTimeMillis()
-        val resolvedName = name.trim().ifBlank { "Group ${cfg.tabGroups.size + 1}" }
         val stripped =
             if (initialTabId != null) {
                 stripTabFromGroups(cfg.tabGroups, initialTabId)
             } else {
                 cfg.tabGroups
             }
+        val resolvedName = name.trim().ifBlank { deps.defaultGroupName(stripped) }
         return cfg.copy(tabGroups = stripped + newTabGroup(newId, resolvedName, colorHex, initialTabId))
     }
 
@@ -97,8 +108,8 @@ internal class TabGroupHandler(
         if (targetTab != null && targetTab.isIncognito) {
             return
         }
-        scope.launch {
-            repository.updateSettings { cfg -> insertTabGroup(cfg, initialTabId, name, colorHex) }
+        deps.scope.launch {
+            deps.repository.updateSettings { cfg -> insertTabGroup(cfg, initialTabId, name, colorHex) }
         }
     }
 
@@ -112,8 +123,8 @@ internal class TabGroupHandler(
         if (tab.isIncognito) {
             return
         }
-        scope.launch {
-            repository.updateSettings { cfg ->
+        deps.scope.launch {
+            deps.repository.updateSettings { cfg ->
                 val updated =
                     cfg.tabGroups.mapNotNull { g ->
                         val without = g.memberTabIds.filterNot { it == tabId }
@@ -133,8 +144,8 @@ internal class TabGroupHandler(
      * @param tabId the tab id.
      */
     public fun removeTabFromGroup(tabId: Long) {
-        scope.launch {
-            repository.updateSettings { cfg ->
+        deps.scope.launch {
+            deps.repository.updateSettings { cfg ->
                 cfg.copy(tabGroups = cfg.tabGroups.mapNotNull { g -> removeTabFromGroupEntry(g, tabId) })
             }
         }
@@ -147,8 +158,8 @@ internal class TabGroupHandler(
     public fun closeTabGroup(groupId: Long) {
         val group = getTabGroups().firstOrNull { it.id == groupId } ?: return
         val memberIds = group.memberTabIds.toSet()
-        scope.launch {
-            repository.updateSettings { cfg ->
+        deps.scope.launch {
+            deps.repository.updateSettings { cfg ->
                 cfg.copy(tabGroups = cfg.tabGroups.filterNot { it.id == groupId })
             }
         }

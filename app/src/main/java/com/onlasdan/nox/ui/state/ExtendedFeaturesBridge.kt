@@ -119,6 +119,10 @@ public data class ExtendedFeaturesState(
      */
     val tabThumbnails: Map<Long, Bitmap> = emptyMap(),
     /**
+     * The recently closed non-incognito tabs, newest first.
+     */
+    val recentlyClosedTabs: List<ClosedTabSnapshot> = emptyList(),
+    /**
      * Whether it is loading suggestions.
      */
     val isLoadingSuggestions: Boolean = false,
@@ -576,6 +580,10 @@ public data class ExtendedFeaturesActions(
      * The on close tab group of the extended features actions.
      */
     val onCloseTabGroup: (Long) -> Unit = {},
+    /**
+     * The on restore closed tab of the extended features actions.
+     */
+    val onRestoreClosedTab: (Long) -> Unit = {},
     /**
      * The on open tab display form picker of the extended features actions.
      */
