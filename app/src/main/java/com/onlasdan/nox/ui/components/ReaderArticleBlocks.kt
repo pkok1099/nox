@@ -39,11 +39,15 @@ private const val PARAGRAPH_LINE_HEIGHT_FACTOR = 1.68f
 @Composable
 internal fun ReaderArticleBlocks(state: ReaderModeOverlayState, theme: ReaderThemeColors) {
     SelectionContainer {
+        val blocks =
+            state.readerContent.blocks.ifEmpty {
+                state.readerContent.paragraphs.map { ReaderBlock(ReaderBlockType.PARAGRAPH, it) }
+            }
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            state.readerContent.blocks.forEach { block ->
+            blocks.forEach { block ->
                 ReaderBlock(block, state, theme)
             }
         }

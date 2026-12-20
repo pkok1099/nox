@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_share_action">Bagikan artikel</string>
+    <string name="reader_share_unavailable">Tidak ada artikel untuk dibagikan.</string>
+    <string name="reader_share_failed">Tidak dapat membuka menu berbagi.</string>
+    <string name="reader_export_action">Ekspor HTML</string>
+    <string name="reader_export_unavailable">Tidak ada artikel untuk diekspor.</string>
+    <string name="reader_export_success">HTML artikel diekspor.</string>
+    <string name="reader_retry_action">Coba ekstraksi lagi</string>
+    <string name="reader_open_in_tab_action">Buka di tab</string>
+</resources>

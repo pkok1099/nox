@@ -10,6 +10,8 @@ import com.onlasdan.nox.ui.screens.BrowserScreenActions
 import com.onlasdan.nox.ui.state.MorphSheet
 import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
+import com.onlasdan.nox.ui.viewmodel.closeViewSource
+import com.onlasdan.nox.ui.viewmodel.copyViewSource
 import com.onlasdan.nox.ui.viewmodel.homepageModeLabelRes
 
 @Composable
@@ -111,7 +113,7 @@ internal fun BrowserScreenActions.withFindReaderAAActions(viewModel: BrowserView
         onFindQueryChange = viewModel.findHandler::updateFindQuery,
         onFindStep = viewModel.findHandler::findStep,
         onCloseFind = viewModel.findHandler::closeFindInPage,
-        onCloseViewSource = viewModel.readerHandler::closeViewSource,
+        onCloseViewSource = { viewModel.readerHandler.closeViewSource() },
     )
 
 @Composable
@@ -121,6 +123,9 @@ internal fun BrowserScreenActions.withFindReaderABActions(viewModel: BrowserView
     return copy(
         onCopyViewSource = { viewModel.readerHandler.copyViewSource(context) },
         onCloseReader = viewModel.readerHandler::closeReaderMode,
+        onShareReader = { viewModel.readerHandler.shareReader(context) },
+        onExportReader = { uri -> viewModel.readerHandler.exportReaderToUri(context, uri) },
+        onRetryReader = viewModel.readerHandler::retryReaderMode,
         onOpenUserAgent = {
             viewModel.sheetHandler.pushSheet(
                 NoxSheet.UserAgentPicker(

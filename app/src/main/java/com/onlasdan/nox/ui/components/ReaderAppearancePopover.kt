@@ -108,6 +108,10 @@ private fun ReaderAppearancePanelColumn(state: ReaderModeOverlayState, panel: Re
         // Text Size Controls
         ReaderPopoverTextSizeControls(state, panel)
 
+        if (state.readerContent.isArticleExtracted) {
+            ReaderPopoverExportRow(state)
+        }
+
         HorizontalDivider(color = panel.muted.copy(alpha = 0.2f))
         ReaderPopoverSettingsRow(state)
     }

@@ -1,7 +1,12 @@
 package com.onlasdan.nox.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.onlasdan.nox.ui.reader.readerExportFileName
 
 /**
  * Reports whether the active tab is bookmarked, from the cleaned active URL.
@@ -18,11 +23,25 @@ internal fun rememberReaderBookmarked(state: BrowserScreenState): Boolean =
     }
 
 /**
+ * Remembers the SAF HTML export launcher used by the reader overlay.
+ */
+@Composable
+private fun rememberReaderExportLauncher(onExportUri: (Uri) -> Unit): ActivityResultLauncher<String> =
+    rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/html"),
+    ) { uri ->
+        if (uri != null) {
+            onExportUri(uri)
+        }
+    }
+
+/**
  * Reader content of [BrowserScreen]: the reader overlay, or the extraction
  * loading overlay while the reader is being extracted.
  */
 @Composable
 internal fun BrowserReaderContent(state: BrowserScreenState, actions: BrowserScreenActions) {
+    val exportLauncher = rememberReaderExportLauncher(onExportUri = actions.onExportReader)
     val readerContent = state.readerContent
     if (readerContent != null) {
         val isReaderBookmarked = rememberReaderBookmarked(state)
@@ -33,6 +52,11 @@ internal fun BrowserReaderContent(state: BrowserScreenState, actions: BrowserScr
             onCloseReader = actions.onCloseReader,
             onSelectReaderTheme = actions.onSelectReaderTheme,
             onReaderTextSizeChange = actions.onReaderTextSizeChange,
+            onShareReader = actions.onShareReader,
+            onExportReader = {
+                exportLauncher.launch(readerExportFileName(timeMillis = System.currentTimeMillis()))
+            },
+            onRetryReader = actions.onRetryReader,
         )
     } else if (com.onlasdan.nox.ui.state.LocalExtendedFeatures.current.state.isLoadingReader) {
         com.onlasdan.nox.ui.components
