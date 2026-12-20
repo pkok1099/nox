@@ -410,6 +410,22 @@ public data class BrowserScreenActions(
      */
     public val onOpenDownloadFile: (DownloadEntity) -> Unit = { _ -> },
     /**
+     * Callback invoked when copy download URL.
+     */
+    public val onCopyDownloadUrl: (DownloadEntity) -> Unit = { _ -> },
+    /**
+     * Callback invoked when retry download.
+     */
+    public val onRetryDownload: (DownloadEntity) -> Unit = { _ -> },
+    /**
+     * Callback invoked when delete download.
+     */
+    public val onDeleteDownload: (DownloadEntity) -> Unit = { _ -> },
+    /**
+     * Callback invoked when clear downloads.
+     */
+    public val onClearDownloads: () -> Unit = {},
+    /**
      * Callback invoked when open find in page.
      */
     public val onOpenFindInPage: () -> Unit = {},

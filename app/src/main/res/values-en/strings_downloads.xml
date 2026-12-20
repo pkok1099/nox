@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_search_placeholder">Search downloads…</string>
+    <string name="downloads_sort_button">Sort: %1$s</string>
+    <string name="downloads_sort_newest">Newest</string>
+    <string name="downloads_sort_oldest">Oldest</string>
+    <string name="downloads_sort_name">Name A–Z</string>
+    <string name="downloads_sort_status">Status</string>
+    <string name="downloads_clear_list">Clear list</string>
+    <string name="downloads_clear_confirm_title">Clear download list?</string>
+    <string name="downloads_clear_confirm_message">All download entries will be removed. The files on the device are not deleted.</string>
+    <string name="downloads_delete_confirm_title">Delete download entry?</string>
+    <string name="downloads_delete_confirm_message">Only the history entry is removed. The file on the device is not deleted.</string>
+    <string name="downloads_item_actions">Download actions</string>
+    <string name="downloads_action_open">Open file</string>
+    <string name="downloads_action_retry">Retry</string>
+    <string name="downloads_url_unavailable">The download URL is not available.</string>
+    <string name="downloads_retry_unavailable">This download cannot be retried.</string>
+    <string name="downloads_no_results_hint">Try another keyword or change the sort.</string>
+</resources>

@@ -23,25 +23,34 @@ internal fun historyBucketLabelRes(visitedAt: Long, dayStarts: Triple<Long, Long
 @StringRes
 internal fun downloadStatusLabelRes(status: String): Int? =
     when (status) {
-        "Selesai" -> R.string.action_done
-        "Gagal" -> R.string.data_download_status_failed
-        "Dijeda" -> R.string.data_download_status_paused
-        "Mengunduh" -> R.string.data_download_status_downloading
+        DOWNLOAD_STATUS_DONE -> R.string.action_done
+        DOWNLOAD_STATUS_FAILED -> R.string.data_download_status_failed
+        DOWNLOAD_STATUS_PAUSED -> R.string.data_download_status_paused
+        DOWNLOAD_STATUS_DOWNLOADING -> R.string.data_download_status_downloading
         else -> null
     }
 
 /**
- * Returns the display label resource of a stored download location.
+ * Returns the display label resource of the default download location sentinel.
  *
- * The default sentinel is mapped to a localized label; custom folder names return `null` so
- * callers display the stored folder name unchanged.
+ * Custom folder names return `null` so callers display the stored folder name unchanged.
  */
 @StringRes
 internal fun downloadLocationLabelRes(location: String): Int? =
-    if (location == "Default location") {
+    if (location == DOWNLOAD_LOCATION_DEFAULT) {
         R.string.download_location_default
     } else {
         null
+    }
+
+/** Returns the display label resource of a downloads list sort option. */
+@StringRes
+internal fun downloadSortLabelRes(sort: DownloadSort): Int =
+    when (sort) {
+        DownloadSort.NEWEST -> R.string.downloads_sort_newest
+        DownloadSort.OLDEST -> R.string.downloads_sort_oldest
+        DownloadSort.NAME_AZ -> R.string.downloads_sort_name
+        DownloadSort.STATUS -> R.string.downloads_sort_status
     }
 
 /**

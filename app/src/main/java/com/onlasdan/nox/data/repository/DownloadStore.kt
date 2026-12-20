@@ -35,6 +35,9 @@ public interface DownloadOperations {
      * @param id the id.
      */
     public suspend fun deleteDownload(id: Long)
+
+    /** Removes every download history row without touching files on disk. */
+    public suspend fun clearDownloads()
 }
 
 /** Implements [DownloadOperations] over [DownloadDao]. */
@@ -67,5 +70,9 @@ internal class DownloadStore(private val downloadDao: DownloadDao) : DownloadOpe
 
     override suspend fun deleteDownload(id: Long) {
         downloadDao.deleteById(id)
+    }
+
+    override suspend fun clearDownloads() {
+        downloadDao.clearAll()
     }
 }

@@ -81,6 +81,10 @@ internal fun MorphSheetDownloadsContent(state: MorphSheetContentState, actions: 
         settings = state.settings,
         onBack = actions.onPopMorph,
         onDownloadClick = actions.onOpenDownloadFile,
+        onCopyDownloadUrl = actions.onCopyDownloadUrl,
+        onRetryDownload = actions.onRetryDownload,
+        onDeleteDownload = actions.onDeleteDownload,
+        onClearDownloads = actions.onClearDownloads,
         inSheet = true,
         onCloseSheet = actions.onCollapseAll,
     )
