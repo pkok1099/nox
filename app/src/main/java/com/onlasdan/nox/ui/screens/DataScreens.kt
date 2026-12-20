@@ -2,6 +2,7 @@
 
 package com.onlasdan.nox.ui.screens
 
+import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,9 @@ import com.onlasdan.nox.data.local.tagList
 import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.theme.NoxColors
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Duplicated string literals extracted as constants. */
 internal const val BOOKMARK_TAG_FAVORITES = "__favorites__"
@@ -48,6 +52,7 @@ public fun BookmarksScreen(
     onDeleteBookmark: (Long) -> Unit = {},
     onImportUri: (android.net.Uri) -> Unit = {},
     onExportUri: (android.net.Uri) -> Unit = {},
+    onExportHtmlUri: ((android.net.Uri) -> Unit)? = null,
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,
 ) {
@@ -59,6 +64,7 @@ public fun BookmarksScreen(
             onDeleteBookmark = onDeleteBookmark,
             onImportUri = onImportUri,
             onExportUri = onExportUri,
+            onExportHtmlUri = onExportHtmlUri,
             inSheet = inSheet,
             onCloseSheet = onCloseSheet,
         ),
@@ -111,6 +117,8 @@ public fun HistoryScreen(
     onOpenHistory: (String, String) -> Unit,
     onDeleteHistoryItem: (Long) -> Unit = {},
     onClearAllHistory: () -> Unit = {},
+    onExportHistoryJsonUri: ((android.net.Uri) -> Unit)? = null,
+    onExportHistoryCsvUri: ((android.net.Uri) -> Unit)? = null,
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,
 ) {
@@ -121,6 +129,8 @@ public fun HistoryScreen(
             onOpenHistory = onOpenHistory,
             onDeleteHistoryItem = onDeleteHistoryItem,
             onClearAllHistory = onClearAllHistory,
+            onExportHistoryJsonUri = onExportHistoryJsonUri,
+            onExportHistoryCsvUri = onExportHistoryCsvUri,
             inSheet = inSheet,
             onCloseSheet = onCloseSheet,
         ),
@@ -194,3 +204,15 @@ internal fun Modifier.dataScreenColumnModifier(inSheet: Boolean, colors: NoxColo
             .background(colors.background)
             .navigationBarsPadding()
     }
+
+/**
+ * Launches a `CreateDocument` destination with a timestamped file name.
+ */
+internal fun launchTimestampedDocument(
+    launcher: ActivityResultLauncher<String>,
+    prefix: String,
+    extension: String,
+) {
+    val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+    launcher.launch("$prefix-$stamp.$extension")
+}

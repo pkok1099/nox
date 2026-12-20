@@ -62,6 +62,18 @@ public data class BookmarkImportResult(
      */
     val skippedDuplicates: Int = 0,
     /**
+     * The imported entries rejected because their URL is unsafe or unsupported.
+     */
+    val skippedInvalid: Int = 0,
+    /**
+     * Whether the bookmark import stopped at the entry limit and skipped the rest.
+     */
+    val truncated: Boolean = false,
+    /**
+     * Whether the bookmark file exceeded the accepted size limit.
+     */
+    val tooLarge: Boolean = false,
+    /**
      * Whether it has invalid format.
      */
     val invalidFormat: Boolean = false,

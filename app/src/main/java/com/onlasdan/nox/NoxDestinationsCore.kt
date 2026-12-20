@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.onlasdan.nox.data.model.NoxDefaults
+import com.onlasdan.nox.data.repository.HistoryExportFormat
 import com.onlasdan.nox.ui.screens.BookmarksScreen
 import com.onlasdan.nox.ui.screens.ClearDataScreen
 import com.onlasdan.nox.ui.screens.DownloadsScreen
@@ -101,18 +102,28 @@ internal fun BookmarksDestination(viewModel: BrowserViewModel, navController: Na
         onDeleteBookmark = viewModel.historyHandler::deleteBookmark,
         onImportUri = { uri -> viewModel.bookmarkHandler.importBookmarksFromUri(context, uri) },
         onExportUri = { uri -> viewModel.bookmarkHandler.exportBookmarksToUri(context, uri) },
+        onExportHtmlUri = { uri ->
+            viewModel.bookmarkHandler.exportBookmarksToUri(context, uri, html = true)
+        },
     )
 }
 
 @Composable
 internal fun HistoryDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val history by viewModel.state.history.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     HistoryScreen(
         history = history,
         onBack = { navController.popBackStack() },
         onOpenHistory = { url, title -> viewModel.tabOpenHandler.openOrSwitchToUrl(url, title) },
         onDeleteHistoryItem = viewModel.historyHandler::deleteHistoryItem,
         onClearAllHistory = viewModel.historyHandler::clearHistory,
+        onExportHistoryJsonUri = { uri ->
+            viewModel.historyHandler.exportHistoryToUri(context, uri, HistoryExportFormat.JSON)
+        },
+        onExportHistoryCsvUri = { uri ->
+            viewModel.historyHandler.exportHistoryToUri(context, uri, HistoryExportFormat.CSV)
+        },
     )
 }
 

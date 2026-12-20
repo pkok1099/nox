@@ -63,14 +63,29 @@ internal suspend fun importBookmarkJsonTextWith(
         recordFailure(area = NoxErrorArea.BOOKMARK, failure = failure)
     }
     val imported = result.getOrNull()
-    if (imported?.invalidFormat == true) {
-        NoxErrorDiagnostics.record(
-            area = NoxErrorArea.BOOKMARK,
-            code = "bookmark_import_invalid_format",
-            detail = "Bookmark JSON did not match the expected format",
-        )
-    }
+    recordBookmarkImportIssue(imported)
     return imported
+}
+
+/** Records the diagnostic for an oversized or unrecognised bookmark import. */
+private fun recordBookmarkImportIssue(imported: BookmarkImportResult?) {
+    when {
+        imported?.tooLarge == true -> {
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.BOOKMARK,
+                code = "bookmark_import_too_large",
+                detail = "Bookmark import exceeded the size limit",
+            )
+        }
+
+        imported?.invalidFormat == true -> {
+            NoxErrorDiagnostics.record(
+                area = NoxErrorArea.BOOKMARK,
+                code = "bookmark_import_invalid_format",
+                detail = "Bookmark file did not match a supported format",
+            )
+        }
+    }
 }
 
 /**
@@ -105,15 +120,20 @@ internal class BookmarksJsonHandler(
             .getQuantityString(resId, quantity, *args)
 
     /**
-     * Writes the bookmarks snapshot json to a uri, or null on failure.
+     * Writes the bookmarks snapshot to a uri as JSON or Netscape HTML, or returns null on failure.
      * @param context the context for the content resolver.
      * @param uri the destination uri.
+     * @param html whether to write Netscape bookmark HTML instead of JSON.
      */
-    public suspend fun writeBookmarksJson(context: Context, uri: Uri): Int? =
+    public suspend fun writeBookmarksDocument(
+        context: Context,
+        uri: Uri,
+        html: Boolean = false,
+    ): Int? =
         withContext(Dispatchers.IO) {
             val result =
                 runCatching {
-                    val (data, count) = repository.exportBookmarksSnapshotJson()
+                    val (data, count) = exportBookmarksSnapshot(html = html)
                     val stream =
                         checkNotNull(context.contentResolver.openOutputStream(uri)) {
                             "Tidak dapat membuka file tujuan."
@@ -128,6 +148,14 @@ internal class BookmarksJsonHandler(
                 recordFailure(area = NoxErrorArea.BOOKMARK, failure = failure, export = true)
             }
             result.getOrNull()
+        }
+
+    /** Returns the requested bookmark export document and its count. */
+    private suspend fun exportBookmarksSnapshot(html: Boolean): Pair<String, Int> =
+        if (html) {
+            repository.exportBookmarksSnapshotHtml()
+        } else {
+            repository.exportBookmarksSnapshotJson()
         }
 
     /**
@@ -178,33 +206,34 @@ internal class BookmarksJsonHandler(
     public fun showBookmarkImportResult(result: BookmarkImportResult?) {
         val toastMessage =
             when {
-                result == null -> message(R.string.msg_bookmark_import_unreadable)
-                result.invalidFormat -> message(R.string.msg_bookmark_import_invalid_format)
+                result == null -> message(R.string.bookmarks_import_unreadable)
+                result.tooLarge -> message(R.string.bookmarks_import_too_large)
+                result.invalidFormat -> message(R.string.bookmarks_import_invalid_format)
                 else -> message(R.string.msg_bookmark_import_complete, importSummary(result))
             }
         onToast(toastMessage)
     }
 
     private fun importSummary(result: BookmarkImportResult): String =
-        buildList {
-            add(plural(R.plurals.msg_bookmark_import_added, result.added, result.added))
-            if (result.updatedTags > 0) {
-                add(
-                    plural(
-                        R.plurals.msg_bookmark_import_tags_updated,
-                        result.updatedTags,
-                        result.updatedTags,
-                    ),
-                )
-            }
-            if (result.skippedDuplicates > 0) {
-                add(
-                    plural(
-                        R.plurals.msg_bookmark_import_duplicates_skipped,
-                        result.skippedDuplicates,
-                        result.skippedDuplicates,
-                    ),
-                )
-            }
-        }.joinToString(", ")
+        listOfNotNull(
+            plural(R.plurals.msg_bookmark_import_added, result.added, result.added),
+            importCountPart(result.updatedTags, R.plurals.msg_bookmark_import_tags_updated),
+            importCountPart(result.skippedDuplicates, R.plurals.msg_bookmark_import_duplicates_skipped),
+            importCountPart(result.skippedInvalid, R.plurals.bookmarks_import_invalid_skipped),
+            if (result.truncated) {
+                message(R.string.bookmarks_import_truncated)
+            } else {
+                null
+            },
+        ).joinToString(", ")
+
+    private fun importCountPart(
+        count: Int,
+        @PluralsRes resId: Int,
+    ): String? =
+        if (count > 0) {
+            plural(resId, count, count)
+        } else {
+            null
+        }
 }

@@ -24,8 +24,6 @@
         <item quantity="other">Berhasil mengekspor %1$d bookmark ke JSON.</item>
     </plurals>
     <string name="msg_importing_bookmarks">Mengimpor bookmark…</string>
-    <string name="msg_bookmark_import_unreadable">File JSON tidak dapat dibaca.</string>
-    <string name="msg_bookmark_import_invalid_format">Format file JSON bookmark tidak valid.</string>
     <plurals name="msg_bookmark_import_added">
         <item quantity="one">%1$d ditambah</item>
         <item quantity="other">%1$d ditambah</item>

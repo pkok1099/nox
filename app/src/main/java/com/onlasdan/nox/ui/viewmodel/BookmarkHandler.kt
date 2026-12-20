@@ -178,28 +178,29 @@ internal class BookmarkHandler(
      * Performs the export bookmarks to uri operation.
      * @param context the context.
      * @param uri the uri.
+     * @param html whether to export Netscape bookmark HTML instead of JSON.
      */
-    public fun exportBookmarksToUri(context: Context, uri: Uri) {
+    public fun exportBookmarksToUri(
+        context: Context,
+        uri: Uri,
+        html: Boolean = false,
+    ) {
         state.scope.launch {
+            val exportingMessage =
+                state.localizedString(
+                    if (html) {
+                        R.string.bookmarks_html_exporting
+                    } else {
+                        R.string.msg_exporting_bookmarks
+                    },
+                )
             val exportedCount =
-                localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_exporting_bookmarks)) {
-                    bookmarksJsonHandler.writeBookmarksJson(context, uri)
+                localDataRefreshHandler.withGlobalLoading(exportingMessage) {
+                    bookmarksJsonHandler.writeBookmarksDocument(context, uri, html)
                 }
-            when {
-                exportedCount == null -> {
-                    state.showToast(state.localizedString(R.string.msg_bookmark_export_failed))
-                }
-
-                exportedCount == 0 -> {
-                    state.showToast(state.localizedString(R.string.msg_bookmark_export_empty))
-                }
-
-                else -> {
-                    state.showToast(
-                        state.localizedQuantityString(R.plurals.msg_bookmarks_exported, exportedCount, exportedCount),
-                    )
-                }
-            }
+            state.showToast(
+                bookmarkExportToastMessage(state = state, exportedCount = exportedCount, html = html),
+            )
         }
     }
 
@@ -222,3 +223,35 @@ internal class BookmarkHandler(
 
     // Tools: Find in page, View source, Reader mode
 }
+
+/** Returns the localized toast text for a bookmark export result. */
+internal fun bookmarkExportToastMessage(
+    state: BrowserState,
+    exportedCount: Int?,
+    html: Boolean,
+): String =
+    when {
+        exportedCount == null -> {
+            state.localizedString(R.string.msg_bookmark_export_failed)
+        }
+
+        exportedCount == 0 -> {
+            state.localizedString(R.string.msg_bookmark_export_empty)
+        }
+
+        html -> {
+            state.localizedQuantityString(
+                R.plurals.bookmarks_html_exported,
+                exportedCount,
+                exportedCount,
+            )
+        }
+
+        else -> {
+            state.localizedQuantityString(
+                R.plurals.msg_bookmarks_exported,
+                exportedCount,
+                exportedCount,
+            )
+        }
+    }

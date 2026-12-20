@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bookmarks_import_unreadable">File bookmark tidak dapat dibaca atau terlalu besar.</string>
+    <string name="bookmarks_import_invalid_format">Format file bookmark tidak valid.</string>
+    <string name="bookmarks_import_too_large">File bookmark terlalu besar untuk diimpor.</string>
+    <string name="bookmarks_import_truncated">File melebihi batas jumlah bookmark; sisanya dilewati.</string>
+    <plurals name="bookmarks_import_invalid_skipped">
+        <item quantity="one">%1$d entri tidak valid dilewati</item>
+        <item quantity="other">%1$d entri tidak valid dilewati</item>
+    </plurals>
+    <string name="bookmarks_html_exporting">Mengekspor bookmark ke HTML…</string>
+    <plurals name="bookmarks_html_exported">
+        <item quantity="one">Berhasil mengekspor %1$d bookmark ke HTML.</item>
+        <item quantity="other">Berhasil mengekspor %1$d bookmark ke HTML.</item>
+    </plurals>
+    <string name="bookmarks_history_export">Ekspor riwayat</string>
+    <string name="bookmarks_history_export_json">JSON</string>
+    <string name="bookmarks_history_export_csv">CSV</string>
+    <string name="bookmarks_history_export_failed">Gagal mengekspor riwayat.</string>
+    <plurals name="bookmarks_history_exported">
+        <item quantity="one">Berhasil mengekspor %1$d entri riwayat.</item>
+        <item quantity="other">Berhasil mengekspor %1$d entri riwayat.</item>
+    </plurals>
+</resources>

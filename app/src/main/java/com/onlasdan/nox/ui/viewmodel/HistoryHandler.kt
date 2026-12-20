@@ -1,7 +1,13 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import android.content.Context
+import android.net.Uri
 import com.onlasdan.nox.R
+import com.onlasdan.nox.data.repository.HistoryExportFormat
+import com.onlasdan.nox.ui.error.NoxErrorArea
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Deletes history and search history entries.
@@ -54,6 +60,72 @@ internal class HistoryHandler(private val state: BrowserState) {
         state.scope.launch {
             state.repository.deleteBookmark(id)
             state.showToast(state.localizedString(R.string.msg_bookmark_deleted))
+        }
+    }
+
+    /**
+     * Exports the browsing history to a uri as JSON or CSV.
+     * @param context the context for the content resolver.
+     * @param uri the destination uri.
+     * @param format the export format.
+     */
+    public fun exportHistoryToUri(
+        context: Context,
+        uri: Uri,
+        format: HistoryExportFormat,
+    ) {
+        state.scope.launch {
+            val result = runCatching { exportHistoryDocument(context = context, uri = uri, format = format) }
+            result.exceptionOrNull()?.let { failure ->
+                recordFailure(area = NoxErrorArea.FILE_IO, failure = failure, export = true)
+                state.showToast(state.localizedString(R.string.bookmarks_history_export_failed))
+            }
+            result.getOrNull()?.let { exportedCount ->
+                showHistoryExportSuccess(exportedCount)
+            }
+        }
+    }
+
+    /** Exports the requested history format and writes it to [uri], returning the entry count. */
+    private suspend fun exportHistoryDocument(
+        context: Context,
+        uri: Uri,
+        format: HistoryExportFormat,
+    ): Int =
+        withContext(Dispatchers.IO) {
+            val (payload, count) =
+                when (format) {
+                    HistoryExportFormat.JSON -> state.repository.exportHistoryJson()
+                    HistoryExportFormat.CSV -> state.repository.exportHistoryCsv()
+                }
+            writeHistoryExport(context = context, uri = uri, payload = payload)
+            count
+        }
+
+    /** Shows the success toast for an exported history entry count. */
+    private fun showHistoryExportSuccess(exportedCount: Int) {
+        state.showToast(
+            state.localizedQuantityString(
+                R.plurals.bookmarks_history_exported,
+                exportedCount,
+                exportedCount,
+            ),
+        )
+    }
+
+    /** Writes one history export document to the content resolver output stream. */
+    private fun writeHistoryExport(
+        context: Context,
+        uri: Uri,
+        payload: String,
+    ) {
+        val stream =
+            checkNotNull(context.contentResolver.openOutputStream(uri)) {
+                "Tidak dapat membuka file tujuan."
+            }
+        stream.use { out ->
+            out.write(payload.toByteArray(Charsets.UTF_8))
+            out.flush()
         }
     }
 }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bookmarks_import_unreadable">The bookmark file could not be read or is too large.</string>
+    <string name="bookmarks_import_invalid_format">The bookmark file format is invalid.</string>
+    <string name="bookmarks_import_too_large">The bookmark file is too large to import.</string>
+    <string name="bookmarks_import_truncated">The file exceeds the bookmark limit; the rest was skipped.</string>
+    <plurals name="bookmarks_import_invalid_skipped">
+        <item quantity="one">%1$d invalid entry skipped</item>
+        <item quantity="other">%1$d invalid entries skipped</item>
+    </plurals>
+    <string name="bookmarks_html_exporting">Exporting bookmarks to HTML…</string>
+    <plurals name="bookmarks_html_exported">
+        <item quantity="one">Exported %1$d bookmark to HTML.</item>
+        <item quantity="other">Exported %1$d bookmarks to HTML.</item>
+    </plurals>
+    <string name="bookmarks_history_export">Export history</string>
+    <string name="bookmarks_history_export_json">JSON</string>
+    <string name="bookmarks_history_export_csv">CSV</string>
+    <string name="bookmarks_history_export_failed">Failed to export history.</string>
+    <plurals name="bookmarks_history_exported">
+        <item quantity="one">Exported %1$d history entry.</item>
+        <item quantity="other">Exported %1$d history entries.</item>
+    </plurals>
+</resources>
