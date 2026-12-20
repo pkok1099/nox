@@ -835,6 +835,13 @@ public data class NoxSettings(
      */
     val scriptsEnabled: Boolean = true,
     /**
+     * The ad filter update interval of the nox.
+     *
+     * Uses the same stored labels as [scriptsUpdateInterval]. The two intervals are
+     * independent: changing one never changes the other.
+     */
+    val adFilterUpdateInterval: String = "Every day",
+    /**
      * The scripts update interval of the nox.
      */
     val scriptsUpdateInterval: String = "Every day",

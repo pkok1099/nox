@@ -28,10 +28,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.components.NoxAdaptiveHeader
+import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /** Filter input state of the add-custom-filter row. */
@@ -79,6 +81,8 @@ private data class AdBlockingContentColumnArgs(
     val actions: AdBlockingScreenActions,
     val filterInput: AdBlockingFilterInput,
     val onShowAddSubDialog: () -> Unit,
+    val onExportConfigClick: () -> Unit,
+    val onImportConfigClick: () -> Unit,
 )
 
 /** Renders the body of the ad blocking screen. */
@@ -87,12 +91,23 @@ internal fun AdBlockingContent(
     state: AdBlockingScreenState,
     actions: AdBlockingScreenActions,
     onShowAddSubDialog: () -> Unit,
+    onExportConfigClick: () -> Unit = {},
+    onImportConfigClick: () -> Unit = {},
 ) {
     var newFilterRule by remember { mutableStateOf("") }
     val filterInput = AdBlockingFilterInput(newFilterRule, { newFilterRule = it })
     Column(modifier = Modifier.adBlockingOuterModifier(state.inSheet)) {
         AdBlockingHeader(state, actions)
-        AdBlockingContentColumn(AdBlockingContentColumnArgs(state, actions, filterInput, onShowAddSubDialog))
+        AdBlockingContentColumn(
+            AdBlockingContentColumnArgs(
+                state = state,
+                actions = actions,
+                filterInput = filterInput,
+                onShowAddSubDialog = onShowAddSubDialog,
+                onExportConfigClick = onExportConfigClick,
+                onImportConfigClick = onImportConfigClick,
+            ),
+        )
     }
 }
 
@@ -109,10 +124,7 @@ private fun ColumnScope.AdBlockingContentColumn(args: AdBlockingContentColumnArg
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        item { AdBlockingMasterCard(args.state, args.actions) }
-        item { AdBlockingBuiltinRow(args.state, args.actions) }
-        item { AdBlockingMarkAsAdRow(args.actions) }
-        item { Spacer(modifier = Modifier.height(4.dp)) }
+        item { AdBlockingTopSections(args.state, args.actions) }
         item { AdBlockingCustomFiltersSection(args.state, args.actions, args.filterInput) }
         item {
             HorizontalDivider(color = LocalNoxColors.current.divider, modifier = Modifier.padding(vertical = 8.dp))
@@ -120,6 +132,20 @@ private fun ColumnScope.AdBlockingContentColumn(args: AdBlockingContentColumnArg
         item { AdBlockingSubscriptionsHeader(args.state, args.onShowAddSubDialog) }
         item { AdBlockingPresetFlowRow(args.state, args.actions) }
         item { AdBlockingSubscriptionsList(args.state, args.actions) }
+        item { AdBlockingDiagnosticsSection(args.state) }
+        item { AdBlockingConfigSection(args.onExportConfigClick, args.onImportConfigClick) }
+    }
+}
+
+/** Renders the header, interval, built-in and mark-as-ad rows of the ad blocking screen. */
+@Composable
+private fun AdBlockingTopSections(state: AdBlockingScreenState, actions: AdBlockingScreenActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AdBlockingMasterCard(state, actions)
+        AdBlockingFilterIntervalRow(state, actions)
+        AdBlockingBuiltinRow(state, actions)
+        AdBlockingMarkAsAdRow(actions)
+        Spacer(modifier = Modifier.height(4.dp))
     }
 }
 
@@ -166,4 +192,25 @@ private fun AdBlockingMasterCard(state: AdBlockingScreenState, actions: AdBlocki
             AdBlockingStatsRow(state)
         }
     }
+}
+
+/** Renders the independent filter auto-update interval row of the ad blocking screen. */
+@Composable
+private fun AdBlockingFilterIntervalRow(state: AdBlockingScreenState, actions: AdBlockingScreenActions) {
+    val interval = state.settings.adFilterUpdateInterval
+    val intervalRes = scriptsIntervalLabelRes(interval)
+    val intervalLabel =
+        if (intervalRes != null) {
+            stringResource(intervalRes)
+        } else {
+            interval
+        }
+    NoxRowItem(
+        title = stringResource(R.string.adblock_filter_interval_title),
+        subtitle = stringResource(R.string.adblock_filter_interval_hint),
+        value = intervalLabel,
+        leadingIcon = Icons.Outlined.Refresh,
+        onClick = actions.onCycleFilterUpdateInterval,
+        modifier = Modifier.testTag("adblock_filter_interval_row"),
+    )
 }

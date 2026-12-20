@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adblock_filter_interval_title">Interval pembaruan filter</string>
+    <string name="adblock_filter_interval_hint">Pembaruan otomatis hanya berjalan saat WiFi tidak terbatas; Manual mematikannya.</string>
+    <string name="adblock_diagnostics_title">Diagnostik</string>
+    <string name="adblock_diagnostics_builtin_source">Filter bawaan</string>
+    <string name="adblock_diagnostics_active_rules">Total rule aktif: %1$d</string>
+    <plurals name="adblock_diagnostics_rule_count">
+        <item quantity="one">%1$d aturan</item>
+        <item quantity="other">%1$d aturan</item>
+    </plurals>
+    <string name="adblock_diagnostics_last_blocked_title">Blokir terakhir (sesi ini)</string>
+    <string name="adblock_diagnostics_last_blocked_empty">Belum ada blokir pada sesi ini</string>
+    <string name="adblock_diagnostics_unknown_target">URL tidak diketahui</string>
+    <string name="adblock_config_section_title">Konfigurasi filter &amp; userscript</string>
+    <string name="adblock_config_section_description">Ini bukan backup penuh: hanya filter iklan dan userscript yang diekspor atau diimpor. Pengaturan, riwayat, tab, dan kata sandi tidak ikut.</string>
+    <string name="adblock_config_export">Ekspor konfigurasi</string>
+    <string name="adblock_config_import">Impor konfigurasi</string>
+    <string name="adblock_config_exporting">Mengekspor konfigurasi…</string>
+    <string name="adblock_config_importing">Mengimpor konfigurasi…</string>
+    <string name="adblock_config_exported">Konfigurasi diekspor.</string>
+    <string name="adblock_config_export_failed">Gagal mengekspor konfigurasi.</string>
+    <string name="adblock_config_imported">Konfigurasi diimpor.</string>
+    <string name="adblock_config_import_failed">File konfigurasi tidak valid.</string>
+    <string name="adblock_config_unreadable">File konfigurasi kosong atau tidak dapat dibaca.</string>
+    <string name="adblock_msg_script_empty">Script kosong dari URL tidak disimpan.</string>
+</resources>

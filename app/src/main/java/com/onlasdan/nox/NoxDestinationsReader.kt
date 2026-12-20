@@ -2,6 +2,7 @@ package com.onlasdan.nox
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -11,6 +12,7 @@ import com.onlasdan.nox.ui.screens.PasswordManagerScreen
 import com.onlasdan.nox.ui.screens.PrivacyScreen
 import com.onlasdan.nox.ui.screens.ReaderModeScreen
 import com.onlasdan.nox.ui.screens.ToolbarsScreen
+import com.onlasdan.nox.ui.screens.lastBlockedAd
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 
 @Composable
@@ -100,10 +102,14 @@ internal fun PasswordManagerDestination(viewModel: BrowserViewModel, navControll
 
 @Composable
 internal fun AdBlockingDestination(viewModel: BrowserViewModel, navController: NavHostController) {
-    val state = collectAdBlockingState(viewModel)
+    val networkLogs by viewModel.networkBufferHandler.networkLogs.collectAsStateWithLifecycle()
+    val lastBlocked = remember(networkLogs) { lastBlockedAd(networkLogs) }
+    val state = collectAdBlockingState(viewModel).copy(lastBlocked = lastBlocked)
+    val context = LocalContext.current
     var actions = AdBlockingScreenActions()
     actions = actions.withNavActions(navController)
     actions = actions.withFiltersActions(viewModel)
+    actions = actions.withConfigActions(viewModel = viewModel, context = context)
     com.onlasdan.nox.ui.screens.AdBlockingScreen(
         state = state,
         actions = actions,
