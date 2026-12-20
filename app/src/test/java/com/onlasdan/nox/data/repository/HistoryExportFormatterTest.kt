@@ -10,6 +10,7 @@ import org.junit.Test
 
 private const val EXPORTED_AT = 1_234L
 private const val CSV_HEADER_LINE = "title,url,domain,visitedAt\r\n"
+private val lenientJson: Json = Json { ignoreUnknownKeys = true }
 
 /** Builds a history row with a zero timestamp; callers copy in the visited time. */
 private fun historyEntry(
@@ -83,7 +84,7 @@ public class HistoryExportFormatterTest {
         assertFalse(encoded.contains("token", ignoreCase = true))
         assertFalse(encoded.contains("secret", ignoreCase = true))
 
-        val decoded = Json { ignoreUnknownKeys = true }.decodeFromString(HistoryExportPayload.serializer(), encoded)
+        val decoded = lenientJson.decodeFromString(HistoryExportPayload.serializer(), encoded)
         assertEquals("Nox", decoded.app)
         assertEquals(1, decoded.version)
         assertEquals(EXPORTED_AT, decoded.exportedAt)
