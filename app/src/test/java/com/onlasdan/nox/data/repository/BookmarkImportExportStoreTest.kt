@@ -6,6 +6,7 @@ import com.onlasdan.nox.data.local.tagList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -166,7 +167,7 @@ private fun exportRoundTripBookmarks(): List<BookmarkEntity> =
 public class BookmarkImportExportStoreTest {
     /** Verifies HTML import validates URLs and counts invalid and duplicate entries separately. */
     @Test
-    public fun `html import validates urls and dedupes existing and file entries`() =
+    public fun `html import validates urls and dedupes existing and file entries`(): TestResult =
         runTest {
             val dao = FakeBookmarkDao(listOf(existingBookmark()))
             val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
@@ -188,7 +189,7 @@ public class BookmarkImportExportStoreTest {
 
     /** Verifies the legacy JSON array path still imports valid entries and rejects unsafe URLs. */
     @Test
-    public fun `json array import applies url validation`() =
+    public fun `json array import applies url validation`(): TestResult =
         runTest {
             val dao = FakeBookmarkDao()
             val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
@@ -213,7 +214,7 @@ public class BookmarkImportExportStoreTest {
 
     /** Verifies the legacy bookmark backup JSON payload still imports. */
     @Test
-    public fun `backup payload still imports`() =
+    public fun `backup payload still imports`(): TestResult =
         runTest {
             val dao = FakeBookmarkDao()
             val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
@@ -229,7 +230,7 @@ public class BookmarkImportExportStoreTest {
 
     /** Verifies the full backup JSON payload still imports its bookmarks. */
     @Test
-    public fun `full backup payload still imports`() =
+    public fun `full backup payload still imports`(): TestResult =
         runTest {
             val dao = FakeBookmarkDao()
             val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
@@ -245,7 +246,7 @@ public class BookmarkImportExportStoreTest {
 
     /** Verifies tags merge on a duplicate URL and duplicates without new tags are skipped. */
     @Test
-    public fun `duplicate url merges new tags and otherwise counts as skipped`() =
+    public fun `duplicate url merges new tags and otherwise counts as skipped`(): TestResult =
         runTest {
             val dao = FakeBookmarkDao(listOf(existingBookmark()))
             val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
@@ -264,7 +265,7 @@ public class BookmarkImportExportStoreTest {
 
     /** Verifies exported HTML is escaped and can be imported back into an empty store. */
     @Test
-    public fun `html export snapshot round trips`() =
+    public fun `html export snapshot round trips`(): TestResult =
         runTest {
             val source = FakeBookmarkDao(exportRoundTripBookmarks())
             val exporter = BookmarkImportExportStore(bookmarkDao = source, json = repositoryJson)
@@ -286,7 +287,7 @@ public class BookmarkImportExportStoreTest {
 
     /** Verifies an oversized HTML document is rejected rather than partially imported. */
     @Test
-    public fun `oversized html is reported as too large`() =
+    public fun `oversized html is reported as too large`(): TestResult =
         runTest {
             val dao = FakeBookmarkDao()
             val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
@@ -299,7 +300,7 @@ public class BookmarkImportExportStoreTest {
 
     /** Verifies a bare DL wrapper without doctype or HREF anchor is rejected as invalid format. */
     @Test
-    public fun `dl without doctype or href anchor is invalid format`() =
+    public fun `dl without doctype or href anchor is invalid format`(): TestResult =
         runTest {
             val dao = FakeBookmarkDao()
             val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
