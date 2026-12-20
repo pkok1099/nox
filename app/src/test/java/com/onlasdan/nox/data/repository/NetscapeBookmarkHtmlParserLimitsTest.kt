@@ -2,9 +2,13 @@ package com.onlasdan.nox.data.repository
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+/** Stray-`<` title padding that keeps the stress document under the 4 MiB import limit. */
+private const val UNCLOSED_ANCHOR_FILLER_CHARS = 350
 
 /** Tests bookmark HTML parser bounds, attribute recovery and strict HTML recognition. */
 public class NetscapeBookmarkHtmlParserLimitsTest {
@@ -81,6 +85,33 @@ public class NetscapeBookmarkHtmlParserLimitsTest {
         assertTrue(scanned.hasHrefAnchor)
         assertFalse(scanned.truncated)
         assertEquals(listOf("https://after.example/"), scanned.bookmarks.map { it.url })
+    }
+
+    /** Verifies a near-limit document of unclosed anchors is scanned once per anchor. */
+    @Test(timeout = 10_000)
+    public fun `many unclosed anchors are scanned linearly`() {
+        val document =
+            buildString {
+                append("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n")
+                repeat(MAX_IMPORTED_BOOKMARKS) { index ->
+                    append("<DT><A HREF=\"https://unclosed.example/")
+                    append(index)
+                    append("\">")
+                    // Dense stray `<` markup makes any per-anchor close-tag scan to the document
+                    // end quadratic, while one bounded forward scan still reads each char once.
+                    append("<".repeat(UNCLOSED_ANCHOR_FILLER_CHARS))
+                    append("\n")
+                }
+                append("</DL><p>")
+            }
+        val result = NetscapeBookmarkHtmlParser.parse(document)
+        assertNotNull(result)
+        val bookmarks = result?.bookmarks.orEmpty()
+        assertEquals(MAX_IMPORTED_BOOKMARKS, bookmarks.size)
+        assertEquals("https://unclosed.example/0", bookmarks.first().url)
+        assertEquals("https://unclosed.example/${MAX_IMPORTED_BOOKMARKS - 1}", bookmarks.last().url)
+        assertEquals(MAX_IMPORTED_BOOKMARKS, bookmarks.map { it.url }.toSet().size)
+        assertFalse(result?.truncated == true)
     }
 
     /** Verifies a DL wrapper without doctype or HREF anchor is not recognized as bookmark HTML. */

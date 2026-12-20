@@ -115,32 +115,32 @@ private fun parseAnchorAt(document: String, start: Int): ParsedAnchor? {
  * unclosed anchor also yields to the next `<a ...>` opening so later anchors are not swallowed.
  */
 private fun findAnchorBoundary(document: String, from: Int): AnchorBoundary {
-    val closeStart = findAnchorClose(text = document, from = from)
     val nextAnchor = findAnchorStart(text = document, from = from)
+    val closeStart = findAnchorClose(text = document, from = from, end = nextAnchorOrEnd(nextAnchor, document))
     return when {
-        nextAnchorBeforeClose(nextAnchor = nextAnchor, closeStart = closeStart) -> {
-            AnchorBoundary(titleEnd = nextAnchor, nextIndex = nextAnchor)
-        }
-
-        closeStart < 0 -> {
-            AnchorBoundary(titleEnd = document.length, nextIndex = document.length)
-        }
-
-        else -> {
+        closeStart >= 0 -> {
             AnchorBoundary(
                 titleEnd = closeStart,
                 nextIndex = anchorNextIndex(document = document, closeStart = closeStart),
             )
         }
+
+        nextAnchor >= 0 -> {
+            AnchorBoundary(titleEnd = nextAnchor, nextIndex = nextAnchor)
+        }
+
+        else -> {
+            AnchorBoundary(titleEnd = document.length, nextIndex = document.length)
+        }
     }
 }
 
-/** Returns whether [nextAnchor] is a usable title boundary before [closeStart]. */
-private fun nextAnchorBeforeClose(nextAnchor: Int, closeStart: Int): Boolean =
-    if (closeStart < 0) {
-        nextAnchor >= 0
+/** Bounds the closing-tag search to the next anchor opening, or the document end. */
+private fun nextAnchorOrEnd(nextAnchor: Int, document: String): Int =
+    if (nextAnchor >= 0) {
+        nextAnchor
     } else {
-        nextAnchor in 0 until closeStart
+        document.length
     }
 
 /** Builds an export-shaped bookmark when the anchor has an href, or null otherwise. */

@@ -45,14 +45,21 @@ private fun isAnchorOpenAt(text: String, open: Int): Boolean {
     return nameMatches && afterMatches
 }
 
-/** Finds the next `</a>` closing tag at or after [from]. */
-internal fun findAnchorClose(text: String, from: Int): Int {
+/**
+ * Finds the next `</a>` closing tag at or after [from] and before [end], defaulting to the
+ * document end. Limiting the end keeps a title scan bounded by the next anchor opening.
+ */
+internal fun findAnchorClose(
+    text: String,
+    from: Int,
+    end: Int = text.length,
+): Int {
     var index = from
     var result = -1
-    while (result < 0 && index < text.length) {
+    while (result < 0 && index < end) {
         val open = text.indexOf('<', index)
-        if (open < 0) {
-            index = text.length
+        if (open < 0 || open >= end) {
+            index = end
         } else if (isAnchorCloseAt(text = text, open = open)) {
             result = open
         } else {
