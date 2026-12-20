@@ -33,7 +33,7 @@ private const val MAX_USER_SCRIPT_BYTES = 5 * 1024 * 1024
 internal fun shouldPersistUserScriptFetchedBody(fetched: String?): Boolean = !fetched.isNullOrBlank()
 
 /** Records one empty userscript response for diagnostics. */
-private fun recordEmptyUserscript(sourceUrl: String) {
+internal fun recordEmptyUserscript(sourceUrl: String) {
     NoxErrorDiagnostics.record(
         area = NoxErrorArea.USER_SCRIPT,
         code = "script_empty",
