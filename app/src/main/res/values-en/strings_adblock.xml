@@ -19,7 +19,7 @@
     <string name="adblock_config_exporting">Exporting configuration…</string>
     <string name="adblock_config_importing">Importing configuration…</string>
     <string name="adblock_config_exported">Configuration exported.</string>
-    <string name="adblock_config_export_failed">Couldn\'t export the configuration.</string>
+    <string name="adblock_config_export_failed">Couldn’t export the configuration.</string>
     <string name="adblock_config_imported">Configuration imported.</string>
     <string name="adblock_config_import_failed">The configuration file is invalid.</string>
     <string name="adblock_config_unreadable">The configuration file is empty or unreadable.</string>
