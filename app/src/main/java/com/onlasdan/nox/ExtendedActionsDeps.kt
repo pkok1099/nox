@@ -159,6 +159,7 @@ internal fun ExtendedFeaturesState.buildExtendedFeaturesStatePartC(nav: NoxAppNa
         rightSidebarForceHistory = state.rightSidebarForceHistory,
         tabFavicons = state.tabFavicons,
         tabThumbnails = state.tabThumbnails,
+        recentlyClosedTabs = state.recentlyClosedTabs,
         isLoadingSuggestions = state.isLoadingSuggestions,
         activeSearchEngineName = activeSearchEngineName,
         isLoadingReader = state.isLoadingReader,

@@ -14,6 +14,7 @@ import com.onlasdan.nox.data.local.SearchHistoryEntity
 import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.model.SuggestionItem
 import com.onlasdan.nox.ui.state.BrowserTab
+import com.onlasdan.nox.ui.state.ClosedTabSnapshot
 import com.onlasdan.nox.ui.state.CustomVideoViewState
 import com.onlasdan.nox.ui.state.DnsTestState
 import com.onlasdan.nox.ui.state.GlobalLoadingState
@@ -45,6 +46,7 @@ internal data class NoxAppState(
     val rightSidebarForceHistory: Boolean = false,
     val tabFavicons: Map<Long, Bitmap> = emptyMap(),
     val tabThumbnails: Map<Long, Bitmap> = emptyMap(),
+    val recentlyClosedTabs: List<ClosedTabSnapshot> = emptyList(),
     val favorites: List<BookmarkEntity> = emptyList(),
     val bookmarks: List<BookmarkEntity> = emptyList(),
     val history: List<HistoryEntity> = emptyList(),
@@ -128,6 +130,7 @@ internal fun collectNoxAppStatePartA(viewModel: BrowserViewModel): NoxAppState {
     val rightSidebarForceHistory by viewModel.state.rightSidebarForceHistory.collectAsStateWithLifecycle()
     val tabFavicons by viewModel.state.tabFavicons.collectAsStateWithLifecycle()
     val tabThumbnails by viewModel.state.tabThumbnails.collectAsStateWithLifecycle()
+    val recentlyClosedTabs by viewModel.state.recentlyClosedTabs.collectAsStateWithLifecycle()
     return NoxAppState(
         tabs = tabs,
         activeTabId = activeTabId,
@@ -138,6 +141,7 @@ internal fun collectNoxAppStatePartA(viewModel: BrowserViewModel): NoxAppState {
         rightSidebarForceHistory = rightSidebarForceHistory,
         tabFavicons = tabFavicons,
         tabThumbnails = tabThumbnails,
+        recentlyClosedTabs = recentlyClosedTabs,
     )
 }
 

@@ -153,7 +153,10 @@ private fun ColumnScope.TabSwitcherLazyList(
     activeTabId: Long?,
     actions: TabListActions,
 ) {
-    val isIncognitoMode = LocalExtendedFeatures.current.state.isIncognitoMode
+    val ext = LocalExtendedFeatures.current
+    val isIncognitoMode = ext.state.isIncognitoMode
+    val recentlyClosedTabs = ext.state.recentlyClosedTabs.filterNot { it.tab.isIncognito }
+    val onRestoreClosedTab = ext.actions.onRestoreClosedTab
     LazyColumn(
         modifier = Modifier.weight(1f).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -162,6 +165,9 @@ private fun ColumnScope.TabSwitcherLazyList(
             tabsEmptyItem(isIncognitoMode = isIncognitoMode, onNewTab = actions.onNewTab)
         } else {
             tabsItems(tabs = tabs, activeTabId = activeTabId, actions = actions)
+        }
+        if (!isIncognitoMode && recentlyClosedTabs.isNotEmpty()) {
+            recentlyClosedItems(snapshots = recentlyClosedTabs, onRestore = onRestoreClosedTab)
         }
         tabsFooterItem(tabCount = tabs.size, isIncognitoMode = isIncognitoMode, onNewTab = actions.onNewTab)
     }

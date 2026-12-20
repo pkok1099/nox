@@ -6,15 +6,18 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.HistoryEntity
 import com.onlasdan.nox.data.model.TabGroup
+import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.ui.screens.HistoryScreen
 import com.onlasdan.nox.ui.screens.RightSidebarDrawerScope
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.ExtendedFeaturesActions
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
+import com.onlasdan.nox.ui.viewmodel.uniqueDefaultTabGroupName
 
 /** Sheet body: history view or the tab list. */
 @Composable
@@ -68,10 +71,6 @@ private fun DrawerSheetDialogs(
         hasGroups = tabGroups.isNotEmpty(),
     )
     DrawerMoveToGroupDialogSection(
-        dialogs = dialogs,
-        tabGroups = tabGroups,
-    )
-    DrawerNewGroupDialogSection(
         dialogs = dialogs,
         tabGroups = tabGroups,
     )
@@ -134,7 +133,7 @@ private fun DrawerMoveToGroupDialogSection(dialogs: DrawerDialogState, tabGroups
 
 /** Create-group dialog. */
 @Composable
-private fun DrawerNewGroupDialogSection(dialogs: DrawerDialogState, tabGroups: List<TabGroup>) {
+private fun DrawerNewGroupDialogSection(dialogs: DrawerDialogState, defaultGroupName: String) {
     val actions = LocalExtendedFeatures.current.actions
     if (!dialogs.showNewGroupDialog) {
         return
@@ -142,7 +141,7 @@ private fun DrawerNewGroupDialogSection(dialogs: DrawerDialogState, tabGroups: L
     TabGroupNameColorDialog(
         TabGroupNameColorDialogArgs(
             title = stringResource(R.string.sidebar_new_group),
-            initialName = stringResource(R.string.sidebar_new_group_default, tabGroups.size + 1),
+            initialName = defaultGroupName,
             initialColorHex = TAB_GROUP_PALETTE.first(),
             confirmLabel = stringResource(R.string.sidebar_create_group),
             onConfirm = { name, colorHex ->
@@ -200,5 +199,13 @@ internal fun NoxRightSidebarDrawerSheet(scope: RightSidebarDrawerScope, modifier
             ),
         modifier = modifier,
     )
-    DrawerSheetDialogs(state.dialogs, state.lists, scope.state.settings.tabGroups)
+    val tabGroups = scope.state.settings.tabGroups
+    val context = LocalContext.current
+    val language = scope.state.settings.language
+    val defaultGroupName =
+        uniqueDefaultTabGroupName(tabGroups.map { it.name }) { index ->
+            AppLanguage.localizedString(context, language, R.string.sidebar_new_group_default, index)
+        }
+    DrawerSheetDialogs(state.dialogs, state.lists, tabGroups)
+    DrawerNewGroupDialogSection(state.dialogs, defaultGroupName)
 }

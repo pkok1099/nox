@@ -17,11 +17,12 @@ internal data class TabCloseDeps(
     val networkBufferHandler: NetworkBufferHandler,
     val destroyTab: (Long, Boolean, Boolean) -> Unit,
     val showUndoCloseTabToast: () -> Boolean,
+    val selectTab: (Long) -> Unit,
 )
 
 internal data class TabCloseUi(
-    val getLastClosedTab: () -> ClosedTabSnapshot?,
-    val setLastClosedTab: (ClosedTabSnapshot?) -> Unit,
+    val getRecentlyClosedTabs: () -> List<ClosedTabSnapshot>,
+    val setRecentlyClosedTabs: (List<ClosedTabSnapshot>) -> Unit,
     val removeTabMedia: (Long) -> Unit,
     val showToast: (String, Boolean) -> Unit,
     val refreshCacheSize: (Long) -> Unit,
@@ -64,12 +65,10 @@ internal class TabCloseHandler(
      */
     private fun recordClosedTab(target: BrowserTab, index: Int) {
         if (target.isIncognito) {
-            if (ui.getLastClosedTab()?.tab?.id == target.id) {
-                ui.setLastClosedTab(null)
-            }
+            ui.setRecentlyClosedTabs(purgeIncognitoClosedTabs(ui.getRecentlyClosedTabs()))
             purgeIncognitoSessionTraces(setOf(target.id))
         } else {
-            ui.setLastClosedTab(ClosedTabSnapshot(target, index))
+            ui.setRecentlyClosedTabs(addClosedTab(ui.getRecentlyClosedTabs(), target, index))
         }
     }
 
@@ -132,6 +131,18 @@ internal class TabCloseHandler(
             handler.sniffedResourcesState.value = handler.sniffedBuffer.toList()
             handler.tabBlockedCounts.value = handler.tabBlockedCounts.value - tabIds
         }
+    }
+
+    /**
+     * Restores one recently closed tab and opens the browser.
+     * @param tabId the closed tab id.
+     */
+    public fun reopenClosedTab(tabId: Long) {
+        val selection = takeClosedTab(ui.getRecentlyClosedTabs(), tabId) ?: return
+        ui.setRecentlyClosedTabs(selection.remaining)
+        val restored = restoreClosedTab(state.tabs.value, selection.snapshot, state.nextTabId) ?: return
+        state.tabs.value = restored.tabs
+        deps.selectTab(restored.tab.id)
     }
 
     /**

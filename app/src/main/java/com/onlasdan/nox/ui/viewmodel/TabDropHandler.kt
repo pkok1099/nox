@@ -15,9 +15,8 @@ private const val ACCENT_COLOR_HEX = 0xFFE4572EL
 internal class TabDropHandler(
     private val repository: NoxRepository,
     private val scope: CoroutineScope,
-    private val getTabs: () -> List<BrowserTab>,
-    private val setTabs: (List<BrowserTab>) -> Unit,
-    private val onPersistTabs: () -> Unit,
+    private val state: TabNavigationState,
+    private val defaultGroupName: (List<TabGroup>) -> String,
 ) {
     /**
      * Adds the dragged tab to one group entry, dropping the group when empty.
@@ -98,7 +97,7 @@ internal class TabDropHandler(
         val newGroup =
             TabGroup(
                 id = System.currentTimeMillis(),
-                name = "Group ${cfg.tabGroups.size + 1}",
+                name = defaultGroupName(cfg.tabGroups),
                 colorHex = ACCENT_COLOR_HEX,
                 memberTabIds = listOf(targetTabId, draggedTabId),
                 isCollapsed = false,
@@ -154,7 +153,7 @@ internal class TabDropHandler(
      * @param targetTabId the target tab id, may be null for the end.
      */
     public fun moveTabToPosition(draggedTabId: Long, targetTabId: Long?): BrowserTab? {
-        val currentTabs = getTabs().toMutableList()
+        val currentTabs = state.tabs.value.toMutableList()
         val fromIdx = currentTabs.indexOfFirst { it.id == draggedTabId }
         if (fromIdx < 0) {
             return null
@@ -162,8 +161,8 @@ internal class TabDropHandler(
         val draggedTab = currentTabs.removeAt(fromIdx)
         val toIdx = insertionIndex(currentTabs, targetTabId) { it.id }
         currentTabs.add(toIdx.coerceIn(0, currentTabs.size), draggedTab)
-        setTabs(currentTabs)
-        onPersistTabs()
+        state.tabs.value = currentTabs
+        state.onPersistTabs()
         return draggedTab
     }
 

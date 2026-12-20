@@ -137,6 +137,7 @@ internal fun ExtendedFeaturesActions.withSidebarTabGroupsBActions(
     copy(
         onToggleTabGroupCollapsed = viewModel.tabGroupSettingsHandler::toggleTabGroupCollapsed,
         onCloseTabGroup = viewModel.tabGroupHandler::closeTabGroup,
+        onRestoreClosedTab = viewModel.tabCloseHandler::reopenClosedTab,
         onOpenTabDisplayFormPicker = {
             viewModel.sheetHandler.pushSheet(NoxSheet.TabDisplayFormPicker(deps.currentSettings.value.tabDisplayForm))
         },
