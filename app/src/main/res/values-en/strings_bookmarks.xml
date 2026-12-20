@@ -16,7 +16,6 @@
     <string name="bookmarks_history_export">Export history</string>
     <string name="bookmarks_history_export_json">JSON</string>
     <string name="bookmarks_history_export_csv">CSV</string>
-    <string name="bookmarks_history_exporting">Exporting history…</string>
     <string name="bookmarks_history_export_failed">Failed to export history.</string>
     <plurals name="bookmarks_history_exported">
         <item quantity="one">Exported %1$d history entry.</item>

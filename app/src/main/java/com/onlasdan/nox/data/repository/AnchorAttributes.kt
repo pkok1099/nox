@@ -5,6 +5,10 @@ import java.util.Locale
 /** Number of characters before the attribute list in an `<a ...>` tag (`<a`). */
 private const val ATTRIBUTE_SCAN_OFFSET = 2
 
+/** Anchor attribute names whose values are retained during import. */
+private const val HREF_ATTRIBUTE = "href"
+private const val ADD_DATE_ATTRIBUTE = "add_date"
+
 /** The anchor attributes used by bookmark import; every other attribute is ignored. */
 internal data class AnchorAttributes(
     val href: String,
@@ -27,6 +31,10 @@ private data class ParsedValue(
 /**
  * Reads `HREF` and `ADD_DATE` from an `<A ...>` tag, tolerating either quote style, optional
  * whitespace around `=`, attribute case differences and all other attributes.
+ *
+ * Values of every other attribute (for example the potentially large `ICON` or `LAST_CHARSET`
+ * payloads) are skipped by index without being copied or entity-decoded, so they cannot fail or
+ * bloat the parse.
  */
 internal fun readAnchorAttributes(tag: String): AnchorAttributes {
     var href = ""
@@ -36,8 +44,8 @@ internal fun readAnchorAttributes(tag: String): AnchorAttributes {
         val attribute = readAttributeAt(tag, index) ?: break
         index = attribute.nextIndex
         when (attribute.name) {
-            "href" -> href = attribute.value
-            "add_date" -> addDate = attribute.value
+            HREF_ATTRIBUTE -> href = attribute.value
+            ADD_DATE_ATTRIBUTE -> addDate = attribute.value
         }
     }
     return AnchorAttributes(href = href, addDate = addDate)
@@ -51,7 +59,8 @@ private fun readAttributeAt(tag: String, start: Int): ParsedAttribute? {
     }
     val nameEnd = scanAttributeName(tag, start)
     val name = tag.substring(start, nameEnd).lowercase(Locale.ROOT)
-    val value = readAttributeValue(tag, nameEnd)
+    val retainValue = name == HREF_ATTRIBUTE || name == ADD_DATE_ATTRIBUTE
+    val value = readAttributeValue(tag = tag, start = nameEnd, retainValue = retainValue)
     return ParsedAttribute(
         name = name,
         value = decodeHtmlEntities(value.value),
@@ -59,8 +68,15 @@ private fun readAttributeAt(tag: String, start: Int): ParsedAttribute? {
     )
 }
 
-/** Reads an optional `=` and its value starting after an attribute name. */
-private fun readAttributeValue(tag: String, start: Int): ParsedValue {
+/**
+ * Reads an optional `=` and its value starting after an attribute name. When [retainValue] is
+ * false the value is bounded by index only and never copied into a new string.
+ */
+private fun readAttributeValue(
+    tag: String,
+    start: Int,
+    retainValue: Boolean,
+): ParsedValue {
     val afterWhitespace = skipAttributeWhitespace(tag, start)
     val hasEquals = afterWhitespace < tag.length && tag[afterWhitespace] == '='
     if (!hasEquals) {
@@ -74,8 +90,8 @@ private fun readAttributeValue(tag: String, start: Int): ParsedValue {
             NO_QUOTE
         }
     return when (quote) {
-        '"', '\'' -> readQuotedValue(tag = tag, quoteStart = valueStart, quote = quote)
-        else -> readUnquotedValue(tag = tag, valueStart = valueStart)
+        '"', '\'' -> readQuotedValue(tag = tag, quoteStart = valueStart, retainValue = retainValue)
+        else -> readUnquotedValue(tag = tag, valueStart = valueStart, retainValue = retainValue)
     }
 }
 
@@ -83,8 +99,9 @@ private fun readAttributeValue(tag: String, start: Int): ParsedValue {
 private fun readQuotedValue(
     tag: String,
     quoteStart: Int,
-    quote: Char,
+    retainValue: Boolean,
 ): ParsedValue {
+    val quote = tag[quoteStart]
     val contentStart = quoteStart + 1
     val closing = tag.indexOf(quote, contentStart)
     val contentEnd =
@@ -99,16 +116,32 @@ private fun readQuotedValue(
         } else {
             closing + 1
         }
-    return ParsedValue(value = tag.substring(contentStart, contentEnd), nextIndex = nextIndex)
+    val value =
+        if (retainValue) {
+            tag.substring(contentStart, contentEnd)
+        } else {
+            ""
+        }
+    return ParsedValue(value = value, nextIndex = nextIndex)
 }
 
 /** Reads an unquoted attribute value up to whitespace or the tag end. */
-private fun readUnquotedValue(tag: String, valueStart: Int): ParsedValue {
+private fun readUnquotedValue(
+    tag: String,
+    valueStart: Int,
+    retainValue: Boolean,
+): ParsedValue {
     var index = valueStart
     while (index < tag.length && !isUnquotedValueStop(tag[index])) {
         index++
     }
-    return ParsedValue(value = tag.substring(valueStart, index), nextIndex = index)
+    val value =
+        if (retainValue) {
+            tag.substring(valueStart, index)
+        } else {
+            ""
+        }
+    return ParsedValue(value = value, nextIndex = index)
 }
 
 /** Returns whether [current] ends an unquoted attribute value. */

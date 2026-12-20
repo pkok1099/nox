@@ -3,7 +3,7 @@ package com.onlasdan.nox.data.repository
 import java.util.Locale
 
 /** Longest imported bookmark URL accepted, in characters. */
-private const val MAX_IMPORTED_URL_CHARS = 8_192
+internal const val MAX_IMPORTED_URL_CHARS = 8_192
 
 /** Schemes accepted for imported bookmarks. */
 private val SUPPORTED_BOOKMARK_SCHEMES = setOf("http", "https")

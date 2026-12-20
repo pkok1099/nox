@@ -297,6 +297,18 @@ public class BookmarkImportExportStoreTest {
             assertTrue(dao.snapshot().isEmpty())
         }
 
+    /** Verifies a bare DL wrapper without doctype or HREF anchor is rejected as invalid format. */
+    @Test
+    public fun `dl without doctype or href anchor is invalid format`() =
+        runTest {
+            val dao = FakeBookmarkDao()
+            val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
+            val result = store.importBookmarksJson("<DL><p><DT><H3>Folder</H3></DL><p>")
+            assertTrue(result.invalidFormat)
+            assertEquals(0, result.added)
+            assertTrue(dao.snapshot().isEmpty())
+        }
+
     /** Verifies the new result counters default to zero and do not break old callers. */
     @Test
     public fun `import result defaults stay compatible`() {

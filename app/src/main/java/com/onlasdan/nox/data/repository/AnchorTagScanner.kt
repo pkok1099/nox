@@ -1,7 +1,12 @@
 package com.onlasdan.nox.data.repository
 
-/** Longest single tag scanned; longer tags are treated as malformed. */
-private const val MAX_TAG_CHARS = 4_096
+/**
+ * Longest single opening tag inspected, in characters. Real exports can carry large ignored
+ * attributes such as base64 `ICON` payloads, so this is deliberately much larger than the
+ * 8 KiB URL limit; tags that still exceed it are treated as malformed and skipped without
+ * stopping the scan of the rest of the document.
+ */
+internal const val MAX_TAG_CHARS = 256 * 1024
 
 /** Character offset from `<` to the character after an element name. */
 internal const val ANCHOR_NAME_OFFSET = 2
@@ -77,7 +82,11 @@ private fun isAnchorCloseAt(text: String, open: Int): Boolean {
     return nameMatches && afterMatches
 }
 
-/** Finds the `>` ending a tag while respecting quoted attribute values. */
+/**
+ * Finds the `>` ending a tag while respecting quoted attribute values. Returns -1 when the tag
+ * is not bounded within [MAX_TAG_CHARS] characters; callers skip such malformed tags instead of
+ * stopping the document scan.
+ */
 internal fun findAnchorTagEnd(text: String, from: Int): Int {
     var quote = NO_QUOTE
     var index = from

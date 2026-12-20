@@ -12,7 +12,7 @@ private const val SECONDS_TO_MILLIS = 1_000L
 /** Largest plausible epoch timestamp in seconds (year 9999). */
 private const val MAX_EPOCH_SECONDS = 253_402_300_799L
 
-/** Shared Netscape bookmark document marker. */
+/** Netscape bookmark document marker that uniquely identifies an exported bookmark file. */
 private const val NETSCAPE_DOCTYPE = "<!DOCTYPE NETSCAPE-Bookmark-file-1>"
 
 /** Parsed result of a Netscape bookmark HTML document. */
@@ -27,6 +27,10 @@ internal data class ParsedHtmlBookmarks(
  * scanner: no DOM, no WebView, no external resources and no network access. Folder headings
  * (`<H3>`/`<DL>`) and attributes such as `ICON`/`LAST_CHARSET` are ignored while every anchor
  * inside them is still parsed.
+ *
+ * A document is recognized as bookmark HTML only when it carries the Netscape doctype or at
+ * least one bounded `<A ... HREF` anchor. A bare `<DL>` wrapper without either is not enough,
+ * so such text falls through to the JSON/invalid-format path.
  */
 internal object NetscapeBookmarkHtmlParser {
     /**
@@ -53,9 +57,9 @@ internal object NetscapeBookmarkHtmlParser {
 
     /** Scans a recognised or candidate document. */
     private fun parseDocument(document: String): ParsedHtmlBookmarks? {
-        val netscapeDocument = hasNetscapeMarkers(document)
+        val hasDoctype = hasNetscapeDoctype(document)
         val scanned = scanBookmarkAnchors(document)
-        val recognised = netscapeDocument || scanned.anchorsSeen > 0
+        val recognised = hasDoctype || scanned.hasHrefAnchor
         return if (recognised) {
             ParsedHtmlBookmarks(
                 bookmarks = scanned.bookmarks,
@@ -67,9 +71,8 @@ internal object NetscapeBookmarkHtmlParser {
         }
     }
 
-    /** Returns whether the document carries Netscape bookmark markers. */
-    private fun hasNetscapeMarkers(document: String): Boolean =
-        document.contains(NETSCAPE_DOCTYPE, ignoreCase = true) || document.contains("<DL", ignoreCase = true)
+    /** Returns whether the document carries the Netscape bookmark doctype. */
+    private fun hasNetscapeDoctype(document: String): Boolean = document.contains(NETSCAPE_DOCTYPE, ignoreCase = true)
 }
 
 /** Converts an `ADD_DATE` epoch-seconds value into millis, or 0 when it is unusable. */

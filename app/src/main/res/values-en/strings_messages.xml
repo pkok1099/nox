@@ -24,8 +24,6 @@
         <item quantity="other">Exported %1$d bookmarks to JSON.</item>
     </plurals>
     <string name="msg_importing_bookmarks">Importing bookmarks…</string>
-    <string name="msg_bookmark_import_unreadable">The JSON file could not be read.</string>
-    <string name="msg_bookmark_import_invalid_format">The bookmark JSON file format is invalid.</string>
     <plurals name="msg_bookmark_import_added">
         <item quantity="one">%1$d added</item>
         <item quantity="other">%1$d added</item>
