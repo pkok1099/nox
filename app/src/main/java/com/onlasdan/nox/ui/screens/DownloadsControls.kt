@@ -112,7 +112,10 @@ private fun DownloadsSortItem(
         text = { Text(stringResource(downloadSortLabelRes(sort))) },
         leadingIcon = {
             if (selected) {
-                Icon(imageVector = Icons.Filled.Check, contentDescription = null)
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = stringResource(R.string.browser_selected),
+                )
             }
         },
         onClick = { onClick(sort) },

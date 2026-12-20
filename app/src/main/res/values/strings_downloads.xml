@@ -6,7 +6,7 @@
     <string name="downloads_sort_oldest">Terlama</string>
     <string name="downloads_sort_name">Nama A–Z</string>
     <string name="downloads_sort_status">Status</string>
-    <string name="downloads_clear_list">Bersihkan daftar</string>
+    <string name="downloads_clear_list">Kosongkan daftar unduhan</string>
     <string name="downloads_clear_confirm_title">Bersihkan daftar unduhan?</string>
     <string name="downloads_clear_confirm_message">Semua entri unduhan akan dihapus. File di perangkat tidak dihapus.</string>
     <string name="downloads_delete_confirm_title">Hapus entri unduhan?</string>

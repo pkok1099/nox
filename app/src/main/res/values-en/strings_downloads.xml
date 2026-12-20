@@ -6,7 +6,7 @@
     <string name="downloads_sort_oldest">Oldest</string>
     <string name="downloads_sort_name">Name A–Z</string>
     <string name="downloads_sort_status">Status</string>
-    <string name="downloads_clear_list">Clear list</string>
+    <string name="downloads_clear_list">Clear download list</string>
     <string name="downloads_clear_confirm_title">Clear download list?</string>
     <string name="downloads_clear_confirm_message">All download entries will be removed. The files on the device are not deleted.</string>
     <string name="downloads_delete_confirm_title">Delete download entry?</string>
