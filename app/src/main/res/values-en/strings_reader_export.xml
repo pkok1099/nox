@@ -6,6 +6,6 @@
     <string name="reader_export_action">Export HTML</string>
     <string name="reader_export_unavailable">There is no article to export.</string>
     <string name="reader_export_success">Article HTML exported.</string>
-    <string name="reader_retry_action">Try again</string>
+    <string name="reader_retry_action">Try extraction again</string>
     <string name="reader_open_in_tab_action">Open in tab</string>
 </resources>

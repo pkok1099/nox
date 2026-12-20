@@ -4,9 +4,11 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import com.onlasdan.nox.ui.error.NoxErrorArea
 import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.ReaderFallbackReason
 import com.onlasdan.nox.ui.state.ReaderBlock
 import com.onlasdan.nox.ui.state.ReaderBlockType
 import com.onlasdan.nox.ui.state.ReaderContent
+import com.onlasdan.nox.webview.recordReaderFailure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -166,5 +168,16 @@ public class ReaderHandlerShareTest {
         assertEquals(SHARE_FAILED_CODE, entry.code)
         assertTrue(entry.detail.contains("ActivityNotFoundException"))
         assertTrue(entry.detail.contains(SHARE_FAILURE_MESSAGE))
+    }
+
+    /** Verifies a retry without a WebView records the reader no-active-page diagnostic. */
+    @Test
+    public fun `retry without webview records reader diagnostic`() {
+        recordReaderFailure(reason = ReaderFallbackReason.NO_ACTIVE_PAGE, detail = "retry_no_active_page")
+
+        val entry = NoxErrorDiagnostics.snapshot().single()
+        assertEquals(NoxErrorArea.READER, entry.area)
+        assertEquals("reader_no_active_page", entry.code)
+        assertEquals("retry_no_active_page", entry.detail)
     }
 }

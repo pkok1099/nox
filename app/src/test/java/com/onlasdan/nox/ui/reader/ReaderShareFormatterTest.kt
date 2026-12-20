@@ -116,6 +116,46 @@ public class ReaderShareFormatterTest {
         assertFalse(html.contains("href=", ignoreCase = true))
     }
 
+    /** Verifies a huge title, meta line and body are capped while staying escaped and well formed. */
+    @Test
+    public fun `html caps huge title meta and body safely`() {
+        val hugeTitle = "<script>" + "T".repeat(MAX_READER_EXPORT_CHARS + HUGE_EXTRA_CHARS) + "</script>"
+        val hugeMeta = "<b>" + "M".repeat(MAX_READER_EXPORT_CHARS + HUGE_EXTRA_CHARS)
+        val hugeBody = "<img src=x onerror=\"bad\"> & " + "a".repeat(MAX_READER_EXPORT_CHARS + HUGE_EXTRA_CHARS)
+        val content =
+            article().copy(
+                title = hugeTitle,
+                byline = hugeMeta,
+                siteName = hugeMeta,
+                blocks = listOf(ReaderBlock(type = ReaderBlockType.PARAGRAPH, text = hugeBody)),
+            )
+
+        val html = formatReaderHtml(content = content)
+
+        assertTrue(html.length <= MAX_READER_EXPORT_CHARS + MAX_READER_HTML_OVERHEAD_CHARS)
+        assertTrue(html.startsWith("<!doctype html>"))
+        assertTrue(html.endsWith("</article>\n</body>\n</html>"))
+        assertTrue(html.contains("<title>&lt;script&gt;"))
+        assertTrue(html.contains("<h1>&lt;script&gt;"))
+        assertTrue(html.contains("<p class=\"meta\">&lt;b&gt;"))
+        assertTrue(html.contains("&lt;img src=x onerror=&quot;bad&quot;&gt; &amp;"))
+        assertFalse(html.contains("<script", ignoreCase = true))
+        assertFalse(html.contains("<img", ignoreCase = true))
+        assertFalse(html.contains("<b>", ignoreCase = true))
+        assertFalse(html.last().isHighSurrogate())
+    }
+
+    /** Verifies a tiny character budget still returns a closed, bounded document. */
+    @Test
+    public fun `html tiny budget stays bounded and closed`() {
+        val html = formatReaderHtml(content = article(), maxChars = SMALL_MAX_CHARS)
+
+        assertTrue(html.length <= SMALL_MAX_CHARS + MAX_READER_HTML_OVERHEAD_CHARS)
+        assertTrue(html.endsWith("</article>\n</body>\n</html>"))
+        assertFalse(html.contains("<script", ignoreCase = true))
+        assertEquals("", formatReaderHtml(content = article(), maxChars = 0))
+    }
+
     /** Verifies fallback content is never formatted as a real article. */
     @Test
     public fun `fallback content returns empty markdown and html`() {

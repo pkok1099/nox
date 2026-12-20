@@ -15,6 +15,7 @@ import com.onlasdan.nox.ui.reader.formatReaderHtml
 import com.onlasdan.nox.ui.reader.formatReaderMarkdown
 import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.state.ReaderContent
+import com.onlasdan.nox.webview.recordReaderFailure
 import kotlinx.coroutines.launch
 import java.io.OutputStream
 
@@ -50,7 +51,7 @@ internal fun recordCopyFailure(failure: Throwable) {
  * Opens the reader mode for the active tab, optionally skipping the
  * confirmation dialog and showing the extraction loading overlay.
  */
-private fun launchReaderMode(state: BrowserState, force: Boolean) {
+internal fun launchReaderMode(state: BrowserState, force: Boolean) {
     val tab = state.activeTab.value ?: return
     if (tab.isHomepage) {
         state.showToast(state.localizedString(R.string.msg_reader_available_article))
@@ -136,23 +137,25 @@ internal class ReaderHandler(internal val state: BrowserState) {
      */
     public fun retryReaderMode() {
         val tab = state.activeTab.value
-        if (tab != null && !tab.isHomepage) {
-            val pool = state.webViewPool
-            if (pool == null) {
-                state.showToast(
-                    state.localizedString(
-                        NoxReaderErrorMapper.mapFallback(reason = ReaderFallbackReason.NO_ACTIVE_PAGE).messageRes,
-                    ),
-                )
-            } else {
-                state.pendingReaderConfirmMutable.value = false
-                state.readerContentMutable.value = null
-                state.isLoadingReaderMutable.value = true
-                pool.extractReaderContent(tab.id) { content ->
-                    state.isLoadingReaderMutable.value = false
-                    state.readerContentMutable.value = content
-                }
-            }
+        if (tab == null || tab.isHomepage) {
+            return
+        }
+        val pool = state.webViewPool
+        if (pool == null) {
+            recordReaderFailure(reason = ReaderFallbackReason.NO_ACTIVE_PAGE, detail = "retry_no_active_page")
+            state.showToast(
+                state.localizedString(
+                    NoxReaderErrorMapper.mapFallback(reason = ReaderFallbackReason.NO_ACTIVE_PAGE).messageRes,
+                ),
+            )
+            return
+        }
+        state.pendingReaderConfirmMutable.value = false
+        state.readerContentMutable.value = null
+        state.isLoadingReaderMutable.value = true
+        pool.extractReaderContent(tab.id) { content ->
+            state.isLoadingReaderMutable.value = false
+            state.readerContentMutable.value = content
         }
     }
 
