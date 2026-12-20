@@ -2,6 +2,7 @@ package com.onlasdan.nox.webview
 
 import com.onlasdan.nox.ui.state.ReaderBlockType
 import com.onlasdan.nox.ui.state.ReaderContent
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -126,6 +127,35 @@ public class ReaderExtractorTest {
         assertFalse(result.isArticleExtracted)
         assertEquals("Reader mode", result.title)
         assertEquals("portal.example.org", result.siteName)
+    }
+
+    /**
+     * Verifies an unknown raw block type does not crash and falls back to a
+     * plain paragraph block.
+     */
+    @Test
+    public fun `unknown block type falls back to paragraph`() {
+        val json =
+            JSONObject()
+                .apply {
+                    put("title", "Judul Artikel")
+                    put("extracted", true)
+                    put(
+                        "blocks",
+                        JSONArray().put(JSONObject().put("type", "UNKNOWN_TYPE").put("text", "Teks blok")),
+                    )
+                }.toString()
+
+        val result =
+            ReaderExtractor.parseResult(
+                rawEvalResult = JSONObject.quote(json),
+                fallbackTitle = "Fallback",
+                fallbackUrl = "https://contoh.id/artikel",
+            )
+
+        assertTrue(result.isArticleExtracted)
+        assertEquals(ReaderBlockType.PARAGRAPH, result.blocks.single().type)
+        assertEquals("Teks blok", result.blocks.single().text)
     }
 
     /**

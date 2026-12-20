@@ -48,6 +48,9 @@ internal fun ReaderTopBar(state: ReaderModeOverlayState, theme: ReaderThemeColor
     ) {
         ReaderTopBarCloseButton(state, theme)
         ReaderTopBarTitle(state, theme)
+        if (state.readerContent.isArticleExtracted) {
+            ReaderTopBarShareButton(state, theme)
+        }
         ReaderTopBarReadAloudButton(state, theme)
         ReaderTopBarBookmarkButton(state, theme)
         ReaderTopBarAppearanceButton(state, theme)

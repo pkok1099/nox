@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_share_action">Share article</string>
+    <string name="reader_share_unavailable">There is no article to share.</string>
+    <string name="reader_share_failed">Could not open the share menu.</string>
+    <string name="reader_export_action">Export HTML</string>
+    <string name="reader_export_unavailable">There is no article to export.</string>
+    <string name="reader_export_success">Article HTML exported.</string>
+    <string name="reader_retry_action">Try again</string>
+    <string name="reader_open_in_tab_action">Open in tab</string>
+</resources>

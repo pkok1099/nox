@@ -54,6 +54,9 @@ internal data class ReaderModeOverlayState(
     val onCloseReader: () -> Unit,
     val onSelectReaderTheme: (ReaderTheme) -> Unit,
     val onReaderTextSizeChange: (Int) -> Unit,
+    val onShareReader: () -> Unit,
+    val onExportReader: () -> Unit,
+    val onRetryReader: () -> Unit,
     val modifier: Modifier,
 )
 
@@ -91,11 +94,12 @@ public fun ReaderModeOverlay(
     onCloseReader: () -> Unit = {},
     onSelectReaderTheme: (ReaderTheme) -> Unit = {},
     onReaderTextSizeChange: (Int) -> Unit = {},
+    onShareReader: () -> Unit = {},
+    onExportReader: () -> Unit = {},
+    onRetryReader: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
-    val readingProgress = rememberReaderReadingProgress(scrollState)
     val appearanceOpen = remember { mutableStateOf(false) }
-    val readerAcceptsInput = rememberReaderAcceptsInput()
     val state =
         ReaderModeOverlayState(
             readerContent = readerContent,
@@ -103,13 +107,16 @@ public fun ReaderModeOverlay(
             colors = LocalNoxColors.current,
             ext = LocalExtendedFeatures.current,
             scrollState = scrollState,
-            readingProgress = readingProgress,
+            readingProgress = rememberReaderReadingProgress(scrollState),
             appearanceOpen = appearanceOpen,
-            readerAcceptsInput = readerAcceptsInput,
+            readerAcceptsInput = rememberReaderAcceptsInput(),
             isBookmarked = isBookmarked,
             onCloseReader = onCloseReader,
             onSelectReaderTheme = onSelectReaderTheme,
             onReaderTextSizeChange = onReaderTextSizeChange,
+            onShareReader = onShareReader,
+            onExportReader = onExportReader,
+            onRetryReader = onRetryReader,
             modifier = modifier,
         )
     ReaderModeOverlayContent(state)

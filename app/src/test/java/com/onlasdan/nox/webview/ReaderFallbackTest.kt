@@ -1,7 +1,11 @@
 package com.onlasdan.nox.webview
 
+import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.error.NoxErrorArea
 import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
+import com.onlasdan.nox.ui.error.NoxReaderErrorMapper
+import com.onlasdan.nox.ui.error.ReaderFallbackReason
+import com.onlasdan.nox.ui.state.ReaderBlockType
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -64,6 +68,8 @@ public class ReaderFallbackTest {
                 fallbackMessages = FALLBACK_MESSAGES,
             )
         assertEquals(listOf(NO_CONTENT_MESSAGE), result.paragraphs)
+        assertEquals(listOf(NO_CONTENT_MESSAGE), result.blocks.map { block -> block.text })
+        assertEquals(ReaderBlockType.PARAGRAPH, result.blocks.single().type)
         assertFalse(result.isArticleExtracted)
         val entry = NoxErrorDiagnostics.snapshot().single()
         assertEquals(NoxErrorArea.READER, entry.area)
@@ -103,5 +109,22 @@ public class ReaderFallbackTest {
         assertFalse(result.isArticleExtracted)
         val entry = NoxErrorDiagnostics.snapshot().single()
         assertEquals("reader_no_main_content", entry.code)
+    }
+
+    /** Verifies every fallback reason maps to its stable code and message resource. */
+    @Test
+    public fun `fallback reasons map to stable codes and resources`() {
+        val noContent = NoxReaderErrorMapper.mapFallback(reason = ReaderFallbackReason.NO_CONTENT)
+        assertEquals("reader_no_content", noContent.code)
+        assertEquals(R.string.error_reader_no_content, noContent.messageRes)
+        val extractFailed = NoxReaderErrorMapper.mapFallback(reason = ReaderFallbackReason.EXTRACT_FAILED)
+        assertEquals("reader_extract_failed", extractFailed.code)
+        assertEquals(R.string.error_reader_extract_failed, extractFailed.messageRes)
+        val noMainContent = NoxReaderErrorMapper.mapFallback(reason = ReaderFallbackReason.NO_MAIN_CONTENT)
+        assertEquals("reader_no_main_content", noMainContent.code)
+        assertEquals(R.string.error_reader_no_main_content, noMainContent.messageRes)
+        val noActivePage = NoxReaderErrorMapper.mapFallback(reason = ReaderFallbackReason.NO_ACTIVE_PAGE)
+        assertEquals("reader_no_active_page", noActivePage.code)
+        assertEquals(R.string.error_reader_no_active_page, noActivePage.messageRes)
     }
 }

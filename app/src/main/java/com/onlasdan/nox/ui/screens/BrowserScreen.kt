@@ -302,6 +302,18 @@ public data class BrowserScreenActions(
      */
     public val onCloseReader: () -> Unit = {},
     /**
+     * Callback invoked when share the reader article.
+     */
+    public val onShareReader: () -> Unit = {},
+    /**
+     * Callback invoked when export the reader article to the given document uri.
+     */
+    public val onExportReader: (Uri) -> Unit = { _ -> },
+    /**
+     * Callback invoked when retry the reader extraction.
+     */
+    public val onRetryReader: () -> Unit = {},
+    /**
      * Callback invoked when open user agent.
      */
     public val onOpenUserAgent: () -> Unit = {},

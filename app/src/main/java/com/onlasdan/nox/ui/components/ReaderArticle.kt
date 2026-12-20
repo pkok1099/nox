@@ -60,7 +60,9 @@ private fun ReaderArticleColumn(state: ReaderModeOverlayState, theme: ReaderThem
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // Article meta pills (domain, reading time, clutter removed)
-        ReaderArticleMetaChips(state, theme)
+        if (state.readerContent.isArticleExtracted) {
+            ReaderArticleMetaChips(state, theme)
+        }
 
         // Title & byline
         ReaderArticleTitle(state, theme)
@@ -74,7 +76,7 @@ private fun ReaderArticleColumn(state: ReaderModeOverlayState, theme: ReaderThem
 
         Spacer(modifier = Modifier.height(12.dp))
         HorizontalDivider(color = theme.muted.copy(alpha = 0.2f))
-        ReaderArticleFooter(state, theme)
+        ReaderArticleEnd(state, theme)
         Spacer(modifier = Modifier.height(16.dp))
     }
 }
