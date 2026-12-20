@@ -121,11 +121,16 @@ internal fun DownloadsDestination(viewModel: BrowserViewModel, navController: Na
     val downloads by viewModel.state.downloads.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
     val context = LocalContext.current
+    val downloadActions = viewModel.downloadSettingsHandler.downloadActions
     DownloadsScreen(
         downloads = downloads,
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
         onDownloadClick = { dl -> viewModel.downloadSettingsHandler.openDownloadedFile(context, dl) },
+        onCopyDownloadUrl = { dl -> downloadActions.copyDownloadUrl(context, dl) },
+        onRetryDownload = downloadActions::retryDownload,
+        onDeleteDownload = downloadActions::deleteDownload,
+        onClearDownloads = downloadActions::clearDownloads,
     )
 }
 

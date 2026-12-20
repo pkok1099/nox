@@ -21,6 +21,9 @@ internal class DownloadSettingsHandler(
     private val state: BrowserState,
     private val sheetHandler: SheetHandler,
 ) {
+    /** The download list actions handler. */
+    internal val downloadActions: DownloadActionsHandler = DownloadActionsHandler(state)
+
     /**
      * Performs the select download location operation.
      * @param choice the choice.
@@ -28,14 +31,10 @@ internal class DownloadSettingsHandler(
     public fun selectDownloadLocation(choice: String) {
         state.scope.launch {
             state.repository.updateSettings {
+                val selection = resolveDownloadLocationSelection(choice, it.downloadLocationTreeUri)
                 it.copy(
-                    downloadLocation = choice,
-                    downloadLocationTreeUri =
-                        if (choice == "Default location") {
-                            ""
-                        } else {
-                            it.downloadLocationTreeUri
-                        },
+                    downloadLocation = selection.location,
+                    downloadLocationTreeUri = selection.treeUri,
                 )
             }
         }

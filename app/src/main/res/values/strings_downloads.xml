@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_search_placeholder">Cari unduhan…</string>
+    <string name="downloads_sort_button">Urutkan: %1$s</string>
+    <string name="downloads_sort_newest">Terbaru</string>
+    <string name="downloads_sort_oldest">Terlama</string>
+    <string name="downloads_sort_name">Nama A–Z</string>
+    <string name="downloads_sort_status">Status</string>
+    <string name="downloads_clear_list">Kosongkan daftar unduhan</string>
+    <string name="downloads_clear_confirm_title">Bersihkan daftar unduhan?</string>
+    <string name="downloads_clear_confirm_message">Semua entri unduhan akan dihapus. File di perangkat tidak dihapus.</string>
+    <string name="downloads_delete_confirm_title">Hapus entri unduhan?</string>
+    <string name="downloads_delete_confirm_message">Hanya entri riwayat yang dihapus. File di perangkat tidak dihapus.</string>
+    <string name="downloads_item_actions">Aksi unduhan</string>
+    <string name="downloads_action_open">Buka file</string>
+    <string name="downloads_action_retry">Coba lagi</string>
+    <string name="downloads_url_unavailable">URL unduhan tidak tersedia.</string>
+    <string name="downloads_retry_unavailable">Unduhan ini tidak dapat dicoba lagi.</string>
+    <string name="downloads_no_results_hint">Coba kata kunci lain atau ubah urutan.</string>
+</resources>

@@ -55,6 +55,15 @@ public class DataDisplayLabelsTest {
         assertNull(downloadLocationLabelRes(""))
     }
 
+    /** Verifies every downloads sort option maps to its display label. */
+    @Test
+    public fun `download sort options map to labels`() {
+        assertEquals(R.string.downloads_sort_newest, downloadSortLabelRes(DownloadSort.NEWEST))
+        assertEquals(R.string.downloads_sort_oldest, downloadSortLabelRes(DownloadSort.OLDEST))
+        assertEquals(R.string.downloads_sort_name, downloadSortLabelRes(DownloadSort.NAME_AZ))
+        assertEquals(R.string.downloads_sort_status, downloadSortLabelRes(DownloadSort.STATUS))
+    }
+
     /** Verifies visit times map to the expected history bucket label at each boundary. */
     @Test
     public fun `history buckets map to labels`() {

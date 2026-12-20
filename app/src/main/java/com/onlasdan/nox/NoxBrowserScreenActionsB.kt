@@ -97,6 +97,12 @@ internal fun BrowserScreenActions.withDataAAActions(viewModel: BrowserViewModel)
         onDeleteHistoryItem = viewModel.historyHandler::deleteHistoryItem,
         onClearAllHistory = viewModel.historyHandler::clearHistory,
         onOpenDownloadFile = { dl -> viewModel.downloadSettingsHandler.openDownloadedFile(context, dl) },
+        onCopyDownloadUrl = { dl ->
+            viewModel.downloadSettingsHandler.downloadActions.copyDownloadUrl(context, dl)
+        },
+        onRetryDownload = viewModel.downloadSettingsHandler.downloadActions::retryDownload,
+        onDeleteDownload = viewModel.downloadSettingsHandler.downloadActions::deleteDownload,
+        onClearDownloads = viewModel.downloadSettingsHandler.downloadActions::clearDownloads,
     )
 }
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.screens.DOWNLOAD_LOCATION_DEFAULT
 import com.onlasdan.nox.ui.state.ExtendedFeaturesBundle
 import com.onlasdan.nox.ui.state.NoxSheet
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -157,15 +158,14 @@ internal fun DownloadLocationContent(sheet: NoxSheet.DownloadLocationPicker, opt
         ) { uri ->
             handleDownloadFolderPicked(uri = uri, context = context, ext = ext)
         }
-    val defaultLocationLabel = stringResource(R.string.download_location_default)
     PickerRow(
-        label = defaultLocationLabel,
-        selected = sheet.current == defaultLocationLabel,
-        onClick = { options.onPickDownloadLocation(defaultLocationLabel) },
+        label = stringResource(R.string.download_location_default),
+        selected = sheet.current == DOWNLOAD_LOCATION_DEFAULT,
+        onClick = { options.onPickDownloadLocation(DOWNLOAD_LOCATION_DEFAULT) },
     )
     PickerRow(
         label = stringResource(R.string.download_location_choose_folder),
-        selected = sheet.current != defaultLocationLabel,
+        selected = sheet.current != DOWNLOAD_LOCATION_DEFAULT,
         onClick = { folderPicker.launch(null) },
     )
 }
