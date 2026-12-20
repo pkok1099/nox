@@ -16,6 +16,12 @@ public interface BookmarkImportExportOperations {
     public suspend fun exportBookmarksSnapshotJson(): Pair<String, Int>
 
     /**
+     * Returns the export bookmarks snapshot as Netscape bookmark HTML.
+     * @return the bookmark HTML document and the exported count.
+     */
+    public suspend fun exportBookmarksSnapshotHtml(): Pair<String, Int>
+
+    /**
      * Returns the export bookmarks json.
      * @param list the list.
      * @return the bookmarks json.
@@ -23,11 +29,26 @@ public interface BookmarkImportExportOperations {
     public suspend fun exportBookmarksJson(list: List<BookmarkEntity>): String
 
     /**
-     * Returns the import bookmarks json.
+     * Imports bookmark JSON or Netscape bookmark HTML.
      * @param raw the raw.
-     * @return the bookmarks json.
+     * @return the bookmarks import result.
      */
     public suspend fun importBookmarksJson(raw: String): BookmarkImportResult
+}
+
+/** Parsed import content with its limit flags. */
+private data class ParsedImport(
+    val bookmarks: List<ExportedBookmark>,
+    val truncated: Boolean = false,
+    val tooLarge: Boolean = false,
+)
+
+/** Outcome of storing one imported bookmark. */
+private enum class ImportOutcome {
+    ADDED,
+    TAGS_UPDATED,
+    SKIPPED,
+    INVALID,
 }
 
 /** Implements [BookmarkImportExportOperations] over [BookmarkDao]. */
@@ -38,6 +59,11 @@ internal class BookmarkImportExportStore(
     override suspend fun exportBookmarksSnapshotJson(): Pair<String, Int> {
         val snapshot = bookmarkDao.getAllSnapshot()
         return exportBookmarksJson(snapshot) to snapshot.size
+    }
+
+    override suspend fun exportBookmarksSnapshotHtml(): Pair<String, Int> {
+        val snapshot = bookmarkDao.getAllSnapshot()
+        return buildNetscapeBookmarkHtml(snapshot) to snapshot.size
     }
 
     override suspend fun exportBookmarksJson(list: List<BookmarkEntity>): String {
@@ -73,55 +99,81 @@ internal class BookmarkImportExportStore(
             if (parsed == null) {
                 BookmarkImportResult(invalidFormat = true)
             } else {
-                val (added, updatedTags, skipped) = importParsedBookmarks(parsed)
-                BookmarkImportResult(
-                    added = added,
-                    updatedTags = updatedTags,
-                    skippedDuplicates = skipped,
-                    invalidFormat = false,
-                )
+                importParsedBookmarks(parsed)
             }
         return result
     }
 
-    /** Imports parsed bookmarks, returning (added, updatedTags, skipped) counts. */
-    private suspend fun importParsedBookmarks(parsed: List<ExportedBookmark>): Triple<Int, Int, Int> {
+    /** Imports parsed bookmarks and reports added, updated-tag, duplicate and invalid counts. */
+    private suspend fun importParsedBookmarks(parsed: ParsedImport): BookmarkImportResult {
         var added = 0
         var updatedTags = 0
         var skipped = 0
-        for (item in parsed) {
-            val cleanUrl = item.url.trim()
-            if (cleanUrl.isBlank()) {
-                continue
-            }
-            val existing = bookmarkDao.findByUrl(cleanUrl)
-            if (existing == null) {
-                insertImportedBookmark(item, cleanUrl)
-                added++
-            } else if (mergeImportedBookmarkTags(existing, item)) {
-                updatedTags++
-            } else {
-                skipped++
+        var invalid = 0
+        for (item in parsed.bookmarks) {
+            when (storeImportedBookmark(item)) {
+                ImportOutcome.ADDED -> added++
+                ImportOutcome.TAGS_UPDATED -> updatedTags++
+                ImportOutcome.SKIPPED -> skipped++
+                ImportOutcome.INVALID -> invalid++
             }
         }
-        return Triple(added, updatedTags, skipped)
+        return BookmarkImportResult(
+            added = added,
+            updatedTags = updatedTags,
+            skippedDuplicates = skipped,
+            skippedInvalid = invalid,
+            truncated = parsed.truncated,
+            tooLarge = parsed.tooLarge,
+            invalidFormat = false,
+        )
+    }
+
+    /** Validates one imported URL, then inserts or merges the bookmark. */
+    private suspend fun storeImportedBookmark(item: ExportedBookmark): ImportOutcome {
+        val cleanUrl = sanitizeImportedBookmarkUrl(item.url) ?: return ImportOutcome.INVALID
+        val existing = bookmarkDao.findByUrl(cleanUrl)
+        if (existing == null) {
+            bookmarkDao.insert(
+                BookmarkEntity(
+                    title = item.title.trim().ifBlank { item.domain.ifBlank { cleanUrl } },
+                    url = cleanUrl,
+                    domain = item.domain.ifBlank { UrlHelper.extractDomain(cleanUrl) },
+                    isFavorite = item.isFavorite,
+                    tags = encodeBookmarkTags(item.tags),
+                    createdAt = resolvedCreatedAt(item.createdAt),
+                ),
+            )
+            return ImportOutcome.ADDED
+        }
+        return if (mergeImportedBookmarkTags(existing, item)) {
+            ImportOutcome.TAGS_UPDATED
+        } else {
+            ImportOutcome.SKIPPED
+        }
     }
 
     /** Decodes an imported bookmark list, or null when the format is invalid. */
-    private fun parseImportedBookmarks(trimmed: String): List<ExportedBookmark>? =
+    private fun parseImportedBookmarks(trimmed: String): ParsedImport? =
         when {
             trimmed.startsWith("[") -> {
                 runCatching {
                     json.decodeFromString<List<ExportedBookmark>>(trimmed)
-                }.getOrNull()
+                }.getOrNull()?.let { ParsedImport(bookmarks = it) }
             }
 
             trimmed.startsWith("{") -> {
-                parseObjectBookmarks(trimmed)
+                parseObjectBookmarks(trimmed)?.let { ParsedImport(bookmarks = it) }
             }
 
             else -> {
-                null
+                NetscapeBookmarkHtmlParser.parse(trimmed)?.let { parsed ->
+                    ParsedImport(
+                        bookmarks = parsed.bookmarks,
+                        truncated = parsed.truncated,
+                        tooLarge = parsed.tooLarge,
+                    )
+                }
             }
         }
 
@@ -132,20 +184,6 @@ internal class BookmarkImportExportStore(
         }.getOrElse {
             runCatching { json.decodeFromString<FullBackupPayload>(trimmed).bookmarks }.getOrNull()
         }
-
-    /** Inserts one imported bookmark that has no existing entry. */
-    private suspend fun insertImportedBookmark(item: ExportedBookmark, cleanUrl: String) {
-        bookmarkDao.insert(
-            BookmarkEntity(
-                title = item.title.trim().ifBlank { item.domain.ifBlank { cleanUrl } },
-                url = cleanUrl,
-                domain = item.domain.ifBlank { UrlHelper.extractDomain(cleanUrl) },
-                isFavorite = item.isFavorite,
-                tags = encodeBookmarkTags(item.tags),
-                createdAt = resolvedCreatedAt(item.createdAt),
-            ),
-        )
-    }
 
     /** Merges an imported bookmark's tags into the existing entry; returns true when updated. */
     private suspend fun mergeImportedBookmarkTags(existing: BookmarkEntity, item: ExportedBookmark): Boolean {

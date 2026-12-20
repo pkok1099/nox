@@ -61,6 +61,16 @@ public interface HistoryOperations {
      * Deletes the search history.
      */
     public suspend fun clearSearchHistory()
+
+    /**
+     * Returns the history snapshot as a self-describing JSON document with its entry count.
+     */
+    public suspend fun exportHistoryJson(): Pair<String, Int>
+
+    /**
+     * Returns the history snapshot as RFC 4180 CSV with its entry count.
+     */
+    public suspend fun exportHistoryCsv(): Pair<String, Int>
 }
 
 /** Implements [HistoryOperations] over [HistoryDao] and [SearchHistoryDao]. */
@@ -80,15 +90,6 @@ internal class HistoryStore(
         if (isSkippedHistoryUrl) {
             return
         }
-        recordHistoryVisit(title, url, domain)
-    }
-
-    /** Records a history visit, updating the latest row or inserting a new one. */
-    private suspend fun recordHistoryVisit(
-        title: String,
-        url: String,
-        domain: String,
-    ) {
         val resolvedTitle = title.trim().ifBlank { domain }
         val now = System.currentTimeMillis()
         val updated =
@@ -134,5 +135,22 @@ internal class HistoryStore(
 
     override suspend fun clearSearchHistory() {
         searchHistoryDao.clearAll()
+    }
+
+    override suspend fun exportHistoryJson(): Pair<String, Int> {
+        val history = historyDao.getAllSnapshot()
+        val searchHistory = searchHistoryDao.getAllSnapshot()
+        val encoded =
+            encodeHistoryExportJson(
+                history = history,
+                searchHistory = searchHistory,
+                exportedAt = System.currentTimeMillis(),
+            )
+        return encoded to history.size
+    }
+
+    override suspend fun exportHistoryCsv(): Pair<String, Int> {
+        val history = historyDao.getAllSnapshot()
+        return encodeHistoryExportCsv(history) to history.size
     }
 }

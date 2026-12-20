@@ -31,6 +31,7 @@ internal data class BookmarksScreenArgs(
     val onDeleteBookmark: (Long) -> Unit,
     val onImportUri: (android.net.Uri) -> Unit,
     val onExportUri: (android.net.Uri) -> Unit,
+    val onExportHtmlUri: ((android.net.Uri) -> Unit)? = null,
     val inSheet: Boolean = false,
     val onCloseSheet: (() -> Unit)? = null,
 )
@@ -40,6 +41,7 @@ internal data class BookmarksScreenArgs(
 @Composable
 internal fun BookmarksScreenImpl(args: BookmarksScreenArgs) {
     val selectedFilterState = remember { mutableStateOf<String?>(null) }
+    val exportLaunchers = rememberBookmarkExportLaunchers(args.onExportUri, args.onExportHtmlUri)
     val state =
         BookmarksScreenState(
             bookmarks = args.bookmarks,
@@ -50,7 +52,9 @@ internal fun BookmarksScreenImpl(args: BookmarksScreenArgs) {
             tagCounts = rememberBookmarkTagCounts(args.bookmarks),
             filteredBookmarks = rememberFilteredBookmarks(args.bookmarks, selectedFilterState.value),
             importLauncher = rememberBookmarkImportLauncher(args.onImportUri),
-            exportLauncher = rememberBookmarkExportLauncher(args.onExportUri),
+            exportLauncher = exportLaunchers.json,
+            htmlExportLauncher = exportLaunchers.html,
+            showHtmlExport = args.onExportHtmlUri != null,
             onBack = args.onBack,
             onOpenBookmark = args.onOpenBookmark,
             onDeleteBookmark = args.onDeleteBookmark,
@@ -59,6 +63,12 @@ internal fun BookmarksScreenImpl(args: BookmarksScreenArgs) {
         )
     BookmarksContent(state)
 }
+
+/** Launchers for the JSON and HTML bookmark export documents. */
+internal data class BookmarkExportLaunchers(
+    val json: ActivityResultLauncher<String>,
+    val html: ActivityResultLauncher<String>,
+)
 
 /**
  * State shared by the bookmarks screen sections.
@@ -73,6 +83,8 @@ internal data class BookmarksScreenState(
     val filteredBookmarks: List<BookmarkEntity>,
     val importLauncher: ActivityResultLauncher<Array<String>>,
     val exportLauncher: ActivityResultLauncher<String>,
+    val htmlExportLauncher: ActivityResultLauncher<String>,
+    val showHtmlExport: Boolean,
     val onBack: () -> Unit,
     val onOpenBookmark: (String, String) -> Unit,
     val onDeleteBookmark: (Long) -> Unit,
@@ -194,25 +206,35 @@ private fun rememberBookmarkImportLauncher(
     }
 
 /**
- * Remembers the bookmark export launcher.
+ * Remembers the bookmark export launchers, registering both even when HTML export is hidden.
  */
 @Composable
-private fun rememberBookmarkExportLauncher(onExportUri: (android.net.Uri) -> Unit): ActivityResultLauncher<String> =
-    rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            onExportUri(uri)
+private fun rememberBookmarkExportLaunchers(
+    onExportUri: (android.net.Uri) -> Unit,
+    onExportHtmlUri: ((android.net.Uri) -> Unit)?,
+): BookmarkExportLaunchers {
+    val jsonLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/json"),
+        ) { uri ->
+            if (uri != null) {
+                onExportUri(uri)
+            }
         }
-    }
+    val htmlLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("text/html"),
+        ) { uri ->
+            if (uri != null) {
+                onExportHtmlUri?.invoke(uri)
+            }
+        }
+    return BookmarkExportLaunchers(json = jsonLauncher, html = htmlLauncher)
+}
 
 /**
- * Launches the bookmark export with a timestamped file name.
+ * Launches the JSON bookmark export with a timestamped file name.
  */
 internal fun launchBookmarkExport(exportLauncher: ActivityResultLauncher<String>) {
-    val stamp =
-        java.text
-            .SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US)
-            .format(java.util.Date())
-    exportLauncher.launch("nox-bookmarks-$stamp.json")
+    launchTimestampedDocument(launcher = exportLauncher, prefix = "nox-bookmarks", extension = "json")
 }

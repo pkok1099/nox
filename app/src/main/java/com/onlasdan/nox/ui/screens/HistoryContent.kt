@@ -3,8 +3,10 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -36,8 +38,16 @@ internal data class HistoryScreenArgs(
     val onOpenHistory: (String, String) -> Unit,
     val onDeleteHistoryItem: (Long) -> Unit,
     val onClearAllHistory: () -> Unit,
+    val onExportHistoryJsonUri: ((android.net.Uri) -> Unit)? = null,
+    val onExportHistoryCsvUri: ((android.net.Uri) -> Unit)? = null,
     val inSheet: Boolean = false,
     val onCloseSheet: (() -> Unit)? = null,
+)
+
+/** Launchers for the JSON and CSV history export documents. */
+internal data class HistoryExportLaunchers(
+    val json: ActivityResultLauncher<String>,
+    val csv: ActivityResultLauncher<String>,
 )
 
 /** Implementation of [HistoryScreen]. */
@@ -46,8 +56,8 @@ internal data class HistoryScreenArgs(
 internal fun HistoryScreenImpl(args: HistoryScreenArgs) {
     val ext = LocalExtendedFeatures.current
     val searchQuery = ext.state.historySearchQuery
-    val displayedHistory =
-        historyDisplayedHistory(args.history, searchQuery, ext.state.searchedHistory)
+    val displayedHistory = resolveDisplayedHistory(args, searchQuery, ext.state.searchedHistory)
+    val exportLaunchers = rememberHistoryExportLaunchers(args.onExportHistoryJsonUri, args.onExportHistoryCsvUri)
     val state =
         HistoryScreenState(
             history = args.history,
@@ -59,6 +69,9 @@ internal fun HistoryScreenImpl(args: HistoryScreenArgs) {
             onDeleteHistoryItem = args.onDeleteHistoryItem,
             onClearAllHistory = args.onClearAllHistory,
             onQueryChange = ext.actions.onUpdateHistorySearchQuery,
+            jsonExportLauncher = exportLaunchers.json,
+            csvExportLauncher = exportLaunchers.csv,
+            showExportAction = args.onExportHistoryJsonUri != null || args.onExportHistoryCsvUri != null,
             inSheet = args.inSheet,
             onCloseSheet = args.onCloseSheet,
         )
@@ -78,9 +91,24 @@ internal data class HistoryScreenState(
     val onDeleteHistoryItem: (Long) -> Unit,
     val onClearAllHistory: () -> Unit,
     val onQueryChange: (String) -> Unit,
+    val jsonExportLauncher: ActivityResultLauncher<String>,
+    val csvExportLauncher: ActivityResultLauncher<String>,
+    val showExportAction: Boolean,
     val inSheet: Boolean,
     val onCloseSheet: (() -> Unit)?,
 )
+
+/** Resolves the history rows shown for [searchQuery]. */
+private fun resolveDisplayedHistory(
+    args: HistoryScreenArgs,
+    searchQuery: String,
+    searchedHistory: List<HistoryEntity>,
+): List<HistoryEntity> =
+    if (searchQuery.isBlank()) {
+        args.history
+    } else {
+        searchedHistory
+    }
 
 /**
  * Displays the history screen content.
@@ -99,26 +127,17 @@ private fun HistoryContent(state: HistoryScreenState) {
             title = stringResource(R.string.history_title),
             onBack = state.onBack,
             onCloseSheet = state.onCloseSheet,
-            content = { HistoryClearAction(state.onClearAllHistory) },
+            content = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HistoryExportAction(state)
+                    HistoryClearAction(state.onClearAllHistory)
+                }
+            },
         )
         HistorySearchField(state.searchQuery, state.onQueryChange)
         HistoryList(state)
     }
 }
-
-/**
- * Returns the history list to display for the given search query.
- */
-private fun historyDisplayedHistory(
-    history: List<HistoryEntity>,
-    searchQuery: String,
-    searchedHistory: List<HistoryEntity>,
-): List<HistoryEntity> =
-    if (searchQuery.isBlank()) {
-        history
-    } else {
-        searchedHistory
-    }
 
 /**
  * Returns the start of today, yesterday and last week for the given time.

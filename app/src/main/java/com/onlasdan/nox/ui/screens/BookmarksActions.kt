@@ -127,6 +127,17 @@ private fun BookmarksSplitMenu(state: BookmarksScreenState) {
         BookmarksSplitMenuAddItem(state)
         BookmarksSplitMenuImportItem(state)
         BookmarksSplitMenuExportItem(state)
+        if (state.showHtmlExport) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.reader_export_action)) },
+                leadingIcon = { Icon(Icons.Outlined.Upload, contentDescription = null) },
+                onClick = {
+                    state.splitMenuExpanded.value = false
+                    launchTimestampedDocument(state.htmlExportLauncher, "nox-bookmarks", "html")
+                },
+                modifier = Modifier.testTag("bookmarks_export_html_button"),
+            )
+        }
     }
 }
 
