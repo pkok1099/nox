@@ -93,6 +93,7 @@
     <string name="browser_sheet_font_title">Font</string>
     <string name="browser_sheet_translate_title">Translate page</string>
     <string name="browser_sheet_translate_subtitle">Choose the translation target language</string>
+    <string name="browser_translate_privacy_disclosure">The active page will open through translate.google.com. The page URL is sent to Google.</string>
     <string name="browser_sheet_report_abuse_subtitle">Report a harmful site or block a domain</string>
     <string name="browser_sheet_page_info_title">Page info</string>
 

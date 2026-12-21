@@ -93,6 +93,7 @@
     <string name="browser_sheet_font_title">Font</string>
     <string name="browser_sheet_translate_title">Terjemahkan halaman</string>
     <string name="browser_sheet_translate_subtitle">Pilih bahasa tujuan terjemahan</string>
+    <string name="browser_translate_privacy_disclosure">Halaman aktif akan dibuka melalui translate.google.com. URL halaman dikirim ke Google.</string>
     <string name="browser_sheet_report_abuse_subtitle">Laporkan situs berbahaya atau blokir domain</string>
     <string name="browser_sheet_page_info_title">Info halaman</string>
 
