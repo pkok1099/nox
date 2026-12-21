@@ -62,7 +62,7 @@ private fun RecentlyClosedTabRow(snapshot: ClosedTabSnapshot, onRestore: () -> U
     val tab = snapshot.tab
     val title = tab.title.ifBlank { tab.domain.ifBlank { tab.url } }
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(4.dp),
         color = colors.softSurface,
         border = BorderStroke(1.dp, colors.hairline),
         modifier = Modifier.fillMaxWidth().testTag("recently_closed_tab_item_${tab.id}"),
