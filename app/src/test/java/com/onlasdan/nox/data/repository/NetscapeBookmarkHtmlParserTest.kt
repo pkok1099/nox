@@ -23,6 +23,9 @@ private const val CHROME_SAMPLE =
     </DL><p>
     """.trimIndent()
 
+/** UTF-8 byte-order mark used by BOM import fixtures. */
+private const val UTF8_BOM = "\uFEFF"
+
 private const val FIREFOX_SAFARI_SAMPLE =
     """
     <!DOCTYPE NETSCAPE-Bookmark-file-1>
@@ -106,6 +109,53 @@ public class NetscapeBookmarkHtmlParserTest {
         assertNull(NetscapeBookmarkHtmlParser.parse("plain text"))
         assertNull(NetscapeBookmarkHtmlParser.parse("{\"bookmarks\": []}"))
         assertNull(NetscapeBookmarkHtmlParser.parse("<not-a-bookmark-file></not-a-bookmark-file>"))
+    }
+
+    /** Verifies a plain HTML page with HREF anchors is not accepted as bookmark HTML. */
+    @Test
+    public fun `plain html with href anchor is rejected`() {
+        assertNull(
+            NetscapeBookmarkHtmlParser.parse(
+                "<html><body><p>See <a href=\"https://example.com/page\">a link</a></p></body></html>",
+            ),
+        )
+        assertNull(
+            NetscapeBookmarkHtmlParser.parse(
+                "<DL><p><A HREF=\"https://example.com/no-item\">No item marker</A></DL><p>",
+            ),
+        )
+        assertNull(
+            NetscapeBookmarkHtmlParser.parse("<DT><A HREF=\"https://example.com/no-list\">No list marker</A>"),
+        )
+    }
+
+    /** Verifies the doctype or a DL/DT structure is required to recognise bookmark HTML. */
+    @Test
+    public fun `doctype and dl dt structures are recognized`() {
+        val doctype =
+            "<!doctype netscape-bookmark-file-1><p>" +
+                "<A HREF=\"https://example.com/doctype\">Doctype</A></p>"
+        val doctypeResult = NetscapeBookmarkHtmlParser.parse(doctype)
+        assertEquals(listOf("https://example.com/doctype"), doctypeResult?.bookmarks?.map { it.url })
+
+        val structure =
+            "<DL><p><DT><A HREF=\"https://example.com/structure\">Structure</A></DL><p>"
+        val structureResult = NetscapeBookmarkHtmlParser.parse(structure)
+        assertEquals(listOf("https://example.com/structure"), structureResult?.bookmarks?.map { it.url })
+    }
+
+    /** Verifies a leading UTF-8 BOM does not hide bookmark HTML detection. */
+    @Test
+    public fun `utf8 bom is stripped before bookmark detection`() {
+        val doctype = NetscapeBookmarkHtmlParser.parse(UTF8_BOM + CHROME_SAMPLE)
+        assertEquals(2, doctype?.bookmarks?.size)
+
+        val structure =
+            UTF8_BOM + "<DL><DT><A HREF=\"https://example.com/bom\">BOM</A></DL>"
+        val parsedStructure = NetscapeBookmarkHtmlParser.parse(structure)
+        assertEquals("https://example.com/bom", parsedStructure?.bookmarks?.single()?.url)
+        assertEquals(CHROME_SAMPLE, stripUtf8Bom(CHROME_SAMPLE))
+        assertEquals(CHROME_SAMPLE, stripUtf8Bom(UTF8_BOM + CHROME_SAMPLE))
     }
 
     /** Verifies the explicit size limit rejects oversized input without scanning it. */

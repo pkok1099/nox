@@ -109,6 +109,9 @@ private class FakeBookmarkDao(initial: List<BookmarkEntity> = emptyList()) : Boo
 private const val EXISTING_URL = "https://existing.example/"
 private const val DANGEROUS_HTML = "javascript:alert(1)"
 
+/** UTF-8 byte-order mark used by the BOM import fixture. */
+private const val UTF8_BOM = "\uFEFF"
+
 /** Fixture existing bookmark used to verify duplicate and tag-merge handling. */
 private fun existingBookmark(): BookmarkEntity =
     BookmarkEntity(
@@ -308,6 +311,41 @@ public class BookmarkImportExportStoreTest {
             assertTrue(result.invalidFormat)
             assertEquals(0, result.added)
             assertTrue(dao.snapshot().isEmpty())
+        }
+
+    /** Verifies plain HTML with an HREF anchor is rejected as an invalid bookmark format. */
+    @Test
+    public fun `plain html with href anchor is invalid format`(): TestResult =
+        runTest {
+            val dao = FakeBookmarkDao()
+            val store = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
+            val result =
+                store.importBookmarksJson(
+                    "<html><body><p>See <a href=\"https://example.com/page\">link</a></p></body></html>",
+                )
+            assertTrue(result.invalidFormat)
+            assertEquals(0, result.added)
+            assertTrue(dao.snapshot().isEmpty())
+        }
+
+    /** Verifies JSON and HTML documents prefixed with a UTF-8 BOM import after BOM stripping. */
+    @Test
+    public fun `bom prefixed json and html import after stripping`(): TestResult =
+        runTest {
+            val json =
+                UTF8_BOM +
+                    "[{\"title\":\"Bom\",\"url\":\"https://bom.example/\",\"domain\":\"bom.example\"}]"
+            val jsonStore = BookmarkImportExportStore(bookmarkDao = FakeBookmarkDao(), json = repositoryJson)
+            val jsonResult = jsonStore.importBookmarksJson(stripUtf8Bom(json))
+            assertEquals(1, jsonResult.added)
+            assertFalse(jsonResult.invalidFormat)
+
+            val html = UTF8_BOM + importHtmlFixture()
+            val dao = FakeBookmarkDao(listOf(existingBookmark()))
+            val htmlStore = BookmarkImportExportStore(bookmarkDao = dao, json = repositoryJson)
+            val htmlResult = htmlStore.importBookmarksJson(stripUtf8Bom(html))
+            assertEquals(2, htmlResult.added)
+            assertFalse(htmlResult.invalidFormat)
         }
 
     /** Verifies the new result counters default to zero and do not break old callers. */

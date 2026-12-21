@@ -40,11 +40,11 @@ public class NetscapeBookmarkHtmlParserLimitsTest {
         val prefix = "https://example.com/"
         val validUrl = prefix + "a".repeat(MAX_IMPORTED_URL_CHARS - prefix.length)
         val tooLongUrl = validUrl + "a"
-        val valid = NetscapeBookmarkHtmlParser.parse("<DL><A HREF=\"$validUrl\">Valid</A></DL>")
+        val valid = NetscapeBookmarkHtmlParser.parse("<DL><DT><A HREF=\"$validUrl\">Valid</A></DL>")
         assertEquals(validUrl, valid?.bookmarks?.single()?.url)
         assertEquals(validUrl, sanitizeImportedBookmarkUrl(validUrl))
 
-        val invalid = NetscapeBookmarkHtmlParser.parse("<DL><A HREF=\"$tooLongUrl\">Long</A></DL>")
+        val invalid = NetscapeBookmarkHtmlParser.parse("<DL><DT><A HREF=\"$tooLongUrl\">Long</A></DL>")
         assertEquals(tooLongUrl, invalid?.bookmarks?.single()?.url)
         assertNull(sanitizeImportedBookmarkUrl(tooLongUrl))
     }
@@ -53,7 +53,8 @@ public class NetscapeBookmarkHtmlParserLimitsTest {
     @Test
     public fun `malformed and oversized anchor tags do not stop later anchors`() {
         val malformed =
-            "<A HREF=\"https://broken.example/\" TITLE=\"unterminated\n" +
+            "<DL><DT>" +
+                "<A HREF=\"https://broken.example/\" TITLE=\"unterminated\n" +
                 "<A HREF=\"https://after-malformed.example/\">After malformed</A>"
         val malformedResult = NetscapeBookmarkHtmlParser.parse(malformed)
         assertEquals(
@@ -64,7 +65,8 @@ public class NetscapeBookmarkHtmlParserLimitsTest {
 
         val oversizedIcon = "A".repeat(MAX_TAG_CHARS)
         val oversized =
-            "<A HREF=\"https://oversized.example/\" ICON=\"$oversizedIcon\">Oversized</A>" +
+            "<DL><DT>" +
+                "<A HREF=\"https://oversized.example/\" ICON=\"$oversizedIcon\">Oversized</A>" +
                 "<A HREF=\"https://after-oversized.example/\">After oversized</A>"
         val oversizedResult = NetscapeBookmarkHtmlParser.parse(oversized)
         assertEquals(
