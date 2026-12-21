@@ -96,6 +96,69 @@ internal suspend fun importPasswordCsvText(
 }
 
 /**
+ * Outcome of importing full backup text: the repository summary, or one of
+ * the two user-facing failure classes.
+ */
+internal sealed interface FullBackupImportResult {
+    /** The backup imported successfully and returned [summary]. */
+    data class Imported(val summary: String) : FullBackupImportResult
+
+    /** The backup text could not be read, was empty, or was blank. */
+    data object Unreadable : FullBackupImportResult
+
+    /** The backup text could not be parsed or applied. */
+    data object Invalid : FullBackupImportResult
+}
+
+/**
+ * Reads the full backup text through [readRaw], then imports it through
+ * [importJson]. Reading failures and import failures each record exactly one
+ * mapped diagnostic; null or blank text records one unreadable diagnostic.
+ */
+internal suspend fun importFullBackupText(
+    readRaw: suspend () -> String?,
+    importJson: suspend (String) -> String,
+): FullBackupImportResult {
+    val readResult = runCatching { readRaw() }
+    val readFailure = readResult.exceptionOrNull()
+    val raw = readResult.getOrNull()
+    return when {
+        readFailure != null -> {
+            recordBackupFailure(readFailure)
+            FullBackupImportResult.Unreadable
+        }
+
+        raw.isNullOrBlank() -> {
+            recordBackupUnreadable()
+            FullBackupImportResult.Unreadable
+        }
+
+        else -> {
+            importBackupJson(raw = raw, importJson = importJson)
+        }
+    }
+}
+
+/** Records the existing diagnostic for an empty or unreadable backup file. */
+private fun recordBackupUnreadable() {
+    NoxErrorDiagnostics.record(
+        area = NoxErrorArea.BACKUP,
+        code = "backup_unreadable",
+        detail = "Backup file was empty or unreadable",
+    )
+}
+
+/** Imports non-blank backup text and maps a parse or import failure into one diagnostic. */
+private suspend fun importBackupJson(raw: String, importJson: suspend (String) -> String): FullBackupImportResult =
+    runCatching { importJson(raw) }.fold(
+        onSuccess = { FullBackupImportResult.Imported(it) },
+        onFailure = { failure ->
+            recordBackupFailure(failure)
+            FullBackupImportResult.Invalid
+        },
+    )
+
+/**
  * Exports and imports the full backup, WebDAV config and passwords.
  */
 internal class BackupHandler(
@@ -208,60 +271,48 @@ internal class BackupHandler(
         }
         state.scope.launch {
             var importedTabs = false
-            val summary =
+            val outcome =
                 localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_backup_restoring)) {
-                    val rawResult =
-                        withContext(Dispatchers.IO) {
-                            runCatching {
+                    importFullBackupText(
+                        readRaw = {
+                            withContext(Dispatchers.IO) {
                                 context.contentResolver
                                     .openInputStream(uri)
                                     ?.bufferedReader()
                                     ?.use { readTextLimited(it, MAX_IMPORTED_TEXT_CHARS, "File backup") }
                             }
-                        }
-                    val raw =
-                        rawResult.fold(
-                            onSuccess = { it },
-                            onFailure = { failure ->
-                                recordBackupFailure(failure)
-                                null
-                            },
-                        )
-                    if (raw.isNullOrBlank()) {
-                        NoxErrorDiagnostics.record(
-                            area = NoxErrorArea.BACKUP,
-                            code = "backup_unreadable",
-                            detail = "Backup file was empty or unreadable",
-                        )
+                        },
+                        importJson = { raw ->
+                            state.repository.importFullBackupJson(
+                                raw = raw,
+                                importFavorites = selection.favorites,
+                                importBookmarks = selection.bookmarks,
+                                importSettings = selection.settings,
+                                importScripts = selection.scripts,
+                                importAdFilters = selection.adFilters,
+                                importHistory = selection.history,
+                                importTabs = selection.tabs,
+                                importDownloads = selection.downloads,
+                                importSavedPasswords = selection.savedPasswords,
+                                importSavedPages = selection.savedPages,
+                                importSearchHistory = selection.searchHistory,
+                            )
+                        },
+                    )
+                }
+            val summary =
+                when (outcome) {
+                    is FullBackupImportResult.Imported -> {
+                        importedTabs = selection.tabs
+                        outcome.summary
+                    }
+
+                    FullBackupImportResult.Unreadable -> {
                         state.localizedString(R.string.msg_backup_unreadable)
-                    } else {
-                        val importResult =
-                            runCatching {
-                                state.repository.importFullBackupJson(
-                                    raw = raw,
-                                    importFavorites = selection.favorites,
-                                    importBookmarks = selection.bookmarks,
-                                    importSettings = selection.settings,
-                                    importScripts = selection.scripts,
-                                    importAdFilters = selection.adFilters,
-                                    importHistory = selection.history,
-                                    importTabs = selection.tabs,
-                                    importDownloads = selection.downloads,
-                                    importSavedPasswords = selection.savedPasswords,
-                                    importSavedPages = selection.savedPages,
-                                    importSearchHistory = selection.searchHistory,
-                                )
-                            }
-                        importResult.fold(
-                            onSuccess = {
-                                importedTabs = selection.tabs
-                                it
-                            },
-                            onFailure = { failure ->
-                                recordBackupFailure(failure)
-                                state.localizedString(R.string.msg_backup_invalid)
-                            },
-                        )
+                    }
+
+                    FullBackupImportResult.Invalid -> {
+                        state.localizedString(R.string.msg_backup_invalid)
                     }
                 }
             // Restored tabs live in the database; reload the in-memory tab
