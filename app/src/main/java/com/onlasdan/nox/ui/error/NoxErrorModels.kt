@@ -48,6 +48,9 @@ public enum class NoxErrorArea {
 
     /** Homepage background file operations. */
     BACKGROUND,
+
+    /** Saving passwords through the password store. */
+    PASSWORD,
 }
 
 /**
