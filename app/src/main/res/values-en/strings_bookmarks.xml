@@ -13,7 +13,8 @@
         <item quantity="one">Exported %1$d bookmark to HTML.</item>
         <item quantity="other">Exported %1$d bookmarks to HTML.</item>
     </plurals>
-    <string name="bookmarks_history_export">Export history</string>
+    <string name="bookmarks_history_export">Export all history</string>
+    <string name="bookmarks_history_export_scope_note">Includes all history; the search filter does not limit the export.</string>
     <string name="bookmarks_history_export_json">JSON</string>
     <string name="bookmarks_history_export_csv">CSV</string>
     <string name="bookmarks_history_export_failed">Failed to export history.</string>

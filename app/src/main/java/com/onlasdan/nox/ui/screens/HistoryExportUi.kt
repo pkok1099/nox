@@ -5,12 +5,15 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
@@ -79,10 +83,27 @@ internal fun HistoryExportAction(state: HistoryScreenState) {
 }
 
 /**
+ * Displays the export scope note above the JSON and CSV options.
+ */
+@Composable
+private fun HistoryExportScopeNote() {
+    Text(
+        text = stringResource(R.string.bookmarks_history_export_scope_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalNoxColors.current.muted,
+        modifier =
+            Modifier
+                .widthIn(max = 240.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+/**
  * Displays the JSON and CSV history export options.
  */
 @Composable
 private fun HistoryExportMenuItems(state: HistoryScreenState, onDismiss: () -> Unit) {
+    HistoryExportScopeNote()
     HistoryExportMenuItem(
         label = R.string.bookmarks_history_export_json,
         testTag = "history_export_json_button",
