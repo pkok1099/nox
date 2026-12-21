@@ -35,7 +35,7 @@ internal fun ReaderPopoverExportRow(state: ReaderModeOverlayState) {
     ) {
         Icon(
             imageVector = Icons.Outlined.FileDownload,
-            contentDescription = stringResource(R.string.reader_export_action),
+            contentDescription = null,
             tint = state.colors.accentLabel,
             modifier = Modifier.size(18.dp),
         )

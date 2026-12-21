@@ -52,7 +52,7 @@ internal fun ReaderFallbackActions(state: ReaderModeOverlayState, theme: ReaderT
 private fun ReaderRetryButton(state: ReaderModeOverlayState) {
     Button(
         onClick = state.onRetryReader,
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(4.dp),
         modifier =
             Modifier
                 .fillMaxWidth()
@@ -74,7 +74,7 @@ private fun ReaderOpenInTabButton(state: ReaderModeOverlayState, theme: ReaderTh
     OutlinedButton(
         onClick = state.onCloseReader,
         border = BorderStroke(1.dp, theme.muted.copy(alpha = 0.35f)),
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(4.dp),
         modifier =
             Modifier
                 .fillMaxWidth()
