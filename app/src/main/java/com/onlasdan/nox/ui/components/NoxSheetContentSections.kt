@@ -1,8 +1,18 @@
 package com.onlasdan.nox.ui.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.ui.state.NoxSheet
+import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /**
  * Content of the confirm and clear-on-exit sheets.
@@ -112,6 +122,16 @@ internal fun OptionPickerRows(
 @Composable
 private fun TranslatePickerRows(sheet: NoxSheet.TranslatePicker, onDismissTop: () -> Unit) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
+    Text(
+        text = stringResource(R.string.browser_translate_privacy_disclosure),
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalNoxColors.current.muted,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 8.dp)
+                .testTag("translate_privacy_disclosure"),
+    )
     TRANSLATE_PICKER_LANGUAGES.forEach { code ->
         PickerRow(
             label = translateLanguageLabelText(code),
