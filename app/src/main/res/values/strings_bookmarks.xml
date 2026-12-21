@@ -13,7 +13,8 @@
         <item quantity="one">Berhasil mengekspor %1$d bookmark ke HTML.</item>
         <item quantity="other">Berhasil mengekspor %1$d bookmark ke HTML.</item>
     </plurals>
-    <string name="bookmarks_history_export">Ekspor riwayat</string>
+    <string name="bookmarks_history_export">Ekspor semua riwayat</string>
+    <string name="bookmarks_history_export_scope_note">Termasuk semua riwayat; filter pencarian tidak membatasi ekspor.</string>
     <string name="bookmarks_history_export_json">JSON</string>
     <string name="bookmarks_history_export_csv">CSV</string>
     <string name="bookmarks_history_export_failed">Gagal mengekspor riwayat.</string>
