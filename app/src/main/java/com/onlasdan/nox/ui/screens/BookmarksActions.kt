@@ -167,7 +167,7 @@ private fun BookmarksSplitMenuImportItem(state: BookmarksScreenState) {
         leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
         onClick = {
             state.splitMenuExpanded.value = false
-            state.importLauncher.launch(arrayOf("application/json", "text/*"))
+            state.importLauncher.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
         },
         modifier = Modifier.testTag("bookmarks_import_button"),
     )

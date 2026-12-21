@@ -9,6 +9,7 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.repository.BookmarkImportResult
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.data.repository.readTextLimited
+import com.onlasdan.nox.data.repository.stripUtf8Bom
 import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.ui.error.NoxErrorArea
 import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
@@ -171,8 +172,10 @@ internal class BookmarksJsonHandler(
                     // buffered whole in the app heap before parsing.
                     context.contentResolver
                         .openInputStream(uri)
-                        ?.bufferedReader()
-                        ?.use { readTextLimited(it, MAX_IMPORTED_TEXT_CHARS, "File impor") }
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use {
+                            stripUtf8Bom(readTextLimited(it, MAX_IMPORTED_TEXT_CHARS, "File impor"))
+                        }
                 }
             result.exceptionOrNull()?.let { failure ->
                 recordFailure(area = NoxErrorArea.FILE_IO, failure = failure)
