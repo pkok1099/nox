@@ -6,6 +6,7 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
+import com.onlasdan.nox.data.repository.isAdBlockConfigOnly
 import com.onlasdan.nox.data.repository.readTextLimited
 import com.onlasdan.nox.ui.error.NoxErrorArea
 import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
@@ -103,6 +104,8 @@ internal class BackupHandler(
     private val localDataRefreshHandler: LocalDataRefreshHandler,
     private val reloadTabs: () -> Unit = {},
 ) {
+    private val adBlockConfigHandler = AdBlockConfigHandler(state, localDataRefreshHandler)
+
     /**
      * Updates the web dav config.
      * @param draft the draft.
@@ -140,6 +143,10 @@ internal class BackupHandler(
         uri: Uri,
         selection: FullBackupSelection = FullBackupSelection(),
     ) {
+        if (selection.isAdBlockConfigOnly()) {
+            adBlockConfigHandler.exportConfigToUri(uri = uri)
+            return
+        }
         state.scope.launch {
             val ok =
                 localDataRefreshHandler.withGlobalLoading(state.localizedString(R.string.msg_backup_creating)) {
@@ -195,6 +202,10 @@ internal class BackupHandler(
         uri: Uri,
         selection: FullBackupSelection = FullBackupSelection(),
     ) {
+        if (selection.isAdBlockConfigOnly()) {
+            adBlockConfigHandler.importConfigToUri(uri = uri)
+            return
+        }
         state.scope.launch {
             var importedTabs = false
             val summary =

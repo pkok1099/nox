@@ -101,6 +101,47 @@ public class SettingsCompatibilityTest {
         assertEquals(listOf("History", "Settings"), decoded.activeMenuItems)
     }
 
+    /**
+     * Verifies old stored settings without the filter interval field fall back to
+     * the daily default, independently from the scripts interval.
+     */
+    @Test
+    public fun `legacy settings without ad filter interval use the daily default`() {
+        val prefs = preferencesOf(SettingsRepository.Keys.SETTINGS_JSON to legacyPayload)
+        val state = SettingsState(EmptyDataStore())
+
+        val decoded = state.decodeSettings(prefs = prefs, resolvedDynamicColor = false)
+
+        assertEquals("Every day", decoded.adFilterUpdateInterval)
+        assertEquals("Every day", decoded.scriptsUpdateInterval)
+    }
+
+    /**
+     * Verifies the new filter interval and the existing scripts interval round trip
+     * through JSON without changing each other.
+     */
+    @Test
+    public fun `filter and scripts intervals round trip independently`() {
+        val stored =
+            NoxSettings(
+                adFilterUpdateInterval = "Every week",
+                scriptsUpdateInterval = "Manual",
+            )
+
+        val encoded = json.encodeToString(NoxSettings.serializer(), stored)
+        val decoded = json.decodeFromString<NoxSettings>(encoded)
+
+        assertEquals("Every week", decoded.adFilterUpdateInterval)
+        assertEquals("Manual", decoded.scriptsUpdateInterval)
+
+        val unknown = NoxSettings(adFilterUpdateInterval = "Fortnightly")
+        val redecoded =
+            json.decodeFromString<NoxSettings>(
+                json.encodeToString(NoxSettings.serializer(), unknown),
+            )
+        assertEquals("Fortnightly", redecoded.adFilterUpdateInterval)
+    }
+
     /** Asserts every deprecated field still carries its legacy value. */
     private fun assertLegacyFields(settings: NoxSettings) {
         assertEquals("English", settings.language)

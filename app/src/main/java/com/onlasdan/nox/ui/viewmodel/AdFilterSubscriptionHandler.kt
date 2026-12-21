@@ -24,9 +24,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val ONE_DAY_MILLIS = 24L * 60 * 60 * 1000
-private const val THREE_DAYS_MILLIS = 3L * 24L * 60 * 60 * 1000
-private const val ONE_WEEK_MILLIS = 7L * 24L * 60 * 60 * 1000
 private const val ONE_HOUR_MILLIS = 60L * 60 * 1000
 private const val FILTER_AUTO_UPDATE_INITIAL_DELAY_MS = 10_000L
 
@@ -86,13 +83,6 @@ internal class AdFilterSubscriptionHandler(
                 ).resources
                 .getQuantityString(resId, quantity, *args)
         }
-
-    private val updateIntervalByLabel =
-        mapOf(
-            "every day" to ONE_DAY_MILLIS,
-            "every 3 days" to THREE_DAYS_MILLIS,
-            "every week" to ONE_WEEK_MILLIS,
-        )
 
     private suspend fun downloadAdFilterSubscription(name: String, url: String) {
         val res = withContext(Dispatchers.IO) { runCatching { AdBlockerEngine.downloadFilterList(url) } }
@@ -165,7 +155,7 @@ internal class AdFilterSubscriptionHandler(
     private suspend fun runPeriodicFilterUpdateTick() {
         runQuietly {
             val cfg = repository.getSettingsSnapshot()
-            val intervalMs = updateIntervalByLabel[cfg.scriptsUpdateInterval.lowercase()]
+            val intervalMs = adFilterUpdateIntervalMillis(cfg.adFilterUpdateInterval)
             if (intervalMs != null) {
                 val shouldAutoUpdate =
                     cfg.adBlockingEnabled && !_isUpdatingFilters.value && isOnUnmeteredWifi(application)

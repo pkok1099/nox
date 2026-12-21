@@ -72,6 +72,10 @@ public data class AdBlockingScreenState(
      * The in sheet of the adblockingscreenstate.
      */
     public val inSheet: Boolean = false,
+    /**
+     * The last blocked request of the current session, when any.
+     */
+    public val lastBlocked: AdBlockLastHit? = null,
 )
 
 /**
@@ -126,6 +130,18 @@ public data class AdBlockingScreenActions(
      * Callback invoked when close sheet.
      */
     public val onCloseSheet: (() -> Unit)? = null,
+    /**
+     * Callback invoked when the filter update interval row is tapped.
+     */
+    public val onCycleFilterUpdateInterval: () -> Unit = {},
+    /**
+     * Callback invoked with the chosen destination uri for a configuration export.
+     */
+    public val onExportConfigUri: (Uri) -> Unit = { _ -> },
+    /**
+     * Callback invoked with the chosen source uri for a configuration import.
+     */
+    public val onImportConfigUri: (Uri) -> Unit = { _ -> },
 )
 
 /**
@@ -140,11 +156,14 @@ public fun AdBlockingScreen(state: AdBlockingScreenState, actions: AdBlockingScr
 
     var showAddSubDialog by remember { mutableStateOf(false) }
     var subFields by remember { mutableStateOf(AdBlockingSubFields("", "")) }
+    val configLaunchers = rememberAdBlockConfigLaunchers(actions.onExportConfigUri, actions.onImportConfigUri)
 
     AdBlockingContent(
         state = state,
         actions = actions,
         onShowAddSubDialog = { showAddSubDialog = true },
+        onExportConfigClick = configLaunchers.onExport,
+        onImportConfigClick = configLaunchers.onImport,
     )
 
     if (showAddSubDialog) {

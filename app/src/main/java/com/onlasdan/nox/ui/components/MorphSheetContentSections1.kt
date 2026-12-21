@@ -6,8 +6,10 @@
 package com.onlasdan.nox.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.onlasdan.nox.R
+import com.onlasdan.nox.data.repository.AD_BLOCK_CONFIG_SELECTION
 import com.onlasdan.nox.ui.screens.AdBlockingScreenActions
 import com.onlasdan.nox.ui.screens.AdBlockingScreenState
 import com.onlasdan.nox.ui.screens.BookmarksScreen
@@ -17,7 +19,9 @@ import com.onlasdan.nox.ui.screens.NetworkLogScreen
 import com.onlasdan.nox.ui.screens.ResourceSnifferScreen
 import com.onlasdan.nox.ui.screens.SavedPagesScreen
 import com.onlasdan.nox.ui.screens.ToolsScreen
+import com.onlasdan.nox.ui.screens.lastBlockedAd
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
+import com.onlasdan.nox.ui.viewmodel.nextUpdateInterval
 
 /**
  * Tools sheet content.
@@ -152,6 +156,7 @@ internal fun MorphSheetNetworkLogContent(state: MorphSheetContentState, actions:
 @Composable
 internal fun morphAdBlockingScreenState(state: MorphSheetContentState): AdBlockingScreenState {
     val ext = LocalExtendedFeatures.current
+    val lastBlocked = remember(ext.state.networkLogs) { lastBlockedAd(ext.state.networkLogs) }
     return AdBlockingScreenState(
         settings = state.settings,
         subscriptions = ext.state.adFilterSubscriptions,
@@ -161,6 +166,7 @@ internal fun morphAdBlockingScreenState(state: MorphSheetContentState): AdBlocki
         activeRuleCount = ext.state.activeAdRuleCount,
         isUpdatingFilters = ext.state.isUpdatingFilters,
         inSheet = true,
+        lastBlocked = lastBlocked,
     )
 }
 
@@ -183,5 +189,12 @@ internal fun morphAdBlockingScreenActions(actions: MorphSheetContentActions): Ad
         onUpdateAllSubscriptions = ext.actions.onUpdateAllAdSubscriptions,
         onStartMarkAsAd = ext.actions.onStartMarkAsAd,
         onCloseSheet = actions.onCollapseAll,
+        onCycleFilterUpdateInterval = {
+            actions.onUpdateSettings { cfg ->
+                cfg.copy(adFilterUpdateInterval = nextUpdateInterval(cfg.adFilterUpdateInterval))
+            }
+        },
+        onExportConfigUri = { uri -> ext.actions.onExportFullBackup(uri, AD_BLOCK_CONFIG_SELECTION) },
+        onImportConfigUri = { uri -> ext.actions.onImportFullBackup(uri, AD_BLOCK_CONFIG_SELECTION) },
     )
 }

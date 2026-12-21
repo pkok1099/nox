@@ -24,6 +24,24 @@ private const val FILTER_LIST_READ_TIMEOUT_MS = 12_000
 private const val MAX_USER_SCRIPT_BYTES = 5 * 1024 * 1024
 
 /**
+ * Returns whether a fetched userscript body may be persisted.
+ *
+ * A missing or blank HTTP response is rejected so a failed or empty download can neither
+ * create an empty script nor wipe a stored one. Manually entered scripts with code never
+ * take this path.
+ */
+internal fun shouldPersistUserScriptFetchedBody(fetched: String?): Boolean = !fetched.isNullOrBlank()
+
+/** Records one empty userscript response for diagnostics. */
+internal fun recordEmptyUserscript(sourceUrl: String) {
+    NoxErrorDiagnostics.record(
+        area = NoxErrorArea.USER_SCRIPT,
+        code = "script_empty",
+        detail = "Empty userscript response from $sourceUrl",
+    )
+}
+
+/**
  * Saves, refreshes and deletes user scripts, and owns the updating flag.
  */
 internal class UserScriptHandler(
@@ -57,18 +75,34 @@ internal class UserScriptHandler(
     public fun saveUserScript(script: UserScriptEntity) {
         scope.launch {
             if (script.code.isBlank() && script.sourceUrl.startsWith("https://")) {
-                _isUpdatingScripts.value = true
-                val fetched = withContext(Dispatchers.IO) { fetchPlainText(script.sourceUrl) }
-                _isUpdatingScripts.value = false
-                if (fetched != null) {
-                    repository.saveUserScript(script.copy(code = fetched, updatedAt = System.currentTimeMillis()))
-                    onToast(message(R.string.msg_script_downloaded_and_saved, script.name))
-                } else {
-                    onToast(message(R.string.msg_script_download_failed))
-                }
+                saveFetchedUserScript(script = script)
             } else {
                 repository.saveUserScript(script)
                 onToast(message(R.string.msg_script_saved, script.name))
+            }
+        }
+    }
+
+    /** Fetches and saves [script], rejecting a missing or blank response before persisting it. */
+    private suspend fun saveFetchedUserScript(script: UserScriptEntity) {
+        _isUpdatingScripts.value = true
+        val fetched = withContext(Dispatchers.IO) { fetchPlainText(script.sourceUrl) }
+        _isUpdatingScripts.value = false
+        when {
+            shouldPersistUserScriptFetchedBody(fetched) -> {
+                repository.saveUserScript(
+                    script.copy(code = fetched.orEmpty(), updatedAt = System.currentTimeMillis()),
+                )
+                onToast(message(R.string.msg_script_downloaded_and_saved, script.name))
+            }
+
+            fetched != null -> {
+                recordEmptyUserscript(script.sourceUrl)
+                onToast(message(R.string.adblock_msg_script_empty))
+            }
+
+            else -> {
+                onToast(message(R.string.msg_script_download_failed))
             }
         }
     }
@@ -96,17 +130,13 @@ internal class UserScriptHandler(
      */
     private suspend fun refreshUserScript(s: UserScriptEntity): Boolean {
         val fetched = fetchPlainText(s.sourceUrl)
-        if (fetched.isNullOrBlank()) {
+        if (!shouldPersistUserScriptFetchedBody(fetched)) {
             if (fetched != null) {
-                NoxErrorDiagnostics.record(
-                    area = NoxErrorArea.USER_SCRIPT,
-                    code = "script_empty",
-                    detail = "Empty userscript response from ${s.sourceUrl}",
-                )
+                recordEmptyUserscript(s.sourceUrl)
             }
             return false
         }
-        repository.saveUserScript(s.copy(code = fetched, updatedAt = System.currentTimeMillis()))
+        repository.saveUserScript(s.copy(code = fetched.orEmpty(), updatedAt = System.currentTimeMillis()))
         return true
     }
 

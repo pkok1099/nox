@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adblock_filter_interval_title">Filter update interval</string>
+    <string name="adblock_filter_interval_hint">Automatic updates run only on unmetered WiFi; Manual turns them off.</string>
+    <string name="adblock_diagnostics_title">Diagnostics</string>
+    <string name="adblock_diagnostics_builtin_source">Built-in filters</string>
+    <string name="adblock_diagnostics_active_rules">Active rules: %1$d</string>
+    <plurals name="adblock_diagnostics_rule_count">
+        <item quantity="one">%1$d rule</item>
+        <item quantity="other">%1$d rules</item>
+    </plurals>
+    <string name="adblock_diagnostics_last_blocked_title">Last block (this session)</string>
+    <string name="adblock_diagnostics_last_blocked_empty">No blocks yet this session</string>
+    <string name="adblock_diagnostics_unknown_target">Unknown URL</string>
+    <string name="adblock_config_section_title">Filter &amp; userscript configuration</string>
+    <string name="adblock_config_section_description">This is not a full backup: only ad filters and userscripts are exported or imported. Settings, history, tabs and passwords are not included.</string>
+    <string name="adblock_config_export">Export configuration</string>
+    <string name="adblock_config_import">Import configuration</string>
+    <string name="adblock_config_exporting">Exporting configuration…</string>
+    <string name="adblock_config_importing">Importing configuration…</string>
+    <string name="adblock_config_exported">Configuration exported.</string>
+    <string name="adblock_config_export_failed">Couldn’t export the configuration.</string>
+    <string name="adblock_config_imported">Configuration imported.</string>
+    <string name="adblock_config_import_failed">The configuration file is invalid.</string>
+    <string name="adblock_config_unreadable">The configuration file is empty or unreadable.</string>
+    <string name="adblock_msg_script_empty">The empty script from the URL was not saved.</string>
+</resources>
