@@ -178,6 +178,7 @@ internal fun formatBackupImportSummary(counts: BackupImportCounts, resources: Re
             plural(resources, R.plurals.backup_import_bookmarks, counts.bookmarks),
             plural(resources, R.plurals.backup_import_scripts, counts.scripts),
             plural(resources, R.plurals.backup_import_ad_filters, counts.adFilters),
+            plural(resources, R.plurals.backup_import_ad_subscriptions, counts.adSubscriptions),
             plural(resources, R.plurals.backup_import_history, counts.history),
             plural(resources, R.plurals.backup_import_tabs, counts.tabs),
             plural(resources, R.plurals.backup_import_downloads, counts.downloads),
@@ -225,7 +226,7 @@ internal class BackupHandler(
                 encryptResult.exceptionOrNull()?.let { failure ->
                     NoxErrorDiagnostics.record(
                         area = NoxErrorArea.BACKUP,
-                        spec = NoxErrorMapper.mapEncryptionFailure(failure),
+                        spec = redactBackupSpec(NoxErrorMapper.mapEncryptionFailure(failure)),
                     )
                 }
                 state.showToast(state.localizedString(TOAST_ENCRYPTION_FAILED))

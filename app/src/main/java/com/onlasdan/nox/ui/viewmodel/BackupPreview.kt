@@ -24,8 +24,10 @@ internal data class BackupPreview(
     val historyCount: Int,
     /** The number of user scripts in the payload. */
     val scriptCount: Int,
-    /** The number of ad-filter subscriptions in the payload. */
+    /** The custom ad filters and cosmetic selectors in the payload. */
     val adFilterCount: Int,
+    /** The ad-filter subscriptions in the payload. */
+    val adSubscriptionCount: Int,
     /** The number of tabs in the payload. */
     val tabCount: Int,
     /** The number of download records in the payload. */
@@ -63,7 +65,10 @@ internal data class BackupPreview(
                 bookmarkCount = payload.bookmarks.size,
                 historyCount = payload.history.size,
                 scriptCount = payload.scripts.size,
-                adFilterCount = payload.adSubscriptions.size,
+                adFilterCount =
+                    payload.customAdFilters.size +
+                        payload.customCosmeticAdSelectors.values.sumOf { it.size },
+                adSubscriptionCount = payload.adSubscriptions.size,
                 tabCount = payload.tabs.size,
                 downloadCount = payload.downloads.size,
                 savedPasswordCount = payload.savedPasswords.size,

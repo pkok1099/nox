@@ -12,8 +12,12 @@
         <item quantity="other">%1$d skrip</item>
     </plurals>
     <plurals name="backup_import_ad_filters">
-        <item quantity="one">%1$d filter</item>
-        <item quantity="other">%1$d filter</item>
+        <item quantity="one">%1$d filter kustom</item>
+        <item quantity="other">%1$d filter kustom</item>
+    </plurals>
+    <plurals name="backup_import_ad_subscriptions">
+        <item quantity="one">%1$d langganan filter</item>
+        <item quantity="other">%1$d langganan filter</item>
     </plurals>
     <plurals name="backup_import_history">
         <item quantity="one">%1$d riwayat</item>

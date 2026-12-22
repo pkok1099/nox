@@ -8,6 +8,7 @@ import com.onlasdan.nox.data.model.WebDavSyncSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -55,6 +56,7 @@ private val FIRST_COUNTS =
         bookmarks = 1,
         scripts = 1,
         adFilters = 1,
+        adSubscriptions = 1,
         history = 1,
         tabs = 1,
         downloads = 1,
@@ -64,6 +66,50 @@ private val FIRST_COUNTS =
         settingsImported = true,
     )
 private val SECOND_COUNTS = BackupImportCounts(settingsImported = true)
+private val COUNTED_AD_FILTER_PAYLOAD =
+    """
+    {
+      "version": 2,
+      "customAdFilters": ["||one.invalid^", "||two.invalid^"],
+      "customCosmeticAdSelectors": {"example.invalid": ["#ad", "#banner"]},
+      "adSubscriptions": [{"name": "F", "url": "https://filters.invalid/list.txt"}]
+    }
+    """.trimIndent()
+private val AD_FILTERS_WITHOUT_SETTINGS_PAYLOAD =
+    """
+    {
+      "version": 2,
+      "settings": {
+        "nightMode": true,
+        "customAdFilters": ["||from-settings.invalid^"]
+      },
+      "customAdFilters": ["||from-top.invalid^", "||from-settings.invalid^"],
+      "customCosmeticAdSelectors": {"example.invalid": ["#ad"]},
+      "adSubscriptions": [{"name": "F", "url": "https://filters.invalid/list.txt"}]
+    }
+    """.trimIndent()
+private val DUPLICATE_AD_FILTER_PAYLOAD =
+    """
+    {
+      "version": 2,
+      "settings": {
+        "customAdFilters": ["||incoming.invalid^", "||existing.invalid^"]
+      },
+      "customAdFilters": ["||existing.invalid^", "||top.invalid^", "||top.invalid^"],
+      "customCosmeticAdSelectors": {
+        "example.invalid": ["#existing", "#new", "#new"],
+        "other.invalid": ["#new-other"]
+      },
+      "adSubscriptions": [{"name": "F", "url": "https://filters.invalid/list.txt"}]
+    }
+    """.trimIndent()
+private val DUPLICATE_AD_FILTERS =
+    listOf("||existing.invalid^", "||incoming.invalid^", "||top.invalid^")
+private val DUPLICATE_COSMETIC_SELECTORS =
+    mapOf(
+        "example.invalid" to listOf("#existing", "#new"),
+        "other.invalid" to listOf("#new-other"),
+    )
 
 /** Tests that importing the same backup twice is idempotent for rows and settings. */
 @RunWith(RobolectricTestRunner::class)
@@ -121,6 +167,54 @@ public class BackupImportResultTest {
             assertEquals(KEPT_WEBDAV, settings.webDavSync)
             assertTrue(settings.customAdFilters.contains("||ads.invalid^"))
             assertTrue(settings.nightMode)
+        }
+
+    /** Verifies custom filters, cosmetic selectors and subscriptions are counted separately. */
+    @Test
+    public fun `custom filters cosmetic selectors and subscriptions are counted`(): Unit =
+        runBlocking {
+            val first = importer().importFullBackupJson(raw = COUNTED_AD_FILTER_PAYLOAD)
+
+            assertEquals(BackupImportCounts(adFilters = 4, adSubscriptions = 1), first)
+            assertEquals(listOf("||one.invalid^", "||two.invalid^"), settings.customAdFilters)
+            assertEquals(mapOf("example.invalid" to listOf("#ad", "#banner")), settings.customCosmeticAdSelectors)
+            assertEquals(1, database.adFilterSubscriptionDao().getAllSnapshot().size)
+            assertEquals(BackupImportCounts(), importer().importFullBackupJson(raw = COUNTED_AD_FILTER_PAYLOAD))
+        }
+
+    /** Verifies ad filters import when settings are skipped and the settings block is ignored. */
+    @Test
+    public fun `ad filters import without settings while settings are skipped`(): Unit =
+        runBlocking {
+            val counts =
+                importer().importFullBackupJson(
+                    raw = AD_FILTERS_WITHOUT_SETTINGS_PAYLOAD,
+                    importSettings = false,
+                    importAdFilters = true,
+                )
+
+            assertEquals(BackupImportCounts(adFilters = 3, adSubscriptions = 1), counts)
+            assertEquals(listOf("||from-top.invalid^", "||from-settings.invalid^"), settings.customAdFilters)
+            assertEquals(mapOf("example.invalid" to listOf("#ad")), settings.customCosmeticAdSelectors)
+            assertFalse(settings.nightMode)
+        }
+
+    /** Verifies existing and duplicated ad filters are not counted as added. */
+    @Test
+    public fun `existing and duplicate ad filters are not counted as added`(): Unit =
+        runBlocking {
+            settings =
+                NoxSettings(
+                    webDavSync = KEPT_WEBDAV,
+                    customAdFilters = listOf("||existing.invalid^"),
+                    customCosmeticAdSelectors = mapOf("example.invalid" to listOf("#existing")),
+                )
+
+            val counts = importer().importFullBackupJson(raw = DUPLICATE_AD_FILTER_PAYLOAD)
+
+            assertEquals(BackupImportCounts(adFilters = 4, adSubscriptions = 1, settingsImported = true), counts)
+            assertEquals(DUPLICATE_AD_FILTERS, settings.customAdFilters)
+            assertEquals(DUPLICATE_COSMETIC_SELECTORS, settings.customCosmeticAdSelectors)
         }
 
     /** Verifies each table holds exactly one row after both imports. */

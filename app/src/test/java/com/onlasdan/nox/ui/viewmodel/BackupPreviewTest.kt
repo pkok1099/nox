@@ -34,6 +34,8 @@ private const val FULL_BACKUP =
       "exportedAt": 1234567890,
       "bookmarks": [{"title": "B", "url": "https://example.invalid/b", "domain": "example.invalid"}],
       "scripts": [{"name": "S", "code": "console.log(1)"}],
+      "customAdFilters": ["||ads.invalid^", "||tracker.invalid^"],
+      "customCosmeticAdSelectors": {"example.invalid": ["#ad", "#banner"]},
       "adSubscriptions": [{"name": "F", "url": "https://filters.invalid/list.txt"}],
       "history": [{"title": "H", "url": "https://example.invalid/h", "domain": "example.invalid", "visitedAt": 10}],
       "tabs": [{"id": 1, "title": "T", "url": "https://example.invalid/t", "domain": "example.invalid"}],
@@ -72,6 +74,7 @@ public class BackupPreviewTest {
         assertEquals(0, preview.historyCount)
         assertEquals(0, preview.scriptCount)
         assertEquals(0, preview.adFilterCount)
+        assertEquals(0, preview.adSubscriptionCount)
         assertEquals(0, preview.tabCount)
         assertEquals(0, preview.downloadCount)
         assertEquals(0, preview.savedPasswordCount)
@@ -91,7 +94,8 @@ public class BackupPreviewTest {
         assertEquals(payload.version, preview.version)
         assertEquals(payload.exportedAt, preview.exportedAt)
         assertEquals(0, preview.bookmarkCount + preview.historyCount + preview.scriptCount)
-        assertEquals(0, preview.adFilterCount + preview.tabCount + preview.downloadCount)
+        assertEquals(0, preview.adFilterCount + preview.adSubscriptionCount)
+        assertEquals(0, preview.tabCount + preview.downloadCount)
         assertEquals(0, preview.savedPasswordCount + preview.savedPageCount + preview.searchHistoryCount)
         assertFalse(preview.hasSettings)
         assertFalse(preview.hasSensitiveData)
@@ -108,7 +112,8 @@ public class BackupPreviewTest {
         assertEquals(1, preview.bookmarkCount)
         assertEquals(1, preview.historyCount)
         assertEquals(1, preview.scriptCount)
-        assertEquals(1, preview.adFilterCount)
+        assertEquals(4, preview.adFilterCount)
+        assertEquals(1, preview.adSubscriptionCount)
         assertEquals(1, preview.tabCount)
         assertEquals(1, preview.downloadCount)
         assertEquals(1, preview.savedPasswordCount)

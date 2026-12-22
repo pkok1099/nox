@@ -27,15 +27,19 @@ import kotlinx.serialization.json.Json
  *
  * Every item count reports only rows that were newly inserted or upserted; a
  * repeated import of the same backup therefore reports zero for already stored
- * items. The type carries no URLs, paths, credentials or other payload values.
+ * items. [adFilters] counts the custom network filters and custom cosmetic
+ * selectors added, while [adSubscriptions] counts the subscription rows added.
+ * The type carries no URLs, paths, credentials or other payload values.
  */
 public data class BackupImportCounts(
     /** The bookmarks added. */
     public val bookmarks: Int = 0,
     /** The user scripts added. */
     public val scripts: Int = 0,
-    /** The ad-filter subscriptions added. */
+    /** The custom ad filters and cosmetic selectors added. */
     public val adFilters: Int = 0,
+    /** The ad-filter subscriptions added. */
+    public val adSubscriptions: Int = 0,
     /** The history entries added. */
     public val history: Int = 0,
     /** The tabs added. */
@@ -107,7 +111,7 @@ internal class BackupImporter(
             BackupImportCounts(
                 bookmarks = importBackupBookmarks(payload, importFavorites, importBookmarks),
                 scripts = importBackupScripts(payload, importScripts),
-                adFilters = importBackupSubscriptions(payload, importAdFilters),
+                adSubscriptions = importBackupSubscriptions(payload, importAdFilters),
                 history = importBackupHistory(payload, importHistory),
                 tabs = importBackupTabs(payload, importTabs),
                 downloads = importBackupDownloads(payload, importDownloads),
@@ -116,8 +120,9 @@ internal class BackupImporter(
                 searchHistory = importBackupSearchHistory(payload, importSearchHistory),
                 settingsImported = importSettings && payload.settings != null,
             )
-        settingsImporter.importBackupSettings(payload, importSettings, importAdFilters)
-        return counts
+        return counts.copy(
+            adFilters = settingsImporter.importBackupSettings(payload, importSettings, importAdFilters),
+        )
     }
 
     /** Imports the bookmarks of a full backup; returns how many were added. */

@@ -80,6 +80,73 @@ public class BackupRedactionTest {
         assertTrue(entry.detail.contains("IllegalStateException"))
     }
 
+    /** Verifies prefixed and camelCase credential keys never leave their value. */
+    @Test
+    public fun `prefixed and camelcase secret keys are redacted`() {
+        val assignments =
+            listOf(
+                "access_token" to "v1-access",
+                "refresh_token" to "v2-refresh",
+                "id_token" to "v3-id",
+                "client_secret" to "v4-client-secret",
+                "clientSecret" to "v5-clientSecret",
+                "apiKey" to "v6-apiKey",
+                "api_key" to "v7-api_key",
+                "api-key" to "v8-api-key",
+                "authToken" to "v9-authToken",
+                "sessionToken" to "v10-sessionToken",
+                "secretKey" to "v11-secretKey",
+                "privateKey" to "v12-privateKey",
+            )
+        val detail = assignments.joinToString(separator = "\n") { (key, value) -> "$key=$value" }
+
+        val redacted = redactBackupDetail(detail).orEmpty()
+
+        assignments.forEach { (key, value) ->
+            assertFalse("$key value survived", redacted.contains(value))
+            assertTrue("$key assignment was not redacted", redacted.contains("$key=$REDACTED"))
+        }
+    }
+
+    /** Verifies short and long Basic/Bearer credentials are both redacted. */
+    @Test
+    public fun `short and long basic bearer values are redacted`() {
+        val shortBasic = "q1w"
+        val shortBearer = "z9x"
+        val detail = "failed Basic $shortBasic Bearer $shortBearer Bearer $SECRET_TOKEN"
+
+        val redacted = redactBackupDetail(detail).orEmpty()
+
+        assertFalse(redacted.contains(shortBasic))
+        assertFalse(redacted.contains(shortBearer))
+        assertFalse(redacted.contains(SECRET_TOKEN))
+        assertTrue(redacted.contains("Basic $REDACTED"))
+        assertTrue(redacted.contains("Bearer $REDACTED"))
+    }
+
+    /** Verifies ordinary prose mentioning a secret word is not redacted. */
+    @Test
+    public fun `ordinary token words without assignment are kept`() {
+        val detail = "The token parser saw a secret without an assignment"
+
+        assertEquals(detail, redactBackupDetail(detail))
+    }
+
+    /** Verifies prefixed secrets never reach a stored backup diagnostic. */
+    @Test
+    public fun `prefixed secret diagnostic stores redacted detail`() {
+        val detail = "access_token=v1-access\nclientSecret=v5-clientSecret\nBearer z9x"
+
+        recordBackupFailure(IllegalStateException(detail))
+
+        val entry = NoxErrorDiagnostics.snapshot().single()
+        assertFalse(entry.detail.contains("v1-access"))
+        assertFalse(entry.detail.contains("v5-clientSecret"))
+        assertFalse(entry.detail.contains("z9x"))
+        assertTrue(entry.detail.contains("access_token=$REDACTED"))
+        assertTrue(entry.detail.contains("clientSecret=$REDACTED"))
+    }
+
     /** Verifies a parse failure over secret input records a safe diagnostic. */
     @Test
     public fun `import failure over secret input records no secret`(): Unit =

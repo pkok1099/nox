@@ -12,8 +12,12 @@
         <item quantity="other">%1$d scripts</item>
     </plurals>
     <plurals name="backup_import_ad_filters">
-        <item quantity="one">%1$d ad filter</item>
-        <item quantity="other">%1$d ad filters</item>
+        <item quantity="one">%1$d custom ad filter</item>
+        <item quantity="other">%1$d custom ad filters</item>
+    </plurals>
+    <plurals name="backup_import_ad_subscriptions">
+        <item quantity="one">%1$d ad subscription</item>
+        <item quantity="other">%1$d ad subscriptions</item>
     </plurals>
     <plurals name="backup_import_history">
         <item quantity="one">%1$d history entry</item>

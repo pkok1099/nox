@@ -5,13 +5,23 @@ import com.onlasdan.nox.ui.error.UserErrorSpec
 private const val REDACTED = "[redacted]"
 private const val MAX_DETAIL_LENGTH = 512
 
+/**
+ * Credential key words that make an assignment secret. The surrounding
+ * assignment pattern allows prefixes and suffixes, so snake_case keys and
+ * camelCase variants such as `access_token`, `clientSecret` or `apiKey` are
+ * covered while an ordinary mention of the word without `:`/`=` is not.
+ */
+private const val SECRET_KEY_WORDS =
+    "password|passphrase|token|secret|api[_-]?key|access[_-]?key|private[_-]?key|" +
+        "signing[_-]?key|encryption[_-]?key"
+
 private val JSON_INPUT_PATTERN = Regex("""(?is)\bjson input:\s*.*""")
 private val JSON_BODY_PATTERN = Regex("""(?s)\{.*""")
 private val URL_PATTERN = Regex("""(?i)\b[a-z][a-z0-9+.-]*://[^\s"'<>]+""")
 private val AUTHORIZATION_PATTERN = Regex("""(?i)\b(?:proxy-)?authorization\s*[:=][^\n]*""")
 private val SECRET_ASSIGNMENT_PATTERN =
-    Regex("""(?i)\b(password|passphrase|token|secret|api[_-]?key)\s*[:=][^\n]*""")
-private val BASIC_OR_BEARER_PATTERN = Regex("""(?i)\b(basic|bearer)\s+[A-Za-z0-9+/=._~-]{8,}""")
+    Regex("""(?i)\b([A-Za-z0-9_.-]*(?:$SECRET_KEY_WORDS)[A-Za-z0-9_.-]*)\s*[:=][^\n]*""")
+private val BASIC_OR_BEARER_PATTERN = Regex("""(?i)\b(basic|bearer)\s+[A-Za-z0-9+/=._~-]+""")
 private val FILE_PATH_PATTERN = Regex("""(?<![\w:/])/(?:[A-Za-z0-9._-]+/)+[A-Za-z0-9._-]+""")
 private val UNKNOWN_HOST_PATTERN = Regex("""(?i)(unknownhostexception:\s*)[^\s]+""")
 private val CONNECT_HOST_PATTERN =

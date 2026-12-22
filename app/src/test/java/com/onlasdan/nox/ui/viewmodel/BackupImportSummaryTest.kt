@@ -13,19 +13,19 @@ import org.robolectric.annotation.Config
 private const val INDONESIAN = "Indonesian"
 private const val ENGLISH = "English"
 private const val ID_SUMMARY =
-    "Dipulihkan: 2 bookmark, 1 skrip, 2 filter, 1 riwayat, 2 tab, 1 unduhan, " +
-        "1 kata sandi, 2 halaman tersimpan, 1 pencarian."
+    "Dipulihkan: 2 bookmark, 1 skrip, 2 filter kustom, 1 langganan filter, 1 riwayat, 2 tab, " +
+        "1 unduhan, 1 kata sandi, 2 halaman tersimpan, 1 pencarian."
 private const val EN_SUMMARY =
-    "Restored: 2 bookmarks, 1 script, 2 ad filters, 1 history entry, 2 tabs, " +
-        "1 download, 1 saved password, 2 saved pages, 1 search history entry."
+    "Restored: 2 bookmarks, 1 script, 2 custom ad filters, 1 ad subscription, 1 history entry, " +
+        "2 tabs, 1 download, 1 saved password, 2 saved pages, 1 search history entry."
 private const val ID_SUMMARY_WITH_SETTINGS = "$ID_SUMMARY Pengaturan diimpor."
 private const val EN_SUMMARY_WITH_SETTINGS = "$EN_SUMMARY Settings imported."
 private const val ID_SUMMARY_ZERO =
-    "Dipulihkan: 0 bookmark, 0 skrip, 0 filter, 0 riwayat, 0 tab, 0 unduhan, " +
-        "0 kata sandi, 0 halaman tersimpan, 0 pencarian."
+    "Dipulihkan: 0 bookmark, 0 skrip, 0 filter kustom, 0 langganan filter, 0 riwayat, 0 tab, " +
+        "0 unduhan, 0 kata sandi, 0 halaman tersimpan, 0 pencarian."
 private const val EN_SUMMARY_ZERO =
-    "Restored: 0 bookmarks, 0 scripts, 0 ad filters, 0 history entries, 0 tabs, " +
-        "0 downloads, 0 saved passwords, 0 saved pages, 0 search history entries."
+    "Restored: 0 bookmarks, 0 scripts, 0 custom ad filters, 0 ad subscriptions, 0 history entries, " +
+        "0 tabs, 0 downloads, 0 saved passwords, 0 saved pages, 0 search history entries."
 
 /** Tests the localized full-backup import summary in Indonesian and English. */
 @RunWith(RobolectricTestRunner::class)
@@ -36,6 +36,7 @@ public class BackupImportSummaryTest {
             bookmarks = 2,
             scripts = 1,
             adFilters = 2,
+            adSubscriptions = 1,
             history = 1,
             tabs = 2,
             downloads = 1,
