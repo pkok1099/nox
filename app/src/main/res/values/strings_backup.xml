@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F4-14a: ringkasan hasil impor backup penuh (ID default). -->
+    <string name="backup_import_summary">Dipulihkan: %1$s.</string>
+    <string name="backup_import_summary_with_settings">Dipulihkan: %1$s. Pengaturan diimpor.</string>
+    <plurals name="backup_import_bookmarks">
+        <item quantity="one">%1$d bookmark</item>
+        <item quantity="other">%1$d bookmark</item>
+    </plurals>
+    <plurals name="backup_import_scripts">
+        <item quantity="one">%1$d skrip</item>
+        <item quantity="other">%1$d skrip</item>
+    </plurals>
+    <plurals name="backup_import_ad_filters">
+        <item quantity="one">%1$d filter kustom</item>
+        <item quantity="other">%1$d filter kustom</item>
+    </plurals>
+    <plurals name="backup_import_ad_subscriptions">
+        <item quantity="one">%1$d langganan filter</item>
+        <item quantity="other">%1$d langganan filter</item>
+    </plurals>
+    <plurals name="backup_import_history">
+        <item quantity="one">%1$d riwayat</item>
+        <item quantity="other">%1$d riwayat</item>
+    </plurals>
+    <plurals name="backup_import_tabs">
+        <item quantity="one">%1$d tab</item>
+        <item quantity="other">%1$d tab</item>
+    </plurals>
+    <plurals name="backup_import_downloads">
+        <item quantity="one">%1$d unduhan</item>
+        <item quantity="other">%1$d unduhan</item>
+    </plurals>
+    <plurals name="backup_import_saved_passwords">
+        <item quantity="one">%1$d kata sandi</item>
+        <item quantity="other">%1$d kata sandi</item>
+    </plurals>
+    <plurals name="backup_import_saved_pages">
+        <item quantity="one">%1$d halaman tersimpan</item>
+        <item quantity="other">%1$d halaman tersimpan</item>
+    </plurals>
+    <plurals name="backup_import_search_history">
+        <item quantity="one">%1$d pencarian</item>
+        <item quantity="other">%1$d pencarian</item>
+    </plurals>
+</resources>

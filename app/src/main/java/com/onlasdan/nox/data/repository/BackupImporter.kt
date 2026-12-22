@@ -21,6 +21,41 @@ import com.onlasdan.nox.data.local.UserScriptEntity
 import com.onlasdan.nox.data.local.encodeBookmarkTags
 import kotlinx.serialization.json.Json
 
+/**
+ * The number of items a full-backup import actually added, per category, and
+ * whether the settings block of the backup was applied.
+ *
+ * Every item count reports only rows that were newly inserted or upserted; a
+ * repeated import of the same backup therefore reports zero for already stored
+ * items. [adFilters] counts the custom network filters and custom cosmetic
+ * selectors added, while [adSubscriptions] counts the subscription rows added.
+ * The type carries no URLs, paths, credentials or other payload values.
+ */
+public data class BackupImportCounts(
+    /** The bookmarks added. */
+    public val bookmarks: Int = 0,
+    /** The user scripts added. */
+    public val scripts: Int = 0,
+    /** The custom ad filters and cosmetic selectors added. */
+    public val adFilters: Int = 0,
+    /** The ad-filter subscriptions added. */
+    public val adSubscriptions: Int = 0,
+    /** The history entries added. */
+    public val history: Int = 0,
+    /** The tabs added. */
+    public val tabs: Int = 0,
+    /** The download records added. */
+    public val downloads: Int = 0,
+    /** The saved passwords added. */
+    public val savedPasswords: Int = 0,
+    /** The saved pages added. */
+    public val savedPages: Int = 0,
+    /** The search history entries added. */
+    public val searchHistory: Int = 0,
+    /** Whether the settings block present in the backup was applied. */
+    public val settingsImported: Boolean = false,
+)
+
 /** The full-backup import operations of [NoxRepository]. */
 public interface BackupImportOperations {
     /**
@@ -39,7 +74,7 @@ public interface BackupImportOperations {
         importSavedPasswords: Boolean = true,
         importSavedPages: Boolean = true,
         importSearchHistory: Boolean = true,
-    ): String
+    ): BackupImportCounts
 }
 
 /** Implements [BackupImportOperations] over the bookmark, script and subscription DAOs. */
@@ -70,31 +105,24 @@ internal class BackupImporter(
         importSavedPasswords: Boolean,
         importSavedPages: Boolean,
         importSearchHistory: Boolean,
-    ): String {
+    ): BackupImportCounts {
         val payload = json.decodeFromString<FullBackupPayload>(raw)
-        val addedBookmarks = importBackupBookmarks(payload, importFavorites, importBookmarks)
-        val addedScripts = importBackupScripts(payload, importScripts)
-        val addedSubs = importBackupSubscriptions(payload, importAdFilters)
-        val addedHistory = importBackupHistory(payload, importHistory)
-        val addedTabs = importBackupTabs(payload, importTabs)
-        val addedDownloads = importBackupDownloads(payload, importDownloads)
-        val addedPasswords = importBackupSavedPasswords(payload, importSavedPasswords)
-        val addedPages = importBackupSavedPages(payload, importSavedPages)
-        val addedSearches = importBackupSearchHistory(payload, importSearchHistory)
-        settingsImporter.importBackupSettings(payload, importSettings, importAdFilters)
-        val parts =
-            listOf(
-                "$addedBookmarks bookmark",
-                "$addedScripts script",
-                "$addedSubs filter",
-                "$addedHistory riwayat",
-                "$addedTabs tab",
-                "$addedDownloads unduhan",
-                "$addedPasswords kata sandi",
-                "$addedPages halaman tersimpan",
-                "$addedSearches pencarian",
+        val counts =
+            BackupImportCounts(
+                bookmarks = importBackupBookmarks(payload, importFavorites, importBookmarks),
+                scripts = importBackupScripts(payload, importScripts),
+                adSubscriptions = importBackupSubscriptions(payload, importAdFilters),
+                history = importBackupHistory(payload, importHistory),
+                tabs = importBackupTabs(payload, importTabs),
+                downloads = importBackupDownloads(payload, importDownloads),
+                savedPasswords = importBackupSavedPasswords(payload, importSavedPasswords),
+                savedPages = importBackupSavedPages(payload, importSavedPages),
+                searchHistory = importBackupSearchHistory(payload, importSearchHistory),
+                settingsImported = importSettings && payload.settings != null,
             )
-        return "${parts.joinToString(", ")} dipulihkan."
+        return counts.copy(
+            adFilters = settingsImporter.importBackupSettings(payload, importSettings, importAdFilters),
+        )
     }
 
     /** Imports the bookmarks of a full backup; returns how many were added. */

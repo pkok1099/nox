@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
+import com.onlasdan.nox.data.repository.BackupImportCounts
 import com.onlasdan.nox.ui.error.NoxErrorArea
 import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
 import kotlinx.coroutines.test.runTest
@@ -11,7 +12,7 @@ import org.junit.Test
 import java.io.IOException
 
 private const val RAW_BACKUP = """{"version":1}"""
-private const val IMPORT_SUMMARY = "1 bookmark dipulihkan."
+private val IMPORT_COUNTS = BackupImportCounts(bookmarks = 1)
 private const val READ_FAILURE = "read failed"
 private const val IMPORT_FAILURE = "import failed"
 private const val UNREADABLE_CODE = "backup_unreadable"
@@ -39,7 +40,7 @@ public class BackupHandlerFullImportTest {
                     readRaw = { throw IOException(READ_FAILURE) },
                     importJson = {
                         importCalls++
-                        IMPORT_SUMMARY
+                        IMPORT_COUNTS
                     },
                 )
             assertEquals(FullBackupImportResult.Unreadable, result)
@@ -61,7 +62,7 @@ public class BackupHandlerFullImportTest {
                     readRaw = { null },
                     importJson = {
                         importCalls++
-                        IMPORT_SUMMARY
+                        IMPORT_COUNTS
                     },
                 )
             assertEquals(FullBackupImportResult.Unreadable, result)
@@ -82,7 +83,7 @@ public class BackupHandlerFullImportTest {
                     readRaw = { " \n\t" },
                     importJson = {
                         importCalls++
-                        IMPORT_SUMMARY
+                        IMPORT_COUNTS
                     },
                 )
             assertEquals(FullBackupImportResult.Unreadable, result)
@@ -121,10 +122,10 @@ public class BackupHandlerFullImportTest {
                     importJson = { raw ->
                         importCalls++
                         received = raw
-                        IMPORT_SUMMARY
+                        IMPORT_COUNTS
                     },
                 )
-            assertEquals(FullBackupImportResult.Imported(IMPORT_SUMMARY), result)
+            assertEquals(FullBackupImportResult.Imported(IMPORT_COUNTS), result)
             assertEquals(1, importCalls)
             assertEquals(RAW_BACKUP, received)
             assertTrue(NoxErrorDiagnostics.snapshot().isEmpty())

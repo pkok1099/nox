@@ -12,14 +12,17 @@ internal class BackupSettingsImporter(
         updateSettings = { transform -> settingsRepository.updateSettings(transform) },
     )
 
-    /** Imports the settings and ad filters of a full backup. */
+    /**
+     * Imports the settings and ad filters of a full backup and returns how
+     * many custom ad filters plus cosmetic selectors were actually added.
+     */
     suspend fun importBackupSettings(
         payload: FullBackupPayload,
         importSettings: Boolean,
         importAdFilters: Boolean,
-    ) {
+    ): Int {
         val incoming = payload.settings
-        if (importSettings && incoming != null) {
+        return if (importSettings && incoming != null) {
             applyBackupSettings(incoming, payload, importAdFilters)
         } else {
             importBackupAdFiltersOnly(payload, importAdFilters)
@@ -31,33 +34,38 @@ internal class BackupSettingsImporter(
         incoming: NoxSettings,
         payload: FullBackupPayload,
         importAdFilters: Boolean,
-    ) {
+    ): Int {
         val sanitized = sanitizeIncomingSettings(incoming)
+        val requestedFilters =
+            if (importAdFilters) {
+                (incoming.customAdFilters + payload.customAdFilters).distinct()
+            } else {
+                null
+            }
+        var addedFilters = 0
         updateSettings { current ->
-            sanitized.copy(
-                webDavSync = current.webDavSync,
-                customAdFilters =
-                    if (importAdFilters) {
-                        (current.customAdFilters + incoming.customAdFilters + payload.customAdFilters).distinct()
-                    } else {
-                        current.customAdFilters
-                    },
-                customCosmeticAdSelectors =
-                    if (importAdFilters) {
-                        mergeCosmeticMaps(current.customCosmeticAdSelectors, payload.customCosmeticAdSelectors)
-                    } else {
-                        current.customCosmeticAdSelectors
-                    },
-            )
+            val updated =
+                sanitized.copy(
+                    webDavSync = current.webDavSync,
+                    customAdFilters = mergedCustomAdFilters(current, requestedFilters),
+                    customCosmeticAdSelectors = mergedCosmeticSelectors(current, payload, importAdFilters),
+                )
+            addedFilters = addedAdFilters(before = current, after = updated)
+            updated
         }
+        return addedFilters
     }
 
     /** Imports only the ad filters of a full backup when settings are not imported. */
-    private suspend fun importBackupAdFiltersOnly(payload: FullBackupPayload, importAdFilters: Boolean) {
+    private suspend fun importBackupAdFiltersOnly(payload: FullBackupPayload, importAdFilters: Boolean): Int {
         val hasAdFilterChanges =
             payload.customAdFilters.isNotEmpty() || payload.customCosmeticAdSelectors.isNotEmpty()
-        if (importAdFilters && hasAdFilterChanges) {
-            updateSettings { current ->
+        if (!importAdFilters || !hasAdFilterChanges) {
+            return 0
+        }
+        var addedFilters = 0
+        updateSettings { current ->
+            val updated =
                 current.copy(
                     customAdFilters = (current.customAdFilters + payload.customAdFilters).distinct(),
                     customCosmeticAdSelectors =
@@ -66,8 +74,46 @@ internal class BackupSettingsImporter(
                             payload.customCosmeticAdSelectors,
                         ),
                 )
-            }
+            addedFilters = addedAdFilters(before = current, after = updated)
+            updated
         }
+        return addedFilters
+    }
+
+    /** Returns the custom filters after applying the requested backup merge. */
+    private fun mergedCustomAdFilters(current: NoxSettings, requestedFilters: List<String>?): List<String> =
+        if (requestedFilters != null) {
+            (current.customAdFilters + requestedFilters).distinct()
+        } else {
+            current.customAdFilters
+        }
+
+    /** Returns the cosmetic selectors after applying the requested backup merge. */
+    private fun mergedCosmeticSelectors(
+        current: NoxSettings,
+        payload: FullBackupPayload,
+        importAdFilters: Boolean,
+    ): Map<String, List<String>> =
+        if (importAdFilters) {
+            mergeCosmeticMaps(current.customCosmeticAdSelectors, payload.customCosmeticAdSelectors)
+        } else {
+            current.customCosmeticAdSelectors
+        }
+
+    /**
+     * Counts the custom filters and cosmetic selectors that [after] adds to
+     * [before]. Both merged collections are already distinct, so entries
+     * missing from the current settings are exactly the newly inserted ones.
+     */
+    private fun addedAdFilters(before: NoxSettings, after: NoxSettings): Int {
+        val addedCustomFilters =
+            after.customAdFilters.count { filter -> filter !in before.customAdFilters }
+        val addedCosmeticSelectors =
+            after.customCosmeticAdSelectors.entries.sumOf { (domain, selectors) ->
+                val existing = before.customCosmeticAdSelectors[domain].orEmpty().toSet()
+                selectors.count { selector -> selector !in existing }
+            }
+        return addedCustomFilters + addedCosmeticSelectors
     }
 
     /** Merges two cosmetic-selector maps, deduplicating selectors per domain. */
