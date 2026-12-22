@@ -1,13 +1,16 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import android.content.Context
+import android.content.res.Resources
 import android.net.Uri
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
+import com.onlasdan.nox.data.repository.BackupImportCounts
 import com.onlasdan.nox.data.repository.FullBackupSelection
 import com.onlasdan.nox.data.repository.isAdBlockConfigOnly
 import com.onlasdan.nox.data.repository.readTextLimited
+import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.ui.error.NoxErrorArea
 import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
 import com.onlasdan.nox.ui.error.NoxErrorMapper
@@ -52,7 +55,7 @@ internal fun writeTextToUri(openOutputStream: () -> OutputStream?, text: String)
 
 /** Records a file I/O failure detail under [code]. */
 private fun recordFileIoFailure(code: String, detail: String) {
-    NoxErrorDiagnostics.record(area = NoxErrorArea.FILE_IO, code = code, detail = detail)
+    NoxErrorDiagnostics.record(area = NoxErrorArea.FILE_IO, code = code, detail = redactBackupDetail(detail))
 }
 
 /** Records a backup failure mapped from [failure]. */
@@ -63,7 +66,7 @@ internal fun recordBackupFailure(failure: Throwable, export: Boolean = false) {
         } else {
             NoxErrorMapper.mapBackupFailure(failure)
         }
-    NoxErrorDiagnostics.record(area = NoxErrorArea.BACKUP, spec = spec)
+    NoxErrorDiagnostics.record(area = NoxErrorArea.BACKUP, spec = redactBackupSpec(spec))
 }
 
 /**
@@ -96,12 +99,12 @@ internal suspend fun importPasswordCsvText(
 }
 
 /**
- * Outcome of importing full backup text: the repository summary, or one of
- * the two user-facing failure classes.
+ * Outcome of importing full backup text: the structured counts of what was
+ * added, or one of the two user-facing failure classes.
  */
 internal sealed interface FullBackupImportResult {
-    /** The backup imported successfully and returned [summary]. */
-    data class Imported(val summary: String) : FullBackupImportResult
+    /** The backup imported successfully and added [counts]. */
+    data class Imported(val counts: BackupImportCounts) : FullBackupImportResult
 
     /** The backup text could not be read, was empty, or was blank. */
     data object Unreadable : FullBackupImportResult
@@ -117,7 +120,7 @@ internal sealed interface FullBackupImportResult {
  */
 internal suspend fun importFullBackupText(
     readRaw: suspend () -> String?,
-    importJson: suspend (String) -> String,
+    importJson: suspend (String) -> BackupImportCounts,
 ): FullBackupImportResult {
     val readResult = runCatching { readRaw() }
     val readFailure = readResult.exceptionOrNull()
@@ -149,14 +152,54 @@ private fun recordBackupUnreadable() {
 }
 
 /** Imports non-blank backup text and maps a parse or import failure into one diagnostic. */
-private suspend fun importBackupJson(raw: String, importJson: suspend (String) -> String): FullBackupImportResult =
+private suspend fun importBackupJson(
+    raw: String,
+    importJson: suspend (String) -> BackupImportCounts,
+): FullBackupImportResult =
     runCatching { importJson(raw) }.fold(
-        onSuccess = { FullBackupImportResult.Imported(it) },
+        onSuccess = { FullBackupImportResult.Imported(counts = it) },
         onFailure = { failure ->
             recordBackupFailure(failure)
             FullBackupImportResult.Invalid
         },
     )
+
+/**
+ * Formats a localized success summary from [counts] using [resources].
+ *
+ * Every category is listed with the number of items actually added, and the
+ * settings clause is included only when the backup's settings block was
+ * applied. The summary contains counts and flags only: no payload values,
+ * URLs, paths, credentials or exception text.
+ */
+internal fun formatBackupImportSummary(counts: BackupImportCounts, resources: Resources): String {
+    val parts =
+        listOf(
+            plural(resources, R.plurals.backup_import_bookmarks, counts.bookmarks),
+            plural(resources, R.plurals.backup_import_scripts, counts.scripts),
+            plural(resources, R.plurals.backup_import_ad_filters, counts.adFilters),
+            plural(resources, R.plurals.backup_import_history, counts.history),
+            plural(resources, R.plurals.backup_import_tabs, counts.tabs),
+            plural(resources, R.plurals.backup_import_downloads, counts.downloads),
+            plural(resources, R.plurals.backup_import_saved_passwords, counts.savedPasswords),
+            plural(resources, R.plurals.backup_import_saved_pages, counts.savedPages),
+            plural(resources, R.plurals.backup_import_search_history, counts.searchHistory),
+        )
+    val summaryRes =
+        if (counts.settingsImported) {
+            R.string.backup_import_summary_with_settings
+        } else {
+            R.string.backup_import_summary
+        }
+    return resources.getString(summaryRes, parts.joinToString(", "))
+}
+
+/** Resolves one count plural from [resources]. */
+private fun plural(
+    resources: Resources,
+    resId: Int,
+    quantity: Int,
+): String = resources.getQuantityString(resId, quantity, quantity)
 
 /**
  * Exports and imports the full backup, WebDAV config and passwords.
@@ -304,7 +347,13 @@ internal class BackupHandler(
                 when (outcome) {
                     is FullBackupImportResult.Imported -> {
                         importedTabs = selection.tabs
-                        outcome.summary
+                        formatBackupImportSummary(
+                            counts = outcome.counts,
+                            resources =
+                                AppLanguage
+                                    .wrap(base = state.application, value = state.settings.value.language)
+                                    .resources,
+                        )
                     }
 
                     FullBackupImportResult.Unreadable -> {

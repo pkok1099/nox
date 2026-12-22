@@ -9,6 +9,7 @@ import com.onlasdan.nox.data.local.DecryptedBackup
 import com.onlasdan.nox.data.local.EnvelopeClass
 import com.onlasdan.nox.data.local.PasswordCrypto
 import com.onlasdan.nox.data.model.WebDavSyncSettings
+import com.onlasdan.nox.data.repository.BackupImportCounts
 import com.onlasdan.nox.data.repository.NoxRepository
 import com.onlasdan.nox.i18n.AppLanguage
 import com.onlasdan.nox.network.WebDavSyncClient
@@ -127,7 +128,7 @@ internal suspend fun importFullBackup(
     repository: NoxRepository,
     raw: String,
     draft: WebDavSyncSettings,
-): Result<String> =
+): Result<BackupImportCounts> =
     runCatching {
         repository.importFullBackupJson(
             raw = raw,
@@ -187,6 +188,16 @@ internal class WebDavSyncHandler(
 
     private val errorStatus = WebDavErrorStatus(application = application, repository = repository)
 
+    /** Localizes the import counts into the WebDAV sync result message. */
+    private fun backupSummary(counts: BackupImportCounts): String =
+        formatBackupImportSummary(
+            counts = counts,
+            resources =
+                AppLanguage
+                    .wrap(base = application, value = repository.settings.value.language)
+                    .resources,
+        )
+
     private val _isSyncingWebDav = MutableStateFlow(false)
 
     /**
@@ -208,7 +219,7 @@ internal class WebDavSyncHandler(
     private fun encryptWebDavPassword(plainPassword: String): String? {
         val result = PasswordCrypto.encrypt(plainPassword)
         result.exceptionOrNull()?.let { failure ->
-            errorStatus.record(spec = NoxErrorMapper.mapEncryptionFailure(failure))
+            errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapEncryptionFailure(failure)))
             _isSyncingWebDav.value = false
             onToast(text(TOAST_ENCRYPTION_FAILED))
         }
@@ -253,7 +264,7 @@ internal class WebDavSyncHandler(
         val now = System.currentTimeMillis()
         val sealFailure = sealed.exceptionOrNull()
         if (sealFailure != null) {
-            val status = errorStatus.error(NoxErrorMapper.mapWebDavFailure(sealFailure))
+            val status = errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(sealFailure)))
             persistWebDavSyncStatus(draft, encrypted, status, now)
             return
         }
@@ -267,7 +278,7 @@ internal class WebDavSyncHandler(
         val status =
             res.fold(
                 onSuccess = { text(R.string.msg_upload_success, it) },
-                onFailure = { error -> errorStatus.error(NoxErrorMapper.mapWebDavFailure(error)) },
+                onFailure = { error -> errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error))) },
             )
         val persistedDraft =
             if (res.isSuccess) {
@@ -336,9 +347,9 @@ internal class WebDavSyncHandler(
             return errorStatus.message(R.string.msg_backup_plaintext_mismatch, "webdav_plaintext_mismatch")
         }
         return importFullBackup(repository, raw, draft).fold(
-            onSuccess = { it },
+            onSuccess = { backupSummary(it) },
             onFailure = { error ->
-                errorStatus.record(spec = NoxErrorMapper.mapBackupFailure(error))
+                errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapBackupFailure(error)))
                 text(R.string.msg_backup_invalid_format)
             },
         )
@@ -367,7 +378,7 @@ internal class WebDavSyncHandler(
         return decrypted.fold(
             onSuccess = { handleDecryptedBackup(it, draft, encrypted) },
             onFailure = { error ->
-                DownloadOutcome(errorStatus.error(NoxErrorMapper.mapWebDavFailure(error)), draft)
+                DownloadOutcome(errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error))), draft)
             },
         )
     }
@@ -409,7 +420,8 @@ internal class WebDavSyncHandler(
         }
         val importResult = importFullBackup(repository, decrypted.payload, draft)
         return importResult.fold(
-            onSuccess = { status ->
+            onSuccess = { counts ->
+                val status = backupSummary(counts)
                 val updatedDraft = draftAfterBackupImport(draft, decrypted, imported = true)
                 val notedStatus =
                     if (freshness.isFirstFromWriter) {
@@ -420,7 +432,7 @@ internal class WebDavSyncHandler(
                 DownloadOutcome(notedStatus, updatedDraft)
             },
             onFailure = { error ->
-                errorStatus.record(spec = NoxErrorMapper.mapBackupFailure(error))
+                errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapBackupFailure(error)))
                 DownloadOutcome(
                     text(R.string.msg_backup_invalid_format),
                     draftAfterBackupImport(draft, decrypted, imported = false),
@@ -447,9 +459,9 @@ internal class WebDavSyncHandler(
         scope.launch {
             val status =
                 importFullBackup(repository, pending.payload, pending.draft).fold(
-                    onSuccess = { it },
+                    onSuccess = { backupSummary(it) },
                     onFailure = { error ->
-                        errorStatus.record(spec = NoxErrorMapper.mapBackupFailure(error))
+                        errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapBackupFailure(error)))
                         text(R.string.msg_backup_invalid_format)
                     },
                 )
@@ -488,7 +500,7 @@ internal class WebDavSyncHandler(
                 }
             },
             onFailure = { error ->
-                val status = errorStatus.error(NoxErrorMapper.mapWebDavFailure(error))
+                val status = errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error)))
                 persistWebDavSyncStatus(draft, encrypted, status, now)
             },
         )
