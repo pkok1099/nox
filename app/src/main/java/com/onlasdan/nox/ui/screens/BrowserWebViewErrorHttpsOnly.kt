@@ -42,7 +42,7 @@ internal fun BrowserWebViewErrorActions(args: BrowserWebViewErrorArgs) {
 /** Returns the honest error-card heading for an HTTPS-only block or failed upgrade. */
 internal fun httpsOnlyErrorHeadingRes(args: BrowserWebViewErrorArgs): Int =
     when {
-        args.httpsOnlyUpgradeFailed -> R.string.https_only_upgrade_failed_title
+        args.httpsOnlyUpgradeFailed -> R.string.https_only_indicator_upgrade_failed
         args.httpsOnlyBlock != null -> R.string.https_only_blocked_title
         else -> R.string.error_page_failed_title
     }
