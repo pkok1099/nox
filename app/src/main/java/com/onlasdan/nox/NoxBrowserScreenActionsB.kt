@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.onlasdan.nox.data.repository.HistoryExportFormat
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.screens.BrowserScreenActions
 import com.onlasdan.nox.ui.state.MorphSheet
@@ -88,14 +89,19 @@ internal fun BrowserScreenActions.withSettingsPickersBActions(viewModel: Browser
 @Composable
 internal fun BrowserScreenActions.withDataAAActions(viewModel: BrowserViewModel): BrowserScreenActions {
     val context = LocalContext.current
+    val bookmarkHandler = viewModel.bookmarkHandler
+    val historyHandler = viewModel.historyHandler
     return copy(
-        onDeleteBookmark = viewModel.historyHandler::deleteBookmark,
+        onDeleteBookmark = historyHandler::deleteBookmark,
         onImportBookmarksUri = { uri ->
-            viewModel.bookmarkHandler.importBookmarksFromUri(context, uri)
+            bookmarkHandler.importBookmarksFromUri(context, uri)
         },
-        onExportBookmarksUri = { uri -> viewModel.bookmarkHandler.exportBookmarksToUri(context, uri) },
-        onDeleteHistoryItem = viewModel.historyHandler::deleteHistoryItem,
-        onClearAllHistory = viewModel.historyHandler::clearHistory,
+        onExportBookmarksUri = { uri -> bookmarkHandler.exportBookmarksToUri(context, uri) },
+        onExportBookmarksHtmlUri = { uri -> bookmarkHandler.exportBookmarksToUri(context, uri, html = true) },
+        onDeleteHistoryItem = historyHandler::deleteHistoryItem,
+        onClearAllHistory = historyHandler::clearHistory,
+        onExportHistoryJsonUri = { uri -> historyHandler.exportHistoryToUri(context, uri, HistoryExportFormat.JSON) },
+        onExportHistoryCsvUri = { uri -> historyHandler.exportHistoryToUri(context, uri, HistoryExportFormat.CSV) },
         onOpenDownloadFile = { dl -> viewModel.downloadSettingsHandler.openDownloadedFile(context, dl) },
         onCopyDownloadUrl = { dl ->
             viewModel.downloadSettingsHandler.downloadActions.copyDownloadUrl(context, dl)

@@ -54,6 +54,7 @@ internal fun MorphSheetBookmarksContent(state: MorphSheetContentState, actions: 
         onDeleteBookmark = actions.onDeleteBookmark,
         onImportUri = actions.onImportBookmarksUri,
         onExportUri = actions.onExportBookmarksUri,
+        onExportHtmlUri = actions.onExportBookmarksHtmlUri,
         inSheet = true,
         onCloseSheet = actions.onCollapseAll,
     )
@@ -70,6 +71,8 @@ internal fun MorphSheetHistoryContent(state: MorphSheetContentState, actions: Mo
         onOpenHistory = actions.onOpenUrlFromData,
         onDeleteHistoryItem = actions.onDeleteHistoryItem,
         onClearAllHistory = actions.onClearAllHistory,
+        onExportHistoryJsonUri = actions.onExportHistoryJsonUri,
+        onExportHistoryCsvUri = actions.onExportHistoryCsvUri,
         inSheet = true,
         onCloseSheet = actions.onCollapseAll,
     )

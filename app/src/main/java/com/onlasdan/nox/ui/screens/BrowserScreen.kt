@@ -426,6 +426,10 @@ public data class BrowserScreenActions(
      */
     public val onExportBookmarksUri: (Uri) -> Unit = { _ -> },
     /**
+     * Callback invoked when exporting bookmarks as HTML. Null keeps the action hidden.
+     */
+    public val onExportBookmarksHtmlUri: ((Uri) -> Unit)? = null,
+    /**
      * Callback invoked when delete history item.
      */
     public val onDeleteHistoryItem: (Long) -> Unit = { _ -> },
@@ -433,6 +437,14 @@ public data class BrowserScreenActions(
      * Callback invoked when clear all history.
      */
     public val onClearAllHistory: () -> Unit = {},
+    /**
+     * Callback invoked when exporting history as JSON. Null keeps the action hidden.
+     */
+    public val onExportHistoryJsonUri: ((Uri) -> Unit)? = null,
+    /**
+     * Callback invoked when exporting history as CSV. Null keeps the action hidden.
+     */
+    public val onExportHistoryCsvUri: ((Uri) -> Unit)? = null,
     /**
      * Callback invoked when open download file.
      */
