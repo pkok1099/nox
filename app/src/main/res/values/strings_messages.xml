@@ -41,7 +41,6 @@
     <string name="msg_backup_creating">Membuat backup penuh…</string>
     <string name="msg_backup_exported">Backup penuh berhasil diekspor.</string>
     <string name="msg_backup_export_failed">Gagal mengekspor data.</string>
-    <string name="msg_backup_restoring">Memulihkan backup penuh…</string>
     <string name="msg_backup_unreadable">File backup tidak dapat dibaca.</string>
     <string name="msg_backup_invalid">File backup tidak valid.</string>
     <string name="msg_importing_passwords">Mengimpor kata sandi…</string>

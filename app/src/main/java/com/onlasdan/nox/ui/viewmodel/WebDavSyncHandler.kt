@@ -22,17 +22,64 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** A decrypted backup waiting for the user to confirm its import. */
+/**
+ * A backup waiting for the user to confirm its import. It carries the safe
+ * preview, the localized reason and the current apply state; the payload
+ * itself stays in memory and is never part of this UI model.
+ */
 public data class PendingBackupConfirmation(
     /** What the user is asked to confirm, localized for the current app language. */
     public val message: String,
-)
+    /** The safe counts, timestamps and flags of the decoded payload. */
+    public val preview: BackupPreview,
+    /** The real phase currently running, or null while waiting for the user. */
+    public val phase: BackupRestorePhase? = null,
+    /** Whether an apply is running; confirm, retry and dismiss stay disabled then. */
+    public val isApplying: Boolean = false,
+    /** A safe localized failure message left behind for retry, or null. */
+    public val errorMessage: String? = null,
+) {
+    /** Whether the user can retry the retained pending restore. */
+    public val canRetry: Boolean
+        get() = errorMessage != null
+}
 
-private data class PendingImport(
+internal data class PendingImport(
     val payload: String,
     val draft: WebDavSyncSettings,
     val encrypted: String,
+    val confirmation: PendingBackupConfirmation,
+    val decrypted: DecryptedBackup? = null,
+    val advanceBaseline: Boolean = false,
+    val firstFromWriter: Boolean = false,
 )
+
+/** Why a WebDAV download is waiting for confirmation. */
+internal enum class WebDavConfirmationReason {
+    /** Legacy envelope without identity fields. */
+    LEGACY,
+
+    /** Replay or older counter than the stored baseline. */
+    REPLAY,
+
+    /** Newer backup, still confirmed explicitly instead of auto-importing. */
+    READY,
+}
+
+/**
+ * Decides the confirmation reason for a decrypted backup. Every reason parks
+ * the backup for an explicit confirmation; a newer counter no longer imports
+ * silently, it only lets the UI use the neutral ready message.
+ */
+internal fun webDavConfirmationReason(
+    decrypted: DecryptedBackup,
+    freshness: BackupFreshness?,
+): WebDavConfirmationReason =
+    when {
+        decrypted.isLegacy -> WebDavConfirmationReason.LEGACY
+        freshness?.isReplay == true -> WebDavConfirmationReason.REPLAY
+        else -> WebDavConfirmationReason.READY
+    }
 
 private data class DownloadOutcome(
     val status: String?,
@@ -171,11 +218,11 @@ internal suspend fun exportWebDavPayload(repository: NoxRepository, draft: WebDa
  */
 internal class WebDavSyncHandler(
     private val application: Application,
-    private val repository: NoxRepository,
-    private val scope: CoroutineScope,
+    internal val repository: NoxRepository,
+    internal val scope: CoroutineScope,
     private val onToast: (String) -> Unit,
 ) {
-    private fun text(
+    internal fun text(
         @StringRes resId: Int,
         vararg args: Any,
     ): String =
@@ -186,10 +233,10 @@ internal class WebDavSyncHandler(
             args = args,
         )
 
-    private val errorStatus = WebDavErrorStatus(application = application, repository = repository)
+    internal val errorStatus = WebDavErrorStatus(application = application, repository = repository)
 
     /** Localizes the import counts into the WebDAV sync result message. */
-    private fun backupSummary(counts: BackupImportCounts): String =
+    internal fun backupSummary(counts: BackupImportCounts): String =
         formatBackupImportSummary(
             counts = counts,
             resources =
@@ -205,12 +252,14 @@ internal class WebDavSyncHandler(
      */
     public val isSyncingWebDav: StateFlow<Boolean> = _isSyncingWebDav.asStateFlow()
 
-    private val _pendingConfirmation = MutableStateFlow<PendingBackupConfirmation?>(null)
+    internal val pendingConfirmationState = MutableStateFlow<PendingBackupConfirmation?>(null)
 
     /** The decrypted backup awaiting import confirmation, if any. */
-    public val pendingConfirmation: StateFlow<PendingBackupConfirmation?> = _pendingConfirmation.asStateFlow()
+    public val pendingConfirmation: StateFlow<PendingBackupConfirmation?> = pendingConfirmationState.asStateFlow()
 
-    private var pendingImport: PendingImport? = null
+    internal val pendingGate = BackupRestoreGate<PendingImport>()
+
+    private val pendingOps = WebDavPendingImportOps(this)
 
     /**
      * Encrypts a WebDAV password, or null when encryption failed.
@@ -234,7 +283,7 @@ internal class WebDavSyncHandler(
      * @param status the sync status message.
      * @param now the sync timestamp.
      */
-    private suspend fun persistWebDavSyncStatus(
+    internal suspend fun persistWebDavSyncStatus(
         draft: WebDavSyncSettings,
         encrypted: String,
         status: String,
@@ -332,7 +381,7 @@ internal class WebDavSyncHandler(
                 }
 
                 EnvelopeClass.NOT_ENVELOPE -> {
-                    importPlaintextBackup(raw, draft)
+                    pendingOps.importPlaintextBackup(raw, draft, encrypted)
                 }
 
                 EnvelopeClass.ENVELOPE -> {
@@ -340,19 +389,6 @@ internal class WebDavSyncHandler(
                 }
             }
         return DownloadOutcome(status, draft)
-    }
-
-    private suspend fun importPlaintextBackup(raw: String, draft: WebDavSyncSettings): String {
-        if (draft.encryptBackup) {
-            return errorStatus.message(R.string.msg_backup_plaintext_mismatch, "webdav_plaintext_mismatch")
-        }
-        return importFullBackup(repository, raw, draft).fold(
-            onSuccess = { backupSummary(it) },
-            onFailure = { error ->
-                errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapBackupFailure(error)))
-                text(R.string.msg_backup_invalid_format)
-            },
-        )
     }
 
     private suspend fun openEnvelopeBackup(
@@ -376,7 +412,7 @@ internal class WebDavSyncHandler(
         val decrypted =
             withContext(Dispatchers.IO) { BackupCrypto.decrypt(raw, passphrase) }
         return decrypted.fold(
-            onSuccess = { handleDecryptedBackup(it, draft, encrypted) },
+            onSuccess = { pendingOps.handleDecryptedBackup(it, draft, encrypted) },
             onFailure = { error ->
                 DownloadOutcome(errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error))), draft)
             },
@@ -384,99 +420,30 @@ internal class WebDavSyncHandler(
     }
 
     /**
-     * Imports a decrypted backup, or parks it for confirmation when it is a
-     * legacy envelope or not newer than the last restore/upload from its
-     * writer. The freshness record is advanced only after the import actually
-     * succeeds, so a broken payload cannot poison the baseline.
+     * Applies the parked WebDAV backup after explicit confirmation. The
+     * pending payload is kept until the import succeeds so a failed attempt
+     * can be retried with the same in-memory payload and the importer's dedupe
+     * keys; a failure is never reported as success and the pending UI stays.
      */
-    private suspend fun handleDecryptedBackup(
-        decrypted: DecryptedBackup,
-        draft: WebDavSyncSettings,
-        encrypted: String,
-    ): DownloadOutcome {
-        if (decrypted.isLegacy) {
-            parkPendingImport(
-                decrypted.payload,
-                draft,
-                encrypted,
-                text(R.string.msg_backup_legacy_confirm),
-            )
-            return DownloadOutcome(null, draft)
-        }
-        val freshness = evaluateBackupFreshness(draft, decrypted)
-        if (freshness.isReplay) {
-            parkPendingImport(
-                decrypted.payload,
-                draft,
-                encrypted,
-                text(
-                    R.string.msg_backup_not_newer_confirm,
-                    decrypted.createdAt,
-                    decrypted.counter,
-                    freshness.baseline,
-                ),
-            )
-            return DownloadOutcome(null, draft)
-        }
-        val importResult = importFullBackup(repository, decrypted.payload, draft)
-        return importResult.fold(
-            onSuccess = { counts ->
-                val status = backupSummary(counts)
-                val updatedDraft = draftAfterBackupImport(draft, decrypted, imported = true)
-                val notedStatus =
-                    if (freshness.isFirstFromWriter) {
-                        text(R.string.msg_backup_first_from_writer, status)
-                    } else {
-                        status
-                    }
-                DownloadOutcome(notedStatus, updatedDraft)
-            },
-            onFailure = { error ->
-                errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapBackupFailure(error)))
-                DownloadOutcome(
-                    text(R.string.msg_backup_invalid_format),
-                    draftAfterBackupImport(draft, decrypted, imported = false),
-                )
-            },
-        )
-    }
-
-    private fun parkPendingImport(
-        payload: String,
-        draft: WebDavSyncSettings,
-        encrypted: String,
-        message: String,
-    ) {
-        pendingImport = PendingImport(payload, draft, encrypted)
-        _pendingConfirmation.value = PendingBackupConfirmation(message)
-    }
-
-    /** Imports the decrypted backup the user just confirmed. */
     public fun confirmPendingImport() {
-        val pending = pendingImport ?: return
-        pendingImport = null
-        _pendingConfirmation.value = null
-        scope.launch {
-            val status =
-                importFullBackup(repository, pending.payload, pending.draft).fold(
-                    onSuccess = { backupSummary(it) },
-                    onFailure = { error ->
-                        errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapBackupFailure(error)))
-                        text(R.string.msg_backup_invalid_format)
-                    },
-                )
-            persistWebDavSyncStatus(pending.draft, pending.encrypted, status)
-        }
+        pendingOps.applyPendingImport()
     }
 
-    /** Drops the decrypted backup the user declined to import. */
+    /**
+     * Retries the parked WebDAV backup after a failed apply. It uses the same
+     * in-flight guard and dedupe-backed importer as confirm, so a retry cannot
+     * double-import and never reads the source again.
+     */
+    public fun retryPendingImport() {
+        confirmPendingImport()
+    }
+
+    /**
+     * Drops the parked WebDAV backup without applying anything and clears the
+     * in-memory payload. A dismiss while an apply is running is ignored.
+     */
     public fun dismissPendingImport() {
-        val pending = pendingImport ?: return
-        pendingImport = null
-        _pendingConfirmation.value = null
-        scope.launch {
-            persistWebDavSyncStatus(pending.draft, pending.encrypted, text(R.string.msg_backup_import_cancelled))
-        }
+        pendingOps.discardPendingImport()
     }
 
     private suspend fun downloadWebDavBackup(
@@ -523,6 +490,213 @@ internal class WebDavSyncHandler(
             }
         }
     }
+}
+
+/** Pending WebDAV import operations kept out of the sync handler's body. */
+private class WebDavPendingImportOps(private val handler: WebDavSyncHandler) {
+    /**
+     * Parks a plaintext WebDAV backup for explicit confirmation instead of
+     * importing it as soon as it was downloaded. The preview is built from the
+     * payload only; plaintext has no envelope device or creation timestamp.
+     */
+    suspend fun importPlaintextBackup(
+        raw: String,
+        draft: WebDavSyncSettings,
+        encrypted: String,
+    ): String? {
+        if (draft.encryptBackup) {
+            return handler.errorStatus.message(R.string.msg_backup_plaintext_mismatch, "webdav_plaintext_mismatch")
+        }
+        val preview =
+            handler.previewOrNull(backupPreviewFromJson(raw = raw))
+                ?: return handler.text(R.string.msg_backup_invalid_format)
+        val pending =
+            PendingImport(
+                payload = raw,
+                draft = draft,
+                encrypted = encrypted,
+                confirmation =
+                    PendingBackupConfirmation(
+                        message = handler.text(R.string.msg_backup_ready_confirm),
+                        preview = preview,
+                    ),
+            )
+        return if (parkPendingImport(pending)) {
+            null
+        } else {
+            handler.errorStatus.message(R.string.msg_backup_invalid_format, "webdav_pending_busy")
+        }
+    }
+
+    /**
+     * Parks a decrypted backup for explicit confirmation with a safe preview
+     * and the reason chosen by freshness. No downloaded backup imports itself:
+     * legacy envelopes, replays and newer counters all wait for the user.
+     */
+    suspend fun handleDecryptedBackup(
+        decrypted: DecryptedBackup,
+        draft: WebDavSyncSettings,
+        encrypted: String,
+    ): DownloadOutcome {
+        val pending =
+            decryptedPending(decrypted = decrypted, draft = draft, encrypted = encrypted)
+                ?: return DownloadOutcome(handler.text(R.string.msg_backup_invalid_format), draft)
+        return if (parkPendingImport(pending)) {
+            DownloadOutcome(null, draft)
+        } else {
+            DownloadOutcome(
+                handler.errorStatus.message(R.string.msg_backup_invalid_format, "webdav_pending_busy"),
+                draft,
+            )
+        }
+    }
+
+    /** Builds the parked import for a decrypted envelope, or null for a broken payload. */
+    private fun decryptedPending(
+        decrypted: DecryptedBackup,
+        draft: WebDavSyncSettings,
+        encrypted: String,
+    ): PendingImport? {
+        val freshness = evaluateBackupFreshness(draft, decrypted).takeUnless { decrypted.isLegacy }
+        val reason = webDavConfirmationReason(decrypted = decrypted, freshness = freshness)
+        val preview = handler.previewOrNull(backupPreviewFromEnvelope(decrypted = decrypted)) ?: return null
+        return PendingImport(
+            payload = decrypted.payload,
+            draft = draft,
+            encrypted = encrypted,
+            confirmation =
+                PendingBackupConfirmation(
+                    message = handler.confirmMessage(reason = reason, decrypted = decrypted, freshness = freshness),
+                    preview = preview,
+                ),
+            decrypted = decrypted,
+            advanceBaseline = reason == WebDavConfirmationReason.READY,
+            firstFromWriter =
+                reason == WebDavConfirmationReason.READY && freshness?.isFirstFromWriter == true,
+        )
+    }
+
+    /** Parks a payload and its confirmation UI; returns false when one is already pending. */
+    private fun parkPendingImport(pending: PendingImport): Boolean {
+        if (!handler.pendingGate.park(pending)) {
+            return false
+        }
+        handler.pendingConfirmationState.value = pending.confirmation
+        return true
+    }
+
+    /** Starts one guarded WebDAV apply and launches its completion. */
+    fun applyPendingImport() {
+        if (handler.pendingGate.isInFlight()) {
+            return
+        }
+        val pending = handler.pendingGate.beginApply() ?: return
+        handler.pendingConfirmationState.value =
+            pending.confirmation.copy(
+                isApplying = true,
+                phase = BackupRestorePhase.APPLYING,
+                errorMessage = null,
+            )
+        handler.scope.launch { finishApply(pending) }
+    }
+
+    /** Runs the importer and routes a failed attempt back to the retained pending UI. */
+    private suspend fun finishApply(pending: PendingImport) {
+        importFullBackup(handler.repository, pending.payload, pending.draft).fold(
+            onSuccess = { counts -> finishSuccess(pending = pending, counts = counts) },
+            onFailure = { error -> finishFailure(pending = pending, error = error) },
+        )
+    }
+
+    /** Advances the baseline only for a successful confirmed apply and reports real counts. */
+    private suspend fun finishSuccess(pending: PendingImport, counts: BackupImportCounts) {
+        val updatedDraft =
+            if (pending.advanceBaseline && pending.decrypted != null) {
+                draftAfterBackupImport(pending.draft, pending.decrypted, imported = true)
+            } else {
+                pending.draft
+            }
+        val summary = handler.backupSummary(counts)
+        val status =
+            if (pending.firstFromWriter) {
+                handler.text(R.string.msg_backup_first_from_writer, summary)
+            } else {
+                summary
+            }
+        handler.pendingGate.applySucceeded()
+        handler.pendingConfirmationState.value = null
+        handler.persistWebDavSyncStatus(updatedDraft, pending.encrypted, status)
+    }
+
+    /** Keeps the pending backup for retry and shows one safe localized failure. */
+    private fun finishFailure(pending: PendingImport, error: Throwable) {
+        handler.errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapBackupFailure(error)))
+        handler.pendingGate.applyFailed()
+        handler.pendingConfirmationState.value =
+            pending.confirmation.copy(
+                message = "",
+                isApplying = false,
+                phase = null,
+                errorMessage = handler.text(R.string.backup_restore_failed_retry),
+            )
+    }
+
+    /** Drops the parked WebDAV backup without applying it and clears the in-memory payload. */
+    fun discardPendingImport() {
+        if (handler.pendingGate.isInFlight()) {
+            return
+        }
+        val pending = handler.pendingGate.dismiss() ?: return
+        handler.pendingConfirmationState.value = null
+        handler.scope.launch {
+            handler.persistWebDavSyncStatus(
+                pending.draft,
+                pending.encrypted,
+                handler.text(R.string.msg_backup_import_cancelled),
+            )
+        }
+    }
+}
+
+/** Builds the localized confirmation message chosen by [reason]. */
+internal fun WebDavSyncHandler.confirmMessage(
+    reason: WebDavConfirmationReason,
+    decrypted: DecryptedBackup,
+    freshness: BackupFreshness?,
+): String =
+    when (reason) {
+        WebDavConfirmationReason.LEGACY -> {
+            text(R.string.msg_backup_legacy_confirm)
+        }
+
+        WebDavConfirmationReason.REPLAY -> {
+            replayConfirmationMessage(
+                decrypted = decrypted,
+                freshness = freshness,
+            ) { createdAt, counter, baseline ->
+                text(
+                    R.string.msg_backup_not_newer_confirm,
+                    createdAt ?: text(R.string.backup_created_at_unknown),
+                    counter,
+                    baseline,
+                )
+            }
+        }
+
+        WebDavConfirmationReason.READY -> {
+            text(R.string.msg_backup_ready_confirm)
+        }
+    }
+
+/** Records one redacted failure and returns the preview, or null when decoding failed. */
+internal fun WebDavSyncHandler.previewOrNull(result: Result<BackupPreview>): BackupPreview? {
+    val preview = result.getOrNull()
+    if (preview == null) {
+        result.exceptionOrNull()?.let { error ->
+            errorStatus.record(spec = redactBackupSpec(NoxErrorMapper.mapBackupFailure(error)))
+        }
+    }
+    return preview
 }
 
 @StringRes

@@ -87,6 +87,11 @@ public data class ExtendedFeaturesState(
      */
     val pendingBackupConfirmation: PendingBackupConfirmation? = null,
     /**
+     * The local restore awaiting import confirmation, if any. Defaults to
+     * null so older call sites never show or apply a pending restore.
+     */
+    val pendingLocalBackupConfirmation: PendingBackupConfirmation? = null,
+    /**
      * Whether it is refreshing local data.
      */
     val isRefreshingLocalData: Boolean = false,
@@ -372,6 +377,22 @@ public data class ExtendedFeaturesActions(
      * The on dismiss pending backup import of the extended features actions.
      */
     val onDismissPendingBackupImport: () -> Unit = {},
+    /**
+     * The on retry pending backup import of the extended features actions.
+     */
+    val onRetryPendingBackupImport: () -> Unit = {},
+    /**
+     * The on confirm local backup restore of the extended features actions.
+     */
+    val onConfirmLocalBackupRestore: () -> Unit = {},
+    /**
+     * The on dismiss local backup restore of the extended features actions.
+     */
+    val onDismissLocalBackupRestore: () -> Unit = {},
+    /**
+     * The on retry local backup restore of the extended features actions.
+     */
+    val onRetryLocalBackupRestore: () -> Unit = {},
     /**
      * The on export full backup of the extended features actions.
      */

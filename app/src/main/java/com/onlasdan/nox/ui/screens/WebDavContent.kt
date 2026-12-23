@@ -17,6 +17,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.PasswordCrypto
@@ -25,6 +26,8 @@ import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.data.repository.FullBackupSelection
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.ui.viewmodel.PendingBackupConfirmation
+import com.onlasdan.nox.ui.viewmodel.backupPhaseLabelRes
+import com.onlasdan.nox.ui.viewmodel.formatBackupPreviewSummary
 
 /** Arguments of [WebDavSyncScreen]. */
 internal data class WebDavSyncScreenArgs(
@@ -37,6 +40,11 @@ internal data class WebDavSyncScreenArgs(
     val pendingBackupConfirmation: PendingBackupConfirmation? = null,
     val onConfirmPendingBackupImport: () -> Unit = {},
     val onDismissPendingBackupImport: () -> Unit = {},
+    val onRetryPendingBackupImport: () -> Unit = {},
+    val pendingLocalBackupConfirmation: PendingBackupConfirmation? = null,
+    val onConfirmLocalBackupRestore: () -> Unit = {},
+    val onDismissLocalBackupRestore: () -> Unit = {},
+    val onRetryLocalBackupRestore: () -> Unit = {},
     val onExportFullDataUri: (Uri, FullBackupSelection) -> Unit,
     val onImportFullDataUri: (Uri, FullBackupSelection) -> Unit,
     val inSheet: Boolean = false,
@@ -50,21 +58,29 @@ internal fun WebDavSyncScreenImpl(args: WebDavSyncScreenArgs) {
         WebDavSyncContentArgs(
             cfg = args.settings.webDavSync,
             isSyncing = args.isSyncing,
-            actions =
-                WebDavSyncActions(
-                    onSaveWebDavConfig = args.onSaveWebDavConfig,
-                    onUploadSync = args.onUploadSync,
-                    onDownloadSync = args.onDownloadSync,
-                    onExportFullDataUri = args.onExportFullDataUri,
-                    onImportFullDataUri = args.onImportFullDataUri,
-                ),
+            actions = webDavSyncActions(args),
             chrome = WebDavSyncChrome(args.inSheet, args.onBack, args.onCloseSheet),
             pendingBackupConfirmation = args.pendingBackupConfirmation,
             onConfirmPendingBackupImport = args.onConfirmPendingBackupImport,
             onDismissPendingBackupImport = args.onDismissPendingBackupImport,
+            onRetryPendingBackupImport = args.onRetryPendingBackupImport,
+            pendingLocalBackupConfirmation = args.pendingLocalBackupConfirmation,
+            onConfirmLocalBackupRestore = args.onConfirmLocalBackupRestore,
+            onDismissLocalBackupRestore = args.onDismissLocalBackupRestore,
+            onRetryLocalBackupRestore = args.onRetryLocalBackupRestore,
         ),
     )
 }
+
+/** Builds the WebDAV form actions from the screen arguments. */
+private fun webDavSyncActions(args: WebDavSyncScreenArgs): WebDavSyncActions =
+    WebDavSyncActions(
+        onSaveWebDavConfig = args.onSaveWebDavConfig,
+        onUploadSync = args.onUploadSync,
+        onDownloadSync = args.onDownloadSync,
+        onExportFullDataUri = args.onExportFullDataUri,
+        onImportFullDataUri = args.onImportFullDataUri,
+    )
 
 /** Callbacks of the WebDAV sync screen. */
 internal data class WebDavSyncActions(
@@ -251,6 +267,11 @@ internal data class WebDavSyncContentArgs(
     val pendingBackupConfirmation: PendingBackupConfirmation? = null,
     val onConfirmPendingBackupImport: () -> Unit = {},
     val onDismissPendingBackupImport: () -> Unit = {},
+    val onRetryPendingBackupImport: () -> Unit = {},
+    val pendingLocalBackupConfirmation: PendingBackupConfirmation? = null,
+    val onConfirmLocalBackupRestore: () -> Unit = {},
+    val onDismissLocalBackupRestore: () -> Unit = {},
+    val onRetryLocalBackupRestore: () -> Unit = {},
 )
 
 /** Renders the body of the WebDAV sync screen. */
@@ -279,26 +300,76 @@ private fun WebDavSyncContent(args: WebDavSyncContentArgs) {
         WebDavSyncHeader(chrome)
         WebDavSyncColumn(form, ops)
     }
-    PendingBackupConfirmationDialog(args)
+    val localPending = args.pendingLocalBackupConfirmation
+    if (localPending != null) {
+        BackupConfirmationDialog(
+            pending = localPending,
+            actions =
+                BackupConfirmationActions(
+                    onConfirm = args.onConfirmLocalBackupRestore,
+                    onDismiss = args.onDismissLocalBackupRestore,
+                    onRetry = args.onRetryLocalBackupRestore,
+                ),
+        )
+    } else {
+        args.pendingBackupConfirmation?.let { pending ->
+            BackupConfirmationDialog(
+                pending = pending,
+                actions =
+                    BackupConfirmationActions(
+                        onConfirm = args.onConfirmPendingBackupImport,
+                        onDismiss = args.onDismissPendingBackupImport,
+                        onRetry = args.onRetryPendingBackupImport,
+                    ),
+            )
+        }
+    }
 }
 
-/** Asks the user to confirm importing a decrypted backup that needs it. */
+/** The callbacks a backup confirmation dialog can invoke. */
+private data class BackupConfirmationActions(
+    val onConfirm: () -> Unit,
+    val onDismiss: () -> Unit,
+    val onRetry: () -> Unit,
+)
+
+/** Asks the user to review the safe preview before importing a backup. */
 @Composable
-private fun PendingBackupConfirmationDialog(args: WebDavSyncContentArgs) {
-    val pending = args.pendingBackupConfirmation ?: return
+private fun BackupConfirmationDialog(pending: PendingBackupConfirmation, actions: BackupConfirmationActions) {
+    val content =
+        listOfNotNull(
+            pending.message.takeIf { it.isNotBlank() },
+            formatBackupPreviewSummary(pending.preview, LocalResources.current),
+            backupPhaseLabelRes(pending.phase)?.takeIf { pending.isApplying }?.let { stringResource(it) },
+            pending.errorMessage,
+        ).joinToString("\n\n")
     AlertDialog(
-        onDismissRequest = args.onDismissPendingBackupImport,
-        title = { Text(stringResource(R.string.data_webdav_import_confirm_title)) },
-        text = { Text(pending.message) },
-        confirmButton = {
-            TextButton(onClick = args.onConfirmPendingBackupImport) {
-                Text(stringResource(R.string.action_import))
+        onDismissRequest = {
+            if (!pending.isApplying) {
+                actions.onDismiss()
             }
         },
+        title = { Text(stringResource(R.string.backup_confirm_title)) },
+        text = { Text(content) },
+        confirmButton = { BackupConfirmationConfirmButton(pending, actions) },
         dismissButton = {
-            TextButton(onClick = args.onDismissPendingBackupImport) {
+            TextButton(onClick = actions.onDismiss, enabled = !pending.isApplying) {
                 Text(stringResource(R.string.action_cancel))
             }
         },
     )
+}
+
+/** Renders the confirm or retry button of a pending backup. */
+@Composable
+private fun BackupConfirmationConfirmButton(pending: PendingBackupConfirmation, actions: BackupConfirmationActions) {
+    if (pending.canRetry) {
+        TextButton(onClick = actions.onRetry, enabled = !pending.isApplying) {
+            Text(stringResource(R.string.downloads_action_retry))
+        }
+    } else {
+        TextButton(onClick = actions.onConfirm, enabled = !pending.isApplying) {
+            Text(stringResource(R.string.action_import))
+        }
+    }
 }
