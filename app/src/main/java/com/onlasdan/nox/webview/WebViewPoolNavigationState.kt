@@ -4,11 +4,10 @@ package com.onlasdan.nox.webview
 internal fun WebViewPoolState.beginTopLevelNavigation(
     tabId: Long,
     onceOrigin: String? = null,
-    preserveUpgrade: Boolean = false,
     targetUrl: String? = null,
 ) {
     redirectGuards.remove(tabId)
-    if (!preserveUpgrade && !keepsUpgradeProvenance(tabId, targetUrl)) {
+    if (!keepsUpgradeProvenance(tabId, targetUrl)) {
         clearUpgradeProvenance(tabId)
     }
     if (onceOrigin == null) {

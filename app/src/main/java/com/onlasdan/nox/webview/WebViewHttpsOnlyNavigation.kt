@@ -241,11 +241,11 @@ internal object WebViewHttpsOnlyNavigation {
     }
 
     private fun evaluateNow(args: PolicyNavigationBase, url: String): HttpsOnlyDecision {
-        // Reload and history stay in the same navigation chain, so an earlier
-        // HTTP->HTTPS upgrade remains the provenance of this tab.
+        // Reload and history keep an earlier upgrade only when the target still
+        // points at the same resource. A different host, port, path or query
+        // clears the recovery URL and is evaluated as a new navigation.
         args.state.beginTopLevelNavigation(
             tabId = args.tabId,
-            preserveUpgrade = true,
             targetUrl = url,
         )
         val context =

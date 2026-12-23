@@ -52,6 +52,11 @@ internal object HttpsOnlyUrlOverride {
         val redirect = args.request?.isRedirect == true
         val started =
             if (redirect) {
+                // A redirect may move the tab to another resource; only the
+                // resource that was actually upgraded keeps its recovery URL.
+                if (args.state.upgradeProvenanceFor(args.tab.id)?.matches(args.uri.toString()) == false) {
+                    args.state.clearUpgradeProvenance(args.tab.id)
+                }
                 recordRedirect(args, cleanedUri)
             } else {
                 args.state.beginTopLevelNavigation(

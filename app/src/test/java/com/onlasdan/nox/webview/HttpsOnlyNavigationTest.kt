@@ -159,7 +159,7 @@ public class HttpsOnlyNavigationTest {
         assertFalse(wiring.state.redirectGuards.containsKey(53L))
     }
 
-    /** History navigation stays in the same chain and keeps the tab's upgrade provenance. */
+    /** History navigation to the same upgraded target keeps the tab's upgrade provenance. */
     @Test
     public fun `history keeps upgrade provenance`() {
         val callbacks = RecordingHttpsOnlyCallbacks()
@@ -177,9 +177,51 @@ public class HttpsOnlyNavigationTest {
                 callbacks = callbacks,
             )
 
-        assertTrue(WebViewHttpsOnlyNavigation.history(base, "https://example.com/second"))
+        assertTrue(WebViewHttpsOnlyNavigation.history(base, "https://example.com/first"))
         assertTrue(wiring.state.upgradedTabs.contains(42L))
         assertEquals("http://example.com/first", wiring.state.upgradeProvenanceFor(42L)?.originalHttpUrl)
+    }
+
+    /** History to another host, path or port drops the tab's recovery URL. */
+    @Test
+    public fun `history to another resource clears provenance`() {
+        val targets =
+            listOf(
+                "https://other.example/first",
+                "https://example.com/other",
+                "https://example.com:8443/first",
+            )
+        targets.forEachIndexed { index, target ->
+            val callbacks = RecordingHttpsOnlyCallbacks()
+            val wiring = WebViewPoolWiring(context(), callbacks)
+            val settings = httpsOnlyTestSettings()
+            val tabId = 60L + index
+            wiring.navigation.loadUrl(tab(id = tabId), "http://example.com/first", settings)
+
+            assertTrue(WebViewHttpsOnlyNavigation.history(baseFor(wiring, tabId, callbacks), target))
+            assertFalse(wiring.state.upgradedTabs.contains(tabId))
+            assertNull(wiring.state.upgradeProvenanceFor(tabId))
+        }
+    }
+
+    /** A cleared history target is not reported as the previous upgrade failure. */
+    @Test
+    public fun `cleared history provenance reports no upgrade failure`() {
+        val callbacks = RecordingHttpsOnlyCallbacks()
+        val wiring = WebViewPoolWiring(context(), callbacks)
+        val settings = httpsOnlyTestSettings()
+        val tab = tab(id = 70L)
+        wiring.navigation.loadUrl(tab, "http://example.com/first", settings)
+        val base = baseFor(wiring, 70L, callbacks)
+
+        assertTrue(WebViewHttpsOnlyNavigation.history(base, "https://other.example/first"))
+        val client = NoxWebViewClient(tab, wiring.state, callbacks, wiring.clientHandlers, context())
+        client.onReceivedError(
+            base.webView,
+            fakeHttpsOnlyRequest("https://other.example/first", mainFrame = true),
+            null,
+        )
+        assertTrue(callbacks.upgradeFailures.isEmpty())
     }
 
     /** A one-time grant allows exactly one HTTP load and is cleared by the next top-level load. */
@@ -271,6 +313,19 @@ public class HttpsOnlyNavigationTest {
         assertFalse(wiring.state.redirectGuards.containsKey(47L))
         assertTrue(wiring.state.views.isEmpty())
     }
+
+    private fun baseFor(
+        wiring: WebViewPoolWiring,
+        tabId: Long,
+        callbacks: RecordingHttpsOnlyCallbacks,
+    ): PolicyNavigationBase =
+        PolicyNavigationBase(
+            webView = wiring.state.views.getValue(tabId),
+            tabId = tabId,
+            settings = wiring.state.currentSettings,
+            state = wiring.state,
+            callbacks = callbacks,
+        )
 
     private fun context(): Context = ApplicationProvider.getApplicationContext()
 

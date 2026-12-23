@@ -5,7 +5,9 @@ package com.onlasdan.nox.webview
  *
  * It expands every accepted form to eight 16-bit groups and then compresses the
  * longest zero run, so `[0:0:0:0:0:0:0:1]` and `[::1]` compare equal without
- * any name resolution or network access.
+ * any name resolution or network access. Zone identifiers (`%...`) are rejected
+ * because they are interface-local and not part of a stable origin; an embedded
+ * IPv4 address is only accepted in the final 32 bits, never before `::`.
  */
 internal object HttpsOnlyIpv6 {
     private const val GROUP_COUNT = 8
@@ -62,6 +64,11 @@ internal object HttpsOnlyIpv6 {
     }
 
     private fun combineSplitSections(sections: List<String>): List<Int>? {
+        // An embedded IPv4 address is only the last 32 bits of the address, so
+        // the section before `::` must not contain one (e.g. `1.2.3.4::1`).
+        if (sections[0].contains('.')) {
+            return null
+        }
         val left = parseSection(sections[0]) ?: return null
         val right = parseSection(sections[1]) ?: return null
         val missing = GROUP_COUNT - left.size - right.size
@@ -113,7 +120,9 @@ internal object HttpsOnlyIpv6 {
         if (!isLast) {
             null
         } else {
-            parseIpv4(token)?.let { listOf(it shr SHIFT_16, it and LOW_16_MASK) }
+            // The IPv4 value has its highest bit set for addresses >= 128.0.0.0,
+            // so a signed shift would sign-extend the high 16-bit group.
+            parseIpv4(token)?.let { listOf((it ushr SHIFT_16) and LOW_16_MASK, it and LOW_16_MASK) }
         }
 
     private fun parseIpv4(token: String): Int? {

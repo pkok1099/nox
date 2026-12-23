@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.onlasdan.nox.ui.state.BrowserTab
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -92,6 +93,66 @@ public class HttpsOnlyUrlOverrideTest {
             )
 
         assertTrue(handled ?: false)
+    }
+
+    /** A new top-level override to another resource drops the old upgrade provenance. */
+    @Test
+    public fun `new top level override to another resource clears provenance`() {
+        val targets =
+            listOf(
+                "https://other.example/path?q=1",
+                "https://example.com/other",
+                "https://example.com:8443/path?q=1",
+            )
+        targets.forEach { target ->
+            val scenario = OverrideScenario()
+            scenario.state.recordUpgradedNavigation(
+                TAB_ID,
+                "http://example.com/path?q=1",
+                "https://example.com/path?q=1",
+            )
+
+            assertNull(scenario.handle(target))
+            assertNull(scenario.state.upgradeProvenanceFor(TAB_ID))
+            assertFalse(scenario.state.upgradedTabs.contains(TAB_ID))
+        }
+    }
+
+    /** A redirect to another resource drops the old upgrade provenance. */
+    @Test
+    public fun `redirect to another resource clears provenance`() {
+        val targets =
+            listOf(
+                "https://other.example/path?q=1",
+                "https://example.com/other",
+                "https://example.com:8443/path?q=1",
+            )
+        targets.forEach { target ->
+            val scenario = OverrideScenario()
+            scenario.state.recordUpgradedNavigation(
+                TAB_ID,
+                "http://example.com/path?q=1",
+                "https://example.com/path?q=1",
+            )
+
+            assertNull(scenario.handle(target, redirect = true))
+            assertNull(scenario.state.upgradeProvenanceFor(TAB_ID))
+            assertFalse(scenario.state.upgradedTabs.contains(TAB_ID))
+        }
+    }
+
+    /** A redirect that stays on the upgraded target keeps the recovery URL. */
+    @Test
+    public fun `redirect to the same resource keeps provenance`() {
+        val scenario = OverrideScenario()
+        scenario.state.recordUpgradedNavigation(
+            TAB_ID,
+            "http://example.com/path?q=1",
+            "https://example.com/path?q=1",
+        )
+
+        assertNull(scenario.handle("https://example.com/path?q=1", redirect = true))
+        assertEquals("http://example.com/path?q=1", scenario.state.upgradeProvenanceFor(TAB_ID)?.originalHttpUrl)
     }
 
     private inner class OverrideScenario {
