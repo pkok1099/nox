@@ -160,6 +160,7 @@ public class BackupRestoreSummaryTest {
         val pathLike =
             listOf(
                 "/data/user/0/com.onlasdan.nox/files/backup",
+                "/data/user/0",
                 "../../secret/device",
                 "//host/share/device",
                 "C:\\Users\\secret\\device",
@@ -182,6 +183,48 @@ public class BackupRestoreSummaryTest {
         val summary = formatBackupPreviewSummary(PREVIEW.copy(deviceLabel = base64), resources(ENGLISH))
 
         assertTrue(summary.contains("Device $base64"))
+    }
+
+    /** Verifies 16-byte base64 device identifiers survive slash-looking encoded bytes. */
+    @Test
+    public fun `base64 device identifiers with slash sequences are accepted`() {
+        val labels =
+            listOf(
+                // 16-byte ID whose first base64 character is '/'.
+                "/AAAAAAAAAAAAAAAAAAAAA==",
+                // 16-byte ID whose first two base64 characters are '//'.
+                "//8AAAAAAAAAAAAAAAAAAA==",
+                // Ordinary 16-byte ID.
+                "AAECAwQFBgcICQoLDA0ODw==",
+            )
+        val idResources = resources(INDONESIAN)
+
+        labels.forEach { label ->
+            val summary = formatBackupPreviewSummary(PREVIEW.copy(deviceLabel = label), idResources)
+
+            assertTrue(label, summary.contains("Perangkat $label"))
+        }
+    }
+
+    /** Verifies base64 acceptance does not relax URL, query or secret rejection. */
+    @Test
+    public fun `base64 acceptance keeps unsafe device labels rejected`() {
+        val unsafe =
+            listOf(
+                "https://user:secret-pass@host.invalid/device?token=secret-token",
+                "device?token=secret-token",
+                "secret#token",
+            )
+        val idResources = resources(INDONESIAN)
+
+        unsafe.forEach { label ->
+            val summary = formatBackupPreviewSummary(PREVIEW.copy(deviceLabel = label), idResources)
+
+            assertFalse(label, summary.contains("Perangkat"))
+            assertFalse(label, summary.contains("secret"))
+            assertFalse(label, summary.contains("token="))
+            assertFalse(label, summary.contains("https://"))
+        }
     }
 
     private fun replayMessage(createdAt: String, resources: Resources): String =
