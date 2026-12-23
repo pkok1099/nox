@@ -82,7 +82,7 @@ internal fun webDavConfirmationReason(
     }
 
 private data class DownloadOutcome(
-    val status: String?,
+    val status: WebDavStatus?,
     val draftToPersist: WebDavSyncSettings,
 )
 
@@ -235,6 +235,16 @@ internal class WebDavSyncHandler(
 
     internal val errorStatus = WebDavErrorStatus(application = application, repository = repository)
 
+    /** Builds a structured status from a message resource that takes no format arguments. */
+    internal fun textStatus(
+        @StringRes resId: Int,
+        code: String,
+    ): WebDavStatus =
+        WebDavStatus(
+            code = code,
+            message = text(resId),
+        )
+
     /** Localizes the import counts into the WebDAV sync result message. */
     internal fun backupSummary(counts: BackupImportCounts): String =
         formatBackupImportSummary(
@@ -280,13 +290,14 @@ internal class WebDavSyncHandler(
      * @param draft the WebDAV sync settings to persist, already merged with
      * any freshness or counter update the sync produced.
      * @param encrypted the encrypted password.
-     * @param status the sync status message.
+     * @param status the structured sync status: stable code, safe numeric
+     * arguments and the legacy localized message.
      * @param now the sync timestamp.
      */
     internal suspend fun persistWebDavSyncStatus(
         draft: WebDavSyncSettings,
         encrypted: String,
-        status: String,
+        status: WebDavStatus,
         now: Long = System.currentTimeMillis(),
     ) {
         repository.updateSettings { cfg ->
@@ -295,12 +306,14 @@ internal class WebDavSyncHandler(
                     draft.copy(
                         encryptedPassword = encrypted,
                         lastSyncAt = now,
-                        lastSyncStatus = status,
+                        lastSyncStatus = status.message,
+                        lastSyncStatusCode = status.code,
+                        lastSyncStatusArgs = status.args,
                     ),
             )
         }
         _isSyncingWebDav.value = false
-        onToast(status)
+        onToast(status.message)
     }
 
     private suspend fun uploadWebDavBackup(
@@ -313,7 +326,7 @@ internal class WebDavSyncHandler(
         val now = System.currentTimeMillis()
         val sealFailure = sealed.exceptionOrNull()
         if (sealFailure != null) {
-            val status = errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(sealFailure)))
+            val status = errorStatus.status(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(sealFailure)))
             persistWebDavSyncStatus(draft, encrypted, status, now)
             return
         }
@@ -326,8 +339,16 @@ internal class WebDavSyncHandler(
             )
         val status =
             res.fold(
-                onSuccess = { text(R.string.msg_upload_success, it) },
-                onFailure = { error -> errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error))) },
+                onSuccess = { httpCode ->
+                    WebDavStatus(
+                        code = WebDavCode.UPLOAD_SUCCESS,
+                        args = listOf(httpCode.toLong()),
+                        message = text(R.string.msg_upload_success, httpCode),
+                    )
+                },
+                onFailure = { error ->
+                    errorStatus.status(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error)))
+                },
             )
         val persistedDraft =
             if (res.isSuccess) {
@@ -373,11 +394,11 @@ internal class WebDavSyncHandler(
         val status =
             when (envelopeClass) {
                 EnvelopeClass.TOO_LARGE -> {
-                    errorStatus.message(R.string.msg_backup_too_large, "webdav_too_large")
+                    errorStatus.messageStatus(R.string.msg_backup_too_large, WebDavCode.TOO_LARGE)
                 }
 
                 EnvelopeClass.UNKNOWN_VERSION -> {
-                    errorStatus.message(R.string.msg_backup_unknown_version, "webdav_unknown_version")
+                    errorStatus.messageStatus(R.string.msg_backup_unknown_version, WebDavCode.UNKNOWN_VERSION)
                 }
 
                 EnvelopeClass.NOT_ENVELOPE -> {
@@ -397,24 +418,25 @@ internal class WebDavSyncHandler(
         encrypted: String,
     ): DownloadOutcome {
         if (!draft.encryptBackup) {
-            return DownloadOutcome(
-                errorStatus.message(R.string.msg_backup_encrypted_need_enable, "webdav_encryption_required"),
-                draft,
-            )
+            val status =
+                errorStatus.messageStatus(R.string.msg_backup_encrypted_need_enable, WebDavCode.ENCRYPTION_REQUIRED)
+            return DownloadOutcome(status, draft)
         }
         val passphrase = PasswordCrypto.decrypt(draft.encryptedBackupPassphrase)
         if (passphrase.isBlank()) {
-            return DownloadOutcome(
-                errorStatus.message(R.string.msg_backup_passphrase_missing, "webdav_passphrase_missing"),
-                draft,
-            )
+            val status =
+                errorStatus.messageStatus(R.string.msg_backup_passphrase_missing, WebDavCode.PASSPHRASE_MISSING)
+            return DownloadOutcome(status, draft)
         }
         val decrypted =
             withContext(Dispatchers.IO) { BackupCrypto.decrypt(raw, passphrase) }
         return decrypted.fold(
             onSuccess = { pendingOps.handleDecryptedBackup(it, draft, encrypted) },
             onFailure = { error ->
-                DownloadOutcome(errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error))), draft)
+                DownloadOutcome(
+                    errorStatus.status(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error))),
+                    draft,
+                )
             },
         )
     }
@@ -467,7 +489,7 @@ internal class WebDavSyncHandler(
                 }
             },
             onFailure = { error ->
-                val status = errorStatus.error(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error)))
+                val status = errorStatus.status(redactBackupSpec(NoxErrorMapper.mapWebDavFailure(error)))
                 persistWebDavSyncStatus(draft, encrypted, status, now)
             },
         )
@@ -503,13 +525,16 @@ private class WebDavPendingImportOps(private val handler: WebDavSyncHandler) {
         raw: String,
         draft: WebDavSyncSettings,
         encrypted: String,
-    ): String? {
+    ): WebDavStatus? {
         if (draft.encryptBackup) {
-            return handler.errorStatus.message(R.string.msg_backup_plaintext_mismatch, "webdav_plaintext_mismatch")
+            return handler.errorStatus.messageStatus(
+                R.string.msg_backup_plaintext_mismatch,
+                WebDavCode.PLAINTEXT_MISMATCH,
+            )
         }
         val preview =
             handler.previewOrNull(backupPreviewFromJson(raw = raw))
-                ?: return handler.text(R.string.msg_backup_invalid_format)
+                ?: return handler.textStatus(R.string.msg_backup_invalid_format, WebDavCode.INVALID_FORMAT)
         val pending =
             PendingImport(
                 payload = raw,
@@ -521,11 +546,7 @@ private class WebDavPendingImportOps(private val handler: WebDavSyncHandler) {
                         preview = preview,
                     ),
             )
-        return if (parkPendingImport(pending)) {
-            null
-        } else {
-            handler.errorStatus.message(R.string.msg_backup_invalid_format, "webdav_pending_busy")
-        }
+        return parkPendingImport(pending)
     }
 
     /**
@@ -540,15 +561,11 @@ private class WebDavPendingImportOps(private val handler: WebDavSyncHandler) {
     ): DownloadOutcome {
         val pending =
             decryptedPending(decrypted = decrypted, draft = draft, encrypted = encrypted)
-                ?: return DownloadOutcome(handler.text(R.string.msg_backup_invalid_format), draft)
-        return if (parkPendingImport(pending)) {
-            DownloadOutcome(null, draft)
-        } else {
-            DownloadOutcome(
-                handler.errorStatus.message(R.string.msg_backup_invalid_format, "webdav_pending_busy"),
-                draft,
-            )
-        }
+                ?: return DownloadOutcome(
+                    handler.textStatus(R.string.msg_backup_invalid_format, WebDavCode.INVALID_FORMAT),
+                    draft,
+                )
+        return DownloadOutcome(parkPendingImport(pending), draft)
     }
 
     /** Builds the parked import for a decrypted envelope, or null for a broken payload. */
@@ -576,13 +593,16 @@ private class WebDavPendingImportOps(private val handler: WebDavSyncHandler) {
         )
     }
 
-    /** Parks a payload and its confirmation UI; returns false when one is already pending. */
-    private fun parkPendingImport(pending: PendingImport): Boolean {
+    /**
+     * Parks a payload and its confirmation UI, returning null on success or the
+     * busy status when another pending import already occupies the single slot.
+     */
+    private fun parkPendingImport(pending: PendingImport): WebDavStatus? {
         if (!handler.pendingGate.park(pending)) {
-            return false
+            return handler.errorStatus.messageStatus(R.string.msg_backup_invalid_format, WebDavCode.PENDING_BUSY)
         }
         handler.pendingConfirmationState.value = pending.confirmation
-        return true
+        return null
     }
 
     /** Starts one guarded WebDAV apply and launches its completion. */
@@ -617,12 +637,18 @@ private class WebDavPendingImportOps(private val handler: WebDavSyncHandler) {
                 pending.draft
             }
         val summary = handler.backupSummary(counts)
-        val status =
+        val message =
             if (pending.firstFromWriter) {
                 handler.text(R.string.msg_backup_first_from_writer, summary)
             } else {
                 summary
             }
+        val status =
+            webDavImportStatus(
+                counts = counts,
+                firstFromWriter = pending.firstFromWriter,
+                message = message,
+            )
         handler.pendingGate.applySucceeded()
         handler.pendingConfirmationState.value = null
         handler.persistWebDavSyncStatus(updatedDraft, pending.encrypted, status)
@@ -652,7 +678,10 @@ private class WebDavPendingImportOps(private val handler: WebDavSyncHandler) {
             handler.persistWebDavSyncStatus(
                 pending.draft,
                 pending.encrypted,
-                handler.text(R.string.msg_backup_import_cancelled),
+                WebDavStatus(
+                    code = WebDavCode.IMPORT_CANCELLED,
+                    message = handler.text(R.string.msg_backup_import_cancelled),
+                ),
             )
         }
     }

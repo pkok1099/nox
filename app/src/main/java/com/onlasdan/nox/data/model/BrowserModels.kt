@@ -644,6 +644,17 @@ public data class WebDavSyncSettings(
      * The last sync status of the web dav sync.
      */
     val lastSyncStatus: String = "Belum pernah sinkron",
+    /**
+     * The stable code of the last sync status, rendered in the active app
+     * language from this code and [lastSyncStatusArgs]. Empty for legacy
+     * settings that only carry [lastSyncStatus].
+     */
+    val lastSyncStatusCode: String = "",
+    /**
+     * The safe numeric arguments of [lastSyncStatusCode]. It never contains
+     * URLs, credentials, response bodies or exception text.
+     */
+    val lastSyncStatusArgs: List<Long> = emptyList(),
 )
 
 /**
