@@ -17,6 +17,7 @@
     <string name="https_only_blocked_redirect_loop">Too many redirects. Loading stopped.</string>
     <string name="https_only_blocked_generic">This page was not loaded because HTTPS-only is on.</string>
     <string name="https_only_blocked_title">Blocked by HTTPS-only</string>
+    <string name="https_only_upgrade_failed_title">HTTPS upgrade failed</string>
     <string name="https_only_blocked_host">Host: %1$s</string>
     <string name="https_only_action_open_once">Open once</string>
     <string name="https_only_action_allow_host">Allow HTTP for this host</string>
@@ -28,6 +29,7 @@
     <string name="https_only_indicator_http_insecure">HTTP, not encrypted</string>
     <string name="https_only_indicator_blocked">HTTP blocked</string>
     <string name="https_only_indicator_upgrade_failed">HTTPS upgrade failed</string>
+    <string name="https_only_indicator_ssl_bypass_blocked">TLS bypass disabled by HTTPS-only</string>
     <string name="https_only_indicator_ssl_bypass">TLS warnings ignored</string>
     <string name="https_only_page_info_scope">WebView only</string>
 </resources>

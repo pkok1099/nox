@@ -54,7 +54,10 @@ internal object HttpsOnlyUrlOverride {
             if (redirect) {
                 recordRedirect(args, cleanedUri)
             } else {
-                args.state.beginTopLevelNavigation(args.tab.id)
+                args.state.beginTopLevelNavigation(
+                    tabId = args.tab.id,
+                    targetUrl = args.uri.toString(),
+                )
                 true
             }
         return if (started) {
@@ -100,12 +103,7 @@ internal object HttpsOnlyUrlOverride {
             }
 
             is HttpsOnlyDecision.Allow -> {
-                if (decision.url == cleanedUrl) {
-                    args.state.setTopLevelUrl(args.tab.id, decision.url)
-                    null
-                } else {
-                    postLoad(args, decision.url)
-                }
+                allowNavigation(args, decision, cleanedUrl)
             }
 
             HttpsOnlyDecision.PassThrough -> {
@@ -114,6 +112,26 @@ internal object HttpsOnlyUrlOverride {
             }
         }
     }
+
+    private fun allowNavigation(
+        args: HttpsOnlyOverrideArgs,
+        decision: HttpsOnlyDecision.Allow,
+        cleanedUrl: String,
+    ): Boolean? =
+        if (decision.url == cleanedUrl) {
+            args.state.setTopLevelUrl(args.tab.id, decision.url)
+            null
+        } else {
+            if (args.view != null) {
+                args.state.recordUpgradedNavigation(
+                    tabId = args.tab.id,
+                    originalHttpUrl = args.uri.toString(),
+                    upgradedUrl = decision.url,
+                )
+            }
+            postLoad(args, decision.url)
+            true
+        }
 
     private fun postLoad(args: HttpsOnlyOverrideArgs, url: String): Boolean {
         val view = args.view ?: return true

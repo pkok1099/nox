@@ -19,4 +19,7 @@ internal enum class HttpsOnlyIndicatorState {
 
     /** An HTTPS page whose TLS warnings are being ignored. */
     SSL_BYPASS,
+
+    /** An HTTPS page whose TLS bypass is disabled because HTTPS-only is on. */
+    SSL_BYPASS_BLOCKED,
 }

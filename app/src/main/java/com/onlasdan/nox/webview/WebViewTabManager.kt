@@ -103,6 +103,8 @@ internal class WebViewTabManager(
         state.topLevelUrls.clear()
         state.onceOrigins.clear()
         state.redirectGuards.clear()
+        state.upgradedTabs.clear()
+        state.upgradeProvenance.clear()
         state.views.values.forEach { wv ->
             (wv.parent as? ViewGroup)?.removeView(wv)
             wv.stopLoading()

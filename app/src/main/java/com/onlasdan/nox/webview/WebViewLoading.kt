@@ -30,7 +30,11 @@ private fun applyDecision(request: PrivacyLoadRequest, decision: HttpsOnlyDecisi
 
         is HttpsOnlyDecision.Allow -> {
             if (decision.url != request.url) {
-                request.state.upgradedTabs.add(request.tabId)
+                request.state.recordUpgradedNavigation(
+                    tabId = request.tabId,
+                    originalHttpUrl = request.url,
+                    upgradedUrl = decision.url,
+                )
             }
             loadAllowed(request.webView, decision.url, request.settings)
             request.state.setTopLevelUrl(request.tabId, decision.url)

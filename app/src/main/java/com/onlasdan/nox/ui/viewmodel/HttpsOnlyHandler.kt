@@ -3,6 +3,7 @@ package com.onlasdan.nox.ui.viewmodel
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.screens.PrivacyHttpsOnlyActions
+import com.onlasdan.nox.ui.state.httpsOnlyRecoveryBlock
 import com.onlasdan.nox.webview.HttpsOnlyAllowlist
 import com.onlasdan.nox.webview.HttpsOnlyOrigins
 import kotlinx.coroutines.launch
@@ -74,7 +75,7 @@ internal class HttpsOnlyHandler(
     /** Retries the blocked URL with one ephemeral grant that is not stored anywhere. */
     public fun openBlockedOnce() {
         val tab = state.activeTab.value ?: return
-        val block = tab.httpsOnlyBlock ?: return
+        val block = tab.httpsOnlyRecoveryBlock() ?: return
         tabAddressHandler.loadUrlInTab(
             tabId = tab.id,
             url = block.url,
@@ -86,7 +87,7 @@ internal class HttpsOnlyHandler(
     /** Adds the blocked host to the allowlist after an explicit user action, then retries. */
     public fun allowBlockedHost() {
         val tab = state.activeTab.value ?: return
-        val block = tab.httpsOnlyBlock?.takeIf { it.host.isNotBlank() && it.port > 0 } ?: return
+        val block = tab.httpsOnlyRecoveryBlock()?.takeIf { it.host.isNotBlank() && it.port > 0 } ?: return
         val entry = "${block.host}:${block.port}"
         state.scope.launch {
             state.repository.updateSettings { cfg ->
@@ -110,7 +111,7 @@ internal class HttpsOnlyHandler(
     /** Turns the opt-in off after the UI confirmation and reloads the blocked URL. */
     public fun disableAndReload() {
         val tab = state.activeTab.value
-        val block = tab?.httpsOnlyBlock
+        val block = tab?.httpsOnlyRecoveryBlock()
         state.scope.launch {
             state.repository.updateSettings { cfg ->
                 cfg.copy(privacy = cfg.privacy.copy(httpsOnly = false))

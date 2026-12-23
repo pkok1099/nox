@@ -7,6 +7,7 @@ import com.onlasdan.nox.ui.error.NoxErrorArea
 import com.onlasdan.nox.ui.error.NoxErrorDiagnostics
 import com.onlasdan.nox.ui.error.UserErrorSpec
 import com.onlasdan.nox.ui.error.localized
+import com.onlasdan.nox.ui.error.redactUrlsInText
 
 /** Records WebDAV errors and resolves their localized messages. */
 internal class WebDavErrorStatus(
@@ -41,7 +42,14 @@ internal class WebDavErrorStatus(
         @StringRes messageRes: Int,
         code: String,
         technicalDetail: String = code,
-    ): String = error(UserErrorSpec(messageRes = messageRes, technicalDetail = technicalDetail, code = code))
+    ): String =
+        error(
+            UserErrorSpec(
+                messageRes = messageRes,
+                technicalDetail = redactUrlsInText(technicalDetail),
+                code = code,
+            ),
+        )
 
     /** Records [spec] without resolving its message. */
     fun record(spec: UserErrorSpec) {

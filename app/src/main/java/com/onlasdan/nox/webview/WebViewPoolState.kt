@@ -25,6 +25,7 @@ internal class WebViewPoolState {
     internal val onceOrigins = ConcurrentHashMap<Long, MutableSet<String>>()
     internal val redirectGuards = ConcurrentHashMap<Long, HttpsOnlyRedirectGuard>()
     internal val upgradedTabs: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    internal val upgradeProvenance: ConcurrentHashMap<Long, UpgradeProvenance> = ConcurrentHashMap()
 
     @Volatile
     internal var currentSettings: NoxSettings = NoxSettings()

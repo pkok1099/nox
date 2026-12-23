@@ -1,6 +1,8 @@
 package com.onlasdan.nox.webview
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,6 +27,31 @@ public class HttpsOnlyEnforcementTest {
         assertFalse(hops.accept("one-too-many"))
         val invalid = HttpsOnlyRedirectGuard()
         assertFalse(invalid.accept(""))
+    }
+
+    /** Redirect keys keep the query and normalize the canonical origin and path. */
+    @Test
+    public fun `redirect key keeps query and normalizes host`() {
+        val first = HttpsOnlyOrigins.redirectKey("https://example.com/path?x=1")
+        val second = HttpsOnlyOrigins.redirectKey("https://example.com/path?x=2")
+        val normalized = HttpsOnlyOrigins.redirectKey("https://EXAMPLE.com.:443/path?x=1")
+        assertNotEquals(first, second)
+        assertEquals(first, normalized)
+        assertNotEquals(
+            HttpsOnlyOrigins.redirectKey("https://example.com/path?x=1#a"),
+            HttpsOnlyOrigins.redirectKey("https://example.com/path?x=1#b"),
+        )
+    }
+
+    /** A same-path redirect with a different query is allowed while a repeated target is a loop. */
+    @Test
+    public fun `redirect guard distinguishes query changes from a real loop`() {
+        val guard = HttpsOnlyRedirectGuard()
+        val first = "https://example.com/path?x=1"
+        val second = "https://example.com/path?x=2"
+        assertTrue(guard.accept(first))
+        assertTrue(guard.accept(second))
+        assertFalse(guard.accept(first))
     }
 
     /** Service-worker requests block upgrade decisions and plaintext hosts not on the allowlist. */

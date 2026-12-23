@@ -76,10 +76,11 @@ public interface WebViewPageCallbacks {
     }
 
     /**
-     * Called when an HTTP to HTTPS upgrade failed its TLS check under HTTPS-only.
+     * Called when a main-frame navigation that started as an HTTP upgrade failed under HTTPS-only.
      * @param tabId the tab id.
+     * @param originalHttpUrl the original HTTP URL, kept only in memory for explicit recovery.
      */
-    public fun onHttpsOnlyUpgradeFailed(tabId: Long) {
+    public fun onHttpsOnlyUpgradeFailed(tabId: Long, originalHttpUrl: String? = null) {
     }
 }
 

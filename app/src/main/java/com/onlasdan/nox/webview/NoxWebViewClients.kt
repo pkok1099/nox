@@ -68,6 +68,18 @@ internal fun originMatchesDomain(originHost: String?, domain: String?): Boolean 
     return host == configured
 }
 
+/** Reports an upgrade failure for a failed main frame of a tab that loaded over an upgrade. */
+internal fun notifyHttpsOnlyUpgradeFailureIfNeeded(
+    state: WebViewPoolState,
+    callbacks: WebViewCallbacks,
+    tabId: Long,
+) {
+    if (!state.currentSettings.privacy.httpsOnly || !state.upgradedTabs.contains(tabId)) {
+        return
+    }
+    callbacks.onHttpsOnlyUpgradeFailed(tabId, state.upgradeProvenanceFor(tabId)?.originalHttpUrl)
+}
+
 /** Returns whether [raw] is a concrete host rather than a missing/opaque value. */
 private fun isUsableHost(raw: String?): Boolean {
     val host = raw?.trim().orEmpty()
@@ -338,6 +350,7 @@ internal class NoxWebViewClient(
         error: WebResourceError?,
     ) {
         if (request?.isForMainFrame == true) {
+            notifyHttpsOnlyUpgradeFailureIfNeeded(state, callbacks, tab.id)
             val spec = NoxPageErrorMapper.mapWebViewError(error?.errorCode ?: 0, error?.description?.toString())
             NoxErrorDiagnostics.record(area = NoxErrorArea.PAGE_LOAD, spec = spec)
             callbacks.onPageError(
@@ -358,9 +371,7 @@ internal class NoxWebViewClient(
             handler?.proceed()
         } else {
             handler?.cancel()
-            if (state.upgradedTabs.contains(tab.id)) {
-                callbacks.onHttpsOnlyUpgradeFailed(tab.id)
-            }
+            notifyHttpsOnlyUpgradeFailureIfNeeded(state, callbacks, tab.id)
             val spec = NoxPageErrorMapper.mapSslError(error?.primaryError, error?.url)
             NoxErrorDiagnostics.record(area = NoxErrorArea.PAGE_SSL, spec = spec)
             callbacks.onPageError(

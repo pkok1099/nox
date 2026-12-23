@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.state.HttpsOnlyPageBlock
 import com.onlasdan.nox.webview.HttpsOnlyCodes
 
 /** Reload button plus the HTTPS-only recovery actions and their confirmation. */
@@ -23,7 +24,7 @@ internal fun BrowserWebViewErrorActions(args: BrowserWebViewErrorArgs) {
     var confirmDisable by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BrowserWebViewErrorRetryButton(args.onReload)
-        if (args.httpsOnlyBlock != null) {
+        if (httpsOnlyErrorShowsRecoveryActions(args)) {
             BrowserWebViewErrorBlockActions(args, onDisableRequest = { confirmDisable = true })
         }
     }
@@ -38,11 +39,23 @@ internal fun BrowserWebViewErrorActions(args: BrowserWebViewErrorArgs) {
     }
 }
 
-/** Recovery buttons specific to a blocked HTTP navigation. */
+/** Returns the honest error-card heading for an HTTPS-only block or failed upgrade. */
+internal fun httpsOnlyErrorHeadingRes(args: BrowserWebViewErrorArgs): Int =
+    when {
+        args.httpsOnlyUpgradeFailed -> R.string.https_only_upgrade_failed_title
+        args.httpsOnlyBlock != null -> R.string.https_only_blocked_title
+        else -> R.string.error_page_failed_title
+    }
+
+/** Returns whether the D5 recovery actions must be shown for this error. */
+internal fun httpsOnlyErrorShowsRecoveryActions(args: BrowserWebViewErrorArgs): Boolean =
+    args.httpsOnlyBlock != null || args.httpsOnlyUpgradeFailed
+
+/** Recovery buttons specific to a blocked HTTP navigation or a failed upgrade. */
 @Composable
 private fun BrowserWebViewErrorBlockActions(args: BrowserWebViewErrorArgs, onDisableRequest: () -> Unit) {
-    val block = args.httpsOnlyBlock ?: return
-    if (block.code == HttpsOnlyCodes.HTTP_BLOCKED && block.host.isNotBlank()) {
+    val block = args.httpsOnlyBlock
+    if (canRecoverHttpsOnlyHost(block)) {
         BrowserWebViewErrorActionButton(
             label = stringResource(R.string.https_only_action_open_once),
             onClick = args.httpsOnlyActions.onOpenOnce,
@@ -59,6 +72,12 @@ private fun BrowserWebViewErrorBlockActions(args: BrowserWebViewErrorArgs, onDis
         onClick = onDisableRequest,
         tag = "https_only_disable_button",
     )
+}
+
+/** Returns whether the block is an HTTP block with a host the user can allow or retry. */
+private fun canRecoverHttpsOnlyHost(block: HttpsOnlyPageBlock?): Boolean {
+    val httpBlock = block?.takeIf { it.code == HttpsOnlyCodes.HTTP_BLOCKED } ?: return false
+    return httpBlock.host.isNotBlank()
 }
 
 /** One text action of the error card. */

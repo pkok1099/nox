@@ -134,11 +134,14 @@ internal class PageEventsHandler(
             }
     }
 
-    override fun onHttpsOnlyUpgradeFailed(tabId: Long) {
+    override fun onHttpsOnlyUpgradeFailed(tabId: Long, originalHttpUrl: String?) {
         state.tabsMutable.value =
             state.tabsMutable.value.map { tab ->
                 if (tab.id == tabId) {
-                    tab.copy(httpsOnlyUpgradeFailed = true)
+                    tab.copy(
+                        httpsOnlyUpgradeFailed = true,
+                        httpsOnlyUpgradeFailedUrl = originalHttpUrl ?: tab.httpsOnlyUpgradeFailedUrl,
+                    )
                 } else {
                     tab
                 }

@@ -17,6 +17,7 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.webview.HttpsOnlyAllowlist
+import com.onlasdan.nox.webview.HttpsOnlyEnforcement
 
 /**
  * Computes the indicator state. It never reports HTTPS as safe while
@@ -40,10 +41,18 @@ private fun urlIndicatorState(url: String, settings: NoxSettings): HttpsOnlyIndi
     }
 
 private fun httpsState(settings: NoxSettings): HttpsOnlyIndicatorState =
-    if (settings.advanced.ignoreSslWarnings) {
-        HttpsOnlyIndicatorState.SSL_BYPASS
-    } else {
-        HttpsOnlyIndicatorState.HTTPS
+    when {
+        HttpsOnlyEnforcement.allowTlsBypass(settings) -> {
+            HttpsOnlyIndicatorState.SSL_BYPASS
+        }
+
+        settings.advanced.ignoreSslWarnings && settings.privacy.httpsOnly -> {
+            HttpsOnlyIndicatorState.SSL_BYPASS_BLOCKED
+        }
+
+        else -> {
+            HttpsOnlyIndicatorState.HTTPS
+        }
     }
 
 private fun httpState(url: String, settings: NoxSettings): HttpsOnlyIndicatorState =
@@ -68,22 +77,29 @@ internal fun HttpsOnlyIndicatorIcon(activeTab: BrowserTab, settings: NoxSettings
 private fun indicatorIcon(state: HttpsOnlyIndicatorState) =
     when (state) {
         HttpsOnlyIndicatorState.HTTPS -> Icons.Outlined.Lock
-        HttpsOnlyIndicatorState.HTTP_ALLOWLISTED -> Icons.Outlined.LockOpen
-        HttpsOnlyIndicatorState.HTTP_INSECURE -> Icons.Outlined.LockOpen
+
+        HttpsOnlyIndicatorState.HTTP_ALLOWLISTED, HttpsOnlyIndicatorState.HTTP_INSECURE -> Icons.Outlined.LockOpen
+
         HttpsOnlyIndicatorState.BLOCKED -> Icons.Outlined.Block
-        HttpsOnlyIndicatorState.UPGRADE_FAILED -> Icons.Outlined.Warning
-        HttpsOnlyIndicatorState.SSL_BYPASS -> Icons.Outlined.Warning
+
+        HttpsOnlyIndicatorState.UPGRADE_FAILED,
+        HttpsOnlyIndicatorState.SSL_BYPASS,
+        HttpsOnlyIndicatorState.SSL_BYPASS_BLOCKED,
+        -> Icons.Outlined.Warning
     }
 
-private fun indicatorDescription(state: HttpsOnlyIndicatorState): Int =
-    when (state) {
-        HttpsOnlyIndicatorState.HTTPS -> R.string.https_only_indicator_https
-        HttpsOnlyIndicatorState.HTTP_ALLOWLISTED -> R.string.https_only_indicator_http_allowlisted
-        HttpsOnlyIndicatorState.HTTP_INSECURE -> R.string.https_only_indicator_http_insecure
-        HttpsOnlyIndicatorState.BLOCKED -> R.string.https_only_indicator_blocked
-        HttpsOnlyIndicatorState.UPGRADE_FAILED -> R.string.https_only_indicator_upgrade_failed
-        HttpsOnlyIndicatorState.SSL_BYPASS -> R.string.https_only_indicator_ssl_bypass
-    }
+private val INDICATOR_DESCRIPTIONS: Map<HttpsOnlyIndicatorState, Int> =
+    mapOf(
+        HttpsOnlyIndicatorState.HTTPS to R.string.https_only_indicator_https,
+        HttpsOnlyIndicatorState.HTTP_ALLOWLISTED to R.string.https_only_indicator_http_allowlisted,
+        HttpsOnlyIndicatorState.HTTP_INSECURE to R.string.https_only_indicator_http_insecure,
+        HttpsOnlyIndicatorState.BLOCKED to R.string.https_only_indicator_blocked,
+        HttpsOnlyIndicatorState.UPGRADE_FAILED to R.string.https_only_indicator_upgrade_failed,
+        HttpsOnlyIndicatorState.SSL_BYPASS to R.string.https_only_indicator_ssl_bypass,
+        HttpsOnlyIndicatorState.SSL_BYPASS_BLOCKED to R.string.https_only_indicator_ssl_bypass_blocked,
+    )
+
+private fun indicatorDescription(state: HttpsOnlyIndicatorState): Int = INDICATOR_DESCRIPTIONS.getValue(state)
 
 private const val HTTP_PREFIX = "http://"
 private const val HTTPS_PREFIX = "https://"

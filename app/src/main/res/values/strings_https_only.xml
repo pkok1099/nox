@@ -17,6 +17,7 @@
     <string name="https_only_blocked_redirect_loop">Terlalu banyak pengalihan. Pemuatan dihentikan.</string>
     <string name="https_only_blocked_generic">Halaman ini tidak dimuat karena Hanya HTTPS aktif.</string>
     <string name="https_only_blocked_title">Diblokir oleh Hanya HTTPS</string>
+    <string name="https_only_upgrade_failed_title">Upgrade HTTPS gagal</string>
     <string name="https_only_blocked_host">Host: %1$s</string>
     <string name="https_only_action_open_once">Buka sekali</string>
     <string name="https_only_action_allow_host">Izinkan HTTP untuk host ini</string>
@@ -28,6 +29,7 @@
     <string name="https_only_indicator_http_insecure">HTTP, tidak terenkripsi</string>
     <string name="https_only_indicator_blocked">HTTP diblokir</string>
     <string name="https_only_indicator_upgrade_failed">Upgrade HTTPS gagal</string>
+    <string name="https_only_indicator_ssl_bypass_blocked">Bypass TLS dimatikan oleh Hanya HTTPS</string>
     <string name="https_only_indicator_ssl_bypass">Peringatan TLS diabaikan</string>
     <string name="https_only_page_info_scope">Hanya WebView</string>
 </resources>

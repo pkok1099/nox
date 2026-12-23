@@ -1,6 +1,8 @@
 package com.onlasdan.nox.ui.state
 
 import com.onlasdan.nox.R
+import com.onlasdan.nox.webview.HttpsOnlyCodes
+import com.onlasdan.nox.webview.HttpsOnlyOrigins
 import kotlinx.serialization.Serializable
 
 private const val DEFAULT_PROGRESS = 100
@@ -525,9 +527,13 @@ public data class BrowserTab(
      */
     val httpsOnlyBlock: HttpsOnlyPageBlock? = null,
     /**
-     * Whether an HTTP to HTTPS upgrade of this tab failed its TLS check.
+     * Whether an HTTP to HTTPS upgrade of this tab failed.
      */
     val httpsOnlyUpgradeFailed: Boolean = false,
+    /**
+     * The original HTTP URL of a failed upgrade, kept only in memory for explicit recovery.
+     */
+    val httpsOnlyUpgradeFailedUrl: String? = null,
 )
 
 /**
@@ -582,7 +588,28 @@ public fun BrowserTab.withHttpsOnlyBlock(message: String, block: HttpsOnlyPageBl
         errorDetail = block.code,
         httpsOnlyBlock = block,
         httpsOnlyUpgradeFailed = false,
+        httpsOnlyUpgradeFailedUrl = null,
     )
+
+/**
+ * Returns the recovery metadata of this tab: the blocked navigation or the
+ * original HTTP URL of a failed upgrade, whichever applies.
+ */
+internal fun BrowserTab.httpsOnlyRecoveryBlock(): HttpsOnlyPageBlock? = httpsOnlyBlock ?: failedUpgradeRecovery()
+
+private fun BrowserTab.failedUpgradeRecovery(): HttpsOnlyPageBlock? =
+    httpsOnlyUpgradeFailedUrl
+        ?.takeIf { httpsOnlyUpgradeFailed && it.isNotBlank() }
+        ?.let { url ->
+            HttpsOnlyOrigins.httpOrigin(url)?.let { origin ->
+                HttpsOnlyPageBlock(
+                    code = HttpsOnlyCodes.HTTP_BLOCKED,
+                    url = url,
+                    host = origin.host,
+                    port = origin.port,
+                )
+            }
+        }
 
 /**
  * Returns this tab with its page error message and technical detail cleared.
@@ -593,6 +620,7 @@ public fun BrowserTab.clearPageError(): BrowserTab =
         errorDetail = null,
         httpsOnlyBlock = null,
         httpsOnlyUpgradeFailed = false,
+        httpsOnlyUpgradeFailedUrl = null,
     )
 
 /**
@@ -1181,6 +1209,10 @@ public sealed interface NoxSheet {
          * Whether TLS warnings are being ignored for this HTTPS page.
          */
         val sslBypass: Boolean = false,
+        /**
+         * Whether the TLS bypass is disabled because HTTPS-only is on.
+         */
+        val sslBypassBlocked: Boolean = false,
         /**
          * Whether the current tab was blocked by HTTPS-only.
          */

@@ -6,7 +6,7 @@ public data class NoxErrorDiagnosticEntry(
     public val area: NoxErrorArea,
     /** The stable diagnostic category. */
     public val code: String,
-    /** The original technical detail. */
+    /** The redacted technical detail. */
     public val detail: String,
     /** When the error was recorded, in epoch milliseconds. */
     public val timestamp: Long,
@@ -29,7 +29,7 @@ public object NoxErrorDiagnostics {
      * Records one error detail, dropping the oldest entry when the buffer is full.
      * @param area the feature area.
      * @param code the stable diagnostic category.
-     * @param detail the original technical detail.
+     * @param detail the technical detail; HTTP(S) URLs are redacted.
      * @param timestamp the record time, in epoch milliseconds.
      */
     public fun record(
@@ -46,7 +46,7 @@ public object NoxErrorDiagnostics {
                 NoxErrorDiagnosticEntry(
                     area = area,
                     code = code,
-                    detail = detail.orEmpty(),
+                    detail = redactHttpUrlsInText(detail.orEmpty()),
                     timestamp = timestamp,
                 ),
             )

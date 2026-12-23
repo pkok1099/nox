@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.HttpsOnlyPageBlock
+import com.onlasdan.nox.ui.state.httpsOnlyRecoveryBlock
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 
 /**
@@ -50,8 +51,10 @@ internal data class BrowserWebViewErrorArgs(
     val onReload: () -> Unit,
     /** The redacted technical detail, if available. */
     val errorDetail: String? = null,
-    /** The HTTPS-only block, when the error came from that policy. */
+    /** The HTTPS-only block or failed-upgrade recovery target, when the error came from that policy. */
     val httpsOnlyBlock: HttpsOnlyPageBlock? = null,
+    /** Whether an HTTP to HTTPS upgrade of the tab failed. */
+    val httpsOnlyUpgradeFailed: Boolean = false,
     /** The HTTPS-only recovery callbacks. */
     val httpsOnlyActions: BrowserWebViewErrorHttpsOnlyActions = BrowserWebViewErrorHttpsOnlyActions(),
 )
@@ -102,12 +105,7 @@ internal fun BrowserWebViewErrorContent(args: BrowserWebViewErrorArgs) {
 @Composable
 private fun BrowserWebViewErrorHeading(args: BrowserWebViewErrorArgs) {
     Text(
-        text =
-            if (args.httpsOnlyBlock != null) {
-                stringResource(R.string.https_only_blocked_title)
-            } else {
-                stringResource(R.string.error_page_failed_title)
-            },
+        text = stringResource(httpsOnlyErrorHeadingRes(args)),
         style = MaterialTheme.typography.titleMedium,
         color = LocalNoxColors.current.ink,
     )
@@ -169,7 +167,8 @@ private fun errorArgs(scope: BrowserWebViewScope, actions: BrowserScreenActions)
         errorMessage = scope.activeTab.errorMessage.orEmpty(),
         onReload = actions.onReload,
         errorDetail = scope.activeTab.errorDetail,
-        httpsOnlyBlock = scope.activeTab.httpsOnlyBlock,
+        httpsOnlyBlock = scope.activeTab.httpsOnlyRecoveryBlock(),
+        httpsOnlyUpgradeFailed = scope.activeTab.httpsOnlyUpgradeFailed,
         httpsOnlyActions =
             BrowserWebViewErrorHttpsOnlyActions(
                 onOpenOnce = actions.onOpenBlockedOnce,

@@ -36,10 +36,12 @@ internal object HttpsOnlyOrigins {
         return "https://$authority${parsed.rawPath}$query$fragment"
     }
 
-    /** Returns a redirect-loop key without query, fragment or userinfo. */
+    /** Returns a redirect-loop key with the canonical origin, path, query and fragment. */
     internal fun redirectKey(url: String): String? {
         val parsed = HttpsOnlyUrlParser.parse(url) ?: return null
-        return "${parsed.scheme}://${hostForUrl(parsed)}:${parsed.port}${parsed.rawPath}"
+        val query = parsed.rawQuery?.let { "?$it" }.orEmpty()
+        val fragment = parsed.rawFragment?.let { "#$it" }.orEmpty()
+        return "${parsed.scheme}://${hostForUrl(parsed)}:${parsed.port}${parsed.rawPath}$query$fragment"
     }
 
     private fun hostForUrl(parsed: ParsedWebUrl): String =

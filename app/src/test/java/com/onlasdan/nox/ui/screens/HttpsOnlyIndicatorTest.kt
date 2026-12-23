@@ -5,7 +5,9 @@ import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.PrivacySettings
 import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.HttpsOnlyPageBlock
+import com.onlasdan.nox.ui.state.httpsOnlyRecoveryBlock
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -65,6 +67,38 @@ public class HttpsOnlyIndicatorTest {
             HttpsOnlyIndicatorState.SSL_BYPASS,
             httpsOnlyIndicatorState(tab("https://site.example/"), settings),
         )
+    }
+
+    /** HTTPS-only overrides the global TLS bypass, so the indicator must not call it active. */
+    @Test
+    public fun `tls bypass disabled by https only is called out honestly`() {
+        val settings =
+            NoxSettings(
+                privacy = PrivacySettings(httpsOnly = true),
+                advanced = AdvancedSettings(ignoreSslWarnings = true),
+            )
+        assertEquals(
+            HttpsOnlyIndicatorState.SSL_BYPASS_BLOCKED,
+            httpsOnlyIndicatorState(tab("https://site.example/"), settings),
+        )
+    }
+
+    /** A failed upgrade exposes its original HTTP target for the D5 recovery actions. */
+    @Test
+    public fun `failed upgrade exposes the original http recovery target`() {
+        val failed =
+            tab("https://site.example/").copy(
+                httpsOnlyUpgradeFailed = true,
+                httpsOnlyUpgradeFailedUrl = "http://site.example/path?q=1",
+            )
+
+        val recovery = failed.httpsOnlyRecoveryBlock()
+
+        assertNotNull(recovery)
+        assertEquals("http://site.example/path?q=1", recovery?.url)
+        assertEquals("site.example", recovery?.host)
+        assertEquals(80, recovery?.port)
+        assertEquals(HttpsOnlyIndicatorState.UPGRADE_FAILED, httpsOnlyIndicatorState(failed, NoxSettings()))
     }
 
     /** Non-web pages do not claim a connection state. */
