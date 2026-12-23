@@ -2,6 +2,8 @@ package com.onlasdan.nox.ui.viewmodel
 
 import android.content.res.Resources
 import androidx.test.core.app.ApplicationProvider
+import com.onlasdan.nox.R
+import com.onlasdan.nox.data.local.DecryptedBackup
 import com.onlasdan.nox.i18n.AppLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -114,6 +116,102 @@ public class BackupRestoreSummaryTest {
         assertTrue(english.contains("Version 2"))
         assertFalse(english.contains("Versi 2"))
     }
+
+    /** Verifies the replay dialog replaces unsafe envelope timestamps with a localized label. */
+    @Test
+    public fun `replay message replaces unsafe creation timestamps`() {
+        val idResources = resources(INDONESIAN)
+        val unknown = idResources.getString(R.string.backup_created_at_unknown)
+        val unsafeTimestamps =
+            listOf(
+                "https://user:secret-pass@host.invalid/path?token=secret-token",
+                "/private/secret/path",
+                "../../secret",
+                "token=secret-token",
+                "2026-01-02T03:04:05Z/../secret",
+                "...",
+            )
+
+        unsafeTimestamps.forEach { createdAt ->
+            val message = replayMessage(createdAt = createdAt, resources = idResources)
+
+            assertFalse(createdAt, message.contains("secret"))
+            assertFalse(createdAt, message.contains("https://"))
+            assertFalse(createdAt, message.contains("/private"))
+            assertTrue(createdAt, message.contains("counter 7/7"))
+            assertTrue(createdAt, message.contains(unknown))
+        }
+    }
+
+    /** Verifies a valid envelope creation timestamp is still shown safely in the replay dialog. */
+    @Test
+    public fun `replay message shows a valid creation timestamp safely`() {
+        val idResources = resources(INDONESIAN)
+        val message = replayMessage(createdAt = CREATED_AT, resources = idResources)
+
+        assertTrue(message.contains("dibuat $CREATED_AT"))
+        assertTrue(message.contains("counter 7/7"))
+        assertFalse(message.contains(idResources.getString(R.string.backup_created_at_unknown)))
+    }
+
+    /** Verifies path-like device labels are dropped while opaque base64 identifiers remain. */
+    @Test
+    public fun `path-like device labels are omitted while base64 identifiers remain`() {
+        val pathLike =
+            listOf(
+                "/data/user/0/com.onlasdan.nox/files/backup",
+                "../../secret/device",
+                "//host/share/device",
+                "C:\\Users\\secret\\device",
+                "device/../../../secret",
+                ".hidden-device",
+                "trailing/",
+            )
+        val idResources = resources(INDONESIAN)
+
+        pathLike.forEach { label ->
+            val summary = formatBackupPreviewSummary(PREVIEW.copy(deviceLabel = label), idResources)
+
+            assertFalse(label, summary.contains("Perangkat"))
+            assertFalse(label, summary.contains("secret"))
+            assertFalse(label, summary.contains("host/share"))
+            assertFalse(label, summary.contains("hidden-device"))
+        }
+
+        val base64 = "QWxpY2UvQm9i+ZGVm="
+        val summary = formatBackupPreviewSummary(PREVIEW.copy(deviceLabel = base64), resources(ENGLISH))
+
+        assertTrue(summary.contains("Device $base64"))
+    }
+
+    private fun replayMessage(createdAt: String, resources: Resources): String =
+        replayConfirmationMessage(
+            decrypted = decrypted(createdAt = createdAt),
+            freshness =
+                BackupFreshness(
+                    stored = 7L,
+                    baseline = 7L,
+                    isReplay = true,
+                    isFirstFromWriter = false,
+                ),
+            text = { safeCreatedAt, counter, baseline ->
+                resources.getString(
+                    R.string.msg_backup_not_newer_confirm,
+                    safeCreatedAt ?: resources.getString(R.string.backup_created_at_unknown),
+                    counter,
+                    baseline,
+                )
+            },
+        )
+
+    private fun decrypted(createdAt: String): DecryptedBackup =
+        DecryptedBackup(
+            payload = "{}",
+            isLegacy = false,
+            deviceId = DEVICE_LABEL,
+            counter = 7L,
+            createdAt = createdAt,
+        )
 
     /** Verifies secret payload values never reach the summary in either locale. */
     @Test

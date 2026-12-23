@@ -190,5 +190,4 @@
     <string name="data_webdav_show_password">Show password</string>
     <string name="data_webdav_auto_sync_title">Auto sync</string>
     <string name="data_webdav_auto_sync_subtitle">Sync automatically once WebDAV configuration is filled in</string>
-    <string name="data_webdav_import_confirm_title">Import backup?</string>
 </resources>

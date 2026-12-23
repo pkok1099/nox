@@ -50,13 +50,13 @@
     <string name="backup_preview_version">Versi %1$d</string>
     <string name="backup_preview_exported_at">Diekspor %1$s</string>
     <string name="backup_preview_created_at">Dibuat %1$s</string>
+    <string name="backup_created_at_unknown">Waktu backup tidak diketahui</string>
     <string name="backup_preview_device">Perangkat %1$s</string>
     <string name="backup_preview_counts">Akan diimpor: %1$s.</string>
     <string name="backup_preview_settings">Pengaturan akan diimpor.</string>
     <string name="backup_preview_sensitive_warning">Backup ini memuat data sensitif. Simpan file dan passphrase dengan aman.</string>
     <string name="backup_preview_webdav_local_note">Pengaturan WebDAV di perangkat ini tidak diubah.</string>
     <string name="backup_restore_failed_retry">Pemulihan gagal. Coba lagi; item yang sudah tersimpan tidak akan diduplikasi.</string>
-    <string name="backup_action_retry">Coba lagi</string>
     <string name="backup_phase_preparing">Menyiapkan backup…</string>
     <string name="backup_phase_validating">Memvalidasi backup…</string>
     <string name="backup_phase_applying">Menerapkan backup…</string>

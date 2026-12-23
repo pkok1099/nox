@@ -41,7 +41,6 @@
     <string name="msg_backup_creating">Creating full backup…</string>
     <string name="msg_backup_exported">Full backup exported.</string>
     <string name="msg_backup_export_failed">Failed to export data.</string>
-    <string name="msg_backup_restoring">Restoring full backup…</string>
     <string name="msg_backup_unreadable">The backup file could not be read.</string>
     <string name="msg_backup_invalid">The backup file is invalid.</string>
     <string name="msg_importing_passwords">Importing passwords…</string>

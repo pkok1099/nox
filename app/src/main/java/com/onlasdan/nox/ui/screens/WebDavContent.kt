@@ -365,7 +365,7 @@ private fun BackupConfirmationDialog(pending: PendingBackupConfirmation, actions
 private fun BackupConfirmationConfirmButton(pending: PendingBackupConfirmation, actions: BackupConfirmationActions) {
     if (pending.canRetry) {
         TextButton(onClick = actions.onRetry, enabled = !pending.isApplying) {
-            Text(stringResource(R.string.backup_action_retry))
+            Text(stringResource(R.string.downloads_action_retry))
         }
     } else {
         TextButton(onClick = actions.onConfirm, enabled = !pending.isApplying) {

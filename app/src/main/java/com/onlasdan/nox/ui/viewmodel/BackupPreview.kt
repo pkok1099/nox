@@ -185,10 +185,10 @@ private fun previewMetadataLines(preview: BackupPreview, resources: Resources): 
                 formatPreviewTimestamp(epochMs = preview.exportedAt, resources = resources),
             )
     }
-    preview.createdAt?.safePreviewLabel(pattern = CREATED_AT_LABEL, maxLength = 40)?.let { createdAt ->
+    safeCreatedAtLabel(preview.createdAt)?.let { createdAt ->
         lines += resources.getString(R.string.backup_preview_created_at, createdAt)
     }
-    preview.deviceLabel?.safePreviewLabel(pattern = DEVICE_LABEL)?.let { deviceLabel ->
+    safeDeviceLabel(preview.deviceLabel)?.let { deviceLabel ->
         lines += resources.getString(R.string.backup_preview_device, deviceLabel)
     }
     return lines
@@ -208,18 +208,6 @@ private fun previewCategoryParts(preview: BackupPreview, resources: Resources): 
         plural(resources, R.plurals.backup_import_saved_pages, preview.savedPageCount),
         plural(resources, R.plurals.backup_import_search_history, preview.searchHistoryCount),
     )
-
-private val CREATED_AT_LABEL = Regex("[0-9TtZz:.+\\-]{1,40}")
-private val DEVICE_LABEL = Regex("[A-Za-z0-9._+/=\\-]{1,64}")
-
-/** Rejects URL, query, path-like, unexpected or oversized envelope labels before display. */
-private fun String.safePreviewLabel(pattern: Regex, maxLength: Int = 64): String? {
-    if (isBlank() || length > maxLength) {
-        return null
-    }
-    val unsafe = listOf("://", "?", "#", "@", "\\", "\n", "\r")
-    return takeIf { label -> pattern.matches(label) && unsafe.none { token -> label.contains(token) } }
-}
 
 /** Formats one payload timestamp with the active resource locale. */
 private fun formatPreviewTimestamp(epochMs: Long, resources: Resources): String {

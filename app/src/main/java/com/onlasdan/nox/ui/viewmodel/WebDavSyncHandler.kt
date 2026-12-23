@@ -670,12 +670,17 @@ private fun WebDavSyncHandler.confirmMessage(
         }
 
         WebDavConfirmationReason.REPLAY -> {
-            text(
-                R.string.msg_backup_not_newer_confirm,
-                decrypted.createdAt,
-                decrypted.counter,
-                freshness?.baseline ?: 0L,
-            )
+            replayConfirmationMessage(
+                decrypted = decrypted,
+                freshness = freshness,
+            ) { createdAt, counter, baseline ->
+                text(
+                    R.string.msg_backup_not_newer_confirm,
+                    createdAt ?: text(R.string.backup_created_at_unknown),
+                    counter,
+                    baseline,
+                )
+            }
         }
 
         WebDavConfirmationReason.READY -> {
