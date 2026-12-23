@@ -43,4 +43,23 @@
         <item quantity="one">%1$d search history entry</item>
         <item quantity="other">%1$d search history entries</item>
     </plurals>
+
+    <!-- F4-14a UI: pre-restore summary, real phases, and retry. -->
+    <string name="backup_confirm_title">Restore backup?</string>
+    <string name="backup_confirm_message">Review this summary before restoring. No data has been changed yet.</string>
+    <string name="backup_preview_version">Version %1$d</string>
+    <string name="backup_preview_exported_at">Exported %1$s</string>
+    <string name="backup_preview_created_at">Created %1$s</string>
+    <string name="backup_preview_device">Device %1$s</string>
+    <string name="backup_preview_counts">Will be imported: %1$s.</string>
+    <string name="backup_preview_settings">Settings will be imported.</string>
+    <string name="backup_preview_sensitive_warning">This backup contains sensitive data. Keep the file and passphrase safe.</string>
+    <string name="backup_preview_webdav_local_note">The WebDAV settings on this device are not changed.</string>
+    <string name="backup_restore_failed_retry">Restore failed. Try again; items already stored will not be duplicated.</string>
+    <string name="backup_action_retry">Try again</string>
+    <string name="backup_phase_preparing">Preparing backup…</string>
+    <string name="backup_phase_validating">Validating backup…</string>
+    <string name="backup_phase_applying">Applying backup…</string>
+    <string name="backup_phase_refreshing">Refreshing data…</string>
+    <string name="msg_backup_ready_confirm">Download complete. Review the summary before restoring.</string>
 </resources>

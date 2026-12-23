@@ -25,25 +25,32 @@ internal fun SavedPagesDestination(viewModel: BrowserViewModel, navController: N
     )
 }
 
+private val BrowserViewModel.backup
+    get() = backupHandler
+
 @Composable
 internal fun WebDavSyncDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val isSyncingWebDav by viewModel.webDavSyncHandler.isSyncingWebDav.collectAsStateWithLifecycle()
     val pendingBackupConfirmation by viewModel.webDavSyncHandler.pendingConfirmation.collectAsStateWithLifecycle()
-    val effectiveSettings = collectEffectiveSettings(viewModel)
+    val localPending by viewModel.backup.localPendingConfirmation.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val backupHandler = viewModel.backupHandler
     com.onlasdan.nox.ui.screens.WebDavSyncScreen(
-        settings = effectiveSettings,
+        settings = collectEffectiveSettings(viewModel),
         isSyncing = isSyncingWebDav,
         onBack = { navController.popBackStack() },
-        onSaveWebDavConfig = backupHandler::saveWebDavConfig,
+        onSaveWebDavConfig = viewModel.backup::saveWebDavConfig,
         onUploadSync = viewModel.webDavSyncHandler::uploadWebDavSync,
         onDownloadSync = viewModel.webDavSyncHandler::downloadWebDavSync,
         pendingBackupConfirmation = pendingBackupConfirmation,
         onConfirmPendingBackupImport = viewModel.webDavSyncHandler::confirmPendingImport,
         onDismissPendingBackupImport = viewModel.webDavSyncHandler::dismissPendingImport,
-        onExportFullDataUri = { uri, selection -> backupHandler.exportFullBackupToUri(context, uri, selection) },
-        onImportFullDataUri = { uri, selection -> backupHandler.importFullBackupFromUri(context, uri, selection) },
+        onRetryPendingBackupImport = viewModel.webDavSyncHandler::retryPendingImport,
+        pendingLocalBackupConfirmation = localPending,
+        onConfirmLocalBackupRestore = viewModel.backup.localRestore::confirm,
+        onDismissLocalBackupRestore = viewModel.backup.localRestore::dismiss,
+        onRetryLocalBackupRestore = viewModel.backup.localRestore::confirm,
+        onExportFullDataUri = { uri, selection -> viewModel.backup.exportFullBackupToUri(context, uri, selection) },
+        onImportFullDataUri = { uri, selection -> viewModel.backup.importFullBackupFromUri(context, uri, selection) },
     )
 }
 

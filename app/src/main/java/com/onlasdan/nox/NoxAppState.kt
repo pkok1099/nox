@@ -66,6 +66,7 @@ internal data class NoxAppState(
     val isUpdatingScripts: Boolean = false,
     val isSyncingWebDav: Boolean = false,
     val pendingBackupConfirmation: PendingBackupConfirmation? = null,
+    val pendingLocalBackupConfirmation: PendingBackupConfirmation? = null,
     val isRefreshingLocalData: Boolean = false,
     val globalLoadingState: GlobalLoadingState = GlobalLoadingState(),
     val isGameMode: Boolean = false,
@@ -215,6 +216,7 @@ internal fun NoxAppState.collectNoxAppStatePartD(viewModel: BrowserViewModel): N
     val pendingFileChooser by viewModel.state.pendingFileChooser.collectAsStateWithLifecycle()
     val customVideoView by viewModel.state.customVideoView.collectAsStateWithLifecycle()
     val pendingPopupRequest by viewModel.state.pendingPopupRequest.collectAsStateWithLifecycle()
+    val localPending by viewModel.backupHandler.localPendingConfirmation.collectAsStateWithLifecycle()
     return copy(
         isRefreshingLocalData = isRefreshingLocalData,
         globalLoadingState = globalLoadingState,
@@ -225,6 +227,7 @@ internal fun NoxAppState.collectNoxAppStatePartD(viewModel: BrowserViewModel): N
         pendingFileChooser = pendingFileChooser,
         customVideoView = customVideoView,
         pendingPopupRequest = pendingPopupRequest,
+        pendingLocalBackupConfirmation = localPending,
     )
 }
 
