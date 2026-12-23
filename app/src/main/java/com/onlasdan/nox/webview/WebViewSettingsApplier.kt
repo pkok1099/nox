@@ -39,6 +39,7 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
         val resolvedCacheMode = resolveCacheMode(webView.context, tab.isIncognito)
         configureWebSettings(webView, tab, settings)
         configureServiceWorkerCache(tab, resolvedCacheMode)
+        applyHttpsOnlyServiceWorkerClient(state)
         configureUserAgent(webView, tab, settings)
         configureSafeBrowsingAndBackground(webView, settings)
 
@@ -92,6 +93,11 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
         ws.setSupportMultipleWindows(true)
         ws.javaScriptCanOpenWindowsAutomatically = site.popupsMode != PERMISSION_LABEL_BLOCKED
         ws.cacheMode = resolveCacheMode(webView.context, tab.isIncognito)
+        if (settings.privacy.httpsOnly) {
+            // Never loosen mixed content while HTTPS-only is on. The default is left
+            // untouched when the setting is off, so turning it off does not change it.
+            ws.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
     }
 
     /** Applies the service-worker cache mode for a non-incognito tab. */

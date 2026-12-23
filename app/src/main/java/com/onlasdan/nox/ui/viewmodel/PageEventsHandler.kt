@@ -3,6 +3,8 @@ package com.onlasdan.nox.ui.viewmodel
 import android.graphics.Bitmap
 import com.onlasdan.nox.data.local.FaviconCache
 import com.onlasdan.nox.data.repository.UrlHelper
+import com.onlasdan.nox.ui.state.HttpsOnlyPageBlock
+import com.onlasdan.nox.ui.state.withHttpsOnlyBlock
 import com.onlasdan.nox.ui.state.withPageError
 import com.onlasdan.nox.webview.WebViewPageCallbacks
 import kotlinx.coroutines.Dispatchers
@@ -105,6 +107,38 @@ internal class PageEventsHandler(
             state.tabsMutable.value.map { tab ->
                 if (tab.id == tabId) {
                     tab.withPageError(message = message, detail = detail)
+                } else {
+                    tab
+                }
+            }
+    }
+
+    override fun onHttpsOnlyBlocked(tabId: Long, block: com.onlasdan.nox.webview.HttpsOnlyBlockedInfo) {
+        val message = state.localizedString(resId = httpsOnlyBlockMessageRes(block.code))
+        state.tabsMutable.value =
+            state.tabsMutable.value.map { tab ->
+                if (tab.id == tabId) {
+                    tab.withHttpsOnlyBlock(
+                        message = message,
+                        block =
+                            HttpsOnlyPageBlock(
+                                code = block.code,
+                                url = block.url,
+                                host = block.host,
+                                port = block.port,
+                            ),
+                    )
+                } else {
+                    tab
+                }
+            }
+    }
+
+    override fun onHttpsOnlyUpgradeFailed(tabId: Long) {
+        state.tabsMutable.value =
+            state.tabsMutable.value.map { tab ->
+                if (tab.id == tabId) {
+                    tab.copy(httpsOnlyUpgradeFailed = true)
                 } else {
                     tab
                 }

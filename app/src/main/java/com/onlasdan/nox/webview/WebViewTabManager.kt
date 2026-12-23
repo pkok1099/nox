@@ -39,10 +39,15 @@ internal class WebViewTabManager(
         val webView = factory.createWebView(tab)
         settingsApplier.applySettings(webView, tab, settings)
         state.views[tab.id] = webView
-        val shouldLoadInitialUrl = !tab.isHomepage && tab.url.isNotBlank() && tab.url != ABOUT_BLANK_URL
-        if (shouldLoadInitialUrl) {
-            loadUrlWithPrivacyHeaders(webView, tab.url, settings)
-        }
+        loadInitialTabUrlIfNeeded(
+            InitialTabUrlArgs(
+                webView = webView,
+                tab = tab,
+                settings = settings,
+                state = state,
+                callbacks = callbacks,
+            ),
+        )
         return webView
     }
 
@@ -73,6 +78,7 @@ internal class WebViewTabManager(
         callbacks.onHideCustomView(tabId)
         state.tabDomains.remove(tabId)
         state.pageBridgeTokens.remove(tabId)
+        state.clearNavigationState(tabId)
         state.views.remove(tabId)?.let { wv ->
             (wv.parent as? ViewGroup)?.removeView(wv)
             wv.stopLoading()
@@ -94,6 +100,9 @@ internal class WebViewTabManager(
         state.dohProxyServer.shutdown()
         state.tabDomains.clear()
         state.pageBridgeTokens.clear()
+        state.topLevelUrls.clear()
+        state.onceOrigins.clear()
+        state.redirectGuards.clear()
         state.views.values.forEach { wv ->
             (wv.parent as? ViewGroup)?.removeView(wv)
             wv.stopLoading()

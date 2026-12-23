@@ -22,17 +22,28 @@ internal class WebViewUrlLoadingHandler(
         view: WebView?,
         request: WebResourceRequest?,
     ): Boolean {
-        val uri = request?.url
-        val scheme = uri?.scheme?.lowercase()
-        val currentDomain = state.tabDomains[tab.id] ?: tab.domain
-        val siteCfg = state.currentSettings.effectiveSiteConfigFor(currentDomain)
-        val cleanedUri = cleanedTrackingUri(uri, scheme, siteCfg)
-        val isRedirected = isCleanedRedirect(cleanedUri, uri)
-        if (isRedirected) {
-            view?.post { view.loadUrl(cleanedUri.toString()) }
-            return true
+        val scheme = request?.url?.scheme?.lowercase()
+        val siteCfg = state.currentSettings.effectiveSiteConfigFor(state.tabDomains[tab.id] ?: tab.domain)
+        val cleanedUri = cleanedTrackingUri(request?.url, scheme, siteCfg)
+        val handled =
+            handleWebUrlLoading(
+                HttpsOnlyWebRequest(
+                    tab = tab,
+                    view = view,
+                    request = request,
+                    uri = request?.url,
+                    scheme = scheme,
+                    redirectsBlocked = isRedirectBlocked(siteCfg, request),
+                    cleanedUri = cleanedUri,
+                    state = state,
+                    callbacks = callbacks,
+                ),
+            )
+        return if (handled != null) {
+            handled
+        } else {
+            dispatchUrlLoading(UrlLoadingDecisionInputs(tab, request, request?.url, scheme, siteCfg))
         }
-        return dispatchUrlLoading(UrlLoadingDecisionInputs(tab, request, uri, scheme, siteCfg))
     }
 
     /** Dispatches a non-redirect URL loading to its scheme handler. */
@@ -73,10 +84,6 @@ internal class WebViewUrlLoadingHandler(
             null
         }
     }
-
-    /** Returns whether a cleaned URI differs from the original and must be reloaded. */
-    private fun isCleanedRedirect(cleanedUri: Uri?, uri: Uri?): Boolean =
-        cleanedUri != null && uri != null && cleanedUri.toString() != uri.toString()
 
     /** Returns whether a scheme is served by the browser itself. */
     private fun isLocalScheme(scheme: String?): Boolean =

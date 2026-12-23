@@ -3,6 +3,7 @@ package com.onlasdan.nox.ui.viewmodel
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NoxRoute
 import com.onlasdan.nox.ui.state.NoxSheet
+import com.onlasdan.nox.webview.HttpsOnlyAllowlist
 import kotlinx.coroutines.launch
 
 /**
@@ -57,15 +58,21 @@ internal class UiModeHandler(
         val overrideBlock = cfg.siteConfigOverrides[tab.domain.lowercase()]?.adBlocking
         val effectiveBlock = overrideBlock ?: (cfg.adBlockingEnabled || cfg.siteConfig.adBlocking)
         val tabBlocked = state.networkBufferHandler.tabBlockedCounts.value[tab.id] ?: 0
+        val isHttps = tab.url.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)
         sheetHandler.pushSheet(
             NoxSheet.PageInfoSheet(
                 pageTitle = tab.title,
                 url = tab.url.ifBlank { "nox://home" },
                 domain = tab.domain,
-                isHttps = tab.url.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true),
+                isHttps = isHttps,
                 blockedCount = tabBlocked,
                 sessionBlockedCount = state.blockedSessionCountMutable.value,
                 isAdBlockActive = effectiveBlock,
+                httpsOnlyEnabled = cfg.privacy.httpsOnly,
+                httpAllowlisted = HttpsOnlyAllowlist.contains(tab.url, cfg),
+                sslBypass = isHttps && cfg.advanced.ignoreSslWarnings,
+                blocked = tab.httpsOnlyBlock != null,
+                upgradeFailed = tab.httpsOnlyUpgradeFailed,
             ),
         )
     }

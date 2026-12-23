@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="https_only_title">Hanya HTTPS</string>
+    <string name="https_only_subtitle">Hanya untuk navigasi dan resource halaman WebView di perangkat ini. Unduhan dan aplikasi lain tidak tercakup. Saat nonaktif, HTTP diizinkan seperti biasa.</string>
+    <string name="https_only_allowlist_title">Host HTTP yang diizinkan</string>
+    <string name="https_only_allowlist_subtitle">Host dan port persis, hanya ditambahkan oleh Anda. Bukan wildcard; subdomain dan www dianggap terpisah.</string>
+    <string name="https_only_allowlist_empty">Belum ada host HTTP yang diizinkan.</string>
+    <string name="https_only_allowlist_add">Tambah host</string>
+    <string name="https_only_allowlist_add_title">Izinkan host HTTP</string>
+    <string name="https_only_allowlist_hint">host atau host:port</string>
+    <string name="https_only_allowlist_invalid">Masukkan host dan port persis (misalnya intranet.example:8080).</string>
+    <string name="https_only_allowlist_remove">Hapus host</string>
+    <string name="https_only_blocked_http">Halaman ini memakai HTTP dan tidak ada di daftar yang diizinkan.</string>
+    <string name="https_only_blocked_userinfo">Alamat ini memuat kredensial dan tidak dimuat.</string>
+    <string name="https_only_blocked_malformed">Alamat ini bukan alamat HTTP yang valid.</string>
+    <string name="https_only_blocked_dangerous">Jenis tautan ini tidak diizinkan.</string>
+    <string name="https_only_blocked_redirect_loop">Terlalu banyak pengalihan. Pemuatan dihentikan.</string>
+    <string name="https_only_blocked_generic">Halaman ini tidak dimuat karena Hanya HTTPS aktif.</string>
+    <string name="https_only_blocked_title">Diblokir oleh Hanya HTTPS</string>
+    <string name="https_only_blocked_host">Host: %1$s</string>
+    <string name="https_only_action_open_once">Buka sekali</string>
+    <string name="https_only_action_allow_host">Izinkan HTTP untuk host ini</string>
+    <string name="https_only_action_disable">Matikan Hanya HTTPS</string>
+    <string name="https_only_disable_title">Matikan Hanya HTTPS?</string>
+    <string name="https_only_disable_message">Halaman HTTP akan diizinkan di browser sampai Anda mengaktifkan Hanya HTTPS lagi.</string>
+    <string name="https_only_indicator_https">HTTPS</string>
+    <string name="https_only_indicator_http_allowlisted">HTTP diizinkan</string>
+    <string name="https_only_indicator_http_insecure">HTTP, tidak terenkripsi</string>
+    <string name="https_only_indicator_blocked">HTTP diblokir</string>
+    <string name="https_only_indicator_upgrade_failed">Upgrade HTTPS gagal</string>
+    <string name="https_only_indicator_ssl_bypass">Peringatan TLS diabaikan</string>
+    <string name="https_only_page_info_scope">Hanya WebView</string>
+</resources>

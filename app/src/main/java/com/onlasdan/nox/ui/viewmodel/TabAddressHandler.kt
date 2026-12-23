@@ -94,6 +94,7 @@ internal class TabAddressHandler(
         tabId: Long,
         url: String,
         fallbackTitle: String,
+        onceHttpOrigin: String? = null,
     ) {
         val dom = UrlHelper.extractDomain(url)
         var targetTab: BrowserTab? = null
@@ -106,7 +107,14 @@ internal class TabAddressHandler(
                 }
             }
         state.onPersistTabs()
-        targetTab?.let { web.getWebViewPool()?.loadUrl(it, url, web.effectiveSettings()) }
+        targetTab?.let { tab ->
+            val pool = web.getWebViewPool()
+            if (onceHttpOrigin != null) {
+                pool?.loadUrlOnce(tab, url, web.effectiveSettings())
+            } else {
+                pool?.loadUrl(tab, url, web.effectiveSettings())
+            }
+        }
     }
 
     /**

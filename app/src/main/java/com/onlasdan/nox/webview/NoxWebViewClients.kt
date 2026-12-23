@@ -99,7 +99,10 @@ internal class WebViewPermissionHandler(
         // cross-origin or opaque frame must not inherit the top-level site's
         // location grant, so a missing/opaque origin fails closed.
         val originHost = permissionOriginHost(origin)
-        if (!originMatchesDomain(originHost, currentDomain)) {
+        val originAllowed =
+            originMatchesDomain(originHost, currentDomain) &&
+                HttpsOnlyEnforcement.allowsInsecurePermissionOrigin(origin, state.currentSettings)
+        if (!originAllowed) {
             callback.invoke(origin, false, false)
             return
         }
@@ -124,8 +127,9 @@ internal class WebViewPermissionHandler(
         // The requesting origin must have a concrete host that matches the tab's
         // domain; a cross-origin or opaque frame must not inherit the top-level
         // site's camera/mic grant, so a missing/opaque host fails closed.
-        val originHost = request.origin?.host
-        if (!originMatchesDomain(originHost, currentDomain)) {
+        if (!originMatchesDomain(request.origin?.host, currentDomain) ||
+            !HttpsOnlyEnforcement.allowsInsecurePermissionOrigin(request.origin?.toString(), state.currentSettings)
+        ) {
             request.deny()
             return
         }
@@ -281,6 +285,7 @@ internal class NoxWebViewClient(
             return
         }
         val dom = UrlHelper.extractDomain(safeUrl)
+        state.setTopLevelUrl(tab.id, safeUrl)
         if (dom.isNotBlank()) {
             state.tabDomains[tab.id] = dom
             clientHandlers.pageFinishedHandler.injectCosmeticAdRules(view, dom)
@@ -349,10 +354,13 @@ internal class NoxWebViewClient(
         handler: SslErrorHandler?,
         error: SslError?,
     ) {
-        if (state.currentSettings.advanced.ignoreSslWarnings) {
+        if (HttpsOnlyEnforcement.allowTlsBypass(state.currentSettings)) {
             handler?.proceed()
         } else {
             handler?.cancel()
+            if (state.upgradedTabs.contains(tab.id)) {
+                callbacks.onHttpsOnlyUpgradeFailed(tab.id)
+            }
             val spec = NoxPageErrorMapper.mapSslError(error?.primaryError, error?.url)
             NoxErrorDiagnostics.record(area = NoxErrorArea.PAGE_SSL, spec = spec)
             callbacks.onPageError(
@@ -368,6 +376,7 @@ internal class NoxWebViewClient(
             state.views.remove(tab.id)
         }
         state.pageBridgeTokens.remove(tab.id)
+        state.clearNavigationState(tab.id)
         (view?.parent as? ViewGroup)?.removeView(view)
         try {
             view?.destroy()

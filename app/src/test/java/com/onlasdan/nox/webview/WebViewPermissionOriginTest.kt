@@ -4,6 +4,7 @@ import android.net.Uri
 import android.webkit.GeolocationPermissions
 import android.webkit.PermissionRequest
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.data.model.PrivacySettings
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.ui.state.BrowserTab
 import org.junit.Assert.assertEquals
@@ -135,7 +136,7 @@ public class WebViewPermissionOriginTest {
     }
 
     /** Builds state whose top-level site config allows every web permission. */
-    private fun stateAllowingPermissions(): WebViewPoolState =
+    private fun stateAllowingPermissions(httpsOnly: Boolean = false): WebViewPoolState =
         WebViewPoolState().apply {
             currentSettings =
                 NoxSettings(
@@ -145,8 +146,49 @@ public class WebViewPermissionOriginTest {
                             cameraAllowed = true,
                             microphoneAllowed = true,
                         ),
+                    privacy =
+                        PrivacySettings(
+                            httpsOnly = httpsOnly,
+                            httpAllowlist =
+                                if (httpsOnly) {
+                                    listOf("site.example:80")
+                                } else {
+                                    emptyList()
+                                },
+                        ),
                 )
         }
+
+    /** HTTPS-only denies insecure permission origins even when their HTTP host is allowlisted. */
+    @Test
+    public fun `https only denies insecure permission origins without auto granting`() {
+        val state = stateAllowingPermissions(httpsOnly = true)
+        val callbacks = RecordingCallbacks()
+        val handler = WebViewPermissionHandler(state, callbacks)
+        val tab = buildTab()
+        state.tabDomains[tab.id] = "site.example"
+        val resources = arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+
+        val insecureGeo = RecordingGeolocationCallback()
+        handler.handleGeolocationPrompt(tab, "http://site.example", insecureGeo)
+        assertEquals(1, insecureGeo.invocations)
+        assertEquals(false, insecureGeo.allowed)
+        assertEquals(0, callbacks.geolocationRequests)
+
+        val secureGeo = RecordingGeolocationCallback()
+        handler.handleGeolocationPrompt(tab, "https://site.example", secureGeo)
+        assertEquals(1, callbacks.geolocationRequests)
+
+        val insecure = FakePermissionRequest(Uri.parse("http://site.example"), resources)
+        handler.handlePermissionRequest(tab, insecure)
+        assertTrue(insecure.denied)
+        assertNull(insecure.granted)
+
+        val secure = FakePermissionRequest(Uri.parse("https://site.example"), resources)
+        handler.handlePermissionRequest(tab, secure)
+        assertFalse(secure.denied)
+        assertEquals(1, callbacks.webPermissionRequests)
+    }
 
     /** Builds the tab the permission handler attributes the request to. */
     private fun buildTab(): BrowserTab =

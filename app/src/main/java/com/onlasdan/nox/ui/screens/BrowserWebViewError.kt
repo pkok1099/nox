@@ -2,7 +2,6 @@ package com.onlasdan.nox.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +25,36 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.state.HttpsOnlyPageBlock
 import com.onlasdan.nox.ui.theme.LocalNoxColors
+
+/**
+ * Callbacks of the recovery actions offered for an HTTPS-only blocked page.
+ */
+internal data class BrowserWebViewErrorHttpsOnlyActions(
+    /** Opens the blocked URL once in memory. */
+    val onOpenOnce: () -> Unit = {},
+    /** Adds the blocked HTTP host to the allowlist after explicit action. */
+    val onAllowHttpHost: () -> Unit = {},
+    /** Turns HTTPS-only off after the confirmation dialog. */
+    val onDisable: () -> Unit = {},
+)
+
+/**
+ * Arguments of the page load error card content.
+ */
+internal data class BrowserWebViewErrorArgs(
+    /** The localized friendly error message. */
+    val errorMessage: String,
+    /** Reloads the current page. */
+    val onReload: () -> Unit,
+    /** The redacted technical detail, if available. */
+    val errorDetail: String? = null,
+    /** The HTTPS-only block, when the error came from that policy. */
+    val httpsOnlyBlock: HttpsOnlyPageBlock? = null,
+    /** The HTTPS-only recovery callbacks. */
+    val httpsOnlyActions: BrowserWebViewErrorHttpsOnlyActions = BrowserWebViewErrorHttpsOnlyActions(),
+)
 
 /**
  * Retry button of the page load error card.
@@ -49,32 +77,51 @@ internal fun BrowserWebViewErrorRetryButton(onReload: () -> Unit) {
 }
 
 /**
- * Content of the page load error card: title, message and reload button.
+ * Content of the page load error card: title, message and actions.
  */
 @Composable
-internal fun BrowserWebViewErrorContent(
-    errorMessage: String,
-    onReload: () -> Unit,
-    errorDetail: String? = null,
-) {
+internal fun BrowserWebViewErrorContent(args: BrowserWebViewErrorArgs) {
     val colors = LocalNoxColors.current
     Column(
         modifier = Modifier.padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        BrowserWebViewErrorHeading(args)
         Text(
-            text = stringResource(R.string.error_page_failed_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.ink,
-        )
-        Text(
-            text = errorMessage,
+            text = args.errorMessage,
             style = MaterialTheme.typography.bodyMedium,
             color = colors.muted,
         )
-        NoxTechnicalDetails(detail = errorDetail.orEmpty())
-        BrowserWebViewErrorRetryButton(onReload)
+        BrowserWebViewErrorHost(args.httpsOnlyBlock)
+        NoxTechnicalDetails(detail = args.errorDetail.orEmpty())
+        BrowserWebViewErrorActions(args)
     }
+}
+
+/** Card title, which names the HTTPS-only policy when that was the cause. */
+@Composable
+private fun BrowserWebViewErrorHeading(args: BrowserWebViewErrorArgs) {
+    Text(
+        text =
+            if (args.httpsOnlyBlock != null) {
+                stringResource(R.string.https_only_blocked_title)
+            } else {
+                stringResource(R.string.error_page_failed_title)
+            },
+        style = MaterialTheme.typography.titleMedium,
+        color = LocalNoxColors.current.ink,
+    )
+}
+
+/** Host line of a blocked navigation, omitted when no host is known. */
+@Composable
+private fun BrowserWebViewErrorHost(block: HttpsOnlyPageBlock?) {
+    val host = block?.host?.takeIf { it.isNotBlank() } ?: return
+    Text(
+        text = stringResource(R.string.https_only_blocked_host, host),
+        style = MaterialTheme.typography.bodySmall,
+        color = LocalNoxColors.current.muted,
+    )
 }
 
 /**
@@ -101,7 +148,6 @@ internal fun Modifier.errorCardBoxModifier(): Modifier {
 internal fun BrowserWebViewErrorCard(scope: BrowserWebViewScope, actions: BrowserScreenActions) {
     val colors = LocalNoxColors.current
     val errorMessage = scope.activeTab.errorMessage ?: return
-    val errorDetail = scope.activeTab.errorDetail
     Box(
         modifier = Modifier.errorCardBoxModifier(),
         contentAlignment = Alignment.Center,
@@ -112,11 +158,22 @@ internal fun BrowserWebViewErrorCard(scope: BrowserWebViewScope, actions: Browse
             border = BorderStroke(1.dp, colors.hairline),
             modifier = Modifier.widthIn(max = 420.dp),
         ) {
-            BrowserWebViewErrorContent(
-                errorMessage = errorMessage,
-                onReload = actions.onReload,
-                errorDetail = errorDetail,
-            )
+            BrowserWebViewErrorContent(errorArgs(scope, actions))
         }
     }
 }
+
+/** Builds the error-card arguments from the active tab and screen actions. */
+private fun errorArgs(scope: BrowserWebViewScope, actions: BrowserScreenActions): BrowserWebViewErrorArgs =
+    BrowserWebViewErrorArgs(
+        errorMessage = scope.activeTab.errorMessage.orEmpty(),
+        onReload = actions.onReload,
+        errorDetail = scope.activeTab.errorDetail,
+        httpsOnlyBlock = scope.activeTab.httpsOnlyBlock,
+        httpsOnlyActions =
+            BrowserWebViewErrorHttpsOnlyActions(
+                onOpenOnce = actions.onOpenBlockedOnce,
+                onAllowHttpHost = actions.onAllowBlockedHttpHost,
+                onDisable = actions.onDisableHttpsOnly,
+            ),
+    )

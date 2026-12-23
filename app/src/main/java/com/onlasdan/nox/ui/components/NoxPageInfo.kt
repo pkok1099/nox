@@ -79,6 +79,7 @@ internal fun PageInfoContent(sheet: NoxSheet.PageInfoSheet, onDismissTop: () -> 
         PageInfoSiteAdBlockRow(sheet = sheet)
     }
     PageInfoConnectionRows(sheet = sheet)
+    PageInfoHttpsOnlyScopeRow(sheet)
     PageInfoOpenAdBlockRow(onDismissTop = onDismissTop)
 }
 
@@ -129,7 +130,7 @@ private fun pageInfoSiteToggleSubtitle(siteBlockActive: Boolean, blockedCount: I
 private fun PageInfoConnectionRows(sheet: NoxSheet.PageInfoSheet) {
     val ext = com.onlasdan.nox.ui.state.LocalExtendedFeatures.current
     val clipboardLabel = stringResource(R.string.browser_clipboard_url)
-    NoxRowItem(title = pageInfoConnectionTitle(isHttps = sheet.isHttps), subtitle = sheet.domain, showChevron = false)
+    NoxRowItem(title = pageInfoConnectionTitle(sheet), subtitle = sheet.domain, showChevron = false)
     NoxRowItem(
         title = stringResource(R.string.browser_page_title_label),
         subtitle = sheet.pageTitle,
@@ -152,11 +153,14 @@ private fun PageInfoConnectionRows(sheet: NoxSheet.PageInfoSheet) {
  * Title of the page info connection row.
  */
 @Composable
-private fun pageInfoConnectionTitle(isHttps: Boolean): String =
-    if (isHttps) {
-        stringResource(R.string.browser_connection_https)
-    } else {
-        stringResource(R.string.browser_connection_http)
+private fun pageInfoConnectionTitle(sheet: NoxSheet.PageInfoSheet): String =
+    when {
+        sheet.blocked -> stringResource(R.string.https_only_indicator_blocked)
+        sheet.upgradeFailed -> stringResource(R.string.https_only_indicator_upgrade_failed)
+        sheet.sslBypass -> stringResource(R.string.https_only_indicator_ssl_bypass)
+        sheet.isHttps -> stringResource(R.string.browser_connection_https)
+        sheet.httpAllowlisted -> stringResource(R.string.https_only_indicator_http_allowlisted)
+        else -> stringResource(R.string.browser_connection_http)
     }
 
 /**

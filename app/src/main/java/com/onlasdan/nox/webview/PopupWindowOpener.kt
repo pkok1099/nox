@@ -2,12 +2,9 @@ package com.onlasdan.nox.webview
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Bitmap
 import android.os.Message
-import android.webkit.RenderProcessGoneDetail
-import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.data.model.effectiveSiteConfigFor
 import com.onlasdan.nox.ui.state.BrowserTab
@@ -63,19 +60,46 @@ internal class PopupWindowOpener(
                 it.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true)
         }
 
-    /** Forwards a popup request to the UI callbacks. */
+    /** Forwards a popup request to the UI callbacks after applying the HTTPS-only policy. */
     private fun requestPopupWindow(
         url: String,
         isUserGesture: Boolean,
         popupsMode: String,
     ) {
+        val resolvedUrl = resolvePopupUrl(url) ?: return
         callbacks.onCreateWindowRequested(
             sourceTabId = tab.id,
             isIncognito = tab.isIncognito,
-            url = url,
+            url = resolvedUrl,
             isUserGesture = isUserGesture,
             popupsMode = popupsMode,
         )
+    }
+
+    /** Returns the policy-approved popup URL, or null when HTTPS-only blocked it. */
+    internal fun resolvePopupUrl(url: String): String? {
+        val settings = state.currentSettings
+        if (url.isBlank() || !settings.privacy.httpsOnly) {
+            return url
+        }
+        return when (val decision = HttpsOnlyPolicy.evaluate(url, HttpsOnlyContext(settings = settings))) {
+            is HttpsOnlyDecision.Block -> {
+                HttpsOnlyEnforcement.reportBlocked(
+                    callbacks = callbacks,
+                    tabId = tab.id,
+                    block = HttpsOnlyEnforcement.blockInfo(url, decision.reason),
+                )
+                null
+            }
+
+            is HttpsOnlyDecision.Allow -> {
+                decision.url
+            }
+
+            HttpsOnlyDecision.PassThrough -> {
+                url
+            }
+        }
     }
 
     /** Creates the temporary WebView that captures a popup's target URL. */
@@ -84,6 +108,9 @@ internal class PopupWindowOpener(
         val temp = WebView(context)
         tempWebView = temp
         temp.settings.javaScriptEnabled = siteCfg.javascriptAllowed
+        if (state.currentSettings.privacy.httpsOnly) {
+            temp.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
         val cleanup =
             Runnable {
                 if (!dispatched) {
@@ -91,39 +118,21 @@ internal class PopupWindowOpener(
                     destroyTempWebView()
                 }
             }
-        cleanupRunnable = cleanup
-        state.mainHandler.postDelayed(cleanup, CLEANUP_DELAY_MS)
-        temp.webViewClient = createPopupWebViewClient(isUserGesture, siteCfg.popupsMode)
+        scheduleCleanup(cleanup)
+        temp.webViewClient =
+            PopupCaptureWebViewClient(
+                opener = this,
+                state = state,
+                isUserGesture = isUserGesture,
+                popupsMode = siteCfg.popupsMode,
+            )
         return temp
     }
 
-    /** Creates the client that reports the popup's target URL exactly once. */
-    private fun createPopupWebViewClient(isUserGesture: Boolean, popupsMode: String): WebViewClient =
-        object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(v: WebView?, request: WebResourceRequest?): Boolean {
-                val targetUrl = request?.url?.toString().orEmpty()
-                if (shouldDispatchPopupUrl(targetUrl)) {
-                    dispatchPopupUrl(targetUrl, isUserGesture, popupsMode)
-                }
-                return true
-            }
-
-            override fun onPageStarted(
-                v: WebView?,
-                url: String?,
-                favicon: Bitmap?,
-            ) {
-                val targetUrl = url.orEmpty()
-                if (shouldDispatchPopupUrl(targetUrl) && targetUrl != ABOUT_BLANK_URL) {
-                    dispatchPopupUrl(targetUrl, isUserGesture, popupsMode)
-                }
-            }
-
-            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                destroyTempWebView()
-                return true
-            }
-        }
+    private fun scheduleCleanup(cleanup: Runnable) {
+        cleanupRunnable = cleanup
+        state.mainHandler.postDelayed(cleanup, CLEANUP_DELAY_MS)
+    }
 
     /** Returns whether a popup URL has not been dispatched yet and is usable. */
     internal fun shouldDispatchPopupUrl(targetUrl: String): Boolean = !dispatched && targetUrl.isNotBlank()

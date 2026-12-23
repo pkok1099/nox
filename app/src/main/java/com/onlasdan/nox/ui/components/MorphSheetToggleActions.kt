@@ -64,6 +64,9 @@ internal fun withToggleActions3(
                 )
             }
         },
+        onToggleHttpsOnly = screenActions.onToggleHttpsOnly,
+        onAddHttpAllowlist = screenActions.onAddHttpAllowlist,
+        onRemoveHttpAllowlist = screenActions.onRemoveHttpAllowlist,
         onToggleOfferToSave = {
             screenActions.onUpdateSettings { it.copy(offerToSavePasswords = !it.offerToSavePasswords) }
         },

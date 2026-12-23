@@ -161,6 +161,18 @@ public interface WebViewPoolNavigation {
     )
 
     /**
+     * Loads [url] with a one-time, in-memory HTTP grant for its exact origin.
+     *
+     * The grant is cleared on the next top-level navigation, when the tab is
+     * closed, or when the process dies. It never enters settings or backup.
+     */
+    public fun loadUrlOnce(
+        tab: BrowserTab,
+        url: String,
+        settings: NoxSettings,
+    )
+
+    /**
      * Performs the reload operation.
      * @param tabId the tab id.
      */

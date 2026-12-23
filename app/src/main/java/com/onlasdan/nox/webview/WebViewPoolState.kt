@@ -21,6 +21,10 @@ internal class WebViewPoolState {
     internal val pageBridgeTokens = ConcurrentHashMap<Long, String>()
     internal val bridgeTokenRandom = SecureRandom()
     internal val scrollObservers = ConcurrentHashMap<Long, (Int, Int) -> Unit>()
+    internal val topLevelUrls = ConcurrentHashMap<Long, String>()
+    internal val onceOrigins = ConcurrentHashMap<Long, MutableSet<String>>()
+    internal val redirectGuards = ConcurrentHashMap<Long, HttpsOnlyRedirectGuard>()
+    internal val upgradedTabs: MutableSet<Long> = ConcurrentHashMap.newKeySet()
 
     @Volatile
     internal var currentSettings: NoxSettings = NoxSettings()

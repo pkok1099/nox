@@ -14,11 +14,35 @@ internal class WebViewRequestInterceptor(
 ) {
     /** Intercepts a resource request, returning a replacement response when it is blocked. */
     internal fun interceptRequest(tab: BrowserTab, request: WebResourceRequest?): WebResourceResponse? {
-        val reqUri = request?.url ?: return null
+        val safeRequest = request ?: return null
+        val reqUri = safeRequest.url
         val scheme = reqUri.scheme?.lowercase()
-        if (!isHttpScheme(scheme)) {
-            return null
+        return when {
+            !isHttpScheme(scheme) -> {
+                null
+            }
+
+            state.currentSettings.privacy.httpsOnly &&
+                HttpsOnlyRequestGate.shouldBlock(
+                    HttpsOnlyRequestArgs(tab = tab, request = safeRequest, uri = reqUri, state = state),
+                ) -> {
+                HttpsOnlyRequestGate.blockedResponse(
+                    HttpsOnlyRequestArgs(tab = tab, request = safeRequest, uri = reqUri, state = state),
+                )
+            }
+
+            else -> {
+                interceptAllowed(tab, safeRequest, reqUri)
+            }
         }
+    }
+
+    /** Runs ad blocking and media sniffing for a request the HTTPS-only policy allowed. */
+    private fun interceptAllowed(
+        tab: BrowserTab,
+        request: WebResourceRequest,
+        reqUri: Uri,
+    ): WebResourceResponse? {
         val decision = decideIntercept(tab, request, reqUri)
         callbacks.onNetworkRequest(
             tabId = tab.id,

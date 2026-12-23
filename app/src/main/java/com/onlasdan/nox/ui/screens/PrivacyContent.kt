@@ -3,9 +3,25 @@
 package com.onlasdan.nox.ui.screens
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.NoxSettings
+
+/**
+ * Callbacks of the HTTPS-only rows on the privacy screen.
+ */
+public data class PrivacyHttpsOnlyActions(
+    /** Toggles the opt-in flag. Turning it off is confirmed before this is called. */
+    public val onToggle: () -> Unit = {},
+    /** Adds one exact HTTP host input after validation. */
+    public val onAddAllowlist: (String) -> Unit = { _ -> },
+    /** Removes one exact HTTP host entry. */
+    public val onRemoveAllowlist: (String) -> Unit = { _ -> },
+)
 
 /**
  * Displays the privacy screen.
@@ -17,6 +33,7 @@ public fun PrivacyScreen(
     onToggleDnt: () -> Unit,
     onToggleWebRtc: () -> Unit = {},
     onToggleDoNotSell: () -> Unit = {},
+    httpsOnlyActions: PrivacyHttpsOnlyActions = PrivacyHttpsOnlyActions(),
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,
 ) {
@@ -27,6 +44,7 @@ public fun PrivacyScreen(
             onToggleDnt = onToggleDnt,
             onToggleWebRtc = onToggleWebRtc,
             onToggleDoNotSell = onToggleDoNotSell,
+            httpsOnlyActions = httpsOnlyActions,
             inSheet = inSheet,
             onCloseSheet = onCloseSheet,
         ),
@@ -40,6 +58,7 @@ internal data class PrivacyScreenArgs(
     val onToggleDnt: () -> Unit,
     val onToggleWebRtc: () -> Unit,
     val onToggleDoNotSell: () -> Unit,
+    val httpsOnlyActions: PrivacyHttpsOnlyActions = PrivacyHttpsOnlyActions(),
     val inSheet: Boolean = false,
     val onCloseSheet: (() -> Unit)? = null,
 )
@@ -54,6 +73,7 @@ internal fun PrivacyScreenImpl(args: PrivacyScreenArgs) {
         onCloseSheet = args.onCloseSheet,
     ) {
         item { PrivacyToggleRows(args) }
+        item { HttpsOnlySettingsRows(args) }
     }
 }
 
@@ -76,4 +96,32 @@ private fun PrivacyToggleRows(args: PrivacyScreenArgs) {
         onToggle = args.onToggleDoNotSell,
         subtitle = stringResource(R.string.prefs_privacy_gpc_subtitle),
     )
+    HttpsOnlyToggleRow(args)
+}
+
+/** The HTTPS-only toggle plus its explicit confirmation before turning it off. */
+@Composable
+private fun HttpsOnlyToggleRow(args: PrivacyScreenArgs) {
+    var confirmDisable by remember { mutableStateOf(false) }
+    SettingsToggleRow(
+        title = stringResource(R.string.https_only_title),
+        checked = args.settings.privacy.httpsOnly,
+        onToggle = {
+            confirmDisable = args.settings.privacy.httpsOnly
+            if (!args.settings.privacy.httpsOnly) {
+                args.httpsOnlyActions.onToggle()
+            }
+        },
+        subtitle = stringResource(R.string.https_only_subtitle),
+        testTag = "https_only_toggle",
+    )
+    if (confirmDisable) {
+        HttpsOnlyDisableDialog(
+            onConfirm = {
+                confirmDisable = false
+                args.httpsOnlyActions.onToggle()
+            },
+            onDismiss = { confirmDisable = false },
+        )
+    }
 }

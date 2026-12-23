@@ -1,7 +1,5 @@
 package com.onlasdan.nox.webview
 
-import android.webkit.WebSettings
-import android.webkit.WebView
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.ui.state.BrowserTab
 
@@ -20,26 +18,43 @@ internal class WebViewNavigationController(
         url: String,
         settings: NoxSettings,
     ) {
-        val wv = tabs.getOrCreateWebView(tab, settings)
-        wv.onResume()
-        wv.settings.cacheMode = settingsApplier.resolveCacheMode(wv.context, tab.isIncognito)
-        clearPreviousPageIfNeeded(wv, url)
-        loadUrlWithPrivacyHeaders(wv, url, settings)
+        WebViewHttpsOnlyNavigation.loadTab(
+            TabLoadArgs(
+                deps =
+                    NavigationDeps(
+                        state = state,
+                        callbacks = callbacks,
+                        settingsApplier = settingsApplier,
+                        tabs = tabs,
+                    ),
+                tab = tab,
+                url = url,
+                settings = settings,
+            ),
+        )
     }
 
-    /**
-     * Clears the page currently shown by the WebView with about:blank before
-     * loading a different URL, so the previous page (e.g. A after A -> Home
-     * -> B) does not flash while the new page loads. Skipped when the view
-     * is fresh/blank or the target is the same URL, so reloads and fresh
-     * tabs do not get a white flash.
-     */
-    private fun clearPreviousPageIfNeeded(wv: WebView, url: String) {
-        val currentUrl = wv.url
-        if (currentUrl.isNullOrBlank() || currentUrl == ABOUT_BLANK_URL || currentUrl == url) {
-            return
-        }
-        wv.loadUrl(ABOUT_BLANK_URL)
+    /** Loads [url] with one ephemeral HTTP-origin grant bound to this navigation only. */
+    override fun loadUrlOnce(
+        tab: BrowserTab,
+        url: String,
+        settings: NoxSettings,
+    ) {
+        WebViewHttpsOnlyNavigation.loadTab(
+            TabLoadArgs(
+                deps =
+                    NavigationDeps(
+                        state = state,
+                        callbacks = callbacks,
+                        settingsApplier = settingsApplier,
+                        tabs = tabs,
+                    ),
+                tab = tab,
+                url = url,
+                settings = settings,
+                onceOrigin = HttpsOnlyOrigins.httpOriginEntry(url),
+            ),
+        )
     }
 
     /**
@@ -50,7 +65,9 @@ internal class WebViewNavigationController(
         state.views[tabId]?.let { wv ->
             val isIncognito = !wv.settings.domStorageEnabled
             wv.settings.cacheMode = settingsApplier.resolveCacheMode(wv.context, isIncognito)
-            wv.reload()
+            WebViewHttpsOnlyNavigation.reload(
+                policyBase(PolicyBaseArgs(state = state, callbacks = callbacks, tabId = tabId, webView = wv)),
+            )
         }
     }
 
@@ -67,29 +84,18 @@ internal class WebViewNavigationController(
      * @param withoutReloading the without reloading.
      * @return the back.
      */
-    override fun goBack(tabId: Long, withoutReloading: Boolean): Boolean {
-        val wv = state.views[tabId] ?: return false
-        val isIncognito = !wv.settings.domStorageEnabled
-        return if (wv.canGoBack()) {
-            wv.settings.cacheMode =
-                if (withoutReloading && !isIncognito) {
-                    WebSettings.LOAD_CACHE_ELSE_NETWORK
-                } else {
-                    settingsApplier.resolveCacheMode(wv.context, isIncognito)
-                }
-            wv.goBack()
-            if (!withoutReloading) {
-                wv.postDelayed({ wv.reload() }, RELOAD_DELAY_MS)
-            } else {
-                wv.postDelayed({
-                    wv.settings.cacheMode = settingsApplier.resolveCacheMode(wv.context, isIncognito)
-                }, CACHE_MODE_RESTORE_DELAY_MS)
-            }
-            true
-        } else {
-            false
-        }
-    }
+    override fun goBack(tabId: Long, withoutReloading: Boolean): Boolean =
+        navigateHistoryWithPolicy(
+            HistoryPolicyNavigationArgs(
+                state = state,
+                callbacks = callbacks,
+                settingsApplier = settingsApplier,
+                tabId = tabId,
+                withoutReloading = withoutReloading,
+                forward = false,
+                reload = { id -> reload(id) },
+            ),
+        )
 
     /**
      * Returns the go forward.
@@ -97,29 +103,18 @@ internal class WebViewNavigationController(
      * @param withoutReloading the without reloading.
      * @return the forward.
      */
-    override fun goForward(tabId: Long, withoutReloading: Boolean): Boolean {
-        val wv = state.views[tabId] ?: return false
-        val isIncognito = !wv.settings.domStorageEnabled
-        return if (wv.canGoForward()) {
-            wv.settings.cacheMode =
-                if (withoutReloading && !isIncognito) {
-                    WebSettings.LOAD_CACHE_ELSE_NETWORK
-                } else {
-                    settingsApplier.resolveCacheMode(wv.context, isIncognito)
-                }
-            wv.goForward()
-            if (!withoutReloading) {
-                wv.postDelayed({ wv.reload() }, RELOAD_DELAY_MS)
-            } else {
-                wv.postDelayed({
-                    wv.settings.cacheMode = settingsApplier.resolveCacheMode(wv.context, isIncognito)
-                }, CACHE_MODE_RESTORE_DELAY_MS)
-            }
-            true
-        } else {
-            false
-        }
-    }
+    override fun goForward(tabId: Long, withoutReloading: Boolean): Boolean =
+        navigateHistoryWithPolicy(
+            HistoryPolicyNavigationArgs(
+                state = state,
+                callbacks = callbacks,
+                settingsApplier = settingsApplier,
+                tabId = tabId,
+                withoutReloading = withoutReloading,
+                forward = true,
+                reload = { id -> reload(id) },
+            ),
+        )
 
     /**
      * Returns the in page.

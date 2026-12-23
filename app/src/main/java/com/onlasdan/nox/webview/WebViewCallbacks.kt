@@ -66,6 +66,21 @@ public interface WebViewPageCallbacks {
         message: String,
         detail: String? = null,
     )
+
+    /**
+     * Called when HTTPS-only blocked a navigation.
+     * @param tabId the tab id.
+     * @param block the safe blocked-navigation metadata.
+     */
+    public fun onHttpsOnlyBlocked(tabId: Long, block: HttpsOnlyBlockedInfo) {
+    }
+
+    /**
+     * Called when an HTTP to HTTPS upgrade failed its TLS check under HTTPS-only.
+     * @param tabId the tab id.
+     */
+    public fun onHttpsOnlyUpgradeFailed(tabId: Long) {
+    }
 }
 
 /**

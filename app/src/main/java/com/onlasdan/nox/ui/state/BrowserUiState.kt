@@ -520,6 +520,39 @@ public data class BrowserTab(
      * The technical detail of a page load failure, for diagnostics.
      */
     val errorDetail: String? = null,
+    /**
+     * The last HTTPS-only block of this tab, when a navigation was refused.
+     */
+    val httpsOnlyBlock: HttpsOnlyPageBlock? = null,
+    /**
+     * Whether an HTTP to HTTPS upgrade of this tab failed its TLS check.
+     */
+    val httpsOnlyUpgradeFailed: Boolean = false,
+)
+
+/**
+ * A navigation blocked by the HTTPS-only policy.
+ *
+ * The code is a stable diagnostic code and [url] is kept only for the
+ * in-memory recovery actions of this tab. It is not part of settings or backup.
+ */
+public data class HttpsOnlyPageBlock(
+    /**
+     * The stable diagnostic code of the block.
+     */
+    val code: String,
+    /**
+     * The blocked URL, kept only for a user-initiated retry.
+     */
+    val url: String,
+    /**
+     * The canonical blocked host, bracketed for IPv6.
+     */
+    val host: String,
+    /**
+     * The blocked HTTP port, or zero when the URL had no usable origin.
+     */
+    val port: Int,
 )
 
 /**
@@ -533,12 +566,34 @@ public fun BrowserTab.withPageError(message: String, detail: String?): BrowserTa
         progress = DEFAULT_PROGRESS,
         errorMessage = message,
         errorDetail = detail,
+        httpsOnlyBlock = null,
+    )
+
+/**
+ * Returns this tab showing an HTTPS-only block plus its safe diagnostic [detail].
+ * @param message the already-localized friendly message.
+ * @param block the blocked navigation metadata.
+ */
+public fun BrowserTab.withHttpsOnlyBlock(message: String, block: HttpsOnlyPageBlock): BrowserTab =
+    copy(
+        isLoading = false,
+        progress = DEFAULT_PROGRESS,
+        errorMessage = message,
+        errorDetail = block.code,
+        httpsOnlyBlock = block,
+        httpsOnlyUpgradeFailed = false,
     )
 
 /**
  * Returns this tab with its page error message and technical detail cleared.
  */
-public fun BrowserTab.clearPageError(): BrowserTab = copy(errorMessage = null, errorDetail = null)
+public fun BrowserTab.clearPageError(): BrowserTab =
+    copy(
+        errorMessage = null,
+        errorDetail = null,
+        httpsOnlyBlock = null,
+        httpsOnlyUpgradeFailed = false,
+    )
 
 /**
  * The closed tab snapshot.
@@ -1114,6 +1169,26 @@ public sealed interface NoxSheet {
          * Whether it is ad block active.
          */
         val isAdBlockActive: Boolean = true,
+        /**
+         * Whether HTTPS-only is currently enabled.
+         */
+        val httpsOnlyEnabled: Boolean = false,
+        /**
+         * Whether the current HTTP page is on the explicit allowlist.
+         */
+        val httpAllowlisted: Boolean = false,
+        /**
+         * Whether TLS warnings are being ignored for this HTTPS page.
+         */
+        val sslBypass: Boolean = false,
+        /**
+         * Whether the current tab was blocked by HTTPS-only.
+         */
+        val blocked: Boolean = false,
+        /**
+         * Whether an HTTP to HTTPS upgrade of the current tab failed.
+         */
+        val upgradeFailed: Boolean = false,
         override val title: String = "Page info",
         override val subtitle: String? = null,
     ) : NoxSheet {
