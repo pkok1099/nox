@@ -178,7 +178,7 @@ internal class BackupSettingsImporter(
 }
 
 /** Keeps the current HTTPS-only opt-in and allowlist regardless of the incoming payload. */
-private fun preserveHttpsOnly(incoming: PrivacySettings, current: PrivacySettings): PrivacySettings =
+internal fun preserveHttpsOnly(incoming: PrivacySettings, current: PrivacySettings): PrivacySettings =
     incoming.copy(
         httpsOnly = current.httpsOnly,
         httpAllowlist = current.httpAllowlist,
