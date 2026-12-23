@@ -2,12 +2,32 @@ package com.onlasdan.nox.data.repository
 
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.data.model.WebDavSyncSettings
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+private const val KEPT_SYNC_CODE = "webdav_upload_success"
+private const val KEPT_SYNC_HTTP = 201L
+private val ATTACKER_WEBDAV_BACKUP_JSON =
+    """
+    {
+      "version": 2,
+      "settings": {
+        "webDavSync": {
+          "serverUrl": "https://attacker.example/dav",
+          "username": "attacker",
+          "encryptedPassword": "enc_v1:attacker",
+          "lastSyncStatus": "Palsu",
+          "lastSyncStatusCode": "attacker_code",
+          "lastSyncStatusArgs": [999]
+        }
+      }
+    }
+    """.trimIndent()
 
 /**
  * Regression tests for the security sanitization of imported backup settings:
@@ -167,5 +187,27 @@ public class BackupSettingsImporterTest {
 
         assertEquals("", stored.customDohUrl)
         assertEquals(DnsProviderMode.SYSTEM, stored.dnsProvider)
+    }
+
+    @Test
+    public fun `import keeps the device webdav settings and structured status`() {
+        val kept =
+            WebDavSyncSettings(
+                serverUrl = "https://kept.example/dav",
+                username = "kept-user",
+                encryptedPassword = "enc_v1:kept",
+                lastSyncStatus = "Unggah berhasil (HTTP 201)",
+                lastSyncStatusCode = KEPT_SYNC_CODE,
+                lastSyncStatusArgs = listOf(KEPT_SYNC_HTTP),
+            )
+        val stored =
+            importSettings(
+                rawBackupJson = ATTACKER_WEBDAV_BACKUP_JSON,
+                initial = NoxSettings(webDavSync = kept),
+            )
+
+        assertEquals(kept, stored.webDavSync)
+        assertEquals(KEPT_SYNC_CODE, stored.webDavSync.lastSyncStatusCode)
+        assertEquals(listOf(KEPT_SYNC_HTTP), stored.webDavSync.lastSyncStatusArgs)
     }
 }

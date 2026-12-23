@@ -1,8 +1,11 @@
 package com.onlasdan.nox.ui.screens
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.onlasdan.nox.R
+import com.onlasdan.nox.data.model.WebDavSyncSettings
 import com.onlasdan.nox.ui.state.SniffedCategory
+import com.onlasdan.nox.ui.viewmodel.webDavStatusText
 
 /** Returns the display label resource of the history bucket for a visit time. */
 @StringRes
@@ -76,6 +79,19 @@ internal fun scriptsIntervalLabelRes(interval: String): Int? =
  */
 @StringRes
 internal fun lastSyncStatusLabelRes(status: String): Int? = lastSyncStatusLabels[status]
+
+/**
+ * Resolves the WebDAV last-sync status text in the language of [resources].
+ *
+ * The structured code and its numeric arguments are rendered first, so a
+ * language change re-renders the same stored settings. A missing or unknown
+ * code falls back to the stable legacy message map and then to the raw stored
+ * value.
+ */
+internal fun lastSyncStatusText(cfg: WebDavSyncSettings, resources: Resources): String =
+    webDavStatusText(code = cfg.lastSyncStatusCode, args = cfg.lastSyncStatusArgs, resources = resources)
+        ?: lastSyncStatusLabelRes(cfg.lastSyncStatus)?.let { resources.getString(it) }
+        ?: cfg.lastSyncStatus
 
 private val lastSyncStatusLabels: Map<String, Int> =
     mapOf(

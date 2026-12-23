@@ -19,6 +19,23 @@ internal class WebDavErrorStatus(
         return spec.localized(context = application, language = repository.settings.value.language)
     }
 
+    /** Records [spec] and returns its localized status code, safe arguments and message. */
+    fun status(spec: UserErrorSpec): WebDavStatus =
+        webDavStatusFromSpec(
+            spec = spec,
+            message = error(spec),
+        )
+
+    /** Records a classified message and returns it as a structured status without arguments. */
+    fun messageStatus(
+        @StringRes messageRes: Int,
+        code: String,
+    ): WebDavStatus =
+        WebDavStatus(
+            code = code,
+            message = message(messageRes = messageRes, code = code),
+        )
+
     /** Records a classified message with [code] and returns its localized text. */
     fun message(
         @StringRes messageRes: Int,

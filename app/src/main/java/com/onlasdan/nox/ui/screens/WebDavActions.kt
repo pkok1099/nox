@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -62,8 +63,7 @@ internal fun ColumnScope.WebDavFormActions(form: WebDavForm, ops: WebDavSyncOps)
 @Composable
 private fun WebDavStatusText(cfg: WebDavSyncSettings) {
     val colors = LocalNoxColors.current
-    val statusLabel =
-        lastSyncStatusLabelRes(cfg.lastSyncStatus)?.let { stringResource(it) } ?: cfg.lastSyncStatus
+    val statusLabel = lastSyncStatusText(cfg, LocalResources.current)
     val statusText =
         if (cfg.lastSyncAt > 0L) {
             stringResource(
