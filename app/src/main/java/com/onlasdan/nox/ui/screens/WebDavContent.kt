@@ -17,7 +17,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.onlasdan.nox.R
 import com.onlasdan.nox.data.local.PasswordCrypto
@@ -339,7 +339,7 @@ private fun BackupConfirmationDialog(pending: PendingBackupConfirmation, actions
     val content =
         listOfNotNull(
             pending.message.takeIf { it.isNotBlank() },
-            formatBackupPreviewSummary(pending.preview, LocalContext.current.resources),
+            formatBackupPreviewSummary(pending.preview, LocalResources.current),
             backupPhaseLabelRes(pending.phase)?.takeIf { pending.isApplying }?.let { stringResource(it) },
             pending.errorMessage,
         ).joinToString("\n\n")

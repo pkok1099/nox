@@ -146,7 +146,7 @@ internal suspend fun importFullBackupText(
 }
 
 /** Records the existing diagnostic for an empty or unreadable backup file. */
-private fun recordBackupUnreadable() {
+internal fun recordBackupUnreadable() {
     NoxErrorDiagnostics.record(
         area = NoxErrorArea.BACKUP,
         code = "backup_unreadable",

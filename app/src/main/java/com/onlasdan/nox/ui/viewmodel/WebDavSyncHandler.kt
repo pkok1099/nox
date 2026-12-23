@@ -659,7 +659,7 @@ private class WebDavPendingImportOps(private val handler: WebDavSyncHandler) {
 }
 
 /** Builds the localized confirmation message chosen by [reason]. */
-private fun WebDavSyncHandler.confirmMessage(
+internal fun WebDavSyncHandler.confirmMessage(
     reason: WebDavConfirmationReason,
     decrypted: DecryptedBackup,
     freshness: BackupFreshness?,
@@ -689,7 +689,7 @@ private fun WebDavSyncHandler.confirmMessage(
     }
 
 /** Records one redacted failure and returns the preview, or null when decoding failed. */
-private fun WebDavSyncHandler.previewOrNull(result: Result<BackupPreview>): BackupPreview? {
+internal fun WebDavSyncHandler.previewOrNull(result: Result<BackupPreview>): BackupPreview? {
     val preview = result.getOrNull()
     if (preview == null) {
         result.exceptionOrNull()?.let { error ->
