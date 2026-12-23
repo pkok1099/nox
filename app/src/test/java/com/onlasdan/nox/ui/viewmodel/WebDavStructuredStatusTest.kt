@@ -23,10 +23,16 @@ import java.net.SocketTimeoutException
 
 private const val INDONESIAN = "Indonesian"
 private const val ENGLISH = "English"
+private const val HTTP_OK = 0L
 private const val HTTP_CREATED = 201L
 private const val HTTP_TEAPOT = 418L
+private const val HTTP_MISMATCHED_CODE = 419L
+private const val HTTP_UNAUTHORIZED = 401L
 private const val HTTP_UNAVAILABLE = 503L
+private const val HTTP_MAX = 999L
+private const val HTTP_OUT_OF_RANGE = 1000L
 private const val HTTP_SERVER_ERROR = 500
+private const val HTTP_SERVER_LIMIT = 599
 private const val BOOKMARK_COUNT = 2
 private const val SCRIPT_COUNT = 1
 private const val SECRET_PASSWORD = "hunter2-secret"
@@ -155,6 +161,64 @@ public class WebDavStructuredStatusTest {
             indonesian.getString(R.string.error_http_generic, HTTP_TEAPOT.toInt()),
             webDavStatusText("http_418", listOf(HTTP_TEAPOT), indonesian),
         )
+    }
+
+    /** Verifies malformed HTTP codes are never labelled or rendered. */
+    @Test
+    public fun `malformed http codes are never labelled or rendered`() {
+        val english = resources(ENGLISH)
+
+        listOf("http_1000", "http_-1", "http_+80", "http_abc", "http_", "http_1_000").forEach { code ->
+            assertNull("label of $code", webDavStatusLabelRes(code))
+            assertNull("text of $code", webDavStatusText(code, listOf(HTTP_OUT_OF_RANGE), english))
+            assertNull("empty args text of $code", webDavStatusText(code, emptyList(), english))
+        }
+    }
+
+    /** Verifies valid HTTP boundaries render in both generic and server forms. */
+    @Test
+    public fun `valid http boundaries render`() {
+        val english = resources(ENGLISH)
+
+        listOf(HTTP_OK, HTTP_TEAPOT, HTTP_MAX).forEach { code ->
+            val statusCode = "http_$code"
+            assertEquals(R.string.error_http_generic, webDavStatusLabelRes(statusCode))
+            assertEquals(
+                english.getString(R.string.error_http_generic, code.toInt()),
+                webDavStatusText(statusCode, listOf(code), english),
+            )
+        }
+        assertEquals(R.string.error_http_server, webDavStatusLabelRes("http_5xx"))
+        assertEquals(
+            english.getString(R.string.error_http_server, HTTP_SERVER_ERROR),
+            webDavStatusText("http_5xx", listOf(HTTP_SERVER_ERROR.toLong()), english),
+        )
+        assertEquals(
+            english.getString(R.string.error_http_server, HTTP_SERVER_LIMIT),
+            webDavStatusText("http_5xx", listOf(HTTP_SERVER_LIMIT.toLong()), english),
+        )
+        assertEquals(
+            english.getString(R.string.error_http_unauthorized),
+            webDavStatusText("http_401", listOf(HTTP_UNAUTHORIZED), english),
+        )
+    }
+
+    /** Verifies HTTP arguments must match their code, arity and range. */
+    @Test
+    public fun `http arguments must match their code`() {
+        val english = resources(ENGLISH)
+
+        assertNull(webDavStatusText("http_418", emptyList(), english))
+        assertNull(webDavStatusText("http_418", listOf(HTTP_OUT_OF_RANGE), english))
+        assertNull(webDavStatusText("http_418", listOf(HTTP_MISMATCHED_CODE), english))
+        assertNull(webDavStatusText("http_418", listOf(HTTP_TEAPOT, HTTP_TEAPOT), english))
+        assertNull(webDavStatusText("http_418", listOf(-1L), english))
+        assertNull(webDavStatusText("http_5xx", emptyList(), english))
+        assertNull(webDavStatusText("http_5xx", listOf(HTTP_OUT_OF_RANGE), english))
+        assertNull(webDavStatusText("http_5xx", listOf(HTTP_TEAPOT), english))
+        assertNull(webDavStatusText("http_401", listOf(HTTP_OUT_OF_RANGE), english))
+        assertNull(webDavStatusText("http_401", listOf(HTTP_TEAPOT), english))
+        assertNull(webDavStatusText("http_401", listOf(HTTP_UNAUTHORIZED, HTTP_UNAUTHORIZED), english))
     }
 
     /** Verifies the import summary is rebuilt from counts and the settings flag in both languages. */

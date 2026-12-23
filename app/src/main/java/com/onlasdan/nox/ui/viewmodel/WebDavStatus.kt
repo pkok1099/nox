@@ -11,6 +11,12 @@ private const val MAX_STATUS_ARGS = 32
 private const val HTTP_CODE_PREFIX = "http_"
 private const val HTTP_CODE_MIN = 0L
 private const val HTTP_CODE_MAX = 999L
+private const val HTTP_SERVER_CODE = "http_5xx"
+private const val HTTP_SERVER_MIN = 500L
+private const val HTTP_SERVER_MAX = 599L
+
+/** Labels whose text embeds the validated HTTP status argument. */
+private val HTTP_FORMATTED_LABELS: Set<Int> = setOf(R.string.error_http_server, R.string.error_http_generic)
 
 /**
  * The structured last-sync status of WebDAV sync: a stable code, safe numeric
@@ -76,7 +82,7 @@ private val WEBDAV_STATUS_LABELS: Map<String, Int> =
         "http_401" to R.string.error_http_unauthorized,
         "http_403" to R.string.error_http_forbidden,
         "http_404" to R.string.error_http_not_found,
-        "http_5xx" to R.string.error_http_server,
+        HTTP_SERVER_CODE to R.string.error_http_server,
         "crypto_wrong_passphrase" to R.string.msg_backup_wrong_passphrase,
         "crypto_tampered" to R.string.msg_backup_corrupted,
         "crypto_unknown_suite" to R.string.msg_backup_unknown_encryption,
@@ -151,16 +157,26 @@ internal fun webDavStatusCounts(args: List<Long>): BackupImportCounts? {
 
 /**
  * Returns the string resource of a status code, or null for an unknown code.
- * Generic HTTP codes (`http_<number>`) share [R.string.error_http_generic].
+ * Generic HTTP codes (`http_<digits>`, 0..999) share [R.string.error_http_generic].
  */
 @StringRes
 internal fun webDavStatusLabelRes(code: String): Int? =
     WEBDAV_STATUS_LABELS[code]
-        ?: if (code.startsWith(HTTP_CODE_PREFIX) && code.removePrefix(HTTP_CODE_PREFIX).toIntOrNull() != null) {
+        ?: if (code.httpStatusCode != null) {
             R.string.error_http_generic
         } else {
             null
         }
+
+/** Parsed HTTP status of a generic `http_<digits>` code, or null when malformed. */
+private val String.httpStatusCode: Int?
+    get() =
+        takeIf { startsWith(HTTP_CODE_PREFIX) }
+            ?.removePrefix(HTTP_CODE_PREFIX)
+            ?.takeIf { suffix -> suffix.isNotEmpty() && suffix.all { it in '0'..'9' } }
+            ?.toLongOrNull()
+            ?.takeIf { it in HTTP_CODE_MIN..HTTP_CODE_MAX }
+            ?.toInt()
 
 /**
  * Builds the structured status for a successful import: its counts and flags
@@ -194,7 +210,8 @@ internal fun webDavStatusText(
 ): String? =
     when (code) {
         WebDavCode.UPLOAD_SUCCESS -> {
-            uploadSuccessText(args = args, resources = resources)
+            val httpCode = args.firstOrNull()?.takeIf { it in HTTP_CODE_MIN..HTTP_CODE_MAX }?.toInt()
+            httpCode?.let { resources.getString(R.string.msg_upload_success, it) }
         }
 
         WebDavCode.IMPORT_SUCCESS -> {
@@ -212,15 +229,20 @@ internal fun webDavStatusText(
         }
     }
 
-/** Renders the upload success with its numeric HTTP status. */
-private fun uploadSuccessText(args: List<Long>, resources: Resources): String? {
-    val httpCode = args.firstOrNull()?.takeIf { it in HTTP_CODE_MIN..HTTP_CODE_MAX }?.toInt() ?: return null
-    return resources.getString(R.string.msg_upload_success, httpCode)
-}
-
 /** Renders the import summary from its count arguments. */
 private fun importSummaryText(args: List<Long>, resources: Resources): String? =
     webDavStatusCounts(args)?.let { counts -> formatBackupImportSummary(counts, resources) }
+
+/** Returns the single HTTP argument, or null when its arity or value does not match [code]. */
+private fun httpStatusArg(code: String, args: List<Long>): Int? {
+    val arg = args.singleOrNull()?.takeIf { it in HTTP_CODE_MIN..HTTP_CODE_MAX }?.toInt() ?: return null
+    val httpCode = code.httpStatusCode
+    return when {
+        httpCode != null -> arg.takeIf { it == httpCode }
+        code == HTTP_SERVER_CODE -> arg.takeIf { it in HTTP_SERVER_MIN..HTTP_SERVER_MAX }
+        else -> null
+    }
+}
 
 /** Renders a status whose label is a single string resource. */
 private fun labelText(
@@ -229,10 +251,14 @@ private fun labelText(
     resources: Resources,
 ): String? {
     val labelRes = webDavStatusLabelRes(code) ?: return null
-    return if (labelRes == R.string.error_http_server || labelRes == R.string.error_http_generic) {
-        val fromArgs = args.firstOrNull()?.takeIf { it in HTTP_CODE_MIN..HTTP_CODE_MAX }?.toInt()
-        val httpCode = fromArgs ?: code.removePrefix(HTTP_CODE_PREFIX).toIntOrNull()
-        httpCode?.let { resources.getString(labelRes, it) }
+    val httpArg = httpStatusArg(code, args)
+    if (code.startsWith(HTTP_CODE_PREFIX) && args.isNotEmpty()) {
+        if (httpArg == null) {
+            return null
+        }
+    }
+    return if (labelRes in HTTP_FORMATTED_LABELS) {
+        httpArg?.let { httpCode -> resources.getString(labelRes, httpCode) }
     } else {
         resources.getString(labelRes)
     }
