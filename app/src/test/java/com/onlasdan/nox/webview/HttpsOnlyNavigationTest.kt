@@ -50,6 +50,115 @@ public class HttpsOnlyNavigationTest {
         assertEquals(listOf(41L to "http://example.com/path?q=1"), callbacks.upgradeFailures)
     }
 
+    /** Reloading a tab that still holds a plain HTTP URL upgrades it and records the recovery source. */
+    @Test
+    public fun `reload of a plain http url upgrades and records provenance`() {
+        val callbacks = RecordingHttpsOnlyCallbacks()
+        val wiring = WebViewPoolWiring(context(), callbacks)
+        val settings = httpsOnlyTestSettings()
+        val view = wiring.tabs.getOrCreateWebView(tab(id = 48L, homepage = true), settings)
+        val shadow: ShadowWebView = Shadows.shadowOf(view)
+        view.loadUrl("http://example.com/reload?q=1")
+
+        wiring.navigation.reload(48L)
+
+        assertEquals("https://example.com/reload?q=1", shadow.lastLoadedUrl)
+        assertTrue(wiring.state.upgradedTabs.contains(48L))
+        assertEquals("http://example.com/reload?q=1", wiring.state.upgradeProvenanceFor(48L)?.originalHttpUrl)
+    }
+
+    /** A history entry that is plain HTTP is upgraded and becomes the tab's recovery source. */
+    @Test
+    public fun `history to a plain http entry upgrades and records provenance`() {
+        val callbacks = RecordingHttpsOnlyCallbacks()
+        val wiring = WebViewPoolWiring(context(), callbacks)
+        val settings = httpsOnlyTestSettings()
+        val tab = tab(id = 49L, homepage = true)
+        val view = wiring.tabs.getOrCreateWebView(tab, settings)
+        val base =
+            PolicyNavigationBase(
+                webView = view,
+                tabId = 49L,
+                settings = settings,
+                state = wiring.state,
+                callbacks = callbacks,
+            )
+
+        val navigate = WebViewHttpsOnlyNavigation.history(base, "http://example.com/old?x=1")
+
+        assertFalse(navigate)
+        assertTrue(wiring.state.upgradedTabs.contains(49L))
+        assertEquals("http://example.com/old?x=1", wiring.state.upgradeProvenanceFor(49L)?.originalHttpUrl)
+        assertEquals(
+            "https://example.com/old?x=1",
+            Shadows.shadowOf(view).lastLoadedUrl,
+        )
+    }
+
+    /** A failed TLS handshake after an upgrade reports the original HTTP URL for recovery. */
+    @Test
+    public fun `ssl error after upgrade reports upgrade failure`() {
+        val callbacks = RecordingHttpsOnlyCallbacks()
+        val wiring = WebViewPoolWiring(context(), callbacks)
+        val settings = httpsOnlyTestSettings()
+        val tab = tab(id = 50L)
+        wiring.navigation.loadUrl(tab, "http://example.com/ssl", settings)
+        val view = wiring.state.views.getValue(50L)
+        val client = NoxWebViewClient(tab, wiring.state, callbacks, wiring.clientHandlers, context())
+
+        client.onReceivedSslError(view, null, null)
+
+        assertEquals(listOf(50L to "http://example.com/ssl"), callbacks.upgradeFailures)
+    }
+
+    /** An SSL error after the user turned HTTPS-only off must not resurrect an upgrade failure. */
+    @Test
+    public fun `ssl error after disabling https only does not report upgrade failure`() {
+        val callbacks = RecordingHttpsOnlyCallbacks()
+        val wiring = WebViewPoolWiring(context(), callbacks)
+        val tab = tab(id = 51L)
+        wiring.navigation.loadUrl(tab, "http://example.com/ssl", httpsOnlyTestSettings())
+        val view = wiring.state.views.getValue(51L)
+        val client = NoxWebViewClient(tab, wiring.state, callbacks, wiring.clientHandlers, context())
+        wiring.state.currentSettings = httpsOnlyTestSettings(httpsOnly = false)
+
+        client.onReceivedSslError(view, null, null)
+
+        assertTrue(callbacks.upgradeFailures.isEmpty())
+    }
+
+    /** Closing a tab clears its once grant, redirect guard, top-level URL and upgrade provenance. */
+    @Test
+    public fun `destroy tab clears all https only navigation state`() {
+        val wiring = WebViewPoolWiring(context(), RecordingHttpsOnlyCallbacks())
+        val tab = tab(id = 52L)
+        wiring.navigation.loadUrl(tab, "http://example.com/a", httpsOnlyTestSettings())
+        wiring.state.onceOrigins[52L] = mutableSetOf("localhost:8080")
+        wiring.state.recordRedirect(52L, "https://example.com/b")
+        assertTrue(wiring.state.onceOriginsFor(52L).isNotEmpty())
+        assertTrue(wiring.state.redirectGuards.containsKey(52L))
+
+        wiring.tabs.destroyTab(52L)
+
+        assertTrue(wiring.state.onceOriginsFor(52L).isEmpty())
+        assertFalse(wiring.state.redirectGuards.containsKey(52L))
+        assertFalse(wiring.state.topLevelUrls.containsKey(52L))
+        assertFalse(wiring.state.upgradedTabs.contains(52L))
+        assertNull(wiring.state.upgradeProvenanceFor(52L))
+    }
+
+    /** A new top-level navigation drops the redirect guard of the previous chain. */
+    @Test
+    public fun `new top level navigation clears redirect guard`() {
+        val wiring = WebViewPoolWiring(context(), RecordingHttpsOnlyCallbacks())
+        val tab = tab(id = 53L)
+        wiring.state.recordRedirect(53L, "https://example.com/a")
+
+        wiring.navigation.loadUrl(tab, "https://example.com/next", httpsOnlyTestSettings())
+
+        assertFalse(wiring.state.redirectGuards.containsKey(53L))
+    }
+
     /** History navigation stays in the same chain and keeps the tab's upgrade provenance. */
     @Test
     public fun `history keeps upgrade provenance`() {
@@ -142,18 +251,24 @@ public class HttpsOnlyNavigationTest {
         assertNull(wiring.state.upgradeProvenanceFor(46L))
     }
 
-    /** Destroying every tab clears stale upgrade provenance for later tab ids. */
+    /** Destroying every tab clears stale upgrade provenance, once grants and redirect guards. */
     @Test
     public fun `destroy all clears upgrade provenance`() {
         val wiring = WebViewPoolWiring(context(), RecordingHttpsOnlyCallbacks())
-        val tab = tab(id = 47L)
-        wiring.navigation.loadUrl(tab, "http://example.com/a", httpsOnlyTestSettings())
+        val upgraded = tab(id = 47L)
+        val once = tab(id = 57L)
+        wiring.navigation.loadUrl(upgraded, "http://example.com/a", httpsOnlyTestSettings())
+        wiring.navigation.loadUrlOnce(once, "http://localhost:8080/private", httpsOnlyTestSettings())
+        wiring.state.recordRedirect(47L, "https://example.com/a")
         assertTrue(wiring.state.upgradedTabs.contains(47L))
+        assertTrue(wiring.state.onceOriginsFor(57L).isNotEmpty())
 
         wiring.tabs.destroyAll()
 
         assertFalse(wiring.state.upgradedTabs.contains(47L))
         assertNull(wiring.state.upgradeProvenanceFor(47L))
+        assertTrue(wiring.state.onceOriginsFor(57L).isEmpty())
+        assertFalse(wiring.state.redirectGuards.containsKey(47L))
         assertTrue(wiring.state.views.isEmpty())
     }
 

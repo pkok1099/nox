@@ -83,6 +83,34 @@ public class HttpsOnlyLoadDoorsTest {
         assertEquals(HttpsOnlyCodes.HTTP_BLOCKED, callbacks.blocked.single().code)
     }
 
+    /** With the policy off every load door passes the original URL and reports nothing. */
+    @Test
+    public fun `load doors pass through when https only is off`() {
+        val callbacks = RecordingHttpsOnlyCallbacks()
+        val state = state(httpsOnlyTestSettings(httpsOnly = false))
+        val handler = WebViewUrlLoadingHandler(context(), state, callbacks)
+        val view = ImmediatePostWebView(context())
+        val opener = PopupWindowOpener(tab(), context(), state, callbacks)
+        val capture = PopupCaptureWebViewClient(opener, state, isUserGesture = true, popupsMode = "Allowed")
+
+        assertEquals(
+            false,
+            handler.overrideUrlLoading(
+                tab(),
+                view,
+                fakeHttpsOnlyRequest("http://example.com/page", mainFrame = true),
+            ),
+        )
+        assertNull(Shadows.shadowOf(view).lastLoadedUrl)
+        assertNull(capture.shouldInterceptRequest(null, fakeHttpsOnlyRequest("http://example.com/", mainFrame = true)))
+        assertEquals("http://example.com/popup", opener.resolvePopupUrl("http://example.com/popup"))
+        assertNull(
+            HttpsOnlyServiceWorkerClient(state).shouldInterceptRequest(fakeHttpsOnlyRequest("http://example.com/w.js")),
+        )
+        assertTrue(callbacks.blocked.isEmpty())
+        assertTrue(state.upgradedTabs.isEmpty())
+    }
+
     /** The service-worker client fails closed for plaintext and allows only allowlisted origins. */
     @Test
     public fun `service worker client blocks plaintext requests`() {

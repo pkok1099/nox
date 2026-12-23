@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.onlasdan.nox.R
+import com.onlasdan.nox.ui.state.BrowserTab
 import com.onlasdan.nox.ui.state.HttpsOnlyPageBlock
 import com.onlasdan.nox.ui.state.httpsOnlyRecoveryBlock
 import com.onlasdan.nox.ui.theme.LocalNoxColors
@@ -163,12 +164,27 @@ internal fun BrowserWebViewErrorCard(scope: BrowserWebViewScope, actions: Browse
 
 /** Builds the error-card arguments from the active tab and screen actions. */
 private fun errorArgs(scope: BrowserWebViewScope, actions: BrowserScreenActions): BrowserWebViewErrorArgs =
-    BrowserWebViewErrorArgs(
-        errorMessage = scope.activeTab.errorMessage.orEmpty(),
-        onReload = actions.onReload,
-        errorDetail = scope.activeTab.errorDetail,
-        httpsOnlyBlock = scope.activeTab.httpsOnlyRecoveryBlock(),
-        httpsOnlyUpgradeFailed = scope.activeTab.httpsOnlyUpgradeFailed,
+    buildBrowserWebViewErrorArgs(scope.activeTab, actions)
+
+/**
+ * Builds the error-card arguments for [tab].
+ *
+ * A blocked or failed-upgrade error keeps generic Reload wired to the recovery
+ * URL through the HTTPS-only handler instead of reloading the stale previous URL.
+ */
+internal fun buildBrowserWebViewErrorArgs(tab: BrowserTab, actions: BrowserScreenActions): BrowserWebViewErrorArgs {
+    val recovery = tab.httpsOnlyRecoveryBlock()
+    return BrowserWebViewErrorArgs(
+        errorMessage = tab.errorMessage.orEmpty(),
+        onReload =
+            if (recovery != null) {
+                actions.onRetryBlockedHttpsOnly
+            } else {
+                actions.onReload
+            },
+        errorDetail = tab.errorDetail,
+        httpsOnlyBlock = recovery,
+        httpsOnlyUpgradeFailed = tab.httpsOnlyUpgradeFailed,
         httpsOnlyActions =
             BrowserWebViewErrorHttpsOnlyActions(
                 onOpenOnce = actions.onOpenBlockedOnce,
@@ -176,3 +192,4 @@ private fun errorArgs(scope: BrowserWebViewScope, actions: BrowserScreenActions)
                 onDisable = actions.onDisableHttpsOnly,
             ),
     )
+}

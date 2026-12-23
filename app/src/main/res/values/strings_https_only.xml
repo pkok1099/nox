@@ -29,7 +29,7 @@
     <string name="https_only_indicator_http_insecure">HTTP, tidak terenkripsi</string>
     <string name="https_only_indicator_blocked">HTTP diblokir</string>
     <string name="https_only_indicator_upgrade_failed">Upgrade HTTPS gagal</string>
-    <string name="https_only_indicator_ssl_bypass_blocked">Bypass TLS dimatikan oleh Hanya HTTPS</string>
+    <string name="https_only_indicator_ssl_bypass_blocked">Peringatan TLS diblokir oleh Hanya HTTPS</string>
     <string name="https_only_indicator_ssl_bypass">Peringatan TLS diabaikan</string>
     <string name="https_only_page_info_scope">Hanya WebView</string>
 </resources>

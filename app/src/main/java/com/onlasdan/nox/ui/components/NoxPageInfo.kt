@@ -153,19 +153,8 @@ private fun PageInfoConnectionRows(sheet: NoxSheet.PageInfoSheet) {
  * Title of the page info connection row.
  */
 @Composable
-private fun pageInfoConnectionTitle(sheet: NoxSheet.PageInfoSheet): String {
-    val states =
-        listOf(
-            sheet.blocked to R.string.https_only_indicator_blocked,
-            sheet.upgradeFailed to R.string.https_only_indicator_upgrade_failed,
-            sheet.sslBypass to R.string.https_only_indicator_ssl_bypass,
-            sheet.sslBypassBlocked to R.string.https_only_indicator_ssl_bypass_blocked,
-            sheet.isHttps to R.string.browser_connection_https,
-            sheet.httpAllowlisted to R.string.https_only_indicator_http_allowlisted,
-        )
-    val title = states.firstOrNull { it.first }?.second ?: R.string.browser_connection_http
-    return stringResource(title)
-}
+private fun pageInfoConnectionTitle(sheet: NoxSheet.PageInfoSheet): String =
+    stringResource(pageInfoConnectionTitleRes(sheet))
 
 /**
  * Open ad blocking settings row of the page info sheet.

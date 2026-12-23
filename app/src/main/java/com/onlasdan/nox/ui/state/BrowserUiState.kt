@@ -597,6 +597,19 @@ public fun BrowserTab.withHttpsOnlyBlock(message: String, block: HttpsOnlyPageBl
  */
 internal fun BrowserTab.httpsOnlyRecoveryBlock(): HttpsOnlyPageBlock? = httpsOnlyBlock ?: failedUpgradeRecovery()
 
+/**
+ * Returns this tab without an HTTPS-only error card, keeping ordinary page errors intact.
+ *
+ * Turning the policy off clears only the block/upgrade recovery state and the
+ * error it produced; unrelated load errors keep their existing behavior.
+ */
+internal fun BrowserTab.withoutHttpsOnlyRecovery(): BrowserTab =
+    if (httpsOnlyBlock != null || httpsOnlyUpgradeFailed) {
+        clearPageError()
+    } else {
+        this
+    }
+
 private fun BrowserTab.failedUpgradeRecovery(): HttpsOnlyPageBlock? =
     httpsOnlyUpgradeFailedUrl
         ?.takeIf { httpsOnlyUpgradeFailed && it.isNotBlank() }

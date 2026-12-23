@@ -214,7 +214,13 @@ internal class BackupExporter(
             emptyList()
         }
 
-    /** Returns export settings with the encrypted WebDAV password stripped, or null. */
+    /**
+     * Returns export settings with the encrypted WebDAV password stripped, or null when
+     * settings are excluded. HTTPS-only and its allowlist stay in the payload so the backup
+     * format is unchanged; restore never trusts them because
+     * [BackupSettingsImporter.sanitizeIncomingSettings] always keeps the current values, so
+     * a restored backup cannot disable the protection or seed a cleartext origin.
+     */
     private fun strippedExportSettings(cfg: NoxSettings, includeSettings: Boolean): NoxSettings? =
         if (includeSettings) {
             cfg.copy(webDavSync = cfg.webDavSync.copy(encryptedPassword = ""))

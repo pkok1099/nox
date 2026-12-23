@@ -210,6 +210,10 @@ public data class BrowserScreenActions(
      */
     public val onReload: () -> Unit = {},
     /**
+     * Callback invoked when retrying an HTTPS-only blocked or failed-upgrade URL.
+     */
+    public val onRetryBlockedHttpsOnly: () -> Unit = {},
+    /**
      * Callback invoked when opening the blocked URL once without changing settings.
      */
     public val onOpenBlockedOnce: () -> Unit = {},

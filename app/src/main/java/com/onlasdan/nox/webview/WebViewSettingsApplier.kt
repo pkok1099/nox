@@ -94,8 +94,10 @@ internal class WebViewSettingsApplier(private val state: WebViewPoolState) {
         ws.javaScriptCanOpenWindowsAutomatically = site.popupsMode != PERMISSION_LABEL_BLOCKED
         ws.cacheMode = resolveCacheMode(webView.context, tab.isIncognito)
         if (settings.privacy.httpsOnly) {
-            // Never loosen mixed content while HTTPS-only is on. The default is left
-            // untouched when the setting is off, so turning it off does not change it.
+            // Never loosen mixed content while HTTPS-only is on. When the setting is later
+            // turned off the stricter value is intentionally kept: turning it off must not
+            // relax a WebView that was already tightened. A WebView that was never tightened
+            // keeps its previous value.
             ws.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
     }

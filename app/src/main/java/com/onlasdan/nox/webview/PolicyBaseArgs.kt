@@ -14,6 +14,11 @@ internal data class PolicyBaseArgs(
     val webView: WebView,
 )
 
+/** Reports a blocked navigation of this base to its callbacks. */
+internal fun PolicyNavigationBase.reportBlocked(url: String, reason: HttpsOnlyBlockReason) {
+    HttpsOnlyEnforcement.reportBlocked(callbacks, tabId, HttpsOnlyEnforcement.blockInfo(url, reason))
+}
+
 /** Builds the shared policy-navigation base from the controller wiring. */
 internal fun policyBase(args: PolicyBaseArgs): PolicyNavigationBase =
     PolicyNavigationBase(

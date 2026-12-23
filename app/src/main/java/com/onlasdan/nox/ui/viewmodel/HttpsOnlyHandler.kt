@@ -1,6 +1,5 @@
 package com.onlasdan.nox.ui.viewmodel
 
-import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.repository.UrlHelper
 import com.onlasdan.nox.ui.screens.PrivacyHttpsOnlyActions
 import com.onlasdan.nox.ui.state.httpsOnlyRecoveryBlock
@@ -24,15 +23,17 @@ internal class HttpsOnlyHandler(
             onRemoveAllowlist = ::removeAllowlist,
         )
 
-    /** Updates the opt-in flag; enabling re-checks the active HTTP page immediately. */
+    /** Updates the opt-in flag: enabling re-checks the active HTTP page, disabling clears its recovery state. */
     public fun setHttpsOnly(enabled: Boolean) {
         state.scope.launch {
             state.repository.updateSettings { cfg ->
                 cfg.copy(privacy = cfg.privacy.copy(httpsOnly = enabled))
             }
-            applyToPool(state.settings.value)
             if (enabled) {
+                applyHttpsOnlyToPool(state, state.settings.value)
                 reloadActiveHttpTab()
+            } else {
+                applyDisabledHttpsOnly(state, tabAddressHandler)
             }
         }
     }
@@ -49,7 +50,7 @@ internal class HttpsOnlyHandler(
                         ),
                 )
             }
-            applyToPool(state.settings.value)
+            applyHttpsOnlyToPool(state, state.settings.value)
         }
     }
 
@@ -68,7 +69,7 @@ internal class HttpsOnlyHandler(
                         ),
                 )
             }
-            applyToPool(state.settings.value)
+            applyHttpsOnlyToPool(state, state.settings.value)
         }
     }
 
@@ -84,7 +85,23 @@ internal class HttpsOnlyHandler(
         )
     }
 
-    /** Adds the blocked host to the allowlist after an explicit user action, then retries. */
+    /** Retries the blocked or failed-upgrade URL through the normal policy path. */
+    public fun retryBlockedUrl() {
+        val tab = state.activeTab.value ?: return
+        val block = tab.httpsOnlyRecoveryBlock() ?: return
+        tabAddressHandler.loadUrlInTab(
+            tabId = tab.id,
+            url = block.url,
+            fallbackTitle = UrlHelper.extractDomain(block.url),
+        )
+    }
+
+    /**
+     * Adds the blocked host to the allowlist after an explicit user action, then retries.
+     *
+     * Unlike [setHttpsOnly] the action only adds the allowlist entry; it never turns the
+     * HTTPS-only opt-in on by itself.
+     */
     public fun allowBlockedHost() {
         val tab = state.activeTab.value ?: return
         val block = tab.httpsOnlyRecoveryBlock()?.takeIf { it.host.isNotBlank() && it.port > 0 } ?: return
@@ -94,12 +111,11 @@ internal class HttpsOnlyHandler(
                 cfg.copy(
                     privacy =
                         cfg.privacy.copy(
-                            httpsOnly = true,
                             httpAllowlist = (HttpsOnlyAllowlist.canonicalEntries(cfg) + entry).distinct(),
                         ),
                 )
             }
-            applyToPool(state.settings.value)
+            applyHttpsOnlyToPool(state, state.settings.value)
             tabAddressHandler.loadUrlInTab(
                 tabId = tab.id,
                 url = block.url,
@@ -108,27 +124,14 @@ internal class HttpsOnlyHandler(
         }
     }
 
-    /** Turns the opt-in off after the UI confirmation and reloads the blocked URL. */
+    /** Turns the opt-in off after the UI confirmation and retries every blocked recovery target. */
     public fun disableAndReload() {
-        val tab = state.activeTab.value
-        val block = tab?.httpsOnlyRecoveryBlock()
         state.scope.launch {
             state.repository.updateSettings { cfg ->
                 cfg.copy(privacy = cfg.privacy.copy(httpsOnly = false))
             }
-            applyToPool(state.settings.value)
-            if (tab != null && block != null) {
-                tabAddressHandler.loadUrlInTab(
-                    tabId = tab.id,
-                    url = block.url,
-                    fallbackTitle = UrlHelper.extractDomain(block.url),
-                )
-            }
+            applyDisabledHttpsOnly(state, tabAddressHandler)
         }
-    }
-
-    private fun applyToPool(settings: NoxSettings) {
-        state.webViewPool?.updateAllTabsSettings(state.tabsMutable.value, settings)
     }
 
     private fun reloadActiveHttpTab() {

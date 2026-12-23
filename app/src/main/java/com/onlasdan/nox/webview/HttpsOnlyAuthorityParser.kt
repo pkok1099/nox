@@ -1,7 +1,5 @@
 package com.onlasdan.nox.webview
 
-import java.util.Locale
-
 /** A parsed authority: canonical host plus an optional explicit port. */
 internal data class ParsedAuthority(
     /** The canonical host without brackets. */
@@ -36,12 +34,13 @@ internal object HttpsOnlyAuthorityParser {
     }
 
     private fun buildIpv6(authority: String, close: Int): ParsedAuthority? {
-        val host = authority.substring(1, close)
+        val rawHost = authority.substring(1, close)
         val portSpec = parsePortSuffix(authority.substring(close + 1))
-        return if (!HttpsOnlyHostRules.isValidIpv6(host) || !portSpec.valid) {
+        val host = HttpsOnlyIpv6.canonical(rawHost)
+        return if (host == null || !portSpec.valid) {
             null
         } else {
-            ParsedAuthority(host = host.lowercase(Locale.ROOT), port = portSpec.port, isIpv6 = true)
+            ParsedAuthority(host = host, port = portSpec.port, isIpv6 = true)
         }
     }
 

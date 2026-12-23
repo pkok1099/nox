@@ -57,6 +57,20 @@ internal class WebViewPoolState {
             generateBridgeToken()
         }
 
+    /**
+     * Clears every ephemeral HTTPS-only navigation value, including upgrade provenance.
+     *
+     * Used when the user turns the policy off so a later opt-in cannot inherit a
+     * stale once grant, redirect history or failure recovery target.
+     */
+    internal fun clearHttpsOnlyNavigationState() {
+        onceOrigins.clear()
+        redirectGuards.clear()
+        topLevelUrls.clear()
+        upgradedTabs.clear()
+        upgradeProvenance.clear()
+    }
+
     internal fun isValidBridgeToken(tabId: Long, token: String?): Boolean {
         if (token.isNullOrEmpty()) {
             return false

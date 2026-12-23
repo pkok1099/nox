@@ -1,8 +1,6 @@
 package com.onlasdan.nox.webview
 
 import java.net.IDN
-import java.net.Inet6Address
-import java.net.InetAddress
 import java.util.Locale
 
 private const val MAX_HOST_LENGTH = 253
@@ -34,8 +32,7 @@ internal object HttpsOnlyHostRules {
     internal fun isLocalhost(host: String): Boolean = LOCAL_HOST_REGEX.matches(host)
 
     /** Returns whether [host] is a valid IPv6 literal (without brackets). */
-    internal fun isValidIpv6(host: String): Boolean =
-        host.contains(':') && runCatching { InetAddress.getByName(host) }.getOrNull() is Inet6Address
+    internal fun isValidIpv6(host: String): Boolean = HttpsOnlyIpv6.canonical(host) != null
 
     /** Returns whether [host] is a valid lowercase DNS name. */
     internal fun isValidDnsName(host: String): Boolean =

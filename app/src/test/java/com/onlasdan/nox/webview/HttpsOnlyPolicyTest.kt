@@ -68,6 +68,17 @@ public class HttpsOnlyPolicyTest {
         httpsOnlyAssertBlocked("http://[::1]/", cfg, HttpsOnlyBlockReason.HTTP_BLOCKED)
     }
 
+    /** Expanded and compressed IPv6 forms match one canonical allowlist entry and no other host. */
+    @Test
+    public fun `ipv6 allowlist accepts equivalent compressed and expanded forms only`() {
+        val cfg = httpsOnlyTestSettings(allowlist = listOf("[0:0:0:0:0:0:0:1]:8080"))
+        httpsOnlyAssertAllowlisted("http://[::1]:8080/x", cfg, "[::1]:8080")
+        httpsOnlyAssertAllowlisted("http://[0:0:0:0:0:0:0:1]:8080/x", cfg, "[::1]:8080")
+        httpsOnlyAssertAllowlisted("http://[0000:0000:0000:0000:0000:0000:0000:0001]:8080/x", cfg, "[::1]:8080")
+        httpsOnlyAssertBlocked("http://[::2]:8080/x", cfg, HttpsOnlyBlockReason.HTTP_BLOCKED)
+        httpsOnlyAssertBlocked("http://[2001:db8::1]:8080/x", cfg, HttpsOnlyBlockReason.HTTP_BLOCKED)
+    }
+
     /** Dangerous schemes stay blocked while about/file/intent keep their existing path. */
     @Test
     public fun `dangerous schemes are blocked and local schemes pass through`() {

@@ -105,7 +105,7 @@ internal object WebViewHttpsOnlyNavigation {
                 ),
             )
         return if (decision is HttpsOnlyDecision.Block) {
-            report(args.base, args.url, decision.reason)
+            args.base.reportBlocked(args.url, decision.reason)
             false
         } else {
             true
@@ -175,7 +175,7 @@ internal object WebViewHttpsOnlyNavigation {
         when (decision) {
             is HttpsOnlyDecision.Block -> {
                 if (currentUrl != null) {
-                    report(args, currentUrl, decision.reason)
+                    args.reportBlocked(currentUrl, decision.reason)
                 }
                 false
             }
@@ -184,6 +184,7 @@ internal object WebViewHttpsOnlyNavigation {
                 if (decision.url == currentUrl) {
                     args.webView.reload()
                 } else {
+                    recordUpgradeIfNeeded(args, currentUrl, decision.url)
                     load(PolicyLoadArgs(base = args, url = decision.url, clearNavigation = false))
                 }
                 true
@@ -203,11 +204,12 @@ internal object WebViewHttpsOnlyNavigation {
     ): Boolean =
         when (decision) {
             is HttpsOnlyDecision.Block -> {
-                report(args, targetUrl, decision.reason)
+                args.reportBlocked(targetUrl, decision.reason)
                 false
             }
 
             is HttpsOnlyDecision.Allow -> {
+                recordUpgradeIfNeeded(args, targetUrl, decision.url)
                 args.state.setTopLevelUrl(args.tabId, decision.url)
                 if (decision.url == targetUrl) {
                     true
@@ -223,6 +225,21 @@ internal object WebViewHttpsOnlyNavigation {
             }
         }
 
+    /** Keeps the original HTTP URL as the recovery source when reload or history upgrades it. */
+    private fun recordUpgradeIfNeeded(
+        args: PolicyNavigationBase,
+        originalUrl: String?,
+        upgradedUrl: String,
+    ) {
+        if (originalUrl != null && originalUrl != upgradedUrl) {
+            args.state.recordUpgradedNavigation(
+                tabId = args.tabId,
+                originalHttpUrl = originalUrl,
+                upgradedUrl = upgradedUrl,
+            )
+        }
+    }
+
     private fun evaluateNow(args: PolicyNavigationBase, url: String): HttpsOnlyDecision {
         // Reload and history stay in the same navigation chain, so an earlier
         // HTTP->HTTPS upgrade remains the provenance of this tab.
@@ -237,17 +254,5 @@ internal object WebViewHttpsOnlyNavigation {
                 onceOrigins = args.state.onceOriginsFor(args.tabId),
             )
         return HttpsOnlyPolicy.evaluate(url, context)
-    }
-
-    private fun report(
-        args: PolicyNavigationBase,
-        url: String,
-        reason: HttpsOnlyBlockReason,
-    ) {
-        HttpsOnlyEnforcement.reportBlocked(
-            callbacks = args.callbacks,
-            tabId = args.tabId,
-            block = HttpsOnlyEnforcement.blockInfo(url, reason),
-        )
     }
 }

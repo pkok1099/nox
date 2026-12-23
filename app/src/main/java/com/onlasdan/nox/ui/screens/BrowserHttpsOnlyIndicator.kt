@@ -25,20 +25,31 @@ import com.onlasdan.nox.webview.HttpsOnlyEnforcement
  */
 internal fun httpsOnlyIndicatorState(tab: BrowserTab, settings: NoxSettings): HttpsOnlyIndicatorState? =
     when {
-        tab.httpsOnlyBlock != null -> HttpsOnlyIndicatorState.BLOCKED
-        tab.httpsOnlyUpgradeFailed -> HttpsOnlyIndicatorState.UPGRADE_FAILED
+        settings.privacy.httpsOnly && tab.httpsOnlyBlock != null -> HttpsOnlyIndicatorState.BLOCKED
+        settings.privacy.httpsOnly && tab.httpsOnlyUpgradeFailed -> HttpsOnlyIndicatorState.UPGRADE_FAILED
         else -> urlIndicatorState(tab.url, settings)
     }
 
-/** Maps a non-blocked URL to its connection indicator. */
-private fun urlIndicatorState(url: String, settings: NoxSettings): HttpsOnlyIndicatorState? =
-    if (url.startsWith(HTTPS_PREFIX, ignoreCase = true)) {
-        httpsState(settings)
-    } else if (url.startsWith(HTTP_PREFIX, ignoreCase = true)) {
-        httpState(url, settings)
-    } else {
-        null
+/**
+ * Maps a non-blocked URL to its connection indicator.
+ *
+ * With HTTPS-only off the new HTTP warning icon must not appear, so the only
+ * surviving state is the pre-existing TLS-bypass warning on an HTTPS page.
+ */
+private fun urlIndicatorState(url: String, settings: NoxSettings): HttpsOnlyIndicatorState? {
+    if (!settings.privacy.httpsOnly) {
+        return if (settings.advanced.ignoreSslWarnings && url.startsWith(HTTPS_PREFIX, ignoreCase = true)) {
+            httpsState(settings)
+        } else {
+            null
+        }
     }
+    return when {
+        url.startsWith(HTTPS_PREFIX, ignoreCase = true) -> httpsState(settings)
+        url.startsWith(HTTP_PREFIX, ignoreCase = true) -> httpState(url, settings)
+        else -> null
+    }
+}
 
 private fun httpsState(settings: NoxSettings): HttpsOnlyIndicatorState =
     when {

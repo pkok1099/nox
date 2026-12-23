@@ -43,6 +43,18 @@ public class HttpsOnlyEnforcementTest {
         )
     }
 
+    /** Redirect keys canonicalize expanded and compressed IPv6 spellings to one loop key. */
+    @Test
+    public fun `redirect key canonicalizes ipv6 forms`() {
+        val expanded = HttpsOnlyOrigins.redirectKey("http://[0:0:0:0:0:0:0:1]:8080/a?x=1#f")
+        val compressed = HttpsOnlyOrigins.redirectKey("http://[::1]:8080/a?x=1#f")
+        assertNotEquals(
+            compressed,
+            HttpsOnlyOrigins.redirectKey("http://[::2]:8080/a?x=1#f"),
+        )
+        assertEquals(compressed, expanded)
+    }
+
     /** A same-path redirect with a different query is allowed while a repeated target is a loop. */
     @Test
     public fun `redirect guard distinguishes query changes from a real loop`() {

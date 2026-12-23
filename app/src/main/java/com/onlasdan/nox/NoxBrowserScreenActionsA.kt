@@ -36,6 +36,7 @@ internal fun BrowserScreenActions.withNavigationAActions(viewModel: BrowserViewM
         onOpenDownloads = { viewModel.sheetHandler.pushMorph(MorphSheet.Downloads) },
         onOpenSettings = { viewModel.sheetHandler.selectMorphRoot(MorphSheet.Settings) },
         onReload = viewModel.tabNavigationHandler::reloadActiveTab,
+        onRetryBlockedHttpsOnly = viewModel.httpsOnlyHandler::retryBlockedUrl,
         onOpenBlockedOnce = viewModel.httpsOnlyHandler::openBlockedOnce,
         onAllowBlockedHttpHost = viewModel.httpsOnlyHandler::allowBlockedHost,
         onDisableHttpsOnly = viewModel.httpsOnlyHandler::disableAndReload,

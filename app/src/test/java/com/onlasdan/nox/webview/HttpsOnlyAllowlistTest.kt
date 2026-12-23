@@ -17,6 +17,11 @@ public class HttpsOnlyAllowlistTest {
         assertEquals("example.com:80", HttpsOnlyAllowlist.parseInput("example.com."))
         assertEquals("example.com:8080", HttpsOnlyAllowlist.parseInput("http://example.com:8080/"))
         assertEquals("[::1]:8080", HttpsOnlyAllowlist.parseInput("[::1]:8080"))
+        assertEquals("[::1]:8080", HttpsOnlyAllowlist.parseInput("[0:0:0:0:0:0:0:1]:8080"))
+        assertEquals(
+            "[2001:db8::1]:8080",
+            HttpsOnlyAllowlist.parseInput("[2001:0DB8:0000:0000:0000:0000:0000:0001]:8080"),
+        )
         assertEquals("xn--bcher-kva.example:80", HttpsOnlyAllowlist.parseInput("bücher.example"))
     }
 
@@ -73,5 +78,28 @@ public class HttpsOnlyAllowlistTest {
         assertFalse(HttpsOnlyAllowlist.contains("http://example.com:8080/", settings))
         assertFalse(HttpsOnlyAllowlist.contains("http://www.example.com/", settings))
         assertFalse(HttpsOnlyAllowlist.contains("https://example.com/", settings))
+    }
+
+    /** Expanded and compressed spellings of one IPv6 address are the same allowlist origin. */
+    @Test
+    public fun `ipv6 expanded and compressed forms are equivalent`() {
+        val expanded = NoxSettings(privacy = PrivacySettings(httpAllowlist = listOf("[0:0:0:0:0:0:0:1]:8080")))
+        val compressed = NoxSettings(privacy = PrivacySettings(httpAllowlist = listOf("[::1]:8080")))
+
+        assertTrue(HttpsOnlyAllowlist.contains("http://[::1]:8080/x", expanded))
+        assertTrue(HttpsOnlyAllowlist.contains("http://[0:0:0:0:0:0:0:1]:8080/x", compressed))
+        assertTrue(HttpsOnlyAllowlist.contains("http://[0:0:0:0:0:0:0:1]:8080/x", expanded))
+        assertEquals(listOf("[::1]:8080"), HttpsOnlyAllowlist.canonicalEntries(expanded))
+    }
+
+    /** Different IPv6 addresses or ports remain different origins. */
+    @Test
+    public fun `ipv6 non equivalent addresses and ports stay distinct`() {
+        val settings = NoxSettings(privacy = PrivacySettings(httpAllowlist = listOf("[::1]:8080")))
+
+        assertFalse(HttpsOnlyAllowlist.contains("http://[::2]:8080/", settings))
+        assertFalse(HttpsOnlyAllowlist.contains("http://[2001:db8::1]:8080/", settings))
+        assertFalse(HttpsOnlyAllowlist.contains("http://[::1]:8081/", settings))
+        assertFalse(HttpsOnlyAllowlist.contains("http://[0:0:0:0:0:0:0:2]:8080/", settings))
     }
 }

@@ -52,6 +52,12 @@ public interface WebViewPoolConfiguration {
     public fun updateAllTabsSettings(tabs: List<BrowserTab>, settings: NoxSettings)
 
     /**
+     * Clears all ephemeral HTTPS-only navigation state after the policy is turned off:
+     * one-time grants, redirect guards, top-level URLs and upgrade provenance.
+     */
+    public fun clearHttpsOnlyNavigationState()
+
+    /**
      * Applies the network settings.
      * @param settings the settings.
      */

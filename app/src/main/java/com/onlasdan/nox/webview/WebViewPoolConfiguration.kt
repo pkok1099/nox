@@ -70,6 +70,13 @@ internal class WebViewPoolConfigurationDelegate(
     }
 
     /**
+     * Clears all ephemeral HTTPS-only navigation state after the policy is turned off.
+     */
+    override fun clearHttpsOnlyNavigationState() {
+        state.clearHttpsOnlyNavigationState()
+    }
+
+    /**
      * Applies the network settings.
      * @param settings the settings.
      */
