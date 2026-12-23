@@ -28,7 +28,7 @@ public class BrowserWebViewErrorHttpsOnlyTest {
             )
 
         assertTrue(httpsOnlyErrorShowsRecoveryActions(args))
-        assertEquals(R.string.https_only_upgrade_failed_title, httpsOnlyErrorHeadingRes(args))
+        assertEquals(R.string.https_only_indicator_upgrade_failed, httpsOnlyErrorHeadingRes(args))
     }
 
     /** A normal page error keeps the generic heading and no HTTPS-only actions. */
