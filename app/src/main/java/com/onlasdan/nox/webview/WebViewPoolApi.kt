@@ -52,6 +52,12 @@ public interface WebViewPoolConfiguration {
     public fun updateAllTabsSettings(tabs: List<BrowserTab>, settings: NoxSettings)
 
     /**
+     * Clears all ephemeral HTTPS-only navigation state after the policy is turned off:
+     * one-time grants, redirect guards, top-level URLs and upgrade provenance.
+     */
+    public fun clearHttpsOnlyNavigationState()
+
+    /**
      * Applies the network settings.
      * @param settings the settings.
      */
@@ -155,6 +161,18 @@ public interface WebViewPoolNavigation {
      * Returns the url.
      */
     public fun loadUrl(
+        tab: BrowserTab,
+        url: String,
+        settings: NoxSettings,
+    )
+
+    /**
+     * Loads [url] with a one-time, in-memory HTTP grant for its exact origin.
+     *
+     * The grant is cleared on the next top-level navigation, when the tab is
+     * closed, or when the process dies. It never enters settings or backup.
+     */
+    public fun loadUrlOnce(
         tab: BrowserTab,
         url: String,
         settings: NoxSettings,

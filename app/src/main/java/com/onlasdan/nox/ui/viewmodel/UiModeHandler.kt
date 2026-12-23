@@ -2,7 +2,6 @@ package com.onlasdan.nox.ui.viewmodel
 
 import com.onlasdan.nox.R
 import com.onlasdan.nox.ui.state.NoxRoute
-import com.onlasdan.nox.ui.state.NoxSheet
 import kotlinx.coroutines.launch
 
 /**
@@ -53,19 +52,11 @@ internal class UiModeHandler(
      */
     public fun openPageInfoSheet() {
         val tab = state.activeTab.value ?: return
-        val cfg = state.settings.value
-        val overrideBlock = cfg.siteConfigOverrides[tab.domain.lowercase()]?.adBlocking
-        val effectiveBlock = overrideBlock ?: (cfg.adBlockingEnabled || cfg.siteConfig.adBlocking)
-        val tabBlocked = state.networkBufferHandler.tabBlockedCounts.value[tab.id] ?: 0
         sheetHandler.pushSheet(
-            NoxSheet.PageInfoSheet(
-                pageTitle = tab.title,
-                url = tab.url.ifBlank { "nox://home" },
-                domain = tab.domain,
-                isHttps = tab.url.startsWith(HTTPS_SCHEME_PREFIX, ignoreCase = true),
-                blockedCount = tabBlocked,
-                sessionBlockedCount = state.blockedSessionCountMutable.value,
-                isAdBlockActive = effectiveBlock,
+            buildPageInfoSheet(
+                tab = tab,
+                cfg = state.settings.value,
+                state = state,
             ),
         )
     }

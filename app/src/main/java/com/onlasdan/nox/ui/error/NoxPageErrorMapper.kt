@@ -26,7 +26,7 @@ public object NoxPageErrorMapper {
      * @param description the raw WebView description, if available.
      */
     public fun mapWebViewError(errorCode: Int, description: String?): UserErrorSpec {
-        val detail = "WebView error $errorCode: ${description.orEmpty()}"
+        val detail = "WebView error $errorCode: ${redactUrlsInText(description.orEmpty())}"
         val mapped = WEBVIEW_ERRORS[errorCode]
         return if (mapped == null) {
             userErrorSpec(R.string.error_page_unknown, "webview_$errorCode", detail)
@@ -44,6 +44,6 @@ public object NoxPageErrorMapper {
         userErrorSpec(
             messageRes = R.string.error_ssl,
             code = "ssl_${primaryError ?: 0}",
-            technicalDetail = "SSL error ${primaryError ?: 0}: ${url.orEmpty()}",
+            technicalDetail = "SSL error ${primaryError ?: 0}: ${redactUrlForDiagnostic(url.orEmpty()).orEmpty()}",
         )
 }

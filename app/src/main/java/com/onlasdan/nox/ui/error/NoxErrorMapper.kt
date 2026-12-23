@@ -44,8 +44,8 @@ private val WEBDAV_STATIC_ERRORS: Map<WebDavSyncReason, Pair<Int, String>> =
 
 /**
  * Maps failures to friendly messages by type or code, never by parsing the
- * exception message. The returned [UserErrorSpec.technicalDetail] always keeps
- * the original detail for [NoxErrorDiagnostics].
+ * exception message. The returned [UserErrorSpec.technicalDetail] keeps a
+ * redacted detail for [NoxErrorDiagnostics].
  */
 public object NoxErrorMapper {
     /**
@@ -81,7 +81,7 @@ public object NoxErrorMapper {
     /**
      * Maps a backup crypto failure code to a friendly message.
      * @param error the crypto failure code.
-     * @param technicalDetail the original technical detail, if available.
+     * @param technicalDetail the original technical detail, redacted before use.
      */
     public fun mapBackupCryptoError(error: BackupCryptoError, technicalDetail: String? = null): UserErrorSpec {
         val (messageRes, code) =
@@ -183,7 +183,7 @@ public object NoxErrorMapper {
     /**
      * Maps a classified storage failure to a friendly message.
      * @param reason the storage failure reason.
-     * @param technicalDetail the original technical detail, if available.
+     * @param technicalDetail the original technical detail, redacted before use.
      */
     public fun mapStorageFailure(reason: StorageFailureReason, technicalDetail: String? = null): UserErrorSpec {
         val (messageRes, code) =
@@ -198,7 +198,7 @@ public object NoxErrorMapper {
     }
 
     /**
-     * Returns the original failure class and message, including its causes.
+     * Returns the failure class and redacted message, including its causes.
      * @param error the original failure.
      */
     public fun throwableDetail(error: Throwable): String {
@@ -212,7 +212,7 @@ public object NoxErrorMapper {
             builder
                 .append(current.javaClass.name)
                 .append(": ")
-                .append(current.message.orEmpty())
+                .append(redactUrlsInText(current.message.orEmpty()))
             current = current.cause
             depth++
         }
@@ -248,7 +248,7 @@ internal fun mapNetworkError(error: Throwable): Pair<Int, String>? =
         }
     }
 
-/** Maps a typed WebDAV reason while keeping the original detail. */
+/** Maps a typed WebDAV reason while keeping the redacted detail. */
 internal fun mapWebDavReason(error: WebDavSyncException, detail: String): UserErrorSpec {
     if (error.reason == WebDavSyncReason.HTTP_ERROR) {
         return NoxErrorMapper.mapHttpStatus(error.httpCode ?: 0).copy(technicalDetail = detail)
@@ -257,7 +257,7 @@ internal fun mapWebDavReason(error: WebDavSyncException, detail: String): UserEr
     return userErrorSpec(messageRes = mapped.first, code = mapped.second, technicalDetail = detail)
 }
 
-/** Maps a backup storage or file failure while keeping the original detail. */
+/** Maps a backup storage or file failure while keeping the redacted detail. */
 internal fun mapStorageOrIoFailure(error: Throwable, detail: String): UserErrorSpec? =
     when (error) {
         is NoxStorageException -> NoxErrorMapper.mapStorageFailure(reason = error.reason, technicalDetail = detail)

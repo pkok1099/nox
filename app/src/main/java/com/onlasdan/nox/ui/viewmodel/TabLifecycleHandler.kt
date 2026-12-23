@@ -105,7 +105,7 @@ internal class TabLifecycleHandler(
         state.webViewPool?.getOrCreateWebView(updatedTab, cfg)?.let { wv ->
             state.webViewPool?.applySettings(wv, updatedTab, cfg)
             if (!updatedTab.isHomepage) {
-                wv.reload()
+                state.webViewPool?.reload(updatedTab.id)
             }
         }
         state.persistTabs()

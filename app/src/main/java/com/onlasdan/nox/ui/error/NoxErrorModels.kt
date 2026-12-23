@@ -64,7 +64,7 @@ public data class UserErrorSpec(
     @StringRes public val messageRes: Int,
     /** The format arguments of [messageRes]. */
     public val formatArgs: List<Any> = emptyList(),
-    /** The original technical detail, when one is available. */
+    /** The redacted technical detail, when one is available. */
     public val technicalDetail: String? = null,
     /** The stable diagnostic category of this error. */
     public val code: String = "unknown",
@@ -74,7 +74,7 @@ public data class UserErrorSpec(
  * Builds a [UserErrorSpec] with positional arguments for concise mapper branches.
  * @param messageRes the message resource.
  * @param code the stable diagnostic category.
- * @param technicalDetail the original technical detail, if available.
+ * @param technicalDetail the original technical detail, redacted before use.
  * @param formatArgs the format arguments of [messageRes].
  */
 internal fun userErrorSpec(
@@ -86,7 +86,7 @@ internal fun userErrorSpec(
     UserErrorSpec(
         messageRes = messageRes,
         formatArgs = formatArgs,
-        technicalDetail = technicalDetail,
+        technicalDetail = technicalDetail?.let(::redactUrlsInText),
         code = code,
     )
 

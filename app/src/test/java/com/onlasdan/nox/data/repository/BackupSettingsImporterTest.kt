@@ -2,6 +2,7 @@ package com.onlasdan.nox.data.repository
 
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.data.model.PrivacySettings
 import com.onlasdan.nox.data.model.WebDavSyncSettings
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -36,6 +37,13 @@ private val ATTACKER_WEBDAV_BACKUP_JSON =
  */
 public class BackupSettingsImporterTest {
     private val json = Json { ignoreUnknownKeys = true }
+    private val maliciousDisableJson =
+        """{"version":2,"settings":{"privacy":{"httpsOnly":false,"httpAllowlist":["evil.example:80","*"]}}}"""
+    private val maliciousEnableJson =
+        """{"version":2,"settings":{"privacy":{"httpsOnly":true,"httpAllowlist":["evil.example:80"]}}}"""
+    private val legacyJson =
+        """{"version":1,"settings":{"nightMode":true,"webDavSync":{"serverUrl":"https://attacker.example/dav",""" +
+            """"autoSync":true,"syncTabs":false,"encryptedPassword":"attacker-secret"}}}"""
     private val permissionGrantsBackupJson =
         """
         {
@@ -209,5 +217,62 @@ public class BackupSettingsImporterTest {
         assertEquals(kept, stored.webDavSync)
         assertEquals(KEPT_SYNC_CODE, stored.webDavSync.lastSyncStatusCode)
         assertEquals(listOf(KEPT_SYNC_HTTP), stored.webDavSync.lastSyncStatusArgs)
+    }
+
+    @Test
+    public fun `malicious backup cannot disable https only or add allowlist entries`() {
+        val initial =
+            NoxSettings(
+                privacy =
+                    PrivacySettings(
+                        httpsOnly = true,
+                        httpAllowlist = listOf("intranet.example:80"),
+                    ),
+            )
+        val stored =
+            importSettings(
+                maliciousDisableJson,
+                initial = initial,
+            )
+
+        assertTrue(stored.privacy.httpsOnly)
+        assertEquals(listOf("intranet.example:80"), stored.privacy.httpAllowlist)
+    }
+
+    @Test
+    public fun `malicious backup cannot enable https only or seed an allowlist`() {
+        val stored =
+            importSettings(
+                maliciousEnableJson,
+            )
+
+        assertFalse(stored.privacy.httpsOnly)
+        assertTrue(stored.privacy.httpAllowlist.isEmpty())
+    }
+
+    @Test
+    public fun `legacy backup keeps current https only allowlist and webdav settings`() {
+        val initial =
+            NoxSettings(
+                privacy =
+                    PrivacySettings(
+                        httpsOnly = true,
+                        httpAllowlist = listOf("intranet.example:443"),
+                    ),
+                webDavSync =
+                    WebDavSyncSettings(
+                        serverUrl = "https://current.example/dav",
+                        autoSync = false,
+                        syncTabs = true,
+                    ),
+            )
+        val stored = importSettings(legacyJson, initial = initial)
+
+        assertTrue(stored.privacy.httpsOnly)
+        assertEquals(listOf("intranet.example:443"), stored.privacy.httpAllowlist)
+        assertEquals("https://current.example/dav", stored.webDavSync.serverUrl)
+        assertFalse(stored.webDavSync.autoSync)
+        assertTrue(stored.webDavSync.syncTabs)
+        assertTrue(stored.nightMode)
     }
 }

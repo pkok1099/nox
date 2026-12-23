@@ -210,6 +210,34 @@ public data class BrowserScreenActions(
      */
     public val onReload: () -> Unit = {},
     /**
+     * Callback invoked when retrying an HTTPS-only blocked or failed-upgrade URL.
+     */
+    public val onRetryBlockedHttpsOnly: () -> Unit = {},
+    /**
+     * Callback invoked when opening the blocked URL once without changing settings.
+     */
+    public val onOpenBlockedOnce: () -> Unit = {},
+    /**
+     * Callback invoked when adding the blocked HTTP host to the allowlist.
+     */
+    public val onAllowBlockedHttpHost: () -> Unit = {},
+    /**
+     * Callback invoked when turning HTTPS-only off after confirmation and retrying.
+     */
+    public val onDisableHttpsOnly: () -> Unit = {},
+    /**
+     * Callback invoked when toggling the HTTPS-only setting.
+     */
+    public val onToggleHttpsOnly: () -> Unit = {},
+    /**
+     * Callback invoked when adding an exact HTTP host to the allowlist.
+     */
+    public val onAddHttpAllowlist: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when removing an exact HTTP host from the allowlist.
+     */
+    public val onRemoveHttpAllowlist: (String) -> Unit = { _ -> },
+    /**
      * Callback invoked when open reader.
      */
     public val onOpenReader: () -> Unit = {},

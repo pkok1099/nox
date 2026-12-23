@@ -2,6 +2,7 @@ package com.onlasdan.nox.data.repository
 
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
+import com.onlasdan.nox.data.model.PrivacySettings
 import com.onlasdan.nox.data.model.SiteConfig
 
 /** Imports the settings and ad filters of a full backup into [SettingsRepository]. */
@@ -35,7 +36,6 @@ internal class BackupSettingsImporter(
         payload: FullBackupPayload,
         importAdFilters: Boolean,
     ): Int {
-        val sanitized = sanitizeIncomingSettings(incoming)
         val requestedFilters =
             if (importAdFilters) {
                 (incoming.customAdFilters + payload.customAdFilters).distinct()
@@ -44,6 +44,7 @@ internal class BackupSettingsImporter(
             }
         var addedFilters = 0
         updateSettings { current ->
+            val sanitized = sanitizeIncomingSettings(incoming = incoming, current = current)
             val updated =
                 sanitized.copy(
                     webDavSync = current.webDavSync,
@@ -137,10 +138,12 @@ internal class BackupSettingsImporter(
      * and per-site permission overrides can auto-grant location, camera and microphone access.
      * Only an https DoH endpoint with a host is kept; proxy, TLS/debugging switches and
      * per-site permission grants are always reset. The remaining settings are still imported.
+     * HTTPS-only and its HTTP allowlist are never changed by a backup or WebDAV payload: the
+     * values from [current] are kept, so an untrusted payload cannot disable the protection or
+     * add a cleartext origin to it.
      */
-    internal fun sanitizeIncomingSettings(incoming: NoxSettings): NoxSettings {
-        val dohUrl = incoming.customDohUrl.trim()
-        val rejectDoh = dohUrl.isNotBlank() && !isHttpsUrlWithHost(dohUrl)
+    internal fun sanitizeIncomingSettings(incoming: NoxSettings, current: NoxSettings): NoxSettings {
+        val rejectDoh = incoming.customDohUrl.trim().let { it.isNotBlank() && !isHttpsUrlWithHost(it) }
         val acceptedDohUrl = incoming.customDohUrl.takeUnless { rejectDoh }.orEmpty()
         val acceptedDnsProvider = incoming.dnsProvider.takeUnless { rejectDoh } ?: DnsProviderMode.SYSTEM
         return incoming.copy(
@@ -155,6 +158,7 @@ internal class BackupSettingsImporter(
             proxyPort = NoxSettings().proxyPort,
             customDohUrl = acceptedDohUrl,
             dnsProvider = acceptedDnsProvider,
+            privacy = preserveHttpsOnly(incoming.privacy, current.privacy),
             siteConfig = incoming.siteConfig.withoutPermissionGrants(),
             siteConfigOverrides =
                 incoming.siteConfigOverrides.mapValues { (_, config) ->
@@ -172,3 +176,10 @@ internal class BackupSettingsImporter(
             vibrateAllowed = false,
         )
 }
+
+/** Keeps the current HTTPS-only opt-in and allowlist regardless of the incoming payload. */
+internal fun preserveHttpsOnly(incoming: PrivacySettings, current: PrivacySettings): PrivacySettings =
+    incoming.copy(
+        httpsOnly = current.httpsOnly,
+        httpAllowlist = current.httpAllowlist,
+    )

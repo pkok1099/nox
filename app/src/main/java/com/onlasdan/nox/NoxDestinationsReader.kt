@@ -52,11 +52,7 @@ internal fun PrivacyDestination(viewModel: BrowserViewModel, navController: NavH
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
         onToggleDnt = {
-            viewModel.state.updateSettings {
-                it.copy(
-                    privacy = it.privacy.copy(doNotTrack = !it.privacy.doNotTrack),
-                )
-            }
+            viewModel.state.updateSettings { it.copy(privacy = it.privacy.copy(doNotTrack = !it.privacy.doNotTrack)) }
         },
         onToggleWebRtc = {
             viewModel.state.updateSettings {
@@ -68,6 +64,7 @@ internal fun PrivacyDestination(viewModel: BrowserViewModel, navController: NavH
                 it.copy(privacy = it.privacy.copy(doNotSellOrShareData = !it.privacy.doNotSellOrShareData))
             }
         },
+        httpsOnlyActions = viewModel.httpsOnlyHandler.uiActions(effectiveSettings.privacy.httpsOnly),
     )
 }
 

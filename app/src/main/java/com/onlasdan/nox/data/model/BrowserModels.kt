@@ -354,6 +354,21 @@ public data class PrivacySettings(
      * Whether it has do not sell or share data.
      */
     val doNotSellOrShareData: Boolean = true,
+    /**
+     * Whether HTTP navigations and mixed content are blocked inside the WebView.
+     *
+     * This is opt-in and off by default. It only covers WebView navigation and
+     * subresources on this device; downloads and other clients are outside its scope.
+     */
+    val httpsOnly: Boolean = false,
+    /**
+     * Exact HTTP origins the user explicitly allowed while HTTPS-only is on.
+     *
+     * Each entry is a canonical `host:port` (lowercase, punycode, bracketed IPv6,
+     * effective HTTP port). Entries are never wildcards and never match subdomains,
+     * `www.` variants or other ports. They are never added from a URL automatically.
+     */
+    val httpAllowlist: List<String> = emptyList(),
 )
 
 /**

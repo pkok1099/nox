@@ -118,6 +118,12 @@ internal fun MorphSheetPrivacyContent(state: MorphSheetContentState, actions: Mo
         onToggleDnt = actions.onToggleDnt,
         onToggleWebRtc = actions.onToggleWebRtc,
         onToggleDoNotSell = actions.onToggleDoNotSell,
+        httpsOnlyActions =
+            com.onlasdan.nox.ui.screens.PrivacyHttpsOnlyActions(
+                onToggle = actions.onToggleHttpsOnly,
+                onAddAllowlist = actions.onAddHttpAllowlist,
+                onRemoveAllowlist = actions.onRemoveHttpAllowlist,
+            ),
         inSheet = true,
         onCloseSheet = actions.onCollapseAll,
     )

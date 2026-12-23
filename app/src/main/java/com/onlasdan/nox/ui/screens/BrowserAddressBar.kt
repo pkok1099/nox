@@ -166,6 +166,7 @@ private fun BrowserAddressBarPillBox(args: BrowserAddressBarPillBoxArgs) {
  */
 @Composable
 internal fun RowScope.BrowserAddressBarPillText(scope: BrowserTopZoneScope, activeTab: BrowserTab) {
+    HttpsOnlyIndicatorIcon(activeTab, scope.state.settings)
     Text(
         text = addressDisplayText(scope.state, activeTab),
         color = Color.White,

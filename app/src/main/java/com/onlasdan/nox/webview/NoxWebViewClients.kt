@@ -68,6 +68,18 @@ internal fun originMatchesDomain(originHost: String?, domain: String?): Boolean 
     return host == configured
 }
 
+/** Reports an upgrade failure for a failed main frame of a tab that loaded over an upgrade. */
+internal fun notifyHttpsOnlyUpgradeFailureIfNeeded(
+    state: WebViewPoolState,
+    callbacks: WebViewCallbacks,
+    tabId: Long,
+) {
+    if (!state.currentSettings.privacy.httpsOnly || !state.upgradedTabs.contains(tabId)) {
+        return
+    }
+    callbacks.onHttpsOnlyUpgradeFailed(tabId, state.upgradeProvenanceFor(tabId)?.originalHttpUrl)
+}
+
 /** Returns whether [raw] is a concrete host rather than a missing/opaque value. */
 private fun isUsableHost(raw: String?): Boolean {
     val host = raw?.trim().orEmpty()
@@ -99,7 +111,10 @@ internal class WebViewPermissionHandler(
         // cross-origin or opaque frame must not inherit the top-level site's
         // location grant, so a missing/opaque origin fails closed.
         val originHost = permissionOriginHost(origin)
-        if (!originMatchesDomain(originHost, currentDomain)) {
+        val originAllowed =
+            originMatchesDomain(originHost, currentDomain) &&
+                HttpsOnlyEnforcement.allowsInsecurePermissionOrigin(origin, state.currentSettings)
+        if (!originAllowed) {
             callback.invoke(origin, false, false)
             return
         }
@@ -124,8 +139,9 @@ internal class WebViewPermissionHandler(
         // The requesting origin must have a concrete host that matches the tab's
         // domain; a cross-origin or opaque frame must not inherit the top-level
         // site's camera/mic grant, so a missing/opaque host fails closed.
-        val originHost = request.origin?.host
-        if (!originMatchesDomain(originHost, currentDomain)) {
+        if (!originMatchesDomain(request.origin?.host, currentDomain) ||
+            !HttpsOnlyEnforcement.allowsInsecurePermissionOrigin(request.origin?.toString(), state.currentSettings)
+        ) {
             request.deny()
             return
         }
@@ -281,6 +297,7 @@ internal class NoxWebViewClient(
             return
         }
         val dom = UrlHelper.extractDomain(safeUrl)
+        state.setTopLevelUrl(tab.id, safeUrl)
         if (dom.isNotBlank()) {
             state.tabDomains[tab.id] = dom
             clientHandlers.pageFinishedHandler.injectCosmeticAdRules(view, dom)
@@ -333,6 +350,7 @@ internal class NoxWebViewClient(
         error: WebResourceError?,
     ) {
         if (request?.isForMainFrame == true) {
+            notifyHttpsOnlyUpgradeFailureIfNeeded(state, callbacks, tab.id)
             val spec = NoxPageErrorMapper.mapWebViewError(error?.errorCode ?: 0, error?.description?.toString())
             NoxErrorDiagnostics.record(area = NoxErrorArea.PAGE_LOAD, spec = spec)
             callbacks.onPageError(
@@ -349,10 +367,11 @@ internal class NoxWebViewClient(
         handler: SslErrorHandler?,
         error: SslError?,
     ) {
-        if (state.currentSettings.advanced.ignoreSslWarnings) {
+        if (HttpsOnlyEnforcement.allowTlsBypass(state.currentSettings)) {
             handler?.proceed()
         } else {
             handler?.cancel()
+            notifyHttpsOnlyUpgradeFailureIfNeeded(state, callbacks, tab.id)
             val spec = NoxPageErrorMapper.mapSslError(error?.primaryError, error?.url)
             NoxErrorDiagnostics.record(area = NoxErrorArea.PAGE_SSL, spec = spec)
             callbacks.onPageError(
@@ -368,6 +387,7 @@ internal class NoxWebViewClient(
             state.views.remove(tab.id)
         }
         state.pageBridgeTokens.remove(tab.id)
+        state.clearNavigationState(tab.id)
         (view?.parent as? ViewGroup)?.removeView(view)
         try {
             view?.destroy()

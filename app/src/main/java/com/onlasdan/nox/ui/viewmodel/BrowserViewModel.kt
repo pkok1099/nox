@@ -288,6 +288,9 @@ public class BrowserViewModel(
     internal val tabNavigationHandler: TabNavigationHandler =
         TabNavigationHandler(state, tabAddressHandler, tabOpenHandler)
 
+    /** The HTTPS-only settings and blocked-page handler. */
+    internal val httpsOnlyHandler: HttpsOnlyHandler = HttpsOnlyHandler(state, tabAddressHandler)
+
     /** The page action handler. */
     internal val pageActionHandler: PageActionHandler =
         PageActionHandler(state, tabAddressHandler, tabOpenHandler)

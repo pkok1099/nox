@@ -214,11 +214,32 @@ internal class BackupExporter(
             emptyList()
         }
 
-    /** Returns export settings with the encrypted WebDAV password stripped, or null. */
+    /**
+     * Returns export settings with secrets and intranet-only data stripped, or null when
+     * settings are excluded. The encrypted WebDAV password never leaves the device, and
+     * HTTPS-only plus its allowlist are reset to their defaults so an unencrypted backup
+     * does not disclose intranet hostnames or ports. Restore still keeps the current
+     * values through [BackupSettingsImporter.sanitizeIncomingSettings], so old backups
+     * with those fields remain readable without being able to change the protection.
+     */
     private fun strippedExportSettings(cfg: NoxSettings, includeSettings: Boolean): NoxSettings? =
         if (includeSettings) {
-            cfg.copy(webDavSync = cfg.webDavSync.copy(encryptedPassword = ""))
+            redactedExportSettings(cfg)
         } else {
             null
         }
 }
+
+/**
+ * Returns [cfg] safe to write into a full backup: no encrypted WebDAV password,
+ * and no HTTPS-only opt-in or allowlist entries that disclose intranet hosts.
+ */
+internal fun redactedExportSettings(cfg: NoxSettings): NoxSettings =
+    cfg.copy(
+        privacy =
+            cfg.privacy.copy(
+                httpsOnly = false,
+                httpAllowlist = emptyList(),
+            ),
+        webDavSync = cfg.webDavSync.copy(encryptedPassword = ""),
+    )

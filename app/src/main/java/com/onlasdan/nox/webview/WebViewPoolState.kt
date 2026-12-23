@@ -21,6 +21,11 @@ internal class WebViewPoolState {
     internal val pageBridgeTokens = ConcurrentHashMap<Long, String>()
     internal val bridgeTokenRandom = SecureRandom()
     internal val scrollObservers = ConcurrentHashMap<Long, (Int, Int) -> Unit>()
+    internal val topLevelUrls = ConcurrentHashMap<Long, String>()
+    internal val onceOrigins = ConcurrentHashMap<Long, MutableSet<String>>()
+    internal val redirectGuards = ConcurrentHashMap<Long, HttpsOnlyRedirectGuard>()
+    internal val upgradedTabs: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    internal val upgradeProvenance: ConcurrentHashMap<Long, UpgradeProvenance> = ConcurrentHashMap()
 
     @Volatile
     internal var currentSettings: NoxSettings = NoxSettings()
@@ -51,6 +56,20 @@ internal class WebViewPoolState {
         pageBridgeTokens.computeIfAbsent(tabId) {
             generateBridgeToken()
         }
+
+    /**
+     * Clears every ephemeral HTTPS-only navigation value, including upgrade provenance.
+     *
+     * Used when the user turns the policy off so a later opt-in cannot inherit a
+     * stale once grant, redirect history or failure recovery target.
+     */
+    internal fun clearHttpsOnlyNavigationState() {
+        onceOrigins.clear()
+        redirectGuards.clear()
+        topLevelUrls.clear()
+        upgradedTabs.clear()
+        upgradeProvenance.clear()
+    }
 
     internal fun isValidBridgeToken(tabId: Long, token: String?): Boolean {
         if (token.isNullOrEmpty()) {
