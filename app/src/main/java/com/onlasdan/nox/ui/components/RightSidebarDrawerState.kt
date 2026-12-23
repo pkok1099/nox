@@ -1,5 +1,6 @@
 package com.onlasdan.nox.ui.components
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -23,6 +24,8 @@ internal data class DrawerSheetCallbacks(
     val onDeleteHistoryItem: (Long) -> Unit,
     val onClearAllHistory: () -> Unit,
     val onCloseDrawer: () -> Unit,
+    val onExportHistoryJsonUri: ((Uri) -> Unit)? = null,
+    val onExportHistoryCsvUri: ((Uri) -> Unit)? = null,
 )
 
 /** Remembered dialog targets for the drawer sheet. */
@@ -130,5 +133,7 @@ internal fun rememberScopeDrawerSheetState(scope: RightSidebarDrawerScope) =
                 scope.chrome.rightExt.actions
                     .onCloseRightSidebar()
             },
+            onExportHistoryJsonUri = scope.actions.onExportHistoryJsonUri,
+            onExportHistoryCsvUri = scope.actions.onExportHistoryCsvUri,
         ),
     )
