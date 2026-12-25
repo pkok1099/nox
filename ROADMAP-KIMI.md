@@ -82,5 +82,11 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
 
 ## Parked / blocked
 
-- Colab offload: not authorized yet; run all gates locally under `/tmp/nox-gate.lock` until
-  `PROGRESS-KIMI.md` says Colab is ready.
+- Colab offload: **authorized** (1 CPU session `nox-gate-1`, operated by Marley's sandbox).
+  We cannot invoke it directly. To request a gate on a specific commit, add
+  `COLAB-GATE-REQUEST: <commit>` to `PROGRESS-KIMI.md` and keep working; Marley reports back.
+  Keep local gates under `/tmp/nox-gate.lock` serialization meanwhile and never block on Colab.
+- Git ref constraint: branch `kimi` already exists, and git rejects `refs/heads/kimi/<unit>` while
+  `refs/heads/kimi` exists (directory/file ref conflict). Unit branches therefore use
+  `kimi-<unit>` (same naming, dash instead of slash) and are deleted after merge. Recorded here
+  because the mission wording asked for `kimi/<unit>`.
