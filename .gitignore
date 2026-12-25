@@ -1,0 +1,29 @@
+# Gradle / Android build outputs
+.gradle/
+build/
+**/build/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Signing material — never commit keystores or credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+release.properties
+
+# IDE / editor state
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+
+# Test / coverage / profiling outputs
+*.hprof
