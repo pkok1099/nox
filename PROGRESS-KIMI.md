@@ -17,6 +17,17 @@ Running log for work on branch `kimi`. Newest entries at the bottom.
 - Baseline gate running for `9b47523` (W6-01 docs/.gitignore commit), log in
   `/tmp/nox-logs/w6-01-baseline.log`.
 
+## 2026-12-25 — recovery after OOM
+
+- At 09:07 WIB the VM OOM-killed the baseline Gradle gate while four subagents and the gate ran
+  together; tmux server died. Nothing merged; `kimi` stayed at `90ad239`, worktrees
+  w6-02..w6-05 were clean. `.kotlin/` added to `.gitignore`.
+- New memory rules: at most **2 concurrent subagents**; **no Gradle gate while subagents are
+  actively generating**; gates run **alone** under `flock /tmp/nox-gate.lock` with
+  `--no-daemon -Dorg.gradle.jvmargs=-Xmx2g`; prefer `COLAB-GATE-REQUEST` when memory is tight.
+- Unit authors write/commit without running Gradle; coordinator runs each unit's gate alone
+  after authors finish.
+
 ## Merge log
 
 | Unit | Branch | Merge commit | Gate command | Gate result | Security review |
