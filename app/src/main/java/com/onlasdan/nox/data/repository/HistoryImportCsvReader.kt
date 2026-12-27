@@ -83,15 +83,18 @@ internal class HistoryImportCsvReader(private val raw: String) {
                 true
             }
 
-            else -> {
-                field.append(ch)
-                if (!ch.isWhitespace()) {
-                    recordHasContent = true
-                }
-                index++
-                false
-            }
+            else -> consumePlainCharacter(ch)
         }
+
+    /** Appends one ordinary character outside quotes to the current field. */
+    private fun consumePlainCharacter(ch: Char): Boolean {
+        field.append(ch)
+        if (!ch.isWhitespace()) {
+            recordHasContent = true
+        }
+        index++
+        return false
+    }
 
     /** Consumes one character inside a quoted field, handling doubled quotes. */
     private fun consumeQuotedCharacter(ch: Char) {
