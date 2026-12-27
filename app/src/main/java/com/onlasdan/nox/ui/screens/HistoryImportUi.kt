@@ -23,9 +23,7 @@ private val HISTORY_IMPORT_MIME_TYPES = arrayOf("application/json", "text/csv", 
  * Returns null when no import callback was wired.
  */
 @Composable
-internal fun rememberHistoryImportLauncher(
-    onImportUri: ((Uri) -> Unit)?,
-): ActivityResultLauncher<Array<String>>? {
+internal fun rememberHistoryImportLauncher(onImportUri: ((Uri) -> Unit)?): ActivityResultLauncher<Array<String>>? {
     val launcher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument(),

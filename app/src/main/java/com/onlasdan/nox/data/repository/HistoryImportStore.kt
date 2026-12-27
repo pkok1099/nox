@@ -10,7 +10,9 @@ internal class HistoryImportStore(
 ) : HistoryImportOperations {
     override suspend fun importHistory(raw: String): HistoryImportSummary =
         when (val parsed = HistoryImportParser.parse(raw)) {
-            is HistoryImportResult.Failure -> HistoryImportSummary.Failure(reason = parsed.reason)
+            is HistoryImportResult.Failure -> {
+                HistoryImportSummary.Failure(reason = parsed.reason)
+            }
 
             is HistoryImportResult.Success -> {
                 importParsedHistory(

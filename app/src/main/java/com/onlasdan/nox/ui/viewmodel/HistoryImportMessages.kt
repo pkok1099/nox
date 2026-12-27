@@ -48,10 +48,7 @@ private fun importCountPart(
     }
 
 /** Resolves the toast message for a finished history file import. */
-internal fun historyImportToastMessage(
-    state: BrowserState,
-    result: HistoryDocumentImportResult,
-): String =
+internal fun historyImportToastMessage(state: BrowserState, result: HistoryDocumentImportResult): String =
     when (result) {
         is HistoryDocumentImportResult.Imported -> {
             val summary = formatHistoryImportSummary(summary = result.summary, state = state)

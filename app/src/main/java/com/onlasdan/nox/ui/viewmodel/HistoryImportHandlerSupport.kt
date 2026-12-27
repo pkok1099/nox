@@ -122,8 +122,13 @@ private suspend fun importHistoryText(
     }
     val summary = result.getOrNull()
     return when (summary) {
-        null -> HistoryDocumentImportResult.Failed
-        is HistoryImportSummary.Success -> HistoryDocumentImportResult.Imported(summary = summary)
+        null -> {
+            HistoryDocumentImportResult.Failed
+        }
+
+        is HistoryImportSummary.Success -> {
+            HistoryDocumentImportResult.Imported(summary = summary)
+        }
 
         is HistoryImportSummary.Failure -> {
             recordHistoryImportRejection(reason = summary.reason)
