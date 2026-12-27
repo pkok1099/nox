@@ -1,6 +1,5 @@
 package com.onlasdan.nox.data.repository
 
-import com.onlasdan.nox.data.model.NoxDefaults
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.SearchEngine
 import org.junit.Assert.assertEquals
