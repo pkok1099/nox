@@ -51,10 +51,10 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
 - [ ] **W6-04 RemoveParamStripper + RuleMatcher unit tests**: cover host/substring matching,
   exceptions, regex params, query rebuild preserving multi-values, host set matching. New test
   file(s) only.
-- [ ] **W6-05 History import core**: parser/validator for Nox history export JSON and CSV
+- [x] **W6-05 History import core**: parser/validator for Nox history export JSON and CSV
   (`title,url,domain,visitedAt`), with bounds on entry counts/field lengths, URL scheme allowlist
   (http/https), safe handling of spreadsheet-escaped cells, malformed input rejection, and
-  deterministic tests. New files + tests only; no UI wiring in this unit.
+  deterministic tests. New files + tests only; no UI wiring in this unit. Merged `f1a9eea`.
 - [ ] **W6-06 PasswordCrypto + PasswordCsvImporter unit tests**: round-trip encryption/decryption,
   tamper/wrong-key handling, CSV import bounds and header validation. New test file(s) only.
 
