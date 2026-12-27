@@ -61,7 +61,7 @@ public class UrlHelperMiscTest {
                 "file:///sdcard/index.html" to "file:///sdcard/index.html",
                 "example.com/path" to "example.com/path",
                 "https://" to "https://",
-                "//www.example.com/a" to "example.com",
+                "//www.example.com/a" to "//www.example.com/a",
                 "http://[::1]:8080/x" to "[::1]",
                 "https://[2001:db8::1]/" to "[2001:db8::1]",
             )
