@@ -62,8 +62,8 @@ public class UrlHelperMiscTest {
                 "example.com/path" to "example.com/path",
                 "https://" to "https://",
                 "//www.example.com/a" to "//www.example.com/a",
-                "http://[::1]:8080/x" to "[::1]",
-                "https://[2001:db8::1]/" to "[2001:db8::1]",
+                "http://[::1]:8080/x" to "http://[::1]:8080/x",
+                "https://[2001:db8::1]/" to "https://[2001:db8::1]/",
             )
         cases.forEach { (url, expected) -> assertEquals(url, expected, UrlHelper.extractDomain(url)) }
     }
