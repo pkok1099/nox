@@ -79,8 +79,8 @@ private val JSON_IMPORT_RAW =
 
 private val JSON_EXISTING_HISTORY =
     listOf(
-        historyEntity(title = "Stored old", url = URL_A, visitedAt = 200L),
-        historyEntity(title = "Stored newer", url = URL_B, visitedAt = 500L),
+        HistoryEntity(id = 1, title = "Stored old", url = URL_A, domain = "a.example", visitedAt = 200L),
+        HistoryEntity(id = 2, title = "Stored newer", url = URL_B, domain = "b.example", visitedAt = 500L),
     )
 
 private val JSON_EXISTING_SEARCH = listOf(SearchHistoryEntity(id = 1, query = "ALPHA", searchedAt = 5L))
@@ -91,7 +91,8 @@ private val CSV_IMPORT_RAW =
         "New,$URL_B,b.example,700\n" +
         "Bad,javascript:alert(1),bad.example,10\n"
 
-private val CSV_EXISTING_HISTORY = listOf(historyEntity(title = "Stored", url = URL_A, visitedAt = 500L))
+private val CSV_EXISTING_HISTORY =
+    listOf(HistoryEntity(id = 1, title = "Stored", url = URL_A, domain = "a.example", visitedAt = 500L))
 
 private val JSON_IMPORT_SUMMARY =
     HistoryImportSummary.Success(
