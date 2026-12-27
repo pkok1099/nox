@@ -19,6 +19,98 @@ private const val URL_B = "https://b.example/"
 private const val URL_C = "https://c.example/"
 private const val URL_D = "https://d.example/"
 
+private val PLAN_ACTIONS =
+    listOf(
+        HistoryMergeAction.UPDATE,
+        HistoryMergeAction.SKIP_DUPLICATE,
+        HistoryMergeAction.SKIP_DUPLICATE,
+        HistoryMergeAction.INSERT,
+    )
+
+private val PLAN_EXPORT_JSON =
+    """
+    {
+      "app": "Nox",
+      "version": 1,
+      "exportedAt": 1,
+      "history": [
+        {"title": "Newer", "url": "$URL_A", "domain": "a.example", "visitedAt": 300},
+        {"title": "Equal", "url": "$URL_B", "domain": "b.example", "visitedAt": 100},
+        {"title": "Existing newer", "url": "$URL_C", "domain": "c.example", "visitedAt": 200},
+        {"title": "Dup older", "url": "$URL_A", "domain": "a.example", "visitedAt": 50},
+        {"title": "New", "url": "$URL_D", "domain": "d.example", "visitedAt": 400}
+      ],
+      "searchHistory": [
+        {"query": "Alpha", "searchedAt": 10},
+        {"query": "alpha", "searchedAt": 20},
+        {"query": "beta", "searchedAt": 30}
+      ]
+    }
+    """.trimIndent()
+
+private val PLAN_EXISTING_HISTORY =
+    listOf(
+        historyEntity(title = "Stored A", url = URL_A, visitedAt = 200L),
+        historyEntity(title = "Stored B", url = URL_B, visitedAt = 100L),
+        historyEntity(title = "Stored C", url = URL_C, visitedAt = 250L),
+    )
+
+private val PLAN_EXISTING_SEARCH = listOf(SearchHistoryEntity(id = 1, query = "ALPHA", searchedAt = 5L))
+
+private val JSON_IMPORT_RAW =
+    """
+    {
+      "app": "Nox",
+      "version": 1,
+      "exportedAt": 1,
+      "history": [
+        {"title": "Imported new", "url": "$URL_A", "domain": "a.example", "visitedAt": 300},
+        {"title": "Imported older", "url": "$URL_B", "domain": "b.example", "visitedAt": 400},
+        {"title": "Imported D", "url": "$URL_D", "domain": "d.example", "visitedAt": 700},
+        {"title": "Dup older", "url": "$URL_A", "domain": "a.example", "visitedAt": 100}
+      ],
+      "searchHistory": [
+        {"query": "Alpha", "searchedAt": 10},
+        {"query": "alpha", "searchedAt": 20},
+        {"query": "beta", "searchedAt": 30}
+      ]
+    }
+    """.trimIndent()
+
+private val JSON_EXISTING_HISTORY =
+    listOf(
+        historyEntity(title = "Stored old", url = URL_A, visitedAt = 200L),
+        historyEntity(title = "Stored newer", url = URL_B, visitedAt = 500L),
+    )
+
+private val JSON_EXISTING_SEARCH = listOf(SearchHistoryEntity(id = 1, query = "ALPHA", searchedAt = 5L))
+
+private val CSV_IMPORT_RAW =
+    "title,url,domain,visitedAt\n" +
+        "Older,$URL_A,a.example,100\n" +
+        "New,$URL_B,b.example,700\n" +
+        "Bad,javascript:alert(1),bad.example,10\n"
+
+private val CSV_EXISTING_HISTORY = listOf(historyEntity(title = "Stored", url = URL_A, visitedAt = 500L))
+
+private val JSON_IMPORT_SUMMARY =
+    HistoryImportSummary.Success(
+        historyAdded = 1,
+        historyUpdated = 1,
+        searchHistoryAdded = 1,
+        skippedDuplicates = 4,
+        skippedInvalid = 0,
+    )
+
+private val CSV_IMPORT_SUMMARY =
+    HistoryImportSummary.Success(
+        historyAdded = 1,
+        historyUpdated = 0,
+        searchHistoryAdded = 0,
+        skippedDuplicates = 1,
+        skippedInvalid = 1,
+    )
+
 private fun exportedHistory(
     title: String,
     url: String,
@@ -60,7 +152,11 @@ private class FakeHistoryDao(initial: List<HistoryEntity> = emptyList()) : Histo
 
     override suspend fun insert(entry: HistoryEntity) {
         insertCount++
-        val id = if (entry.id != 0L) entry.id else nextId++
+        val id = if (entry.id != 0L) {
+            entry.id
+        } else {
+            nextId++
+        }
         rows.removeAll { it.id == id }
         rows.add(entry.copy(id = id))
         publish()
@@ -136,7 +232,11 @@ private class FakeSearchHistoryDao(initial: List<SearchHistoryEntity> = emptyLis
 
     override suspend fun insert(item: SearchHistoryEntity) {
         insertCount++
-        val id = if (item.id != 0L) item.id else nextId++
+        val id = if (item.id != 0L) {
+            item.id
+        } else {
+            nextId++
+        }
         rows.removeAll { it.id == id }
         rows.add(item.copy(id = id))
         publish()
@@ -230,46 +330,14 @@ public class HistoryImportMergeTest {
     /** Verifies a parsed export is planned against existing rows with documented counts. */
     @Test
     public fun `plan merges parsed export against existing rows and counts skips`() {
-        val raw =
-            """
-            {
-              "app": "Nox",
-              "version": 1,
-              "exportedAt": 1,
-              "history": [
-                {"title": "Newer", "url": "$URL_A", "domain": "a.example", "visitedAt": 300},
-                {"title": "Equal", "url": "$URL_B", "domain": "b.example", "visitedAt": 100},
-                {"title": "Existing newer", "url": "$URL_C", "domain": "c.example", "visitedAt": 200},
-                {"title": "Dup older", "url": "$URL_A", "domain": "a.example", "visitedAt": 50},
-                {"title": "New", "url": "$URL_D", "domain": "d.example", "visitedAt": 400}
-              ],
-              "searchHistory": [
-                {"query": "Alpha", "searchedAt": 10},
-                {"query": "alpha", "searchedAt": 20},
-                {"query": "beta", "searchedAt": 30}
-              ]
-            }
-            """.trimIndent()
-        val parsed = parseSuccess(raw)
-        val existingHistory =
-            listOf(
-                historyEntity(title = "Stored A", url = URL_A, visitedAt = 200L),
-                historyEntity(title = "Stored B", url = URL_B, visitedAt = 100L),
-                historyEntity(title = "Stored C", url = URL_C, visitedAt = 250L),
+        val plan =
+            buildHistoryImportPlan(
+                parseSuccess(PLAN_EXPORT_JSON),
+                PLAN_EXISTING_HISTORY,
+                PLAN_EXISTING_SEARCH,
             )
-        val existingSearch = listOf(SearchHistoryEntity(id = 1, query = "ALPHA", searchedAt = 5L))
 
-        val plan = buildHistoryImportPlan(parsed, existingHistory, existingSearch)
-
-        assertEquals(
-            listOf(
-                HistoryMergeAction.UPDATE,
-                HistoryMergeAction.SKIP_DUPLICATE,
-                HistoryMergeAction.SKIP_DUPLICATE,
-                HistoryMergeAction.INSERT,
-            ),
-            plan.historyItems.map { it.action },
-        )
+        assertEquals(PLAN_ACTIONS, plan.historyItems.map { it.action })
         assertEquals(listOf("Newer", "Equal", "Existing newer", "New"), plan.historyItems.map { it.entry.title })
         assertEquals(listOf(exportedSearch(query = "beta", searchedAt = 30L)), plan.searchHistory)
         assertEquals(1, plan.historyAdded)
@@ -308,118 +376,51 @@ public class HistoryImportMergeTest {
     @Test
     public fun `json import applies additive merge and dedupe rules`(): TestResult =
         runTest {
-            val historyDao =
-                FakeHistoryDao(
-                    listOf(
-                        HistoryEntity(
-                            id = 1,
-                            title = "Stored old",
-                            url = URL_A,
-                            domain = "a.example",
-                            visitedAt = 200L,
-                        ),
-                        HistoryEntity(
-                            id = 2,
-                            title = "Stored newer",
-                            url = URL_B,
-                            domain = "b.example",
-                            visitedAt = 500L,
-                        ),
-                    ),
-                )
-            val searchDao =
-                FakeSearchHistoryDao(
-                    listOf(SearchHistoryEntity(id = 1, query = "ALPHA", searchedAt = 5L)),
-                )
-            val raw =
-                """
-                {
-                  "app": "Nox",
-                  "version": 1,
-                  "exportedAt": 1,
-                  "history": [
-                    {"title": "Imported new", "url": "$URL_A", "domain": "a.example", "visitedAt": 300},
-                    {"title": "Imported older", "url": "$URL_B", "domain": "b.example", "visitedAt": 400},
-                    {"title": "Imported D", "url": "$URL_D", "domain": "d.example", "visitedAt": 700},
-                    {"title": "Dup older", "url": "$URL_A", "domain": "a.example", "visitedAt": 100}
-                  ],
-                  "searchHistory": [
-                    {"query": "Alpha", "searchedAt": 10},
-                    {"query": "alpha", "searchedAt": 20},
-                    {"query": "beta", "searchedAt": 30}
-                  ]
-                }
-                """.trimIndent()
+            val historyDao = FakeHistoryDao(JSON_EXISTING_HISTORY)
+            val searchDao = FakeSearchHistoryDao(JSON_EXISTING_SEARCH)
             val store = HistoryStore(historyDao, searchDao)
 
-            val summary = store.importHistory(raw)
+            val summary = store.importHistory(JSON_IMPORT_RAW)
 
-            assertEquals(
-                HistoryImportSummary.Success(
-                    historyAdded = 1,
-                    historyUpdated = 1,
-                    searchHistoryAdded = 1,
-                    skippedDuplicates = 4,
-                    skippedInvalid = 0,
-                ),
-                summary,
-            )
-            val rows = historyDao.snapshot()
-            assertEquals(3, rows.size)
-            assertEquals("Imported new", rows.first { it.id == 1L }.title)
-            assertEquals(300L, rows.first { it.id == 1L }.visitedAt)
-            assertEquals("Stored newer", rows.first { it.id == 2L }.title)
-            assertEquals(500L, rows.first { it.id == 2L }.visitedAt)
-            assertEquals(listOf(URL_D), rows.filter { it.id != 1L && it.id != 2L }.map { it.url })
+            assertEquals(JSON_IMPORT_SUMMARY, summary)
+            assertJsonImportRows(historyDao.snapshot())
+            assertJsonImportSearches(searchDao.snapshot())
             assertEquals(1, historyDao.insertCount)
             assertEquals(1, historyDao.updateCount)
-
-            val searches = searchDao.snapshot()
-            assertEquals(2, searches.size)
-            assertEquals("ALPHA", searches.first { it.id == 1L }.query)
-            assertEquals(5L, searches.first { it.id == 1L }.searchedAt)
-            val insertedSearch = searches.first { it.id != 1L }
-            assertEquals("beta", insertedSearch.query)
-            assertEquals(30L, insertedSearch.searchedAt)
             assertEquals(1, searchDao.insertCount)
         }
+
+    /** Verifies the imported JSON history rows keep existing newer values and add new URLs. */
+    private fun assertJsonImportRows(rows: List<HistoryEntity>) {
+        assertEquals(3, rows.size)
+        assertEquals("Imported new", rows.first { it.id == 1L }.title)
+        assertEquals(300L, rows.first { it.id == 1L }.visitedAt)
+        assertEquals("Stored newer", rows.first { it.id == 2L }.title)
+        assertEquals(500L, rows.first { it.id == 2L }.visitedAt)
+        assertEquals(listOf(URL_D), rows.filter { it.id != 1L && it.id != 2L }.map { it.url })
+    }
+
+    /** Verifies the imported JSON search rows keep existing queries and add new ones with times. */
+    private fun assertJsonImportSearches(searches: List<SearchHistoryEntity>) {
+        assertEquals(2, searches.size)
+        assertEquals("ALPHA", searches.first { it.id == 1L }.query)
+        assertEquals(5L, searches.first { it.id == 1L }.searchedAt)
+        val insertedSearch = searches.first { it.id != 1L }
+        assertEquals("beta", insertedSearch.query)
+        assertEquals(30L, insertedSearch.searchedAt)
+    }
 
     /** Verifies CSV import adds new history rows and reports duplicates and skips. */
     @Test
     public fun `csv import adds history and reports skipped duplicates`(): TestResult =
         runTest {
-            val historyDao =
-                FakeHistoryDao(
-                    listOf(
-                        HistoryEntity(
-                            id = 1,
-                            title = "Stored",
-                            url = URL_A,
-                            domain = "a.example",
-                            visitedAt = 500L,
-                        ),
-                    ),
-                )
+            val historyDao = FakeHistoryDao(CSV_EXISTING_HISTORY)
             val searchDao = FakeSearchHistoryDao()
-            val raw =
-                "title,url,domain,visitedAt\n" +
-                    "Older,$URL_A,a.example,100\n" +
-                    "New,$URL_B,b.example,700\n" +
-                    "Bad,javascript:alert(1),bad.example,10\n"
             val store = HistoryStore(historyDao, searchDao)
 
-            val summary = store.importHistory(raw)
+            val summary = store.importHistory(CSV_IMPORT_RAW)
 
-            assertEquals(
-                HistoryImportSummary.Success(
-                    historyAdded = 1,
-                    historyUpdated = 0,
-                    searchHistoryAdded = 0,
-                    skippedDuplicates = 1,
-                    skippedInvalid = 1,
-                ),
-                summary,
-            )
+            assertEquals(CSV_IMPORT_SUMMARY, summary)
             assertTrue(historyDao.snapshot().any { it.url == URL_B && it.visitedAt == 700L })
             assertEquals(0, searchDao.insertCount)
         }
