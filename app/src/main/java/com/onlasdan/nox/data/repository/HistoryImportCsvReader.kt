@@ -83,7 +83,9 @@ internal class HistoryImportCsvReader(private val raw: String) {
                 true
             }
 
-            else -> consumePlainCharacter(ch)
+            else -> {
+                consumePlainCharacter(ch)
+            }
         }
 
     /** Appends one ordinary character outside quotes to the current field. */
