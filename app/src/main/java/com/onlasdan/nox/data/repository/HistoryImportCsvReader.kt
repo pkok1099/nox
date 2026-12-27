@@ -44,7 +44,8 @@ internal class HistoryImportCsvReader(private val raw: String) {
             resetRecord()
             return null
         }
-        finishField()
+        fields.add(field.toString())
+        field.clear()
         val record = fields.toList()
         resetRecord()
         return record
@@ -72,7 +73,8 @@ internal class HistoryImportCsvReader(private val raw: String) {
             }
 
             ',' -> {
-                finishField()
+                fields.add(field.toString())
+                field.clear()
                 recordHasContent = true
                 index++
                 false
@@ -120,12 +122,6 @@ internal class HistoryImportCsvReader(private val raw: String) {
                 index++
             }
         }
-    }
-
-    /** Finishes the current field and appends it to the record. */
-    private fun finishField() {
-        fields.add(field.toString())
-        field.clear()
     }
 
     /** Clears all per-record state. */
