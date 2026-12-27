@@ -32,6 +32,22 @@ Running log for work on branch `kimi`. Newest entries at the bottom.
 
 | Unit | Branch | Merge commit | Gate command | Gate result | Security review |
 | --- | --- | --- | --- | --- | --- |
+| W6-01 | `kimi` direct | `9b47523` / `885206c` | Colab baseline gate on `885206c`: `assembleDebug`, `testDebugUnitTest`, `lintDebug` | GREEN: debug APK 84,914,402 bytes, 520 tests 0 failures/errors, lint no issues (Marley report) | n/a (docs + `.gitignore`) |
+| W6-02 | `kimi-w6-02-readme` (`fb15e45`) | FF to `fb15e45` | Code identical to Colab-green `885206c`; diff is `README.md` only | GREEN by baseline equivalence; formal Colab gate requested for `fb15e45` | docs-only; diff-review packet exit 10 "no reviewable files" |
+| W6-05 | `kimi-w6-05-history-import-core` (`99fa45d`) | pending gate | local `assembleDebug testDebugUnitTest lintDebug ktlintCheck detekt` + `minifyReleaseWithR8` under flock | running | PASS: 0 findings, 0 blocking (independent explore reviewer + `gate.cjs` exit 0) |
+
+## Colab gate requests
+
+COLAB-GATE-REQUEST: fb15e45
+
+## 2026-12-26/27 note
+
+- VM network outage/freeze from 2026-12-26 ~00:40 WIB until 2026-12-27 13:50 WIB killed the
+  in-flight local W6-02 gate (no exit code); no work was lost. W6-02 merged on baseline
+  equivalence; W6-05 local gate restarted 2026-12-27 under the lock.
+- W6-03 author subagent failed with provider maintenance (no changes written); to retry.
+- Remaining mission window: until 2026-12-28 08:46 WIB. Use Colab requests for heavy gates and
+  keep local gates alone with 2 GB heap.
 
 ## Next units
 

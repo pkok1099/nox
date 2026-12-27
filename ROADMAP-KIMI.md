@@ -39,12 +39,12 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
 
 ### Wave 6 — documentation, hygiene, baseline tests, history import core
 
-- [ ] **W6-01 Repo hygiene**: add `.gitignore` for Gradle/Android outputs, IDE files,
+- [x] **W6-01 Repo hygiene**: add `.gitignore` for Gradle/Android outputs, IDE files,
   `local.properties`, and keystore files; keep local build prerequisites untracked.
-- [ ] **W6-02 README accuracy refresh**: update feature descriptions and Known Limitations to
+- [x] **W6-02 README accuracy refresh**: update feature descriptions and Known Limitations to
   match merged behavior (HTTPS-only opt-in, bookmark HTML import/export, history export,
   recently closed tabs, downloads actions, filter config transfer, translation disclosure).
-  Disjoint file: `README.md`.
+  Disjoint file: `README.md`. Merged as `fb15e45`.
 - [ ] **W6-03 UrlHelper unit tests**: cover address resolution (URL vs search, protocol schemes,
   IPv4/domain/localhost, whitespace), `extractDomain`, search engine selection/custom engines,
   shortcut suggestion targets, timestamp formatting. New test file(s) only.
