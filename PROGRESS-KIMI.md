@@ -33,12 +33,12 @@ Running log for work on branch `kimi`. Newest entries at the bottom.
 | Unit | Branch | Merge commit | Gate command | Gate result | Security review |
 | --- | --- | --- | --- | --- | --- |
 | W6-01 | `kimi` direct | `9b47523` / `885206c` | Colab baseline gate on `885206c`: `assembleDebug`, `testDebugUnitTest`, `lintDebug` | GREEN: debug APK 84,914,402 bytes, 520 tests 0 failures/errors, lint no issues (Marley report) | n/a (docs + `.gitignore`) |
-| W6-02 | `kimi-w6-02-readme` (`fb15e45`) | FF to `fb15e45` | Code identical to Colab-green `885206c`; diff is `README.md` only | GREEN by baseline equivalence; formal Colab gate requested for `fb15e45` | docs-only; diff-review packet exit 10 "no reviewable files" |
-| W6-05 | `kimi-w6-05-history-import-core` (`99fa45d`) | pending gate | local `assembleDebug testDebugUnitTest lintDebug ktlintCheck detekt` + `minifyReleaseWithR8` under flock | running | PASS: 0 findings, 0 blocking (independent explore reviewer + `gate.cjs` exit 0) |
+| W6-02 | `kimi-w6-02-readme` (`fb15e45`) | FF to `fb15e45` | Colab `JAVA_TOOL_OPTIONS="-XX:-UseContainerSupport" ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` on `fb15e45` | **PASS**: BUILD SUCCESSFUL 10m37s; APK 84,914,402 bytes; 520 tests 0 failures/errors/skipped; lint "No issues found." (Marley Colab report in `/root/kimi-colab-result.txt`) | docs-only; diff-review packet exit 10 "no reviewable files" |
+| W6-05 | `kimi-w6-05-history-import-core` (`99fa45d` -> `b308a36`) | pending gate | local `assembleDebug testDebugUnitTest lintDebug ktlintCheck detekt` + `minifyReleaseWithR8` under flock | fixes applied for ktlint (`4d67036`) and detekt (`135aa8f` test split, `b308a36` reader); retry running | PASS: 0 findings, 0 blocking on `99fa45d` (independent explore reviewer + `gate.cjs` exit 0); later commits are formatting/detekt-only |
 
 ## Colab gate requests
 
-COLAB-GATE-REQUEST: fb15e45
+- `fb15e45` PASS (2026-12-27, Colab CPU `nox-gate-1`): assembleDebug OK (84,914,402 bytes), testDebugUnitTest 520 tests 0 failures 0 errors, lintDebug no issues. First attempt failed only on missing `debug.keystore` in clone; Marley generated throwaway standard debug keystore inside Colab clone (not committed).
 
 ## 2026-12-26/27 note
 
