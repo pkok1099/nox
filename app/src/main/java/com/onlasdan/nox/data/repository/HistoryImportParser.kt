@@ -73,12 +73,15 @@ internal object HistoryImportParser {
             !payload.app.trim().equals(SUPPORTED_HISTORY_EXPORT_APP, ignoreCase = true) -> {
                 failure(HistoryImportFailureReason.UNSUPPORTED_APP)
             }
+
             payload.version != SUPPORTED_HISTORY_EXPORT_VERSION -> {
                 failure(HistoryImportFailureReason.UNSUPPORTED_VERSION)
             }
+
             entryCount > MAX_HISTORY_IMPORT_ENTRIES.toLong() -> {
                 failure(HistoryImportFailureReason.TOO_MANY_ENTRIES)
             }
+
             else -> {
                 buildJsonSuccess(payload)
             }
