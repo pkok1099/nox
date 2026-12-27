@@ -153,11 +153,12 @@ private class FakeHistoryDao(initial: List<HistoryEntity> = emptyList()) : Histo
 
     override suspend fun insert(entry: HistoryEntity) {
         insertCount++
-        val id = if (entry.id != 0L) {
-            entry.id
-        } else {
-            nextId++
-        }
+        val id =
+            if (entry.id != 0L) {
+                entry.id
+            } else {
+                nextId++
+            }
         rows.removeAll { it.id == id }
         rows.add(entry.copy(id = id))
         publish()
@@ -233,11 +234,12 @@ private class FakeSearchHistoryDao(initial: List<SearchHistoryEntity> = emptyLis
 
     override suspend fun insert(item: SearchHistoryEntity) {
         insertCount++
-        val id = if (item.id != 0L) {
-            item.id
-        } else {
-            nextId++
-        }
+        val id =
+            if (item.id != 0L) {
+                item.id
+            } else {
+                nextId++
+            }
         rows.removeAll { it.id == id }
         rows.add(item.copy(id = id))
         publish()
