@@ -55,6 +55,7 @@ private fun DrawerHistoryContent(history: List<HistoryEntity>, callbacks: Drawer
         onClearAllHistory = callbacks.onClearAllHistory,
         onExportHistoryJsonUri = callbacks.onExportHistoryJsonUri,
         onExportHistoryCsvUri = callbacks.onExportHistoryCsvUri,
+        onImportHistoryUri = callbacks.onImportHistoryUri,
         inSheet = true,
         onCloseSheet = callbacks.onCloseDrawer,
     )

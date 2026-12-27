@@ -40,6 +40,7 @@ internal data class HistoryScreenArgs(
     val onClearAllHistory: () -> Unit,
     val onExportHistoryJsonUri: ((android.net.Uri) -> Unit)? = null,
     val onExportHistoryCsvUri: ((android.net.Uri) -> Unit)? = null,
+    val onImportHistoryUri: ((android.net.Uri) -> Unit)? = null,
     val inSheet: Boolean = false,
     val onCloseSheet: (() -> Unit)? = null,
 )
@@ -55,13 +56,12 @@ internal data class HistoryExportLaunchers(
 @Composable
 internal fun HistoryScreenImpl(args: HistoryScreenArgs) {
     val ext = LocalExtendedFeatures.current
-    val searchQuery = ext.state.historySearchQuery
-    val displayedHistory = resolveDisplayedHistory(args, searchQuery, ext.state.searchedHistory)
+    val displayedHistory = resolveDisplayedHistory(args, ext.state.historySearchQuery, ext.state.searchedHistory)
     val exportLaunchers = rememberHistoryExportLaunchers(args.onExportHistoryJsonUri, args.onExportHistoryCsvUri)
     val state =
         HistoryScreenState(
             history = args.history,
-            searchQuery = searchQuery,
+            searchQuery = ext.state.historySearchQuery,
             displayedHistory = displayedHistory,
             groupedHistory = rememberGroupedHistory(displayedHistory),
             onBack = args.onBack,
@@ -72,6 +72,7 @@ internal fun HistoryScreenImpl(args: HistoryScreenArgs) {
             jsonExportLauncher = exportLaunchers.json,
             csvExportLauncher = exportLaunchers.csv,
             showExportAction = args.onExportHistoryJsonUri != null || args.onExportHistoryCsvUri != null,
+            importLauncher = rememberHistoryImportLauncher(args.onImportHistoryUri),
             inSheet = args.inSheet,
             onCloseSheet = args.onCloseSheet,
         )
@@ -94,6 +95,7 @@ internal data class HistoryScreenState(
     val jsonExportLauncher: ActivityResultLauncher<String>,
     val csvExportLauncher: ActivityResultLauncher<String>,
     val showExportAction: Boolean,
+    val importLauncher: ActivityResultLauncher<Array<String>>?,
     val inSheet: Boolean,
     val onCloseSheet: (() -> Unit)?,
 )
@@ -115,12 +117,11 @@ private fun resolveDisplayedHistory(
  */
 @Composable
 private fun HistoryContent(state: HistoryScreenState) {
-    val colors = LocalNoxColors.current
     if (!state.inSheet) {
         BackHandler { state.onBack() }
     }
     Column(
-        modifier = Modifier.dataScreenColumnModifier(state.inSheet, colors),
+        modifier = Modifier.dataScreenColumnModifier(state.inSheet, LocalNoxColors.current),
     ) {
         NoxAdaptiveHeader(
             inSheet = state.inSheet,
@@ -129,6 +130,7 @@ private fun HistoryContent(state: HistoryScreenState) {
             onCloseSheet = state.onCloseSheet,
             content = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    HistoryImportAction(state)
                     HistoryExportAction(state)
                     HistoryClearAction(state.onClearAllHistory)
                 }

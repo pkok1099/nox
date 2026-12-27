@@ -124,6 +124,9 @@ internal fun HistoryDestination(viewModel: BrowserViewModel, navController: NavH
         onExportHistoryCsvUri = { uri ->
             viewModel.historyHandler.exportHistoryToUri(context, uri, HistoryExportFormat.CSV)
         },
+        onImportHistoryUri = { uri ->
+            viewModel.historyHandler.importHistoryFromUri(context, uri)
+        },
     )
 }
 

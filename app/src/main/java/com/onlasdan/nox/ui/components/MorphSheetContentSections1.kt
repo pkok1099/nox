@@ -73,6 +73,7 @@ internal fun MorphSheetHistoryContent(state: MorphSheetContentState, actions: Mo
         onClearAllHistory = actions.onClearAllHistory,
         onExportHistoryJsonUri = actions.onExportHistoryJsonUri,
         onExportHistoryCsvUri = actions.onExportHistoryCsvUri,
+        onImportHistoryUri = actions.onImportHistoryUri,
         inSheet = true,
         onCloseSheet = actions.onCollapseAll,
     )

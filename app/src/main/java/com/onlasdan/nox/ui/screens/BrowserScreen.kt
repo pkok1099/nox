@@ -446,6 +446,10 @@ public data class BrowserScreenActions(
      */
     public val onExportHistoryCsvUri: ((Uri) -> Unit)? = null,
     /**
+     * Callback invoked when importing history from a JSON/CSV document. Null keeps the action hidden.
+     */
+    public val onImportHistoryUri: ((Uri) -> Unit)? = null,
+    /**
      * Callback invoked when open download file.
      */
     public val onOpenDownloadFile: (DownloadEntity) -> Unit = { _ -> },
