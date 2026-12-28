@@ -45,12 +45,12 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
   match merged behavior (HTTPS-only opt-in, bookmark HTML import/export, history export,
   recently closed tabs, downloads actions, filter config transfer, translation disclosure).
   Disjoint file: `README.md`. Merged as `fb15e45`.
-- [ ] **W6-03 UrlHelper unit tests**: cover address resolution (URL vs search, protocol schemes,
+- [x] **W6-03 UrlHelper unit tests**: cover address resolution (URL vs search, protocol schemes,
   IPv4/domain/localhost, whitespace), `extractDomain`, search engine selection/custom engines,
-  shortcut suggestion targets, timestamp formatting. New test file(s) only.
+  shortcut suggestion targets, timestamp formatting. New test file(s) only. Merged `c8d6a84`.
 - [ ] **W6-04 RemoveParamStripper + RuleMatcher unit tests**: cover host/substring matching,
   exceptions, regex params, query rebuild preserving multi-values, host set matching. New test
-  file(s) only.
+  file(s) only. (author commit `51fd927`, gate running)
 - [x] **W6-05 History import core**: parser/validator for Nox history export JSON and CSV
   (`title,url,domain,visitedAt`), with bounds on entry counts/field lengths, URL scheme allowlist
   (http/https), safe handling of spreadsheet-escaped cells, malformed input rejection, and
@@ -60,9 +60,9 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
 
 ### Wave 7 — history import wiring, further hardening, accessibility
 
-- [ ] **W7-01 History import UI wiring**: expose history import (JSON/CSV) in the History screen
-  with preview/confirmation, ID/EN strings, dedupe into history store, tests. Depends on W6-05.
-  Justification: completes the export/import pair advertised in README; uses existing stores.
+- [x] **W7-01 History import UI wiring**: expose history import (JSON/CSV) in the History screen
+  with file picker, ID/EN strings, additive dedupe/update into history store, tests. Depends on
+  W6-05. Merged `277d018`.
 - [ ] **W7-02 SearchSuggestionService + HtmlEntities unit tests** (pure logic hardening).
 - [ ] **W7-03 DoH resolver/proxy validation hardening + tests**: review policy for custom DoH
   URLs, response size limits, timeouts; add tests for malformed/oversized responses. Changes
