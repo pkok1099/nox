@@ -105,7 +105,7 @@ public class PasswordCsvImporterRowsTest {
     @Test
     public fun `failed password save is not counted`() {
         runTest {
-            val store = RecordingPasswordStore(saveResult = Result.failure(IllegalStateException("disk full")))
+            val store = RecordingPasswordStore(result = Result.failure(IllegalStateException("disk full")))
             val raw = "$PASSWORD_TEST_HEADER\nBank,https://bank.example,alice,secret\n"
 
             val imported = PasswordCsvImporter(store).importPasswordsCsv(raw)

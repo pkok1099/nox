@@ -25,10 +25,8 @@ internal data class SavedPasswordInput(
     val password: String,
 )
 
-/** In-memory [PasswordOperations] fake that records saves and returns [saveResult]. */
-internal class RecordingPasswordStore(
-    private val saveResult: Result<Unit> = Result.success(Unit),
-) : PasswordOperations {
+/** In-memory [PasswordOperations] fake that records saves and returns [result]. */
+internal class RecordingPasswordStore(private val result: Result<Unit> = Result.success(Unit)) : PasswordOperations {
     /** Rows passed to [savePassword], in call order. */
     val saved: MutableList<SavedPasswordInput> = mutableListOf()
 
@@ -49,7 +47,7 @@ internal class RecordingPasswordStore(
                 password = plainPassword,
             ),
         )
-        return saveResult
+        return result
     }
 
     override suspend fun deletePassword(id: Long) = Unit
