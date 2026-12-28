@@ -89,19 +89,19 @@ internal fun BrowserScreenActions.withSettingsPickersBActions(viewModel: Browser
 @Composable
 internal fun BrowserScreenActions.withDataAAActions(viewModel: BrowserViewModel): BrowserScreenActions {
     val context = LocalContext.current
-    val bookmarkHandler = viewModel.bookmarkHandler
     val historyHandler = viewModel.historyHandler
     return copy(
         onDeleteBookmark = historyHandler::deleteBookmark,
-        onImportBookmarksUri = { uri ->
-            bookmarkHandler.importBookmarksFromUri(context, uri)
+        onImportBookmarksUri = { uri -> viewModel.bookmarkHandler.importBookmarksFromUri(context, uri) },
+        onExportBookmarksUri = { uri -> viewModel.bookmarkHandler.exportBookmarksToUri(context, uri) },
+        onExportBookmarksHtmlUri = { uri ->
+            viewModel.bookmarkHandler.exportBookmarksToUri(context, uri, html = true)
         },
-        onExportBookmarksUri = { uri -> bookmarkHandler.exportBookmarksToUri(context, uri) },
-        onExportBookmarksHtmlUri = { uri -> bookmarkHandler.exportBookmarksToUri(context, uri, html = true) },
         onDeleteHistoryItem = historyHandler::deleteHistoryItem,
         onClearAllHistory = historyHandler::clearHistory,
         onExportHistoryJsonUri = { uri -> historyHandler.exportHistoryToUri(context, uri, HistoryExportFormat.JSON) },
         onExportHistoryCsvUri = { uri -> historyHandler.exportHistoryToUri(context, uri, HistoryExportFormat.CSV) },
+        onImportHistoryUri = { uri -> historyHandler.importHistoryFromUri(context, uri) },
         onOpenDownloadFile = { dl -> viewModel.downloadSettingsHandler.openDownloadedFile(context, dl) },
         onCopyDownloadUrl = { dl ->
             viewModel.downloadSettingsHandler.downloadActions.copyDownloadUrl(context, dl)

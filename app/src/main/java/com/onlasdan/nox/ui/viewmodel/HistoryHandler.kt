@@ -64,6 +64,17 @@ internal class HistoryHandler(private val state: BrowserState) {
     }
 
     /**
+     * Imports browsing history and search history from a JSON or CSV document chosen through SAF.
+     * @param context the context for the content resolver.
+     * @param uri the source document uri.
+     */
+    public fun importHistoryFromUri(context: Context, uri: Uri) {
+        state.scope.launch {
+            runHistoryImport(state = state, context = context, uri = uri)
+        }
+    }
+
+    /**
      * Exports the browsing history to a uri as JSON or CSV.
      * @param context the context for the content resolver.
      * @param uri the destination uri.
@@ -81,7 +92,13 @@ internal class HistoryHandler(private val state: BrowserState) {
                 state.showToast(state.localizedString(R.string.bookmarks_history_export_failed))
             }
             result.getOrNull()?.let { exportedCount ->
-                showHistoryExportSuccess(exportedCount)
+                state.showToast(
+                    state.localizedQuantityString(
+                        R.plurals.bookmarks_history_exported,
+                        exportedCount,
+                        exportedCount,
+                    ),
+                )
             }
         }
     }
@@ -101,17 +118,6 @@ internal class HistoryHandler(private val state: BrowserState) {
             writeHistoryExport(context = context, uri = uri, payload = payload)
             count
         }
-
-    /** Shows the success toast for an exported history entry count. */
-    private fun showHistoryExportSuccess(exportedCount: Int) {
-        state.showToast(
-            state.localizedQuantityString(
-                R.plurals.bookmarks_history_exported,
-                exportedCount,
-                exportedCount,
-            ),
-        )
-    }
 
     /** Writes one history export document to the content resolver output stream. */
     private fun writeHistoryExport(

@@ -102,6 +102,7 @@ internal data class MorphSheetContentActions(
     val onClearAllHistory: () -> Unit = {},
     val onExportHistoryJsonUri: ((Uri) -> Unit)? = null,
     val onExportHistoryCsvUri: ((Uri) -> Unit)? = null,
+    val onImportHistoryUri: ((Uri) -> Unit)? = null,
     val onOpenDownloadFile: (DownloadEntity) -> Unit = {},
     val onCopyDownloadUrl: (DownloadEntity) -> Unit = {},
     val onRetryDownload: (DownloadEntity) -> Unit = {},

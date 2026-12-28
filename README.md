@@ -36,7 +36,7 @@ Nox keeps navigation out of the way until you need it:
 
 ### Bookmarks & History
 - **Bookmarks**: Save pages or add URLs manually; filter by **Favorites** / **All** and edit tags on the **Bookmarks** screen. Import accepts Nox JSON and Netscape bookmark HTML (folder headings are ignored; existing URLs get matching tags merged instead of being duplicated). Export as JSON (favorites, tags, and timestamps) or flat Netscape HTML.
-- **History**: Grouped into **Today**, **Yesterday**, **Last 7 days**, and **Older**, with search and per-entry delete. **Export all history** ignores the search filter and writes JSON (history + search history) or RFC 4180 CSV (`title,url,domain,visitedAt`). There is no standalone history import; history can only be restored through full backup or WebDAV sync.
+- **History**: Grouped into **Today**, **Yesterday**, **Last 7 days**, and **Older**, with search and per-entry delete. **Export all history** ignores the search filter and writes JSON (history + search history) or RFC 4180 CSV (`title,url,domain,visitedAt`). Standalone **Import history** accepts those Nox JSON and CSV exports additively, deduplicating history by URL (keeping the newer visit) and search queries case-insensitively while preserving import timestamps.
 - **Recently Closed**: Closed normal tabs are kept in memory (up to 10, newest first) and listed under **Recently closed** in the Tabs sheet with a restore button; an optional Undo toast reopens the most recently closed tab. Incognito tabs are excluded, and **Clear data** or **Clear Data on Exit** can clear the list.
 
 ### Ad Blocking & Content Filtering
@@ -105,7 +105,7 @@ Sync or back up selected categories in **Settings > Storage & privacy > Sync & b
 
 - **HTTPS-only scope**: Opt-in and limited to WebView navigation and page resources on this device; downloads and other apps are not covered. HTTP is auto-upgraded only for dotted, non-local hostnames on port 80; other HTTP pages are blocked unless the exact `host:port` is allowlisted or opened once. While enabled, mixed content is disallowed, the Advanced **Ignore SSL certificate warnings** toggle has no effect, and permission prompts from HTTP origins are denied.
 - **Bookmark formats**: Netscape HTML export is flat and import ignores folder headings; favorites and tags are preserved only in Nox JSON.
-- **History import**: History can be exported as JSON or CSV, but there is no standalone history import from those files; history is restored only through full backup or WebDAV sync.
+- **History import**: Standalone import accepts Nox JSON exports and RFC 4180 CSV files with the documented `title,url,domain,visitedAt` header; other formats and files over the size or entry limits are rejected. History can also be restored through full backup or WebDAV sync.
 - **Userscript updates**: The update interval can be selected, but periodic userscript refresh is not scheduled; use **UPDATE** to refresh scripts from their HTTPS source URLs. (Ad filter subscriptions do refresh automatically on unmetered Wi-Fi.)
 - **Per-site overrides**: User-Agent presets apply globally; per-site configuration covers JavaScript, images, cookies, pop-ups, ad blocking, desktop site, text size, device permissions, open-app/page-redirection handling, and go-back-without-reload.
 - **WebDAV Auto-Sync**: The Auto-Sync toggle is saved, but sync runs from the **Upload** and **Download** buttons.

@@ -6,8 +6,19 @@ import com.onlasdan.nox.data.local.SearchHistoryDao
 import com.onlasdan.nox.data.local.SearchHistoryEntity
 import kotlinx.coroutines.flow.Flow
 
+/** The additive history import operation of [NoxRepository]. */
+public interface HistoryImportOperations {
+    /**
+     * Additively imports browsing history and search history from a Nox JSON or CSV export.
+     * Malformed input returns a [HistoryImportSummary.Failure] instead of throwing.
+     * @param raw the history export document.
+     * @return the import counts or whole-file failure reason.
+     */
+    public suspend fun importHistory(raw: String): HistoryImportSummary
+}
+
 /** The browsing-history and search-history operations of [NoxRepository]. */
-public interface HistoryOperations {
+public interface HistoryOperations : HistoryImportOperations {
     /**
      * The history as a flow.
      */
@@ -77,7 +88,8 @@ public interface HistoryOperations {
 internal class HistoryStore(
     private val historyDao: HistoryDao,
     private val searchHistoryDao: SearchHistoryDao,
-) : HistoryOperations {
+) : HistoryOperations,
+    HistoryImportOperations by HistoryImportStore(historyDao, searchHistoryDao) {
     override val history: Flow<List<HistoryEntity>> = historyDao.observeRecent()
     override val searchHistory: Flow<List<SearchHistoryEntity>> = searchHistoryDao.observeRecent()
 

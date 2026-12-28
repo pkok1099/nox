@@ -22,4 +22,33 @@
         <item quantity="one">Berhasil mengekspor %1$d entri riwayat.</item>
         <item quantity="other">Berhasil mengekspor %1$d entri riwayat.</item>
     </plurals>
+    <string name="bookmarks_history_import">Impor riwayat</string>
+    <string name="bookmarks_history_import_summary">Impor riwayat selesai: %1$s.</string>
+    <string name="bookmarks_history_import_unreadable">File riwayat tidak dapat dibaca.</string>
+    <string name="bookmarks_history_import_failed">Gagal mengimpor riwayat.</string>
+    <string name="bookmarks_history_import_empty">File riwayat kosong.</string>
+    <string name="bookmarks_history_import_invalid">File riwayat tidak valid.</string>
+    <string name="bookmarks_history_import_unsupported">Format file riwayat tidak didukung. Gunakan ekspor JSON atau CSV dari Nox.</string>
+    <string name="bookmarks_history_import_too_large">File riwayat terlalu besar untuk diimpor.</string>
+    <string name="bookmarks_history_import_too_many">File riwayat melebihi batas jumlah entri.</string>
+    <plurals name="bookmarks_history_import_added">
+        <item quantity="one">%1$d entri riwayat ditambahkan</item>
+        <item quantity="other">%1$d entri riwayat ditambahkan</item>
+    </plurals>
+    <plurals name="bookmarks_history_import_updated">
+        <item quantity="one">%1$d entri riwayat diperbarui</item>
+        <item quantity="other">%1$d entri riwayat diperbarui</item>
+    </plurals>
+    <plurals name="bookmarks_history_import_search_added">
+        <item quantity="one">%1$d riwayat pencarian ditambahkan</item>
+        <item quantity="other">%1$d riwayat pencarian ditambahkan</item>
+    </plurals>
+    <plurals name="bookmarks_history_import_duplicates_skipped">
+        <item quantity="one">%1$d duplikat dilewati</item>
+        <item quantity="other">%1$d duplikat dilewati</item>
+    </plurals>
+    <plurals name="bookmarks_history_import_invalid_skipped">
+        <item quantity="one">%1$d entri tidak valid dilewati</item>
+        <item quantity="other">%1$d entri tidak valid dilewati</item>
+    </plurals>
 </resources>

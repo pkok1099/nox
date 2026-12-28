@@ -1,7 +1,7 @@
 package com.onlasdan.nox.data.repository
 
 /** Why a history export was rejected as a whole. */
-internal enum class HistoryImportFailureReason {
+public enum class HistoryImportFailureReason {
     /** The input contained no non-whitespace content. */
     EMPTY_INPUT,
 

@@ -64,7 +64,7 @@ internal fun withSettingsNavActions(
         onOpenAbout = { screenActions.onPushMorph(MorphSheet.About) },
     )
 
-/** Adds the data actions (bookmarks, history, downloads, reader) to the sheet actions. */
+/** Adds the bookmark and history actions to the sheet actions. */
 internal fun withDataActions1(
     sheetActions: MorphSheetContentActions,
     screenActions: BrowserScreenActions,
@@ -79,6 +79,15 @@ internal fun withDataActions1(
         onClearAllHistory = screenActions.onClearAllHistory,
         onExportHistoryJsonUri = screenActions.onExportHistoryJsonUri,
         onExportHistoryCsvUri = screenActions.onExportHistoryCsvUri,
+        onImportHistoryUri = screenActions.onImportHistoryUri,
+    )
+
+/** Adds the download, reader and clear-data actions to the sheet actions. */
+internal fun withDownloadReaderActions(
+    sheetActions: MorphSheetContentActions,
+    screenActions: BrowserScreenActions,
+): MorphSheetContentActions =
+    sheetActions.copy(
         onOpenDownloadFile = screenActions.onOpenDownloadFile,
         onCopyDownloadUrl = screenActions.onCopyDownloadUrl,
         onRetryDownload = screenActions.onRetryDownload,
@@ -148,6 +157,7 @@ internal fun buildSheetContentActions(
     actions = withSheetActions(actions, screenActions)
     actions = withSettingsNavActions(actions, screenActions)
     actions = withDataActions1(actions, screenActions)
+    actions = withDownloadReaderActions(actions, screenActions)
     actions = withDataActions2(actions, screenActions)
     actions = withPickerActions(actions, screenActions)
     actions = withToggleActions1(actions, screenActions)

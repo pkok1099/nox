@@ -26,6 +26,7 @@ internal data class DrawerSheetCallbacks(
     val onCloseDrawer: () -> Unit,
     val onExportHistoryJsonUri: ((Uri) -> Unit)? = null,
     val onExportHistoryCsvUri: ((Uri) -> Unit)? = null,
+    val onImportHistoryUri: ((Uri) -> Unit)? = null,
 )
 
 /** Remembered dialog targets for the drawer sheet. */
@@ -135,5 +136,6 @@ internal fun rememberScopeDrawerSheetState(scope: RightSidebarDrawerScope) =
             },
             onExportHistoryJsonUri = scope.actions.onExportHistoryJsonUri,
             onExportHistoryCsvUri = scope.actions.onExportHistoryCsvUri,
+            onImportHistoryUri = scope.actions.onImportHistoryUri,
         ),
     )

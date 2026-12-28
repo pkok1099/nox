@@ -119,6 +119,7 @@ public fun HistoryScreen(
     onClearAllHistory: () -> Unit = {},
     onExportHistoryJsonUri: ((android.net.Uri) -> Unit)? = null,
     onExportHistoryCsvUri: ((android.net.Uri) -> Unit)? = null,
+    onImportHistoryUri: ((android.net.Uri) -> Unit)? = null,
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,
 ) {
@@ -131,6 +132,7 @@ public fun HistoryScreen(
             onClearAllHistory = onClearAllHistory,
             onExportHistoryJsonUri = onExportHistoryJsonUri,
             onExportHistoryCsvUri = onExportHistoryCsvUri,
+            onImportHistoryUri = onImportHistoryUri,
             inSheet = inSheet,
             onCloseSheet = onCloseSheet,
         ),
