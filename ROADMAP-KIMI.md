@@ -55,8 +55,9 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
   (`title,url,domain,visitedAt`), with bounds on entry counts/field lengths, URL scheme allowlist
   (http/https), safe handling of spreadsheet-escaped cells, malformed input rejection, and
   deterministic tests. New files + tests only; no UI wiring in this unit. Merged `f1a9eea`.
-- [ ] **W6-06 PasswordCrypto + PasswordCsvImporter unit tests**: round-trip encryption/decryption,
+- [x] **W6-06 PasswordCrypto + PasswordCsvImporter unit tests**: round-trip encryption/decryption,
   tamper/wrong-key handling, CSV import bounds and header validation. New test file(s) only.
+  Merged `d24fd52`.
 
 ### Wave 7 — history import wiring, further hardening, accessibility
 
@@ -64,6 +65,11 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
   with file picker, ID/EN strings, additive dedupe/update into history store, tests. Depends on
   W6-05. Merged `277d018`.
 - [ ] **W7-02 SearchSuggestionService + HtmlEntities unit tests** (pure logic hardening).
+  Author `09889c9`, local gate pending; test-only (no reviewable files).
+- [ ] **W7-05 Password CSV import hardening** (`f5c716f`): apply consistent formula-guard
+  decoding to three-column imports, enforce http/https URL allowlist via
+  `sanitizeImportedBookmarkUrl`, exact normalized header-row matching, update/add tests.
+  Security review PASS (0 findings); local full gate pending.
 - [ ] **W7-03 DoH resolver/proxy validation hardening + tests**: review policy for custom DoH
   URLs, response size limits, timeouts; add tests for malformed/oversized responses. Changes
   justified as security hardening of network boundary.
