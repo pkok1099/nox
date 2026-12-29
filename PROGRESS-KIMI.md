@@ -39,8 +39,10 @@ Running log for work on branch `kimi`. Newest entries at the bottom.
 | W6-03 | `kimi-w6-03-url-tests` (`6362279` -> `7c04ef0`) | Merge `c8d6a84` | local phase A `assembleDebug testDebugUnitTest lintDebug ktlintCheck detekt` under flock; wb1 phase B `minifyReleaseWithR8` under flock | **PASS**: phase A BUILD SUCCESSFUL 3m3s (68 tasks); phase B BUILD SUCCESSFUL 7m40s (29 tasks); exit 0 | test-only; diff-review packet exit 10 "nothing to review" |
 | W6-04 | `kimi-w6-04-adblock-tests` (`51fd927`) | Merge `df4b4b7` | local under flock: `assembleDebug testDebugUnitTest lintDebug ktlintCheck detekt` | **PASS**: BUILD SUCCESSFUL 6m54s (68 tasks, 6 executed); exit 0. Release R8 not rerun because main source is identical to `737aca5` (W6-05 gate phase B PASS 5m16s) | test-only; diff-review packet exit 10 "nothing to review" |
 | W6-06 | `kimi-w6-06-password-tests` (`44fd32f` -> `d51d0ec`) | Merge `d24fd52` | wb1 under flock: phase A `assembleDebug testDebugUnitTest lintDebug ktlintCheck detekt`, phase B `minifyReleaseWithR8` | **PASS**: phase A BUILD SUCCESSFUL 8m54s (68 tasks); phase B BUILD SUCCESSFUL 7m38s (29 tasks); exit 0 | test-only; diff-review packet exit 10 "nothing to review" |
-| W7-02 | `kimi-w7-02-suggestion-tests` (`09889c9`) | pending gate | local non-release split gate pending | pending | test-only; diff-review packet exit 10 "nothing to review" |
-| W7-05 | `kimi-w7-05-password-csv-hardening` (`f5c716f`) | pending gate | local full split gate pending | pending | PASS: 0 findings, 0 blocking (`gate.cjs` exit 0, reviewer agent-15) |
+| W7-02 | `kimi-w7-02-suggestion-tests` (`09889c9`) | Merge `d840f48` | local under flock: `assembleDebug testDebugUnitTest lintDebug ktlintCheck detekt` | **PASS**: BUILD SUCCESSFUL 6m7s (68 tasks, 3 executed); exit 0. Release R8 main code identical to W7-01-gated `b3bb2c3` | test-only; diff-review packet exit 10 "nothing to review" |
+| W7-05 | `kimi-w7-05-password-csv-hardening` (`f5c716f`) | pending gate | local full split gate running in chain (wb1 attempts lost to network outages) | running | PASS: 0 findings, 0 blocking (`gate.cjs` exit 0, reviewer agent-15) |
+| W7-06 | `kimi-w7-06-ci-unit-tests` (`1286f31`) | pending gate | local non-release gate queued (workflow + README only; no Kotlin change) | pending | PASS: 0 findings, 0 blocking (`gate.cjs` exit 0, reviewer agent-18) |
+| W7-07 | `kimi-w7-07-localhost-url-fix` (`0433ab2`) | pending gate | local full split gate queued | pending | PASS: 0 findings, 0 blocking (`gate.cjs` exit 0, reviewer agent-19) |
 
 ## Colab gate requests
 

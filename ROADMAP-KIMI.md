@@ -64,12 +64,19 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
 - [x] **W7-01 History import UI wiring**: expose history import (JSON/CSV) in the History screen
   with file picker, ID/EN strings, additive dedupe/update into history store, tests. Depends on
   W6-05. Merged `277d018`.
-- [ ] **W7-02 SearchSuggestionService + HtmlEntities unit tests** (pure logic hardening).
-  Author `09889c9`, local gate pending; test-only (no reviewable files).
+- [x] **W7-02 SearchSuggestionService + HtmlEntities unit tests** (pure logic hardening).
+  Merged `d840f48`.
 - [ ] **W7-05 Password CSV import hardening** (`f5c716f`): apply consistent formula-guard
   decoding to three-column imports, enforce http/https URL allowlist via
   `sanitizeImportedBookmarkUrl`, exact normalized header-row matching, update/add tests.
   Security review PASS (0 findings); local full gate pending.
+- [ ] **W7-06 CI runs unit tests** (`1286f31`): add `./gradlew testDebugUnitTest` steps to
+  `.github/workflows/check.yml` and `ci.yml`, align README command. Security review PASS
+  (0 findings); gate pending.
+- [ ] **W7-07 Localhost/IPv4 address resolution fix** (`0433ab2`): keep bare localhost and IPv4
+  inputs on `http://` with port/path instead of `URLUtil.guessUrl` expanding localhost to
+  `www.localhost.com`; case-insensitive localhost regex; regression tests. Security review PASS
+  (0 findings); gate pending.
 - [ ] **W7-03 DoH resolver/proxy validation hardening + tests**: review policy for custom DoH
   URLs, response size limits, timeouts; add tests for malformed/oversized responses. Changes
   justified as security hardening of network boundary.
