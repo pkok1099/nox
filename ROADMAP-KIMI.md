@@ -48,9 +48,9 @@ merge, with build/test/lint gates and a security-audit diff review recorded in `
 - [x] **W6-03 UrlHelper unit tests**: cover address resolution (URL vs search, protocol schemes,
   IPv4/domain/localhost, whitespace), `extractDomain`, search engine selection/custom engines,
   shortcut suggestion targets, timestamp formatting. New test file(s) only. Merged `c8d6a84`.
-- [ ] **W6-04 RemoveParamStripper + RuleMatcher unit tests**: cover host/substring matching,
+- [x] **W6-04 RemoveParamStripper + RuleMatcher unit tests**: cover host/substring matching,
   exceptions, regex params, query rebuild preserving multi-values, host set matching. New test
-  file(s) only. (author commit `51fd927`, gate running)
+  file(s) only. Merged `df4b4b7`.
 - [x] **W6-05 History import core**: parser/validator for Nox history export JSON and CSV
   (`title,url,domain,visitedAt`), with bounds on entry counts/field lengths, URL scheme allowlist
   (http/https), safe handling of spreadsheet-escaped cells, malformed input rejection, and
