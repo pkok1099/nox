@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -350,7 +352,7 @@ private fun BackupConfirmationDialog(pending: PendingBackupConfirmation, actions
             }
         },
         title = { Text(stringResource(R.string.backup_confirm_title)) },
-        text = { Text(content) },
+        text = { BackupConfirmationBody(content) },
         confirmButton = { BackupConfirmationConfirmButton(pending, actions) },
         dismissButton = {
             TextButton(onClick = actions.onDismiss, enabled = !pending.isApplying) {
@@ -358,6 +360,14 @@ private fun BackupConfirmationDialog(pending: PendingBackupConfirmation, actions
             }
         },
     )
+}
+
+/** Scrollable message, preview, phase and error text of a pending backup. */
+@Composable
+private fun BackupConfirmationBody(content: String) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        Text(content)
+    }
 }
 
 /** Renders the confirm or retry button of a pending backup. */

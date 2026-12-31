@@ -9,7 +9,7 @@
     <string name="https_only_allowlist_add_title">Izinkan host HTTP</string>
     <string name="https_only_allowlist_hint">host atau host:port</string>
     <string name="https_only_allowlist_invalid">Masukkan host dan port persis (misalnya intranet.example:8080).</string>
-    <string name="https_only_allowlist_remove">Hapus host</string>
+    <string name="https_only_allowlist_remove_host">Hapus %1$s</string>
     <string name="https_only_blocked_http">Halaman ini memakai HTTP dan tidak ada di daftar yang diizinkan.</string>
     <string name="https_only_blocked_userinfo">Alamat ini memuat kredensial dan tidak dimuat.</string>
     <string name="https_only_blocked_malformed">Alamat ini bukan alamat HTTP yang valid.</string>

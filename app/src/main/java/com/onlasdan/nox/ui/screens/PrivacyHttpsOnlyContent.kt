@@ -31,6 +31,8 @@ import com.onlasdan.nox.ui.components.NoxRowItem
 import com.onlasdan.nox.ui.theme.LocalNoxColors
 import com.onlasdan.nox.webview.HttpsOnlyAllowlist
 
+private val ALLOWLIST_TEST_TAG_UNSAFE_CHARS = Regex("[^A-Za-z0-9.-]")
+
 /** The exact HTTP allowlist section plus its add dialog. */
 @Composable
 internal fun HttpsOnlySettingsRows(args: PrivacyScreenArgs) {
@@ -86,13 +88,17 @@ private fun HttpsOnlyAllowlistEntries(args: PrivacyScreenArgs) {
             showChevron = false,
         )
     } else {
-        entries.forEach { entry -> HttpsOnlyAllowlistRow(args, entry) }
+        entries.forEachIndexed { index, entry -> HttpsOnlyAllowlistRow(args, entry, index) }
     }
 }
 
 /** One removable allowlist entry. */
 @Composable
-private fun HttpsOnlyAllowlistRow(args: PrivacyScreenArgs, entry: String) {
+private fun HttpsOnlyAllowlistRow(
+    args: PrivacyScreenArgs,
+    entry: String,
+    index: Int,
+) {
     val colors = LocalNoxColors.current
     NoxRowItem(
         title = entry,
@@ -100,16 +106,26 @@ private fun HttpsOnlyAllowlistRow(args: PrivacyScreenArgs, entry: String) {
         content = {
             IconButton(
                 onClick = { args.httpsOnlyActions.onRemoveAllowlist(entry) },
-                modifier = Modifier.size(48.dp).testTag("https_only_allowlist_remove"),
+                modifier =
+                    Modifier
+                        .size(48.dp)
+                        .testTag(allowlistRemoveTestTag(index, entry)),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
-                    contentDescription = stringResource(R.string.https_only_allowlist_remove),
+                    contentDescription =
+                        stringResource(R.string.https_only_allowlist_remove_host, entry),
                     tint = colors.muted,
                 )
             }
         },
     )
+}
+
+/** Builds a stable, punctuation-safe test tag for one allowlist entry. */
+private fun allowlistRemoveTestTag(index: Int, entry: String): String {
+    val safeEntry = entry.replace(ALLOWLIST_TEST_TAG_UNSAFE_CHARS, "_")
+    return "https_only_allowlist_remove_${index}_$safeEntry"
 }
 
 /** Dialog that validates an exact HTTP host before adding it. */

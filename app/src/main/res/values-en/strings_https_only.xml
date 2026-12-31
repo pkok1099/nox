@@ -9,7 +9,7 @@
     <string name="https_only_allowlist_add_title">Allow HTTP host</string>
     <string name="https_only_allowlist_hint">host or host:port</string>
     <string name="https_only_allowlist_invalid">Enter an exact host and port (for example intranet.example:8080).</string>
-    <string name="https_only_allowlist_remove">Remove host</string>
+    <string name="https_only_allowlist_remove_host">Remove %1$s</string>
     <string name="https_only_blocked_http">This page uses HTTP and is not on your allowed list.</string>
     <string name="https_only_blocked_userinfo">This address contains credentials and was not loaded.</string>
     <string name="https_only_blocked_malformed">This address is not a valid HTTP address.</string>
