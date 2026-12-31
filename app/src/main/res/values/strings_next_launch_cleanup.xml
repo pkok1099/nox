@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="next_launch_cleanup_title">Bersihkan cache saat Nox dibuka berikutnya</string>
+    <string name="next_launch_cleanup_title">Bersihkan cache saat dibuka setelah interval</string>
     <string name="next_launch_cleanup_subtitle">Opsional. Hanya cache dan app cache; tidak berjalan di latar belakang.</string>
     <string name="next_launch_cleanup_interval_title">Interval</string>
     <string name="next_launch_cleanup_interval_daily">Harian</string>
@@ -12,7 +12,7 @@
     <string name="next_launch_cleanup_next_on_open">Saat Nox dibuka berikutnya</string>
     <string name="next_launch_cleanup_next_after_first">Setelah interval pertama</string>
     <string name="next_launch_cleanup_status_off">Tidak aktif</string>
-    <string name="next_launch_cleanup_confirm_title">Aktifkan pembersihan saat Nox dibuka berikutnya?</string>
-    <string name="next_launch_cleanup_confirm_message">Nox akan membersihkan cache dan app cache saat Nox dibuka berikutnya jika interval tercapai. Ini bukan pembersihan latar belakang, hanya cache dan app cache yang dihapus, dan data yang dibersihkan tidak bisa dipulihkan. Bookmark, sandi, riwayat, cookie, dan tab tidak disentuh.</string>
+    <string name="next_launch_cleanup_confirm_title">Aktifkan pembersihan cache setelah interval?</string>
+    <string name="next_launch_cleanup_confirm_message">Bila belum ada jadwal sebelumnya, pembukaan pertama setelah opsi ini diaktifkan hanya memulai interval (harian, 3 hari, atau mingguan) dan tidak menghapus apa pun. Setelah interval tercapai, Nox membersihkan cache dan app cache saat Nox dibuka berikutnya. Ini bukan pembersihan latar belakang; hanya cache dan app cache yang dihapus, dan data yang dibersihkan tidak bisa dipulihkan. Bookmark, sandi, riwayat, cookie, dan tab tidak disentuh.</string>
     <string name="next_launch_cleanup_confirm_action">Aktifkan</string>
 </resources>

@@ -17,9 +17,6 @@ import com.onlasdan.nox.data.repository.NEXT_LAUNCH_CLEANUP_INTERVAL_THREE_DAYS
 import com.onlasdan.nox.ui.components.NoxConfirmDialog
 import com.onlasdan.nox.ui.components.NoxConfirmDialogArgs
 import com.onlasdan.nox.ui.components.NoxRowItem
-import com.onlasdan.nox.ui.viewmodel.isNextLaunchCleanupIntervalValid
-import com.onlasdan.nox.ui.viewmodel.nextNextLaunchCleanupAt
-import com.onlasdan.nox.ui.viewmodel.shouldRunNextLaunchCleanup
 
 /** The supported intervals in the order the interval row cycles through. */
 private val NEXT_LAUNCH_CLEANUP_INTERVAL_CYCLE: List<Int> =
@@ -53,6 +50,21 @@ public data class NextLaunchCleanupUiActions(
     public val onSetIntervalDays: (Int) -> Unit = { _ -> },
 )
 
+/** The visible next-cleanup label derived from the local schedule. */
+internal sealed interface NextLaunchCleanupNextLabel {
+    /** The opt-in is off or its stored interval is unsupported. */
+    data object Off : NextLaunchCleanupNextLabel
+
+    /** No baseline exists yet; the first open only starts the interval. */
+    data object AfterFirst : NextLaunchCleanupNextLabel
+
+    /** The interval has elapsed, so the next open clears. */
+    data object OnOpen : NextLaunchCleanupNextLabel
+
+    /** The next cleanup time after the baseline seed or last successful clear. */
+    data class At(val timestampMs: Long) : NextLaunchCleanupNextLabel
+}
+
 /**
  * The opt-in next-launch cache cleanup: toggle with an explicit confirmation
  * before enabling, the interval row and the last/next status.
@@ -60,8 +72,7 @@ public data class NextLaunchCleanupUiActions(
 @Composable
 internal fun NextLaunchCleanupRows(args: PrivacyScreenArgs) {
     val intervalDays = args.nextLaunchCleanup.intervalDays
-    val effectiveEnabled =
-        args.nextLaunchCleanup.enabled && isNextLaunchCleanupIntervalValid(intervalDays)
+    val effectiveEnabled = args.nextLaunchCleanup.isEffectivelyEnabled()
     NextLaunchCleanupToggle(args, effectiveEnabled)
     if (effectiveEnabled) {
         NextLaunchCleanupIntervalRow(args, intervalDays)
@@ -171,26 +182,11 @@ private fun nextLaunchCleanupIntervalLabel(intervalDays: Int): String =
 /** The next expected cleanup time; an upcoming open is labelled as such. */
 @Composable
 private fun nextLaunchCleanupNextLabel(state: NextLaunchCleanupUiState, effectiveEnabled: Boolean): String {
-    if (!effectiveEnabled) {
-        return stringResource(R.string.next_launch_cleanup_status_off)
-    }
-    if (state.lastCleanupAt <= 0L) {
-        return stringResource(R.string.next_launch_cleanup_next_after_first)
-    }
     val now = remember { System.currentTimeMillis() }
-    val dueOnNextOpen =
-        shouldRunNextLaunchCleanup(
-            nowMs = now,
-            lastCleanupAtMs = state.lastCleanupAt,
-            intervalDays = state.intervalDays,
-        )
-    if (dueOnNextOpen) {
-        return stringResource(R.string.next_launch_cleanup_next_on_open)
-    }
-    val nextAt = nextNextLaunchCleanupAt(state.lastCleanupAt, state.intervalDays)
-    return if (nextAt == null) {
-        stringResource(R.string.next_launch_cleanup_next_after_first)
-    } else {
-        formatTimestamp(nextAt)
+    return when (val label = state.resolveNextLaunchCleanupNextLabel(effectiveEnabled, nowMs = now)) {
+        NextLaunchCleanupNextLabel.Off -> stringResource(R.string.next_launch_cleanup_status_off)
+        NextLaunchCleanupNextLabel.AfterFirst -> stringResource(R.string.next_launch_cleanup_next_after_first)
+        NextLaunchCleanupNextLabel.OnOpen -> stringResource(R.string.next_launch_cleanup_next_on_open)
+        is NextLaunchCleanupNextLabel.At -> formatTimestamp(label.timestampMs)
     }
 }
