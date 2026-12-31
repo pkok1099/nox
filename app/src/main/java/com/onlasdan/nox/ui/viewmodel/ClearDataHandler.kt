@@ -78,7 +78,7 @@ internal class ClearDataOperations(private val state: BrowserState) {
 }
 
 /** The user feedback of a cache-only clear, truthful about its result. */
-private fun cacheOnlyToast(
+internal fun cacheOnlyToast(
     state: BrowserState,
     cleared: Boolean,
     previousMb: Double,
@@ -109,7 +109,7 @@ private fun cacheOnlyToast(
  * @param block the suspend work to run while holding the slot.
  * @return true when the launched coroutine now owns the slot.
  */
-private fun launchHoldingClearSlot(
+internal fun launchHoldingClearSlot(
     scope: CoroutineScope,
     activeClearCount: AtomicInteger,
     dispatcher: CoroutineDispatcher? = null,
@@ -132,7 +132,7 @@ private fun launchHoldingClearSlot(
 }
 
 /** Clears the tab and page-interaction state after a padam wipe. */
-private fun resetPadamInteractionState(state: BrowserState) {
+internal fun resetPadamInteractionState(state: BrowserState) {
     state.tabsMutable.value = emptyList()
     state.activeTabIdMutable.value = null
     state.recentlyClosedTabsMutable.value = emptyList()
