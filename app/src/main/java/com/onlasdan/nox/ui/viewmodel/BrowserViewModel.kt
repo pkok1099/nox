@@ -444,6 +444,15 @@ public class BrowserViewModel(
     /** The clear data handler. */
     internal val clearDataHandler: ClearDataHandler = ClearDataHandler(state)
 
+    /** The opt-in next-launch cache cleanup handler. */
+    internal val nextLaunchCleanupHandler: NextLaunchCleanupHandler =
+        NextLaunchCleanupHandler(
+            state = state,
+            clearDataHandler = clearDataHandler,
+            webDavSyncHandler = webDavSyncHandler,
+            backupHandler = backupHandler,
+        )
+
     /** The context menu link handler. */
     internal val contextMenuLinkHandler: ContextMenuLinkHandler =
         ContextMenuLinkHandler(
@@ -528,7 +537,13 @@ public class BrowserViewModel(
 
     /** The startup handler. */
     internal val startupHandler: StartupHandler =
-        StartupHandler(state, tabRestoreHandler, adFilterSubscriptionHandler, suggestionHandler)
+        StartupHandler(
+            state,
+            tabRestoreHandler,
+            adFilterSubscriptionHandler,
+            suggestionHandler,
+            nextLaunchCleanupHandler,
+        )
 
     /** The web view callbacks. */
     public val callbacks: WebViewCallbacks =

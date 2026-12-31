@@ -15,16 +15,22 @@ public class WebViewPool private constructor(wiring: WebViewPoolWiring) :
          * Creates a web view pool.
          * @param context the context.
          * @param callbacks the callbacks.
+         * @param onWebViewCreated invoked before a WebView is created.
          */
-        public constructor(context: Context, callbacks: WebViewCallbacks) : this(WebViewPoolWiring(context, callbacks))
+        public constructor(
+            context: Context,
+            callbacks: WebViewCallbacks,
+            onWebViewCreated: () -> Unit = {},
+        ) : this(WebViewPoolWiring(context, callbacks, onWebViewCreated))
     }
 
 /** Wires a WebViewPool's collaborators around one shared state. */
 internal class WebViewPoolWiring(
     context: Context,
     callbacks: WebViewCallbacks,
+    onWebViewCreated: () -> Unit = {},
 ) {
-    internal val state = WebViewPoolState()
+    internal val state = WebViewPoolState(onWebViewCreated)
     internal val settingsApplier = WebViewSettingsApplier(state)
     internal val networkConfigurator = WebViewNetworkConfigurator(state)
     internal val scriptInjector = UserScriptInjector(state, context.applicationContext)

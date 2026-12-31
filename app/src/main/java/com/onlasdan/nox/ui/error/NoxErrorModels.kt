@@ -51,6 +51,9 @@ public enum class NoxErrorArea {
 
     /** Saving passwords through the password store. */
     PASSWORD,
+
+    /** The opt-in next-launch cache cleanup. */
+    NEXT_LAUNCH_CLEANUP,
 }
 
 /**

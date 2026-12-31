@@ -64,7 +64,14 @@ public class MainActivity : ComponentActivity() {
         NoxViewModelFactory(application, repo)
     }
 
-    private val webViewPoolLazy = lazy { WebViewPool(this, viewModel.callbacks) }
+    private val webViewPoolLazy =
+        lazy {
+            WebViewPool(
+                this,
+                viewModel.callbacks,
+                onWebViewCreated = { viewModel.state.nextLaunchCleanupWebViewGate.markWebViewStart() },
+            )
+        }
     private val webViewPool: WebViewPool by webViewPoolLazy
 
     /**

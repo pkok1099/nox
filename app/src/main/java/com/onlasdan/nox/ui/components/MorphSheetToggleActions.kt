@@ -67,6 +67,8 @@ internal fun withToggleActions3(
         onToggleHttpsOnly = screenActions.onToggleHttpsOnly,
         onAddHttpAllowlist = screenActions.onAddHttpAllowlist,
         onRemoveHttpAllowlist = screenActions.onRemoveHttpAllowlist,
+        onSetNextLaunchCleanupEnabled = screenActions.onSetNextLaunchCleanupEnabled,
+        onSetNextLaunchCleanupIntervalDays = screenActions.onSetNextLaunchCleanupIntervalDays,
         onToggleOfferToSave = {
             screenActions.onUpdateSettings { it.copy(offerToSavePasswords = !it.offerToSavePasswords) }
         },
@@ -131,6 +133,7 @@ internal fun buildSheetContentState(
         history = state.recentHistory,
         downloads = state.downloads,
         settings = state.settings,
+        appPreferences = state.appPreferences,
         dnsTestState = state.dnsTestState,
         cacheSizeMb = state.cacheSizeMb,
         isIncognitoNext = state.isIncognitoNext,

@@ -9,12 +9,14 @@ import androidx.compose.runtime.Composable
 import com.onlasdan.nox.ui.screens.AdvancedScreen
 import com.onlasdan.nox.ui.screens.ClearDataScreen
 import com.onlasdan.nox.ui.screens.CustomizationScreen
+import com.onlasdan.nox.ui.screens.NextLaunchCleanupUiActions
 import com.onlasdan.nox.ui.screens.PasswordManagerScreen
 import com.onlasdan.nox.ui.screens.PrivacyScreen
 import com.onlasdan.nox.ui.screens.ReaderModeScreen
 import com.onlasdan.nox.ui.screens.SiteConfigScreen
 import com.onlasdan.nox.ui.screens.ToolbarsScreen
 import com.onlasdan.nox.ui.screens.WebDavSyncScreen
+import com.onlasdan.nox.ui.screens.toNextLaunchCleanupUiState
 import com.onlasdan.nox.ui.state.LocalExtendedFeatures
 
 /**
@@ -123,6 +125,12 @@ internal fun MorphSheetPrivacyContent(state: MorphSheetContentState, actions: Mo
                 onToggle = actions.onToggleHttpsOnly,
                 onAddAllowlist = actions.onAddHttpAllowlist,
                 onRemoveAllowlist = actions.onRemoveHttpAllowlist,
+            ),
+        nextLaunchCleanup = state.appPreferences.toNextLaunchCleanupUiState(),
+        nextLaunchCleanupActions =
+            NextLaunchCleanupUiActions(
+                onSetEnabled = actions.onSetNextLaunchCleanupEnabled,
+                onSetIntervalDays = actions.onSetNextLaunchCleanupIntervalDays,
             ),
         inSheet = true,
         onCloseSheet = actions.onCollapseAll,

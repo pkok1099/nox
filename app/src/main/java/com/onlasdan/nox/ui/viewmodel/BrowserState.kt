@@ -170,11 +170,24 @@ internal class BrowserState(
     internal var tabsRestoreCompleted = false
 
     /**
+     * Emits true once the startup tab restore finished, so the next-launch
+     * cleanup can wait for the restore without polling.
+     */
+    internal val tabsRestoreCompletedFlow = MutableStateFlow(false)
+
+    /**
+     * Serializes WebView creation with the startup cache cleanup. The cleanup
+     * only deletes the WebView cache folder while no WebView has started.
+     */
+    internal val nextLaunchCleanupWebViewGate = NextLaunchCleanupWebViewGate()
+
+    /**
      * Marks the startup tab restore as finished, so persisting an empty
      * tab list is treated as an intentional close-all from then on.
      */
     internal fun markTabsRestored() {
         tabsRestoreCompleted = true
+        tabsRestoreCompletedFlow.value = true
     }
 
     /**
@@ -495,7 +508,7 @@ internal class BrowserState(
     internal val networkBufferHandler =
         NetworkBufferHandler(repository, scope, { blockedSessionCountMutable.value += it })
 
-    internal val cacheHandler = CacheHandler(application, scope)
+    internal val cacheHandler = CacheHandler(application, scope, nextLaunchCleanupWebViewGate)
 
     internal val tabInitialHandler = TabInitialHandler(application)
 

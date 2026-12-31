@@ -54,6 +54,25 @@ public data class AppPreferences(
      * The last script update at of the app preferences.
      */
     val lastScriptUpdateAt: Long = 0L,
+    /**
+     * Whether the opt-in next-launch cache cleanup is enabled.
+     *
+     * This scheduling state is device-local and is never part of a backup or
+     * WebDAV sync.
+     */
+    val nextLaunchCleanupEnabled: Boolean = false,
+    /**
+     * The stored next-launch cleanup interval, in days. Only 1, 3 and 7 are
+     * valid; an invalid stored value keeps the cleanup disabled.
+     */
+    val nextLaunchCleanupIntervalDays: Int = 7,
+    /**
+     * The device-local epoch time of the last successful next-launch cleanup,
+     * or 0 when the first run has not been seeded yet.
+     *
+     * This timestamp is never part of a backup or WebDAV sync.
+     */
+    val lastNextLaunchCleanupAt: Long = 0L,
 )
 
 /**
@@ -71,6 +90,7 @@ public class SettingsRepository private constructor(
     private val state: SettingsState = SettingsState(dataStore),
 ) : SettingsCoreOperations by SettingsCore(state),
     AppPreferencesOperations by AppPreferencesStore(state),
+    NextLaunchCleanupPreferencesOperations by NextLaunchCleanupPreferencesStore(state),
     KeyValueReadOperations by KeyValueReadStore(state),
     KeyValueWriteOperations by KeyValueWriteStore(state) {
     /**
@@ -185,6 +205,24 @@ public class SettingsRepository private constructor(
          * The last script update at.
          */
         public val LAST_SCRIPT_UPDATE_AT: Preferences.Key<Long> = longPreferencesKey("last_script_update_at")
+
+        /**
+         * The device-local next-launch cleanup opt-in. Never exported.
+         */
+        public val NEXT_LAUNCH_CLEANUP_ENABLED: Preferences.Key<Boolean> =
+            booleanPreferencesKey("next_launch_cleanup_enabled")
+
+        /**
+         * The device-local next-launch cleanup interval in days. Never exported.
+         */
+        public val NEXT_LAUNCH_CLEANUP_INTERVAL_DAYS: Preferences.Key<Int> =
+            intPreferencesKey("next_launch_cleanup_interval_days")
+
+        /**
+         * The device-local last successful next-launch cleanup epoch time. Never exported.
+         */
+        public val NEXT_LAUNCH_CLEANUP_LAST_AT: Preferences.Key<Long> =
+            longPreferencesKey("next_launch_cleanup_last_at")
     }
 
     /**

@@ -16,6 +16,7 @@ internal fun collectBrowserScreenStatePartA(viewModel: BrowserViewModel, webView
     val bookmarks by viewModel.state.bookmarks.collectAsStateWithLifecycle()
     val downloads by viewModel.state.downloads.collectAsStateWithLifecycle()
     val effectiveSettings = collectEffectiveSettings(viewModel)
+    val appPreferences by viewModel.state.appPreferences.collectAsStateWithLifecycle()
     val dnsTestState by viewModel.dnsTestHandler.dnsTestState.collectAsStateWithLifecycle()
     val cacheSizeMb by viewModel.cacheHandler.cacheSizeMb.collectAsStateWithLifecycle()
     return BrowserScreenState(
@@ -26,6 +27,7 @@ internal fun collectBrowserScreenStatePartA(viewModel: BrowserViewModel, webView
         bookmarks = bookmarks,
         downloads = downloads,
         settings = effectiveSettings,
+        appPreferences = appPreferences,
         dnsTestState = dnsTestState,
         cacheSizeMb = cacheSizeMb,
         webViewPool = webViewPool,
@@ -126,6 +128,7 @@ internal fun applyBrowserScreenActionsFirst(
 ): BrowserScreenActions {
     var result = actions.withAddressActions(viewModel)
     result = result.withNavigationAActions(viewModel)
+    result = result.withNextLaunchCleanupActions(viewModel)
     result = result.withNavigationBAActions(viewModel, handleMenuAction)
     result = result.withNavigationBBAActions(viewModel)
     result = result.withNavigationBBBActions(viewModel)

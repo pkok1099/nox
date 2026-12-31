@@ -28,6 +28,7 @@ import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.ReaderTheme
 import com.onlasdan.nox.data.model.SiteConfig
 import com.onlasdan.nox.data.model.SuggestionItem
+import com.onlasdan.nox.data.repository.AppPreferences
 import com.onlasdan.nox.ui.components.FrostedBackdropState
 import com.onlasdan.nox.ui.components.LocalFrostedBackdropState
 import com.onlasdan.nox.ui.components.frostedBackdropSource
@@ -75,6 +76,10 @@ public data class BrowserScreenState(
      * The settings of the browserscreenstate.
      */
     public val settings: NoxSettings = NoxSettings(),
+    /**
+     * The device-local app preferences of the browserscreenstate.
+     */
+    public val appPreferences: AppPreferences = AppPreferences(),
     /**
      * The dns test state of the browserscreenstate.
      */
@@ -237,6 +242,14 @@ public data class BrowserScreenActions(
      * Callback invoked when removing an exact HTTP host from the allowlist.
      */
     public val onRemoveHttpAllowlist: (String) -> Unit = { _ -> },
+    /**
+     * Callback invoked when storing the next-launch cleanup opt-in.
+     */
+    public val onSetNextLaunchCleanupEnabled: (Boolean) -> Unit = {},
+    /**
+     * Callback invoked when storing the next-launch cleanup interval.
+     */
+    public val onSetNextLaunchCleanupIntervalDays: (Int) -> Unit = {},
     /**
      * Callback invoked when open reader.
      */

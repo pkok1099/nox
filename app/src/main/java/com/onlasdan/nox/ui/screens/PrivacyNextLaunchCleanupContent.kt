@@ -1,0 +1,192 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
+package com.onlasdan.nox.ui.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import com.onlasdan.nox.R
+import com.onlasdan.nox.data.repository.AppPreferences
+import com.onlasdan.nox.data.repository.NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_DAY
+import com.onlasdan.nox.data.repository.NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_WEEK
+import com.onlasdan.nox.data.repository.NEXT_LAUNCH_CLEANUP_INTERVAL_THREE_DAYS
+import com.onlasdan.nox.ui.components.NoxConfirmDialog
+import com.onlasdan.nox.ui.components.NoxConfirmDialogArgs
+import com.onlasdan.nox.ui.components.NoxRowItem
+import com.onlasdan.nox.ui.viewmodel.isNextLaunchCleanupIntervalValid
+import com.onlasdan.nox.ui.viewmodel.nextNextLaunchCleanupAt
+import com.onlasdan.nox.ui.viewmodel.shouldRunNextLaunchCleanup
+
+/** The supported intervals in the order the interval row cycles through. */
+private val NEXT_LAUNCH_CLEANUP_INTERVAL_CYCLE: List<Int> =
+    listOf(
+        NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_DAY,
+        NEXT_LAUNCH_CLEANUP_INTERVAL_THREE_DAYS,
+        NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_WEEK,
+    )
+
+/**
+ * The visible state of the opt-in next-launch cache cleanup.
+ */
+public data class NextLaunchCleanupUiState(
+    /** Whether the opt-in is stored as enabled. */
+    public val enabled: Boolean = false,
+    /** The stored interval in days. */
+    public val intervalDays: Int = 7,
+    /** The last successful cleanup time, or 0 when it never ran. */
+    public val lastCleanupAt: Long = 0L,
+)
+
+/**
+ * Actions of the opt-in next-launch cache cleanup.
+ */
+public data class NextLaunchCleanupUiActions(
+    /** Stores the opt-in after the explicit confirmation. */
+    public val onSetEnabled: (Boolean) -> Unit = {},
+    /** Stores one supported interval in days. */
+    public val onSetIntervalDays: (Int) -> Unit = { _ -> },
+)
+
+/**
+ * The opt-in next-launch cache cleanup: toggle with an explicit confirmation
+ * before enabling, the interval row and the last/next status.
+ */
+@Composable
+internal fun NextLaunchCleanupRows(args: PrivacyScreenArgs) {
+    val intervalDays = args.nextLaunchCleanup.intervalDays
+    val effectiveEnabled =
+        args.nextLaunchCleanup.enabled && isNextLaunchCleanupIntervalValid(intervalDays)
+    NextLaunchCleanupToggle(args, effectiveEnabled)
+    if (effectiveEnabled) {
+        NextLaunchCleanupIntervalRow(args, intervalDays)
+    }
+    NextLaunchCleanupStatusRows(args, effectiveEnabled)
+}
+
+/** The toggle plus the explicit confirmation before enabling. */
+@Composable
+private fun NextLaunchCleanupToggle(args: PrivacyScreenArgs, effectiveEnabled: Boolean) {
+    var confirmEnable by remember { mutableStateOf(false) }
+    SettingsToggleRow(
+        title = stringResource(R.string.next_launch_cleanup_title),
+        checked = effectiveEnabled,
+        onToggle = {
+            if (effectiveEnabled) {
+                args.nextLaunchCleanupActions.onSetEnabled(false)
+            } else {
+                confirmEnable = true
+            }
+        },
+        subtitle = stringResource(R.string.next_launch_cleanup_subtitle),
+        testTag = "next_launch_cleanup_toggle",
+    )
+    if (confirmEnable) {
+        NextLaunchCleanupConfirmDialog(args, onDismiss = { confirmEnable = false })
+    }
+}
+
+/** The honest opt-in confirmation shown before enabling the cleanup. */
+@Composable
+private fun NextLaunchCleanupConfirmDialog(args: PrivacyScreenArgs, onDismiss: () -> Unit) {
+    NoxConfirmDialog(
+        NoxConfirmDialogArgs(
+            title = stringResource(R.string.next_launch_cleanup_confirm_title),
+            message = stringResource(R.string.next_launch_cleanup_confirm_message),
+            confirmLabel = stringResource(R.string.next_launch_cleanup_confirm_action),
+            onConfirm = {
+                onDismiss()
+                args.nextLaunchCleanupActions.onSetEnabled(true)
+            },
+            onDismiss = onDismiss,
+            confirmTestTag = "next_launch_cleanup_confirm_enable",
+            dismissTestTag = "next_launch_cleanup_confirm_cancel",
+        ),
+    )
+}
+
+/** The interval row, shown only while the opt-in is effective. */
+@Composable
+private fun NextLaunchCleanupIntervalRow(args: PrivacyScreenArgs, intervalDays: Int) {
+    NoxRowItem(
+        title = stringResource(R.string.next_launch_cleanup_interval_title),
+        value = nextLaunchCleanupIntervalLabel(intervalDays),
+        onClick = {
+            val index = NEXT_LAUNCH_CLEANUP_INTERVAL_CYCLE.indexOf(intervalDays)
+            val next = NEXT_LAUNCH_CLEANUP_INTERVAL_CYCLE[(index + 1) % NEXT_LAUNCH_CLEANUP_INTERVAL_CYCLE.size]
+            args.nextLaunchCleanupActions.onSetIntervalDays(next)
+        },
+        modifier = Modifier.testTag("next_launch_cleanup_interval"),
+    )
+}
+
+/** The last successful cleanup and the next expected cleanup. */
+@Composable
+private fun NextLaunchCleanupStatusRows(args: PrivacyScreenArgs, effectiveEnabled: Boolean) {
+    NoxRowItem(
+        title = stringResource(R.string.next_launch_cleanup_status_last),
+        value = nextLaunchCleanupLastLabel(args.nextLaunchCleanup.lastCleanupAt),
+        showChevron = false,
+        modifier = Modifier.testTag("next_launch_cleanup_last"),
+    )
+    NoxRowItem(
+        title = stringResource(R.string.next_launch_cleanup_status_next),
+        value = nextLaunchCleanupNextLabel(args.nextLaunchCleanup, effectiveEnabled),
+        showChevron = false,
+        modifier = Modifier.testTag("next_launch_cleanup_next"),
+    )
+}
+
+/** Maps the device-local preferences to the visible next-launch cleanup state. */
+internal fun AppPreferences.toNextLaunchCleanupUiState(): NextLaunchCleanupUiState =
+    NextLaunchCleanupUiState(
+        enabled = nextLaunchCleanupEnabled,
+        intervalDays = nextLaunchCleanupIntervalDays,
+        lastCleanupAt = lastNextLaunchCleanupAt,
+    )
+
+/** The localized label of one supported interval. */
+@Composable
+private fun nextLaunchCleanupIntervalLabel(intervalDays: Int): String =
+    when (intervalDays) {
+        NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_DAY -> stringResource(R.string.next_launch_cleanup_interval_daily)
+        NEXT_LAUNCH_CLEANUP_INTERVAL_THREE_DAYS -> stringResource(R.string.next_launch_cleanup_interval_3days)
+        else -> stringResource(R.string.next_launch_cleanup_interval_weekly)
+    }
+
+/** The last successful cleanup time, or a clear never/off label. */
+@Composable
+private fun nextLaunchCleanupLastLabel(lastCleanupAt: Long): String =
+    if (lastCleanupAt <= 0L) {
+        stringResource(R.string.next_launch_cleanup_never)
+    } else {
+        formatTimestamp(lastCleanupAt)
+    }
+
+/** The next expected cleanup time; an upcoming open is labelled as such. */
+@Composable
+private fun nextLaunchCleanupNextLabel(state: NextLaunchCleanupUiState, effectiveEnabled: Boolean): String {
+    if (!effectiveEnabled) {
+        return stringResource(R.string.next_launch_cleanup_status_off)
+    }
+    val now = remember { System.currentTimeMillis() }
+    val dueOnNextOpen =
+        shouldRunNextLaunchCleanup(
+            nowMs = now,
+            lastCleanupAtMs = state.lastCleanupAt,
+            intervalDays = state.intervalDays,
+        )
+    if (dueOnNextOpen) {
+        return stringResource(R.string.next_launch_cleanup_next_on_open)
+    }
+    val nextAt = nextNextLaunchCleanupAt(state.lastCleanupAt, state.intervalDays)
+    return if (nextAt == null) {
+        stringResource(R.string.next_launch_cleanup_next_on_open)
+    } else {
+        formatTimestamp(nextAt)
+    }
+}

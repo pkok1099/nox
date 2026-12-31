@@ -36,6 +36,9 @@ internal class WebViewTabManager(
             settingsApplier.applySettings(existing, tab, settings)
             return existing
         }
+        // Let the next-launch cleanup see this WebView before any cache work
+        // and stop deleting the WebView cache folder from under it.
+        state.onWebViewCreated()
         val webView = factory.createWebView(tab)
         settingsApplier.applySettings(webView, tab, settings)
         state.views[tab.id] = webView

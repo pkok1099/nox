@@ -18,6 +18,7 @@ import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.ReaderTheme
 import com.onlasdan.nox.data.model.SiteConfig
+import com.onlasdan.nox.data.repository.AppPreferences
 import com.onlasdan.nox.ui.screens.MenuPanelContent
 import com.onlasdan.nox.ui.screens.TabSwitcherPanelContent
 import com.onlasdan.nox.ui.state.BrowserTab
@@ -43,6 +44,7 @@ internal data class MorphSheetContentState(
     val history: List<HistoryEntity> = emptyList(),
     val downloads: List<DownloadEntity> = emptyList(),
     val settings: NoxSettings = NoxSettings(),
+    val appPreferences: AppPreferences = AppPreferences(),
     val dnsTestState: DnsTestState = DnsTestState(),
     val cacheSizeMb: Double = 0.0,
     val isIncognitoNext: Boolean = false,
@@ -153,6 +155,8 @@ internal data class MorphSheetContentActions(
     val onToggleHttpsOnly: () -> Unit = {},
     val onAddHttpAllowlist: (String) -> Unit = { _ -> },
     val onRemoveHttpAllowlist: (String) -> Unit = { _ -> },
+    val onSetNextLaunchCleanupEnabled: (Boolean) -> Unit = {},
+    val onSetNextLaunchCleanupIntervalDays: (Int) -> Unit = {},
     val onToggleOfferToSave: () -> Unit = {},
     val onSelectFontFamily: (String) -> Unit = {},
     val onUiFontScaleChange: (Int) -> Unit = {},

@@ -13,6 +13,7 @@ import com.onlasdan.nox.ui.screens.PrivacyScreen
 import com.onlasdan.nox.ui.screens.ReaderModeScreen
 import com.onlasdan.nox.ui.screens.ToolbarsScreen
 import com.onlasdan.nox.ui.screens.lastBlockedAd
+import com.onlasdan.nox.ui.screens.toNextLaunchCleanupUiState
 import com.onlasdan.nox.ui.viewmodel.BrowserViewModel
 
 @Composable
@@ -48,6 +49,7 @@ internal fun ToolbarsDestination(viewModel: BrowserViewModel, navController: Nav
 @Composable
 internal fun PrivacyDestination(viewModel: BrowserViewModel, navController: NavHostController) {
     val effectiveSettings = collectEffectiveSettings(viewModel)
+    val appPreferences by viewModel.state.appPreferences.collectAsStateWithLifecycle()
     PrivacyScreen(
         settings = effectiveSettings,
         onBack = { navController.popBackStack() },
@@ -65,6 +67,8 @@ internal fun PrivacyDestination(viewModel: BrowserViewModel, navController: NavH
             }
         },
         httpsOnlyActions = viewModel.httpsOnlyHandler.uiActions(effectiveSettings.privacy.httpsOnly),
+        nextLaunchCleanup = appPreferences.toNextLaunchCleanupUiState(),
+        nextLaunchCleanupActions = viewModel.nextLaunchCleanupHandler.uiActions(),
     )
 }
 
