@@ -12,6 +12,7 @@ import com.onlasdan.nox.data.local.SavedPasswordDao
 import com.onlasdan.nox.data.local.SearchHistoryDao
 import com.onlasdan.nox.data.local.TabDao
 import com.onlasdan.nox.data.local.UserScriptDao
+import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.PrivacySettings
 import com.onlasdan.nox.data.model.WebDavSyncSettings
@@ -30,6 +31,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
+
+private val DESTRUCTIVE_SELECTION = ClearDataSelection(true, true, true, true, true, true, true)
+private val SAFE_EXPORT_SELECTION = ClearDataSelection(false, false, false, false, false, false, false)
+private val LEGACY_DESTRUCTIVE_BACKUP =
+    """
+    {
+      "version": 1,
+      "settings": {
+        "clearDataOnExitEnabled": true,
+        "clearDataSelection": {
+          "cache": true,
+          "formData": true,
+          "history": true,
+          "closedTabs": true,
+          "webStorage": true,
+          "cookies": true,
+          "appCache": true
+        },
+        "nightMode": true
+      }
+    }
+    """.trimIndent()
 
 /**
  * Regression tests for the full-backup export privacy boundary: HTTPS-only and
@@ -56,6 +79,51 @@ public class BackupExporterPrivacyTest {
         assertTrue(settings.privacy.httpAllowlist.isEmpty())
         assertEquals("", settings.webDavSync.encryptedPassword)
         assertEquals("https://dav.example/remote.php", settings.webDavSync.serverUrl)
+    }
+
+    /** Exporting never carries destructive cleanup choices, while safe settings remain. */
+    @Test
+    public fun `export neutralizes destructive cleanup settings and keeps safe settings`() {
+        val config =
+            protectedSettings(listOf("intranet.example:80"))
+                .copy(clearDataOnExitEnabled = true, clearDataSelection = DESTRUCTIVE_SELECTION)
+                .copy(nightMode = true, searchEngineName = "Startpage")
+        val exported = runBlocking { exporter(settingsRepositoryWith(config)).exportFullBackupJson() }
+        val payload = repositoryJson.decodeFromString(FullBackupPayload.serializer(), exported)
+        val settings = requireNotNull(payload.settings)
+
+        assertEquals(2, payload.version)
+        assertFalse(exported.contains("\"clearDataOnExitEnabled\": true"))
+        assertFalse(exported.contains("\"cookies\": true"))
+        assertFalse(settings.clearDataOnExitEnabled)
+        assertEquals(SAFE_EXPORT_SELECTION, settings.clearDataSelection)
+        assertTrue(settings.nightMode)
+        assertEquals("Startpage", settings.searchEngineName)
+        assertFalse(settings.privacy.httpsOnly)
+        assertTrue(settings.privacy.httpAllowlist.isEmpty())
+        assertEquals("", settings.webDavSync.encryptedPassword)
+        assertEquals("https://dav.example/remote.php", settings.webDavSync.serverUrl)
+    }
+
+    /** Old backups with destructive fields decode and cannot change the current cleanup settings. */
+    @Test
+    public fun `version one backup with destructive settings cannot change current cleanup settings`() {
+        val payload = repositoryJson.decodeFromString(FullBackupPayload.serializer(), LEGACY_DESTRUCTIVE_BACKUP)
+        val incoming = requireNotNull(payload.settings)
+        assertTrue(incoming.clearDataOnExitEnabled)
+        assertEquals(DESTRUCTIVE_SELECTION, incoming.clearDataSelection)
+
+        var stored =
+            protectedSettings(listOf("current.example:80"))
+                .copy(clearDataOnExitEnabled = false, clearDataSelection = SAFE_EXPORT_SELECTION)
+        val importer = BackupSettingsImporter { transform -> stored = transform(stored) }
+        runBlocking { importer.importBackupSettings(payload, importSettings = true, importAdFilters = false) }
+
+        assertFalse(stored.clearDataOnExitEnabled)
+        assertEquals(SAFE_EXPORT_SELECTION, stored.clearDataSelection)
+        assertTrue(stored.nightMode)
+        assertTrue(stored.privacy.httpsOnly)
+        assertEquals(listOf("current.example:80"), stored.privacy.httpAllowlist)
     }
 
     /** An exported payload restored into a protected profile cannot weaken the current values. */

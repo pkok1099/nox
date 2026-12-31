@@ -140,13 +140,17 @@ internal class BackupSettingsImporter(
      * per-site permission grants are always reset. The remaining settings are still imported.
      * HTTPS-only and its HTTP allowlist are never changed by a backup or WebDAV payload: the
      * values from [current] are kept, so an untrusted payload cannot disable the protection or
-     * add a cleartext origin to it.
+     * add a cleartext origin to it. The destructive cleanup settings are kept the same way:
+     * an untrusted payload cannot enable clear-on-exit or choose which data it is allowed to
+     * erase when the selection is later applied manually.
      */
     internal fun sanitizeIncomingSettings(incoming: NoxSettings, current: NoxSettings): NoxSettings {
         val rejectDoh = incoming.customDohUrl.trim().let { it.isNotBlank() && !isHttpsUrlWithHost(it) }
         val acceptedDohUrl = incoming.customDohUrl.takeUnless { rejectDoh }.orEmpty()
         val acceptedDnsProvider = incoming.dnsProvider.takeUnless { rejectDoh } ?: DnsProviderMode.SYSTEM
         return incoming.copy(
+            clearDataOnExitEnabled = current.clearDataOnExitEnabled,
+            clearDataSelection = current.clearDataSelection,
             advanced =
                 incoming.advanced.copy(
                     ignoreSslWarnings = false,
@@ -161,9 +165,7 @@ internal class BackupSettingsImporter(
             privacy = preserveHttpsOnly(incoming.privacy, current.privacy),
             siteConfig = incoming.siteConfig.withoutPermissionGrants(),
             siteConfigOverrides =
-                incoming.siteConfigOverrides.mapValues { (_, config) ->
-                    config.withoutPermissionGrants()
-                },
+                incoming.siteConfigOverrides.mapValues { (_, config) -> config.withoutPermissionGrants() },
         )
     }
 
