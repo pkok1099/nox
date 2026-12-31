@@ -56,6 +56,14 @@ internal fun BrowserScreenActions.withNavigationAActions(viewModel: BrowserViewM
         onCollapseAll = viewModel.state::collapsePillPanel,
     )
 
+/** Adds the opt-in next-launch cleanup callbacks to the screen actions. */
+@Composable
+internal fun BrowserScreenActions.withNextLaunchCleanupActions(viewModel: BrowserViewModel): BrowserScreenActions =
+    copy(
+        onSetNextLaunchCleanupEnabled = viewModel.nextLaunchCleanupHandler::setEnabled,
+        onSetNextLaunchCleanupIntervalDays = viewModel.nextLaunchCleanupHandler::setIntervalDays,
+    )
+
 @Composable
 internal fun BrowserScreenActions.withNavigationBAActions(
     viewModel: BrowserViewModel,

@@ -30,25 +30,28 @@ internal class WebViewTabManager(
      * @return the or create web view.
      */
     override fun getOrCreateWebView(tab: BrowserTab, settings: NoxSettings): WebView {
-        state.currentSettings = settings
-        val existing = state.views[tab.id]
-        if (existing != null) {
+        state.views[tab.id]?.let { existing ->
             settingsApplier.applySettings(existing, tab, settings)
             return existing
         }
-        val webView = factory.createWebView(tab)
-        settingsApplier.applySettings(webView, tab, settings)
-        state.views[tab.id] = webView
-        loadInitialTabUrlIfNeeded(
-            InitialTabUrlArgs(
-                webView = webView,
-                tab = tab,
-                settings = settings,
-                state = state,
-                callbacks = callbacks,
-            ),
-        )
-        return webView
+        return withWebViewCreationTracking(
+            onCreated = state.onWebViewCreated,
+            onFinished = state.onWebViewCreationFinished,
+        ) {
+            val webView = factory.createWebView(tab)
+            settingsApplier.applySettings(webView, tab, settings)
+            state.views[tab.id] = webView
+            loadInitialTabUrlIfNeeded(
+                InitialTabUrlArgs(
+                    webView = webView,
+                    tab = tab,
+                    settings = settings,
+                    state = state,
+                    callbacks = callbacks,
+                ),
+            )
+            webView
+        }
     }
 
     /**
@@ -176,6 +179,26 @@ internal class WebViewTabManager(
         wv.saveWebArchive(filePath, false) { savedPath ->
             onDone(savedPath)
         }
+    }
+}
+
+/**
+ * Runs one WebView creation attempt while pairing the start and finish callbacks.
+ *
+ * The finish callback always runs, including when the start callback or [block]
+ * throws; the failure still propagates. That keeps the gate's in-progress start
+ * count balanced so a later manual cache clear is not blocked until restart.
+ */
+internal fun <T> withWebViewCreationTracking(
+    onCreated: () -> Unit,
+    onFinished: () -> Unit,
+    block: () -> T,
+): T {
+    try {
+        onCreated()
+        return block()
+    } finally {
+        onFinished()
     }
 }
 

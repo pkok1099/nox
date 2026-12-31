@@ -34,6 +34,8 @@ public fun PrivacyScreen(
     onToggleWebRtc: () -> Unit = {},
     onToggleDoNotSell: () -> Unit = {},
     httpsOnlyActions: PrivacyHttpsOnlyActions = PrivacyHttpsOnlyActions(),
+    nextLaunchCleanup: NextLaunchCleanupUiState = NextLaunchCleanupUiState(),
+    nextLaunchCleanupActions: NextLaunchCleanupUiActions = NextLaunchCleanupUiActions(),
     inSheet: Boolean = false,
     onCloseSheet: (() -> Unit)? = null,
 ) {
@@ -45,6 +47,8 @@ public fun PrivacyScreen(
             onToggleWebRtc = onToggleWebRtc,
             onToggleDoNotSell = onToggleDoNotSell,
             httpsOnlyActions = httpsOnlyActions,
+            nextLaunchCleanup = nextLaunchCleanup,
+            nextLaunchCleanupActions = nextLaunchCleanupActions,
             inSheet = inSheet,
             onCloseSheet = onCloseSheet,
         ),
@@ -59,6 +63,8 @@ internal data class PrivacyScreenArgs(
     val onToggleWebRtc: () -> Unit,
     val onToggleDoNotSell: () -> Unit,
     val httpsOnlyActions: PrivacyHttpsOnlyActions = PrivacyHttpsOnlyActions(),
+    val nextLaunchCleanup: NextLaunchCleanupUiState = NextLaunchCleanupUiState(),
+    val nextLaunchCleanupActions: NextLaunchCleanupUiActions = NextLaunchCleanupUiActions(),
     val inSheet: Boolean = false,
     val onCloseSheet: (() -> Unit)? = null,
 )
@@ -74,6 +80,7 @@ internal fun PrivacyScreenImpl(args: PrivacyScreenArgs) {
     ) {
         item { PrivacyToggleRows(args) }
         item { HttpsOnlySettingsRows(args) }
+        item { NextLaunchCleanupRows(args) }
     }
 }
 

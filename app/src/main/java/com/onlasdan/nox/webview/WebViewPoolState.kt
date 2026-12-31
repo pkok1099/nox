@@ -15,7 +15,10 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 
 /** Shared mutable state of a WebViewPool and its collaborators. */
-internal class WebViewPoolState {
+internal class WebViewPoolState(
+    internal val onWebViewCreated: () -> Unit = {},
+    internal val onWebViewCreationFinished: () -> Unit = {},
+) {
     internal val views = mutableMapOf<Long, WebView>()
     internal val tabDomains = ConcurrentHashMap<Long, String>()
     internal val pageBridgeTokens = ConcurrentHashMap<Long, String>()

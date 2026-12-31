@@ -25,6 +25,23 @@ internal const val MAX_SPEECH_RATE: Float = 2.5f
 /** The persisted settings schema version written alongside the settings payload. */
 internal const val CURRENT_SCHEMA_VERSION: Int = 2
 
+/** The next-launch cleanup daily interval, in days. */
+internal const val NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_DAY: Int = 1
+
+/** The next-launch cleanup three-day interval, in days. */
+internal const val NEXT_LAUNCH_CLEANUP_INTERVAL_THREE_DAYS: Int = 3
+
+/** The next-launch cleanup weekly interval, in days. */
+internal const val NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_WEEK: Int = 7
+
+/** The only next-launch cleanup intervals, in days, that may run. */
+internal val NEXT_LAUNCH_CLEANUP_INTERVAL_DAYS: Set<Int> =
+    setOf(
+        NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_DAY,
+        NEXT_LAUNCH_CLEANUP_INTERVAL_THREE_DAYS,
+        NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_WEEK,
+    )
+
 /**
  * The mutable state shared by the settings stores: the DataStore, the write
  * mutex serializing read-modify-write cycles, and the shared [StateFlow]s
@@ -151,17 +168,23 @@ internal class SettingsState(val dataStore: DataStore<Preferences>) {
         prefs[SettingsRepository.Keys.DNS_PROVIDER] = normalized.dnsProvider.name
     }
 
-    fun decodeAppPreferences(prefs: Preferences): AppPreferences =
-        AppPreferences(
+    fun decodeAppPreferences(prefs: Preferences): AppPreferences {
+        val nextLaunchCleanup = decodeNextLaunchCleanupSchedule(prefs)
+        return AppPreferences(
             readAloudSpeechRate =
                 (prefs[SettingsRepository.Keys.READ_ALOUD_SPEECH_RATE] ?: 1.0f).coerceIn(
                     MIN_SPEECH_RATE,
                     MAX_SPEECH_RATE,
                 ),
-            gameModeEnabled = prefs[SettingsRepository.Keys.GAME_MODE_ENABLED] ?: false,
+            gameModeEnabled = prefs[SettingsRepository.Keys.GAME_MODE_ENABLED] == true,
             lastActiveTabId = prefs[SettingsRepository.Keys.LAST_ACTIVE_TAB_ID],
             totalAdsBlocked = prefs[SettingsRepository.Keys.TOTAL_ADS_BLOCKED] ?: 0L,
             lastFilterUpdateAt = prefs[SettingsRepository.Keys.LAST_FILTER_UPDATE_AT] ?: 0L,
             lastScriptUpdateAt = prefs[SettingsRepository.Keys.LAST_SCRIPT_UPDATE_AT] ?: 0L,
+            nextLaunchCleanupEnabled = nextLaunchCleanup.enabled,
+            nextLaunchCleanupIntervalDays = nextLaunchCleanup.intervalDays,
+            lastNextLaunchCleanupAt = nextLaunchCleanup.lastCleanupAt,
+            nextLaunchCleanupLastRunCleared = nextLaunchCleanup.lastRunCleared,
         )
+    }
 }

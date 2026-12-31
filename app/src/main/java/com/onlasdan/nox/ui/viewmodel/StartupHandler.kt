@@ -1,6 +1,8 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 
 /**
@@ -11,6 +13,7 @@ internal class StartupHandler(
     private val tabRestoreHandler: TabRestoreHandler,
     private val adFilterSubscriptionHandler: AdFilterSubscriptionHandler,
     private val suggestionHandler: SuggestionHandler,
+    private val nextLaunchCleanupHandler: NextLaunchCleanupHandler,
 ) {
     /**
      * Restores tabs and preferences and starts background updates.
@@ -33,6 +36,25 @@ internal class StartupHandler(
             }
         }
         suggestionHandler.startRemoteFetch()
+        scheduleNextLaunchCleanupWhenReady()
+    }
+
+    /**
+     * Runs the opt-in next-launch cache cleanup once per cold start, after the
+     * settings and the tab restore finished and without blocking the UI. The
+     * cleanup itself rechecks its guards and only writes the timestamp after a
+     * successful clear.
+     */
+    private fun scheduleNextLaunchCleanupWhenReady() {
+        state.scope.launch {
+            combine(
+                state.repository.settingsLoaded,
+                state.tabsRestoreCompletedFlow,
+            ) { settingsLoaded, tabsRestored -> settingsLoaded && tabsRestored }
+                .filter { it }
+                .take(1)
+                .collect { nextLaunchCleanupHandler.runOnce() }
+        }
     }
 
     private fun observeSettingsForPool() {

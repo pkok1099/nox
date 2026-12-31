@@ -58,6 +58,7 @@
     </plurals>
     <string name="msg_cache_cleared">Cache cleared.</string>
     <string name="msg_cache_cleared_mb">Cache cleared (%1$s MB freed).</string>
+    <string name="msg_cache_clear_failed">Failed to clear cache.</string>
     <string name="msg_all_tabs_closed_data_cleared">All tabs closed, data cleared.</string>
     <string name="msg_ui_font_size">Font size: %1$d%%</string>
     <string name="msg_custom_css_reset">Custom CSS reset.</string>

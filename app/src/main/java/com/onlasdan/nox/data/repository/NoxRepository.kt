@@ -498,6 +498,7 @@ public class NoxRepository(
     private val content: NoxRepositoryContent,
 ) : SettingsOperations by SettingsStore(core.settingsRepository),
     AppPreferencesOperations by core.settingsRepository,
+    NextLaunchCleanupPreferencesOperations by core.settingsRepository,
     TabOperations by TabStore(core.tabDao),
     BookmarkCrudOperations by BookmarkStore(core.bookmarkDao),
     ManualBookmarkOperations by ManualBookmarkStore(core.bookmarkDao),
