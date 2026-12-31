@@ -34,8 +34,10 @@ internal class WebViewTabManager(
             settingsApplier.applySettings(existing, tab, settings)
             return existing
         }
-        state.onWebViewCreated()
-        try {
+        return withWebViewCreationTracking(
+            onCreated = state.onWebViewCreated,
+            onFinished = state.onWebViewCreationFinished,
+        ) {
             val webView = factory.createWebView(tab)
             settingsApplier.applySettings(webView, tab, settings)
             state.views[tab.id] = webView
@@ -48,9 +50,7 @@ internal class WebViewTabManager(
                     callbacks = callbacks,
                 ),
             )
-            return webView
-        } finally {
-            state.onWebViewCreationFinished()
+            webView
         }
     }
 
@@ -179,6 +179,26 @@ internal class WebViewTabManager(
         wv.saveWebArchive(filePath, false) { savedPath ->
             onDone(savedPath)
         }
+    }
+}
+
+/**
+ * Runs one WebView creation attempt while pairing the start and finish callbacks.
+ *
+ * The finish callback always runs, including when the start callback or [block]
+ * throws; the failure still propagates. That keeps the gate's in-progress start
+ * count balanced so a later manual cache clear is not blocked until restart.
+ */
+internal fun <T> withWebViewCreationTracking(
+    onCreated: () -> Unit,
+    onFinished: () -> Unit,
+    block: () -> T,
+): T {
+    try {
+        onCreated()
+        return block()
+    } finally {
+        onFinished()
     }
 }
 
