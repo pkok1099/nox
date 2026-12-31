@@ -4,12 +4,16 @@ import com.onlasdan.nox.R
 import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.checkedCount
 import com.onlasdan.nox.ui.state.NoxRoute
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val CACHE_REFRESH_DELAY_MS = 150L
@@ -44,8 +48,14 @@ internal class ClearDataOperations(private val state: BrowserState) {
     internal var hasActiveWebViews: () -> Boolean = { state.webViewPool?.hasActiveViews() == true }
 
     /** Deletes the cache directories under the requested WebView policy. */
-    internal var clearCacheDirs: suspend (hasActiveWebViews: Boolean, policy: CacheClearPolicy) -> Boolean =
-        { hasActiveWebViews, policy -> state.cacheHandler.clearCacheDirs(hasActiveWebViews, policy) }
+    internal var clearCacheDirs: suspend (
+        hasActiveWebViews: Boolean,
+        policy: CacheClearPolicy,
+        webViewStartSequence: Long,
+    ) -> Boolean =
+        { hasActiveWebViews, policy, webViewStartSequence ->
+            state.cacheHandler.clearCacheDirs(hasActiveWebViews, policy, webViewStartSequence)
+        }
 
     /** Clears the history and search history. */
     internal var clearHistory: suspend () -> Unit = { state.repository.clearHistory() }
@@ -83,6 +93,54 @@ private fun cacheOnlyToast(
     } else {
         state.localizedString(R.string.msg_cache_cleared)
     }
+
+/**
+ * Launches [block] on [scope] while holding the shared clear slot.
+ *
+ * The block starts undispatched only to take ownership of the slot, then
+ * yields so the actual work runs on the scope's or the requested dispatcher.
+ * The slot is always released in [finally], including when the scope is
+ * cancelled before the work or the work throws. This function returns false
+ * when the scope accepted no coroutine, so the caller still holds the slot and
+ * must release it.
+ * @param scope the scope that runs the work.
+ * @param activeClearCount the shared clear slot counter.
+ * @param dispatcher the dispatcher for the work, or null for the scope's.
+ * @param block the suspend work to run while holding the slot.
+ * @return true when the launched coroutine now owns the slot.
+ */
+private fun launchHoldingClearSlot(
+    scope: CoroutineScope,
+    activeClearCount: AtomicInteger,
+    dispatcher: CoroutineDispatcher? = null,
+    block: suspend () -> Unit,
+): Boolean {
+    val entered = AtomicBoolean(false)
+    scope.launch(
+        context = dispatcher ?: kotlin.coroutines.EmptyCoroutineContext,
+        start = CoroutineStart.UNDISPATCHED,
+    ) {
+        try {
+            entered.set(true)
+            yield()
+            block()
+        } finally {
+            activeClearCount.decrementAndGet()
+        }
+    }
+    return entered.get()
+}
+
+/** Clears the tab and page-interaction state after a padam wipe. */
+private fun resetPadamInteractionState(state: BrowserState) {
+    state.tabsMutable.value = emptyList()
+    state.activeTabIdMutable.value = null
+    state.recentlyClosedTabsMutable.value = emptyList()
+    state.isEditingAddressMutable.value = false
+    state.isFindOpenMutable.value = false
+    state.viewSourceHtmlMutable.value = null
+    state.readerContentMutable.value = null
+}
 
 /**
  * Clears cached and browsing data, and wipes the browser on Padam.
@@ -163,10 +221,8 @@ internal class ClearDataHandler(
         operations.clearWebData(plan.cache, plan.formData, plan.webStorage, plan.cookies)
         state.recentlyClosedTabsMutable.value =
             closedTabsAfterClear(state.recentlyClosedTabsMutable.value, plan)
-        val handedToStoredWork = plan.history || selectionToPersist != null
-        if (handedToStoredWork) {
-            clearStoredData(plan, selectionToPersist, scope)
-        }
+        val needsStoredWork = plan.history || selectionToPersist != null
+        val handedToStoredWork = needsStoredWork && clearStoredData(plan, selectionToPersist, scope)
         if (plan.cache) {
             operations.refreshCacheSize(CACHE_REFRESH_DELAY_MS)
         }
@@ -208,49 +264,59 @@ internal class ClearDataHandler(
         operations.clearWebData(plan.cache, plan.formData, plan.webStorage, plan.cookies)
         val webViewFolderCleared =
             withContext(Dispatchers.IO) {
-                operations.clearCacheDirs(false, CacheClearPolicy.SCHEDULED)
+                operations.clearCacheDirs(
+                    false,
+                    CacheClearPolicy.SCHEDULED,
+                    state.nextLaunchCleanupWebViewGate.startSequence(),
+                )
             }
         // A WebView that started before its cache folder could be cleared
         // makes the run unproven, so the caller must keep the timestamp.
         return webViewFolderCleared && activeClearCount.get() == 1
     }
 
-    /** Clears the repository data selected by [plan] on [scope]. */
+    /**
+     * Clears the repository data selected by [plan] on [scope], taking
+     * ownership of the shared clear slot only when its coroutine actually
+     * starts.
+     * @return true when the launched coroutine owns the slot.
+     */
     private fun clearStoredData(
         plan: ClearDataPlan,
         selectionToPersist: ClearDataSelection?,
         scope: CoroutineScope,
-    ) {
-        scope.launch {
-            try {
-                if (plan.history) {
-                    operations.clearHistory()
-                }
-                if (selectionToPersist != null) {
-                    operations.persistSelection(selectionToPersist)
-                }
-            } finally {
-                activeClearCount.decrementAndGet()
+    ): Boolean =
+        launchHoldingClearSlot(scope, activeClearCount) {
+            if (plan.history) {
+                operations.clearHistory()
+            }
+            if (selectionToPersist != null) {
+                operations.persistSelection(selectionToPersist)
             }
         }
-    }
 
     /**
      * Deletes the cache only.
      */
     public fun clearCacheOnly() {
-        val previousMb = state.cacheHandler.cacheSizeMb.value
-        val hasActiveWebViews = operations.hasActiveWebViews()
-        operations.clearWebData(true, false, false, false)
         activeClearCount.incrementAndGet()
-        state.scope.launch(Dispatchers.IO) {
-            val cleared =
-                try {
-                    operations.clearCacheDirs(hasActiveWebViews, CacheClearPolicy.MANUAL)
-                } finally {
-                    activeClearCount.decrementAndGet()
+        var handedToStoredWork = false
+        try {
+            val previousMb = state.cacheHandler.cacheSizeMb.value
+            val webViewStartSequence = state.nextLaunchCleanupWebViewGate.startSequence()
+            val hasActiveWebViews =
+                operations.hasActiveWebViews() || state.nextLaunchCleanupWebViewGate.startingCount() > 0
+            operations.clearWebData(true, false, false, false)
+            handedToStoredWork =
+                launchHoldingClearSlot(state.scope, activeClearCount, Dispatchers.IO) {
+                    val cleared =
+                        operations.clearCacheDirs(hasActiveWebViews, CacheClearPolicy.MANUAL, webViewStartSequence)
+                    operations.showToast(cacheOnlyToast(state, cleared, previousMb))
                 }
-            operations.showToast(cacheOnlyToast(state, cleared, previousMb))
+        } finally {
+            if (!handedToStoredWork) {
+                activeClearCount.decrementAndGet()
+            }
         }
     }
 
@@ -258,29 +324,34 @@ internal class ClearDataHandler(
 
     /**
      * Performs the confirm padam operation.
+     *
+     * The shared clear slot is claimed before the wipe so a scheduled cleanup
+     * skips while the wipe is running. The slot is always released when the
+     * work ends, including a failure: a failed wipe is no longer running and
+     * must not leave the scheduled cleanup permanently blocked. The wipe itself
+     * still never reports success after a failure.
      */
     public fun confirmPadam() {
-        state.sheetStackMutable.value = emptyList()
-        state.morphStackMutable.value = emptyList()
-        state.isPillExpanded = false
-        operations.clearWebData(true, true, true, true)
-        state.webViewPool?.destroyAll()
-        state.tabsMutable.value = emptyList()
-        state.activeTabIdMutable.value = null
-        state.recentlyClosedTabsMutable.value = emptyList()
-        state.isEditingAddressMutable.value = false
-        state.isFindOpenMutable.value = false
-        state.viewSourceHtmlMutable.value = null
-        state.readerContentMutable.value = null
         activeClearCount.incrementAndGet()
-        state.scope.launch {
-            // A failure or cancellation leaves the slot held (fail-closed):
-            // the scheduled cleanup then skips instead of racing this wipe.
-            operations.clearHistory()
-            operations.clearTabs()
-            activeClearCount.decrementAndGet()
+        var handedToStoredWork = false
+        try {
+            state.sheetStackMutable.value = emptyList()
+            state.morphStackMutable.value = emptyList()
+            state.isPillExpanded = false
+            operations.clearWebData(true, true, true, true)
+            state.webViewPool?.destroyAll()
+            resetPadamInteractionState(state)
+            handedToStoredWork =
+                launchHoldingClearSlot(state.scope, activeClearCount) {
+                    operations.clearHistory()
+                    operations.clearTabs()
+                }
+            state.navigateEventMutable.value = NoxRoute.Browser
+            operations.showToast(state.localizedString(R.string.msg_all_tabs_closed_data_cleared))
+        } finally {
+            if (!handedToStoredWork) {
+                activeClearCount.decrementAndGet()
+            }
         }
-        state.navigateEventMutable.value = NoxRoute.Browser
-        operations.showToast(state.localizedString(R.string.msg_all_tabs_closed_data_cleared))
     }
 }

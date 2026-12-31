@@ -20,6 +20,7 @@ import com.onlasdan.nox.data.repository.NoxRepositoryContent
 import com.onlasdan.nox.data.repository.NoxRepositoryCore
 import com.onlasdan.nox.data.repository.SettingsRepository
 import com.onlasdan.nox.data.repository.SettingsState
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,13 +57,20 @@ internal data class CacheCall(
 internal class ClearDataTestHarness(application: Application) {
     val webDataCalls = mutableListOf<WebDataCall>()
     val cacheCalls = mutableListOf<CacheCall>()
+    val cacheStartSequences = mutableListOf<Long>()
     val toasts = mutableListOf<String>()
+    val uncaughtExceptions = mutableListOf<Throwable>()
     val persistedSelections = mutableListOf<ClearDataSelection>()
     var activeWebViews = false
     var historyClearCalls = 0
     var tabClearCalls = 0
 
-    private val stateScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val stateScope =
+        CoroutineScope(
+            SupervisorJob() +
+                Dispatchers.Unconfined +
+                CoroutineExceptionHandler { _, failure -> uncaughtExceptions += failure },
+        )
     private val exitScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     val state = BrowserState(application, repository(application), stateScope)
     val operations =
@@ -71,8 +79,9 @@ internal class ClearDataTestHarness(application: Application) {
                 webDataCalls += WebDataCall(cache, formData, webStorage, cookies)
             }
             hasActiveWebViews = { activeWebViews }
-            clearCacheDirs = { hasActive, policy ->
+            clearCacheDirs = { hasActive, policy, webViewStartSequence ->
                 cacheCalls += CacheCall(hasActive, policy)
+                cacheStartSequences += webViewStartSequence
                 true
             }
             clearHistory = { historyClearCalls++ }
@@ -96,6 +105,11 @@ internal class ClearDataTestHarness(application: Application) {
             readGuard = { NextLaunchCleanupGuardState() },
             clearCache = { handler.clearScheduledCache() },
         )
+
+    /** Cancels the browser-state scope to exercise cancellation paths. */
+    fun cancelStateScope() {
+        stateScope.cancel()
+    }
 
     /** Cancels the coroutine scopes owned by this harness. */
     fun close() {

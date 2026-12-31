@@ -74,7 +74,7 @@ public class NextLaunchCleanupRunnerIntegrationTest {
     public fun `failed scheduled clear retries next launch`() {
         val now = RUNNER_TEST_LAST_AT + NEXT_LAUNCH_CLEANUP_DAY_MS
         val recorder = ClearTimestampRecorder(duePreferences())
-        harness.operations.clearCacheDirs = { _, _ -> false }
+        harness.operations.clearCacheDirs = { _, _, _ -> false }
         val failed = harness.runner(now, { recorder.preferences }, recorder::write)
 
         assertEquals(NextLaunchCleanupOutcome.FAILED, runBlocking { failed.runOnce() })
@@ -82,7 +82,7 @@ public class NextLaunchCleanupRunnerIntegrationTest {
         assertNull(recorder.cleared)
         assertTrue(harness.toasts.isEmpty())
 
-        harness.operations.clearCacheDirs = { _, _ -> true }
+        harness.operations.clearCacheDirs = { _, _, _ -> true }
         val retry = harness.runner(now, { recorder.preferences }, recorder::write)
 
         assertEquals(NextLaunchCleanupOutcome.CLEARED, runBlocking { retry.runOnce() })

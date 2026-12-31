@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -94,7 +95,7 @@ public class ClearDataHandlerIntegrationTest {
     public fun `active clear count follows a scheduled run`() {
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        harness.operations.clearCacheDirs = { _, _ ->
+        harness.operations.clearCacheDirs = { _, _, _ ->
             started.complete(Unit)
             release.await()
             true
@@ -168,8 +169,9 @@ public class ClearDataHandlerIntegrationTest {
     public fun `scheduled cache clear skips while cache only holds the slot`() {
         val started = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
-        harness.operations.clearCacheDirs = { hasActive, policy ->
+        harness.operations.clearCacheDirs = { hasActive, policy, webViewStartSequence ->
             harness.cacheCalls += CacheCall(hasActive, policy)
+            harness.cacheStartSequences += webViewStartSequence
             started.complete(Unit)
             release.await()
             true
@@ -235,8 +237,9 @@ public class ClearDataHandlerIntegrationTest {
     /** A failed manual cache clear reports failure instead of claiming success. */
     @Test
     public fun `manual cache clear failure does not toast success`() {
-        harness.operations.clearCacheDirs = { hasActive, policy ->
+        harness.operations.clearCacheDirs = { hasActive, policy, webViewStartSequence ->
             harness.cacheCalls += CacheCall(hasActive, policy)
+            harness.cacheStartSequences += webViewStartSequence
             false
         }
 
@@ -248,5 +251,143 @@ public class ClearDataHandlerIntegrationTest {
             harness.toasts,
         )
         assertEquals(0, harness.handler.activeClearCountSnapshot)
+    }
+
+    /** A cache-only clear holds the slot from its first work, not only the background part. */
+    @Test
+    public fun `cache only clear claims the slot before its first work`() {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        harness.operations.clearWebData = { _, _, _, _ ->
+            started.complete(Unit)
+            runBlocking { release.await() }
+        }
+        var finished = false
+        val job =
+            CoroutineScope(Dispatchers.Default).launch {
+                harness.handler.clearCacheOnly()
+                finished = true
+            }
+
+        runBlocking { started.await() }
+        assertEquals(1, harness.handler.activeClearCountSnapshot)
+        assertTrue(harness.handler.clearInFlight)
+        release.complete(Unit)
+        runBlocking { job.join() }
+        waitForClearTest { harness.toasts.isNotEmpty() && harness.handler.activeClearCountSnapshot == 0 }
+
+        assertTrue(finished)
+        assertTrue(harness.cacheCalls.isNotEmpty())
+    }
+
+    /** A throw before the background work still releases the cache-only slot. */
+    @Test
+    public fun `cache only clear releases the slot when web data clearing throws`() {
+        harness.operations.clearWebData = { _, _, _, _ -> error("boom") }
+
+        assertThrows(IllegalStateException::class.java) { harness.handler.clearCacheOnly() }
+
+        assertEquals(0, harness.handler.activeClearCountSnapshot)
+        assertFalse(harness.handler.clearInFlight)
+        assertTrue(harness.cacheCalls.isEmpty())
+        assertTrue(harness.toasts.isEmpty())
+    }
+
+    /** A cancelled state scope does not leak the cache-only slot. */
+    @Test
+    public fun `cache only clear releases the slot when the scope is already cancelled`() {
+        harness.cancelStateScope()
+
+        harness.handler.clearCacheOnly()
+
+        assertEquals(0, harness.handler.activeClearCountSnapshot)
+        assertTrue(harness.cacheCalls.isEmpty())
+        assertTrue(harness.toasts.isEmpty())
+    }
+
+    /** Cancelling the background cache work still releases the cache-only slot. */
+    @Test
+    public fun `cache only clear releases the slot when its work is cancelled`() {
+        val started = CompletableDeferred<Unit>()
+        val never = CompletableDeferred<Unit>()
+        harness.operations.clearCacheDirs = { _, _, _ ->
+            started.complete(Unit)
+            never.await()
+            true
+        }
+
+        harness.handler.clearCacheOnly()
+        runBlocking { started.await() }
+        assertEquals(1, harness.handler.activeClearCountSnapshot)
+        harness.cancelStateScope()
+        waitForClearTest { harness.handler.activeClearCountSnapshot == 0 }
+
+        assertTrue(harness.toasts.isEmpty())
+    }
+
+    /** A cache-only clear passes the WebView start sequence snapshot to the cache handler. */
+    @Test
+    public fun `cache only clear passes the webview start sequence snapshot`() {
+        val gate = harness.state.nextLaunchCleanupWebViewGate
+        gate.markWebViewStart()
+        gate.markWebViewStartFinished()
+        val snapshotSequence = gate.startSequence()
+
+        harness.handler.clearCacheOnly()
+        waitForClearTest { harness.toasts.isNotEmpty() && harness.handler.activeClearCountSnapshot == 0 }
+
+        assertEquals(listOf(snapshotSequence), harness.cacheStartSequences)
+    }
+
+    /** Padam claims the slot before its first wipe and releases it when the work ends. */
+    @Test
+    public fun `padam claims the slot before its first work`() {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        harness.operations.clearWebData = { _, _, _, _ ->
+            started.complete(Unit)
+            runBlocking { release.await() }
+        }
+        var finished = false
+        val job =
+            CoroutineScope(Dispatchers.Default).launch {
+                harness.handler.confirmPadam()
+                finished = true
+            }
+
+        runBlocking { started.await() }
+        assertEquals(1, harness.handler.activeClearCountSnapshot)
+        assertTrue(harness.handler.clearInFlight)
+        release.complete(Unit)
+        runBlocking { job.join() }
+        waitForClearTest { harness.handler.activeClearCountSnapshot == 0 }
+
+        assertTrue(finished)
+        assertTrue(harness.toasts.isNotEmpty())
+    }
+
+    /** A failed padam releases the slot so the scheduled cleanup is not blocked forever. */
+    @Test
+    public fun `failed padam releases the slot and allows a later scheduled cleanup`() {
+        harness.operations.clearHistory = { error("boom") }
+
+        harness.handler.confirmPadam()
+        waitForClearTest {
+            harness.handler.activeClearCountSnapshot == 0 && harness.uncaughtExceptions.isNotEmpty()
+        }
+
+        assertTrue(runBlocking { harness.handler.clearScheduledCache() })
+        assertEquals(0, harness.handler.activeClearCountSnapshot)
+    }
+
+    /** A manual clear with an already cancelled scope does not leak the slot. */
+    @Test
+    public fun `manual clear releases the slot when the scope is already cancelled`() {
+        harness.cancelStateScope()
+
+        harness.handler.executeClearData(ClearDataSelection(history = true))
+
+        assertEquals(0, harness.handler.activeClearCountSnapshot)
+        assertEquals(0, harness.historyClearCalls)
     }
 }

@@ -70,6 +70,9 @@ public class MainActivity : ComponentActivity() {
                 this,
                 viewModel.callbacks,
                 onWebViewCreated = { viewModel.state.nextLaunchCleanupWebViewGate.markWebViewStart() },
+                onWebViewCreationFinished = {
+                    viewModel.state.nextLaunchCleanupWebViewGate.markWebViewStartFinished()
+                },
             )
         }
     private val webViewPool: WebViewPool by webViewPoolLazy

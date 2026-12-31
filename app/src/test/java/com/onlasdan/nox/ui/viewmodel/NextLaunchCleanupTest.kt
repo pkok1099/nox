@@ -135,12 +135,31 @@ public class NextLaunchCleanupTest {
         val gate = NextLaunchCleanupWebViewGate()
         assertFalse(gate.isStarted())
         var runs = 0
-        assertNotNull(gate.runIfNotStarted { runs++ })
+        assertNotNull(gate.claimIfNotStarted { runs++ })
         assertEquals(1, runs)
         gate.markWebViewStart()
         assertTrue(gate.isStarted())
-        assertNull(gate.runIfNotStarted { runs++ })
+        assertNull(gate.claimIfNotStarted { runs++ })
         assertEquals(1, runs)
+        gate.markWebViewStartFinished()
+        assertEquals(0, gate.startingCount())
+        assertTrue(gate.isStarted())
+    }
+
+    /** The manual gate allows an inactive WebView folder but rejects a newer start. */
+    @Test
+    public fun `manual gate tracks starts and in progress creation`() {
+        val gate = NextLaunchCleanupWebViewGate()
+        gate.markWebViewStart()
+        gate.markWebViewStartFinished()
+        val inactiveSequence = gate.startSequence()
+
+        assertNotNull(gate.claimIfNoStartSince(inactiveSequence) { true })
+        gate.markWebViewStart()
+        assertNull(gate.claimIfNoStartSince(inactiveSequence) { true })
+        assertNull(gate.claimIfNoStartSince(gate.startSequence()) { true })
+        gate.markWebViewStartFinished()
+        assertNotNull(gate.claimIfNoStartSince(gate.startSequence()) { true })
     }
 
     /** Every guard blocks a due cleanup; only the all-clear snapshot allows it. */

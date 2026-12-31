@@ -200,13 +200,32 @@ internal enum class NextLaunchCleanupFailure {
 internal class NextLaunchCleanupWebViewGate {
     private val lock = Any()
     private var started = false
+    private var starting = 0
+    private var startSequence = 0L
 
     /**
-     * Marks that a WebView is being created or first loaded.
+     * Marks that a WebView is being created or first loaded. The marker stays
+     * set forever for the scheduled cleanup; [markWebViewStartFinished] only
+     * clears the in-progress counter so a manual clear can run again once the
+     * WebView exists but is inactive.
      */
     internal fun markWebViewStart() {
         synchronized(lock) {
             started = true
+            starting++
+            startSequence++
+        }
+    }
+
+    /**
+     * Marks that the WebView creation attempt started by [markWebViewStart]
+     * finished, successfully or not.
+     */
+    internal fun markWebViewStartFinished() {
+        synchronized(lock) {
+            if (starting > 0) {
+                starting--
+            }
         }
     }
 
@@ -217,17 +236,51 @@ internal class NextLaunchCleanupWebViewGate {
     internal fun isStarted(): Boolean = synchronized(lock) { started }
 
     /**
-     * Runs [block] only while no WebView has started, atomically with
-     * [markWebViewStart].
-     * @param block the work to run.
-     * @return the block result, or null when a WebView already started.
+     * Returns how many WebView creation attempts have not finished yet.
+     * @return the in-progress start count.
      */
-    internal fun <T> runIfNotStarted(block: () -> T): T? =
+    internal fun startingCount(): Int = synchronized(lock) { starting }
+
+    /**
+     * Returns the number of WebView starts observed so far. A manual clear
+     * captures this before its active-WebView snapshot so a WebView that
+     * starts afterwards makes the cache deletion skip.
+     * @return the monotonically increasing start sequence.
+     */
+    internal fun startSequence(): Long = synchronized(lock) { startSequence }
+
+    /**
+     * Claims the WebView cache folder only while no WebView has ever started,
+     * atomically with [markWebViewStart]. The [claim] runs under the gate lock
+     * and must only detach the folder (rename it), never recursively delete
+     * it, so a WebView starting on the main thread never waits for cache IO.
+     * @param claim the short claim work to run.
+     * @return the claim result, or null when a WebView already started.
+     */
+    internal fun <T> claimIfNotStarted(claim: () -> T): T? =
         synchronized(lock) {
             if (started) {
                 null
             } else {
-                block()
+                claim()
+            }
+        }
+
+    /**
+     * Claims the WebView cache folder only while no WebView start is in
+     * progress and none started since [sequence]. This lets a manual clear
+     * remove the folder of an inactive WebView without racing a WebView that
+     * a user opened after the caller's active-WebView snapshot.
+     * @param sequence the start sequence captured before the active snapshot.
+     * @param claim the short claim work to run.
+     * @return the claim result, or null when a WebView is starting or started.
+     */
+    internal fun <T> claimIfNoStartSince(sequence: Long, claim: () -> T): T? =
+        synchronized(lock) {
+            if (starting > 0 || startSequence != sequence) {
+                null
+            } else {
+                claim()
             }
         }
 }

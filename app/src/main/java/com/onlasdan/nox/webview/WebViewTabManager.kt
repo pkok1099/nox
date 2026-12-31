@@ -30,28 +30,28 @@ internal class WebViewTabManager(
      * @return the or create web view.
      */
     override fun getOrCreateWebView(tab: BrowserTab, settings: NoxSettings): WebView {
-        state.currentSettings = settings
-        val existing = state.views[tab.id]
-        if (existing != null) {
+        state.views[tab.id]?.let { existing ->
             settingsApplier.applySettings(existing, tab, settings)
             return existing
         }
-        // Let the next-launch cleanup see this WebView before any cache work
-        // and stop deleting the WebView cache folder from under it.
         state.onWebViewCreated()
-        val webView = factory.createWebView(tab)
-        settingsApplier.applySettings(webView, tab, settings)
-        state.views[tab.id] = webView
-        loadInitialTabUrlIfNeeded(
-            InitialTabUrlArgs(
-                webView = webView,
-                tab = tab,
-                settings = settings,
-                state = state,
-                callbacks = callbacks,
-            ),
-        )
-        return webView
+        try {
+            val webView = factory.createWebView(tab)
+            settingsApplier.applySettings(webView, tab, settings)
+            state.views[tab.id] = webView
+            loadInitialTabUrlIfNeeded(
+                InitialTabUrlArgs(
+                    webView = webView,
+                    tab = tab,
+                    settings = settings,
+                    state = state,
+                    callbacks = callbacks,
+                ),
+            )
+            return webView
+        } finally {
+            state.onWebViewCreationFinished()
+        }
     }
 
     /**
