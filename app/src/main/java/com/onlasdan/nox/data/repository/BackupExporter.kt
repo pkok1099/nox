@@ -10,6 +10,7 @@ import com.onlasdan.nox.data.local.SearchHistoryDao
 import com.onlasdan.nox.data.local.TabDao
 import com.onlasdan.nox.data.local.UserScriptDao
 import com.onlasdan.nox.data.local.tagList
+import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.NoxSettings
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
@@ -221,6 +222,8 @@ internal class BackupExporter(
      * does not disclose intranet hostnames or ports. Restore still keeps the current
      * values through [BackupSettingsImporter.sanitizeIncomingSettings], so old backups
      * with those fields remain readable without being able to change the protection.
+     * The destructive clear-on-exit and clear-data selection settings are neutralized to
+     * safe defaults so an export never carries choices that an older client could apply.
      */
     private fun strippedExportSettings(cfg: NoxSettings, includeSettings: Boolean): NoxSettings? =
         if (includeSettings) {
@@ -232,10 +235,22 @@ internal class BackupExporter(
 
 /**
  * Returns [cfg] safe to write into a full backup: no encrypted WebDAV password,
- * and no HTTPS-only opt-in or allowlist entries that disclose intranet hosts.
+ * no HTTPS-only opt-in or allowlist entries that disclose intranet hosts, and no
+ * destructive clear-on-exit or clear-data selection choices.
  */
 internal fun redactedExportSettings(cfg: NoxSettings): NoxSettings =
     cfg.copy(
+        clearDataOnExitEnabled = false,
+        clearDataSelection =
+            ClearDataSelection(
+                cache = false,
+                formData = false,
+                history = false,
+                closedTabs = false,
+                webStorage = false,
+                cookies = false,
+                appCache = false,
+            ),
         privacy =
             cfg.privacy.copy(
                 httpsOnly = false,

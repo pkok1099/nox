@@ -1,5 +1,6 @@
 package com.onlasdan.nox.data.repository
 
+import com.onlasdan.nox.data.model.ClearDataSelection
 import com.onlasdan.nox.data.model.DnsProviderMode
 import com.onlasdan.nox.data.model.NoxSettings
 import com.onlasdan.nox.data.model.PrivacySettings
@@ -13,6 +14,48 @@ import org.junit.Test
 
 private const val KEPT_SYNC_CODE = "webdav_upload_success"
 private const val KEPT_SYNC_HTTP = 201L
+private const val ALL_TRUE_SELECTION_JSON =
+    "{\"cache\":true,\"formData\":true,\"history\":true,\"closedTabs\":true," +
+        "\"webStorage\":true,\"cookies\":true,\"appCache\":true}"
+private const val ALL_FALSE_SELECTION_JSON =
+    "{\"cache\":false,\"formData\":false,\"history\":false,\"closedTabs\":false," +
+        "\"webStorage\":false,\"cookies\":false,\"appCache\":false}"
+private val maliciousCleanupBackupJson =
+    """
+    {
+      "version": 2,
+      "settings": {
+        "clearDataOnExitEnabled": true,
+        "clearDataSelection": $ALL_TRUE_SELECTION_JSON,
+        "nightMode": true,
+        "searchEngineName": "Startpage",
+        "customHomepageUrl": "https://example.org/"
+      }
+    }
+    """.trimIndent()
+private val disabledCleanupBackupJson =
+    """
+    {
+      "version": 2,
+      "settings": {
+        "clearDataOnExitEnabled": false,
+        "clearDataSelection": $ALL_FALSE_SELECTION_JSON,
+        "nightMode": true,
+        "searchEngineName": "Startpage"
+      }
+    }
+    """.trimIndent()
+private val versionOneCleanupBackupJson =
+    """
+    {
+      "version": 1,
+      "settings": {
+        "clearDataOnExitEnabled": true,
+        "clearDataSelection": $ALL_TRUE_SELECTION_JSON,
+        "nightMode": true
+      }
+    }
+    """.trimIndent()
 private val ATTACKER_WEBDAV_BACKUP_JSON =
     """
     {
@@ -248,6 +291,46 @@ public class BackupSettingsImporterTest {
 
         assertFalse(stored.privacy.httpsOnly)
         assertTrue(stored.privacy.httpAllowlist.isEmpty())
+    }
+
+    @Test
+    public fun `malicious backup cannot enable clear on exit or change destructive selection`() {
+        val currentSelection = ClearDataSelection(cache = true, appCache = true)
+        val initial = NoxSettings(clearDataOnExitEnabled = false, clearDataSelection = currentSelection)
+        val stored = importSettings(maliciousCleanupBackupJson, initial = initial)
+
+        assertFalse(stored.clearDataOnExitEnabled)
+        assertEquals(currentSelection, stored.clearDataSelection)
+        assertTrue(stored.nightMode)
+        assertEquals("Startpage", stored.searchEngineName)
+        assertEquals("https://example.org/", stored.customHomepageUrl)
+    }
+
+    @Test
+    public fun `backup cannot disable an enabled clear on exit or replace a safe selection`() {
+        val currentSelection = ClearDataSelection(cache = true, appCache = true)
+        val initial = NoxSettings(clearDataOnExitEnabled = true, clearDataSelection = currentSelection)
+        val stored = importSettings(disabledCleanupBackupJson, initial = initial)
+
+        assertTrue(stored.clearDataOnExitEnabled)
+        assertEquals(currentSelection, stored.clearDataSelection)
+        assertTrue(stored.nightMode)
+        assertEquals("Startpage", stored.searchEngineName)
+    }
+
+    @Test
+    public fun `version one backup with destructive fields still decodes and keeps current cleanup settings`() {
+        val incoming = requireNotNull(json.decodeFromString<FullBackupPayload>(versionOneCleanupBackupJson).settings)
+        assertTrue(incoming.clearDataOnExitEnabled)
+        assertTrue(incoming.clearDataSelection.history)
+        val currentSelection = ClearDataSelection(cache = true, appCache = true)
+        val initial = NoxSettings(clearDataOnExitEnabled = false, clearDataSelection = currentSelection)
+
+        val stored = importSettings(versionOneCleanupBackupJson, initial = initial)
+
+        assertFalse(stored.clearDataOnExitEnabled)
+        assertEquals(currentSelection, stored.clearDataSelection)
+        assertTrue(stored.nightMode)
     }
 
     @Test
