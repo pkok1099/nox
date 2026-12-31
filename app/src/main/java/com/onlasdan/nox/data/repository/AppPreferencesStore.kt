@@ -78,10 +78,19 @@ public interface NextLaunchCleanupPreferencesOperations {
     public suspend fun setNextLaunchCleanupIntervalDays(days: Int)
 
     /**
-     * Sets the device-local last successful next-launch cleanup time.
+     * Sets the device-local last successful next-launch cleanup time and marks
+     * the stored timestamp as a real cleanup.
      * @param timestampMs the timestamp ms.
      */
     public suspend fun setLastNextLaunchCleanupAt(timestampMs: Long)
+
+    /**
+     * Sets the device-local next-launch cleanup timestamp and whether it is a
+     * successful cleanup or the first-run baseline seed.
+     * @param timestampMs the timestamp ms.
+     * @param cleared whether a cleanup really ran.
+     */
+    public suspend fun setNextLaunchCleanupRun(timestampMs: Long, cleared: Boolean)
 }
 
 /** Implements [AppPreferencesOperations] over the shared [SettingsState]. */
@@ -156,6 +165,13 @@ internal class NextLaunchCleanupPreferencesStore(private val state: SettingsStat
     }
 
     override suspend fun setLastNextLaunchCleanupAt(timestampMs: Long) {
-        state.editSerialized { it[SettingsRepository.Keys.NEXT_LAUNCH_CLEANUP_LAST_AT] = timestampMs }
+        setNextLaunchCleanupRun(timestampMs, cleared = true)
+    }
+
+    override suspend fun setNextLaunchCleanupRun(timestampMs: Long, cleared: Boolean) {
+        state.editSerialized {
+            it[SettingsRepository.Keys.NEXT_LAUNCH_CLEANUP_LAST_AT] = timestampMs
+            it[SettingsRepository.Keys.NEXT_LAUNCH_CLEANUP_LAST_RUN_CLEARED] = cleared
+        }
     }
 }

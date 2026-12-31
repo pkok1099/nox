@@ -8,8 +8,9 @@
     <string name="next_launch_cleanup_interval_weekly">Weekly</string>
     <string name="next_launch_cleanup_status_last">Last cleaned</string>
     <string name="next_launch_cleanup_status_next">Next cleanup</string>
-    <string name="next_launch_cleanup_never">Not yet</string>
+    <string name="next_launch_cleanup_never">Never cleaned</string>
     <string name="next_launch_cleanup_next_on_open">When Nox next opens</string>
+    <string name="next_launch_cleanup_next_after_first">After the first interval</string>
     <string name="next_launch_cleanup_status_off">Inactive</string>
     <string name="next_launch_cleanup_confirm_title">Enable cleanup on next launch?</string>
     <string name="next_launch_cleanup_confirm_message">Nox will clear the cache and app cache when it next opens if the interval has passed. This is not a background cleanup; only cache and app cache are removed, and cleaned data cannot be recovered. Bookmarks, passwords, history, cookies, and tabs are not touched.</string>

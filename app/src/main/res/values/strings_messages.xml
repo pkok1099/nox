@@ -58,6 +58,7 @@
     </plurals>
     <string name="msg_cache_cleared">Cache dibersihkan.</string>
     <string name="msg_cache_cleared_mb">Cache dibersihkan (%1$s MB dibebaskan).</string>
+    <string name="msg_cache_clear_failed">Gagal membersihkan cache.</string>
     <string name="msg_all_tabs_closed_data_cleared">Semua tab ditutup, data dihapus.</string>
     <string name="msg_ui_font_size">Ukuran font: %1$d%%</string>
     <string name="msg_custom_css_reset">Custom CSS direset.</string>

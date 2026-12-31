@@ -1,7 +1,6 @@
 package com.onlasdan.nox.ui.viewmodel
 
 import android.app.Application
-import com.onlasdan.nox.runQuietly
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -13,6 +12,17 @@ import java.io.File
 
 private const val BYTES_PER_KIB = 1024.0
 private const val CACHE_CLEAR_SETTLE_DELAY_MS = 150L
+
+/**
+ * Who owns a cache clear and therefore which WebView-folder guard applies.
+ */
+internal enum class CacheClearPolicy {
+    /** A user or lifecycle clear: delete the WebView folder unless a WebView is active. */
+    MANUAL,
+
+    /** The startup cleanup: delete the WebView folder only before any WebView started. */
+    SCHEDULED,
+}
 
 /**
  * Measures the app cache size and deletes cache directories.
@@ -64,63 +74,86 @@ internal class CacheHandler(
 
     /**
      * Deletes the children of [dir], except the WebView folder when
-     * [skipWebViewFolder] is true. The WebView folder is handled first; when a
-     * [webViewGate] exists, its deletion is atomic with WebView creation.
+     * [skipWebViewFolder] is true. The WebView folder is handled first; the
+     * scheduled policy makes its deletion atomic with WebView creation.
      * @param dir the cache directory.
      * @param skipWebViewFolder whether the caller wants the WebView folder kept.
-     * @return false only when the WebView folder had to be skipped because a
-     * WebView already started.
+     * @param policy who owns the clear and therefore which WebView guard applies.
+     * @return false when any child or the WebView folder could not be deleted.
      */
-    private fun deleteDirChildrenSafely(dir: File?, skipWebViewFolder: Boolean): Boolean {
+    private fun deleteDirChildrenSafely(
+        dir: File?,
+        skipWebViewFolder: Boolean,
+        policy: CacheClearPolicy,
+    ): Boolean {
         if (dir == null || !dir.exists()) {
             return true
         }
-        val children = dir.listFiles() ?: return true
+        val children = dir.listFiles() ?: return false
         val webViewFolders = children.filter { child -> child.name.equals("WebView", ignoreCase = true) }
         val otherChildren = children.filterNot { child -> child.name.equals("WebView", ignoreCase = true) }
-        val webViewFolderCleared = clearWebViewFolders(webViewFolders, skipWebViewFolder)
-        otherChildren.forEach { child -> runQuietly { child.deleteRecursively() } }
-        return webViewFolderCleared
+        val webViewFolderCleared = clearWebViewFolders(webViewFolders, skipWebViewFolder, policy)
+        var otherChildrenCleared = true
+        otherChildren.forEach { child ->
+            if (!deleteSafely(child)) {
+                otherChildrenCleared = false
+            }
+        }
+        return webViewFolderCleared && otherChildrenCleared
     }
 
-    /** Deletes the WebView cache folders under the cleanup gate. */
-    private fun clearWebViewFolders(folders: List<File>, skipWebViewFolder: Boolean): Boolean {
+    /** Deletes every WebView cache folder under the requested policy. */
+    private fun clearWebViewFolders(
+        folders: List<File>,
+        skipWebViewFolder: Boolean,
+        policy: CacheClearPolicy,
+    ): Boolean {
         if (skipWebViewFolder) {
             return true
         }
-        return folders.all { folder -> clearWebViewFolder(folder) }
+        var cleared = true
+        folders.forEach { folder ->
+            if (!clearWebViewFolder(folder, policy)) {
+                cleared = false
+            }
+        }
+        return cleared
     }
 
-    /** Deletes one WebView cache folder unless a WebView already started. */
-    private fun clearWebViewFolder(folder: File): Boolean {
-        val gate = webViewGate
-        if (gate == null) {
-            runQuietly { folder.deleteRecursively() }
-            return true
+    /** Deletes one WebView cache folder under the requested policy. */
+    private fun clearWebViewFolder(folder: File, policy: CacheClearPolicy): Boolean {
+        if (policy == CacheClearPolicy.MANUAL) {
+            return deleteSafely(folder)
         }
+        val gate = webViewGate ?: return deleteSafely(folder)
         // Deleting the WebView cache folder and starting a WebView are mutually
         // exclusive, so a cold-start cleanup cannot pull the cache out from
         // under a WebView that is being created.
-        return gate.runIfNotStarted { runQuietly { folder.deleteRecursively() } } != null
+        return gate.runIfNotStarted { deleteSafely(folder) } == true
     }
+
+    /** Deletes one cache entry and reports whether every child is gone. */
+    private fun deleteSafely(file: File): Boolean = runCatching { file.deleteRecursively() }.getOrDefault(false)
 
     /**
      * Deletes the app cache directories and refreshes the cache size.
      * @param hasActiveWebViews whether WebViews are still active.
-     * @return false when the WebView cache folder could not be cleared because
-     * a WebView started first.
+     * @param policy who owns the clear and therefore which WebView guard applies.
+     * @return false when the WebView folder was skipped or any cache entry could
+     * not be deleted.
      */
-    public suspend fun clearCacheDirs(hasActiveWebViews: Boolean): Boolean {
-        var webViewFolderCleared =
-            deleteDirChildrenSafely(application.cacheDir, skipWebViewFolder = hasActiveWebViews)
-        webViewFolderCleared =
-            deleteDirChildrenSafely(application.codeCacheDir, skipWebViewFolder = hasActiveWebViews) &&
-            webViewFolderCleared
-        webViewFolderCleared =
-            deleteDirChildrenSafely(application.externalCacheDir, skipWebViewFolder = false) &&
-            webViewFolderCleared
+    public suspend fun clearCacheDirs(
+        hasActiveWebViews: Boolean,
+        policy: CacheClearPolicy = CacheClearPolicy.MANUAL,
+    ): Boolean {
+        val cacheCleared =
+            deleteDirChildrenSafely(application.cacheDir, skipWebViewFolder = hasActiveWebViews, policy = policy)
+        val codeCacheCleared =
+            deleteDirChildrenSafely(application.codeCacheDir, skipWebViewFolder = hasActiveWebViews, policy = policy)
+        val externalCacheCleared =
+            deleteDirChildrenSafely(application.externalCacheDir, skipWebViewFolder = false, policy = policy)
         delay(CACHE_CLEAR_SETTLE_DELAY_MS)
         _cacheSizeMb.value = calculateCacheSizeMb()
-        return webViewFolderCleared
+        return cacheCleared && codeCacheCleared && externalCacheCleared
     }
 }

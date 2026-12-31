@@ -68,11 +68,18 @@ public data class AppPreferences(
     val nextLaunchCleanupIntervalDays: Int = 7,
     /**
      * The device-local epoch time of the last successful next-launch cleanup,
-     * or 0 when the first run has not been seeded yet.
+     * or the baseline seed when [nextLaunchCleanupLastRunCleared] is false.
      *
      * This timestamp is never part of a backup or WebDAV sync.
      */
     val lastNextLaunchCleanupAt: Long = 0L,
+    /**
+     * Whether [lastNextLaunchCleanupAt] records a successful cleanup rather
+     * than the first-run baseline seed.
+     *
+     * This flag is never part of a backup or WebDAV sync.
+     */
+    val nextLaunchCleanupLastRunCleared: Boolean = false,
 )
 
 /**
@@ -223,6 +230,13 @@ public class SettingsRepository private constructor(
          */
         public val NEXT_LAUNCH_CLEANUP_LAST_AT: Preferences.Key<Long> =
             longPreferencesKey("next_launch_cleanup_last_at")
+
+        /**
+         * Whether the local next-launch cleanup timestamp is a real cleanup
+         * instead of the first-run baseline seed. Never exported.
+         */
+        public val NEXT_LAUNCH_CLEANUP_LAST_RUN_CLEARED: Preferences.Key<Boolean> =
+            booleanPreferencesKey("next_launch_cleanup_last_run_cleared")
     }
 
     /**

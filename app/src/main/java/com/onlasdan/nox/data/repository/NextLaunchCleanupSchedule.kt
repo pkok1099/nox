@@ -11,8 +11,10 @@ internal data class NextLaunchCleanupSchedule(
     val enabled: Boolean,
     /** The stored interval in days. */
     val intervalDays: Int,
-    /** The last successful cleanup time, or 0 when unseeded. */
+    /** The last successful cleanup time, baseline seed time, or 0 when unseeded. */
     val lastCleanupAt: Long,
+    /** Whether [lastCleanupAt] is a successful cleanup instead of the baseline seed. */
+    val lastRunCleared: Boolean,
 )
 
 /**
@@ -28,4 +30,5 @@ internal fun decodeNextLaunchCleanupSchedule(prefs: Preferences): NextLaunchClea
             prefs[SettingsRepository.Keys.NEXT_LAUNCH_CLEANUP_INTERVAL_DAYS]
                 ?: NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_WEEK,
         lastCleanupAt = prefs[SettingsRepository.Keys.NEXT_LAUNCH_CLEANUP_LAST_AT] ?: 0L,
+        lastRunCleared = prefs[SettingsRepository.Keys.NEXT_LAUNCH_CLEANUP_LAST_RUN_CLEARED] == true,
     )

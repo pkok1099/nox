@@ -243,7 +243,7 @@ internal class NextLaunchCleanupWebViewGate {
 internal class NextLaunchCleanupRunner(
     private val clockMs: () -> Long,
     private val readPreferences: suspend () -> AppPreferences,
-    private val writeLastCleanupAt: suspend (Long) -> Unit,
+    private val writeLastCleanupAt: suspend (Long, Boolean) -> Unit,
     private val readGuard: () -> NextLaunchCleanupGuardState,
     private val clearCache: suspend () -> Boolean,
     private val reportFailure: (NextLaunchCleanupFailure, Throwable?) -> Unit = { _, _ -> },
@@ -288,7 +288,7 @@ internal class NextLaunchCleanupRunner(
         val nowMs = clockMs()
         return when {
             preferences.lastNextLaunchCleanupAt <= 0L -> {
-                writeTimestamp(nowMs, NextLaunchCleanupOutcome.FIRST_RUN_SEEDED)
+                writeTimestamp(nowMs, cleared = false, success = NextLaunchCleanupOutcome.FIRST_RUN_SEEDED)
             }
 
             nowMs < preferences.lastNextLaunchCleanupAt -> {
@@ -317,7 +317,13 @@ internal class NextLaunchCleanupRunner(
     private suspend fun clearAndAdvance(nowMs: Long): NextLaunchCleanupOutcome =
         when (clearCacheSafely()) {
             true -> {
-                writeTimestamp(nowMs, NextLaunchCleanupOutcome.CLEARED)
+                // A restore or a running WebView that appeared while the cache
+                // work ran makes the run unproven, so keep the timestamp.
+                if (canRunNextLaunchCleanup(readGuard())) {
+                    writeTimestamp(nowMs, cleared = true, success = NextLaunchCleanupOutcome.CLEARED)
+                } else {
+                    NextLaunchCleanupOutcome.SKIPPED_GUARD
+                }
             }
 
             false -> {
@@ -350,9 +356,13 @@ internal class NextLaunchCleanupRunner(
             null
         }
 
-    /** Writes the timestamp after a successful step, or reports a safe failure. */
-    private suspend fun writeTimestamp(nowMs: Long, success: NextLaunchCleanupOutcome): NextLaunchCleanupOutcome =
-        runCatching { writeLastCleanupAt(nowMs) }.fold(
+    /** Writes the timestamp and its cleared/baseline meaning, or reports a safe failure. */
+    private suspend fun writeTimestamp(
+        nowMs: Long,
+        cleared: Boolean,
+        success: NextLaunchCleanupOutcome,
+    ): NextLaunchCleanupOutcome =
+        runCatching { writeLastCleanupAt(nowMs, cleared) }.fold(
             onSuccess = { success },
             onFailure = { failure ->
                 if (failure is CancellationException) {
@@ -379,8 +389,8 @@ internal class NextLaunchCleanupHandler(
         NextLaunchCleanupRunner(
             clockMs = clockMs,
             readPreferences = { state.appPreferences.value },
-            writeLastCleanupAt = { timestampMs ->
-                state.repository.setLastNextLaunchCleanupAt(timestampMs)
+            writeLastCleanupAt = { timestampMs, cleared ->
+                state.repository.setNextLaunchCleanupRun(timestampMs, cleared)
             },
             readGuard = ::currentGuard,
             clearCache = { clearDataHandler.clearScheduledCache() },

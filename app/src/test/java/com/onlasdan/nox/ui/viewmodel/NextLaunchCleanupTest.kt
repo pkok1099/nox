@@ -27,6 +27,7 @@ public class NextLaunchCleanupTest {
         var clearResult: Boolean = true,
         var clearFailure: Throwable? = null,
         var writeFailure: Throwable? = null,
+        var onClear: () -> Unit = {},
     ) {
         /** The fake wall clock. */
         var nowMs: Long = 1_000L
@@ -40,6 +41,9 @@ public class NextLaunchCleanupTest {
         /** The last stored timestamp, if written. */
         var storedTimestamp: Long? = null
 
+        /** Whether the last stored timestamp records a real cleanup. */
+        var storedCleared: Boolean? = null
+
         /** The failures reported by the runner. */
         val failures: MutableList<NextLaunchCleanupFailure> = mutableListOf()
 
@@ -48,14 +52,20 @@ public class NextLaunchCleanupTest {
             NextLaunchCleanupRunner(
                 clockMs = { nowMs },
                 readPreferences = { preferences },
-                writeLastCleanupAt = { timestampMs ->
+                writeLastCleanupAt = { timestampMs, cleared ->
                     writeFailure?.let { throw it }
                     storedTimestamp = timestampMs
-                    preferences = preferences.copy(lastNextLaunchCleanupAt = timestampMs)
+                    storedCleared = cleared
+                    preferences =
+                        preferences.copy(
+                            lastNextLaunchCleanupAt = timestampMs,
+                            nextLaunchCleanupLastRunCleared = cleared,
+                        )
                 },
                 readGuard = { guard },
                 clearCache = {
                     clearCalls++
+                    onClear()
                     clearFailure?.let { throw it }
                     clearResult
                 },
@@ -177,6 +187,7 @@ public class NextLaunchCleanupTest {
         assertEquals(NextLaunchCleanupOutcome.FIRST_RUN_SEEDED, outcome)
         assertEquals(0, fake.clearCalls)
         assertEquals(1_000L, fake.storedTimestamp)
+        assertEquals(false, fake.storedCleared)
     }
 
     /** A due run clears and only then advances the timestamp to the run time. */
@@ -189,6 +200,7 @@ public class NextLaunchCleanupTest {
         assertEquals(NextLaunchCleanupOutcome.CLEARED, outcome)
         assertEquals(1, fake.clearCalls)
         assertEquals(now, fake.storedTimestamp)
+        assertEquals(true, fake.storedCleared)
         assertTrue(fake.failures.isEmpty())
     }
 
@@ -267,6 +279,23 @@ public class NextLaunchCleanupTest {
         assertEquals(listOf(NextLaunchCleanupFailure.CLEAR), crash.failures)
     }
 
+    /** A guard that becomes unsafe while the cache work runs keeps the timestamp. */
+    @Test
+    public fun `guard appearing during clear keeps timestamp`() {
+        val fake = Fake(preferences = duePreferences(intervalDays = 1))
+        fake.nowMs = 1_000L + NEXT_LAUNCH_CLEANUP_DAY_MS
+        fake.onClear = {
+            fake.guard = NextLaunchCleanupGuardState(backupRestorePending = true)
+        }
+
+        val outcome = runBlocking { fake.runner.runOnce() }
+
+        assertEquals(NextLaunchCleanupOutcome.SKIPPED_GUARD, outcome)
+        assertEquals(1, fake.clearCalls)
+        assertNull(fake.storedTimestamp)
+        assertTrue(fake.failures.isEmpty())
+    }
+
     /** A timestamp write failure after the clear is a failure and does not advance. */
     @Test
     public fun `timestamp write failure is reported`() {
@@ -315,7 +344,7 @@ public class NextLaunchCleanupTest {
             NextLaunchCleanupRunner(
                 clockMs = { 1_000L },
                 readPreferences = { error("unreadable") },
-                writeLastCleanupAt = {},
+                writeLastCleanupAt = { _, _ -> },
                 readGuard = { NextLaunchCleanupGuardState() },
                 clearCache = {
                     clears++
@@ -336,6 +365,25 @@ public class NextLaunchCleanupTest {
         assertEquals(0, fake.clearCalls)
         assertNull(fake.storedTimestamp)
         assertEquals(listOf(NextLaunchCleanupFailure.TIMESTAMP), fake.failures)
+    }
+
+    /** The stored timestamp only claims a cleanup after a real success. */
+    @Test
+    public fun `seed and successful clear are distinguishable`() {
+        val seeded = Fake()
+        runBlocking { seeded.runner.runOnce() }
+        assertFalse(seeded.preferences.nextLaunchCleanupLastRunCleared)
+
+        val cleared = Fake(preferences = duePreferences(intervalDays = 1))
+        cleared.nowMs = 1_000L + NEXT_LAUNCH_CLEANUP_DAY_MS
+        runBlocking { cleared.runner.runOnce() }
+        assertTrue(cleared.preferences.nextLaunchCleanupLastRunCleared)
+
+        val failed = Fake(preferences = duePreferences(intervalDays = 1), clearResult = false)
+        failed.nowMs = 1_000L + NEXT_LAUNCH_CLEANUP_DAY_MS
+        runBlocking { failed.runner.runOnce() }
+        assertFalse(failed.preferences.nextLaunchCleanupLastRunCleared)
+        assertNull(failed.storedTimestamp)
     }
 
     /** Due preferences with a fixed first timestamp. */

@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.onlasdan.nox.R
-import com.onlasdan.nox.data.repository.AppPreferences
 import com.onlasdan.nox.data.repository.NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_DAY
 import com.onlasdan.nox.data.repository.NEXT_LAUNCH_CLEANUP_INTERVAL_ONE_WEEK
 import com.onlasdan.nox.data.repository.NEXT_LAUNCH_CLEANUP_INTERVAL_THREE_DAYS
@@ -38,8 +37,10 @@ public data class NextLaunchCleanupUiState(
     public val enabled: Boolean = false,
     /** The stored interval in days. */
     public val intervalDays: Int = 7,
-    /** The last successful cleanup time, or 0 when it never ran. */
+    /** The last successful cleanup time, baseline seed time, or 0 when unseeded. */
     public val lastCleanupAt: Long = 0L,
+    /** Whether [lastCleanupAt] records a successful cleanup instead of the baseline seed. */
+    public val lastRunCleared: Boolean = false,
 )
 
 /**
@@ -127,12 +128,7 @@ private fun NextLaunchCleanupIntervalRow(args: PrivacyScreenArgs, intervalDays: 
 /** The last successful cleanup and the next expected cleanup. */
 @Composable
 private fun NextLaunchCleanupStatusRows(args: PrivacyScreenArgs, effectiveEnabled: Boolean) {
-    NoxRowItem(
-        title = stringResource(R.string.next_launch_cleanup_status_last),
-        value = nextLaunchCleanupLastLabel(args.nextLaunchCleanup.lastCleanupAt),
-        showChevron = false,
-        modifier = Modifier.testTag("next_launch_cleanup_last"),
-    )
+    NextLaunchCleanupLastRow(args.nextLaunchCleanup)
     NoxRowItem(
         title = stringResource(R.string.next_launch_cleanup_status_next),
         value = nextLaunchCleanupNextLabel(args.nextLaunchCleanup, effectiveEnabled),
@@ -141,13 +137,27 @@ private fun NextLaunchCleanupStatusRows(args: PrivacyScreenArgs, effectiveEnable
     )
 }
 
-/** Maps the device-local preferences to the visible next-launch cleanup state. */
-internal fun AppPreferences.toNextLaunchCleanupUiState(): NextLaunchCleanupUiState =
-    NextLaunchCleanupUiState(
-        enabled = nextLaunchCleanupEnabled,
-        intervalDays = nextLaunchCleanupIntervalDays,
-        lastCleanupAt = lastNextLaunchCleanupAt,
+/** The last cleanup row, or an honest never-cleaned row before the first success. */
+@Composable
+private fun NextLaunchCleanupLastRow(cleanup: NextLaunchCleanupUiState) {
+    val hasSuccessfulCleanup = cleanup.hasSuccessfulCleanup()
+    NoxRowItem(
+        title =
+            if (hasSuccessfulCleanup) {
+                stringResource(R.string.next_launch_cleanup_status_last)
+            } else {
+                stringResource(R.string.next_launch_cleanup_never)
+            },
+        value =
+            if (hasSuccessfulCleanup) {
+                formatTimestamp(cleanup.lastCleanupAt)
+            } else {
+                null
+            },
+        showChevron = false,
+        modifier = Modifier.testTag("next_launch_cleanup_last"),
     )
+}
 
 /** The localized label of one supported interval. */
 @Composable
@@ -158,20 +168,14 @@ private fun nextLaunchCleanupIntervalLabel(intervalDays: Int): String =
         else -> stringResource(R.string.next_launch_cleanup_interval_weekly)
     }
 
-/** The last successful cleanup time, or a clear never/off label. */
-@Composable
-private fun nextLaunchCleanupLastLabel(lastCleanupAt: Long): String =
-    if (lastCleanupAt <= 0L) {
-        stringResource(R.string.next_launch_cleanup_never)
-    } else {
-        formatTimestamp(lastCleanupAt)
-    }
-
 /** The next expected cleanup time; an upcoming open is labelled as such. */
 @Composable
 private fun nextLaunchCleanupNextLabel(state: NextLaunchCleanupUiState, effectiveEnabled: Boolean): String {
     if (!effectiveEnabled) {
         return stringResource(R.string.next_launch_cleanup_status_off)
+    }
+    if (state.lastCleanupAt <= 0L) {
+        return stringResource(R.string.next_launch_cleanup_next_after_first)
     }
     val now = remember { System.currentTimeMillis() }
     val dueOnNextOpen =
@@ -185,7 +189,7 @@ private fun nextLaunchCleanupNextLabel(state: NextLaunchCleanupUiState, effectiv
     }
     val nextAt = nextNextLaunchCleanupAt(state.lastCleanupAt, state.intervalDays)
     return if (nextAt == null) {
-        stringResource(R.string.next_launch_cleanup_next_on_open)
+        stringResource(R.string.next_launch_cleanup_next_after_first)
     } else {
         formatTimestamp(nextAt)
     }

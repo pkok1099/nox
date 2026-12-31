@@ -48,10 +48,31 @@ public class NextLaunchCleanupPreferencesTest {
         assertTrue(snapshot.nextLaunchCleanupEnabled)
         assertEquals(3, snapshot.nextLaunchCleanupIntervalDays)
         assertEquals(7_000L, snapshot.lastNextLaunchCleanupAt)
+        assertTrue(snapshot.nextLaunchCleanupLastRunCleared)
         val flow = fixture.repository.appPreferences.value
         assertTrue(flow.nextLaunchCleanupEnabled)
         assertEquals(3, flow.nextLaunchCleanupIntervalDays)
         assertEquals(7_000L, flow.lastNextLaunchCleanupAt)
+        assertTrue(flow.nextLaunchCleanupLastRunCleared)
+    }
+
+    /** The first-run baseline is stored locally without claiming a cleanup ran. */
+    @Test
+    public fun `baseline seed is distinguishable from a successful cleanup`() {
+        val fixture = repository()
+        runBlocking {
+            fixture.repository.setNextLaunchCleanupRun(timestampMs = 9_000L, cleared = false)
+        }
+        val seeded = runBlocking { fixture.repository.getAppPreferencesSnapshot() }
+        assertEquals(9_000L, seeded.lastNextLaunchCleanupAt)
+        assertFalse(seeded.nextLaunchCleanupLastRunCleared)
+
+        runBlocking {
+            fixture.repository.setNextLaunchCleanupRun(timestampMs = 10_000L, cleared = true)
+        }
+        val cleared = runBlocking { fixture.repository.getAppPreferencesSnapshot() }
+        assertEquals(10_000L, cleared.lastNextLaunchCleanupAt)
+        assertTrue(cleared.nextLaunchCleanupLastRunCleared)
     }
 
     /** Invalid interval setters are ignored; invalid stored values stay invalid on decode. */
@@ -88,6 +109,7 @@ public class NextLaunchCleanupPreferencesTest {
         assertFalse(exported.contains("next_launch_cleanup"))
         assertFalse(exported.contains("nextLaunchCleanup"))
         assertFalse(exported.contains("lastNextLaunchCleanupAt"))
+        assertFalse(exported.contains("last_run_cleared"))
         val payload = repositoryJson.decodeFromString(FullBackupPayload.serializer(), exported)
         assertNotNull(payload.settings)
     }

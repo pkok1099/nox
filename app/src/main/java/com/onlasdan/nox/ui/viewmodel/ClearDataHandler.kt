@@ -12,6 +12,8 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
+private const val CACHE_REFRESH_DELAY_MS = 150L
+
 /**
  * The persistence and toast behavior of one clear operation.
  */
@@ -27,11 +29,68 @@ private enum class ClearDataMode(
 }
 
 /**
+ * The effects of a clear operation. The production defaults delegate to the
+ * browser state; tests can replace individual effects to observe or control
+ * one clear without real WebViews or cache files.
+ */
+internal class ClearDataOperations(private val state: BrowserState) {
+    /** Clears the selected WebView data. */
+    internal var clearWebData: (cache: Boolean, formData: Boolean, webStorage: Boolean, cookies: Boolean) -> Unit =
+        { cache, formData, webStorage, cookies ->
+            state.webViewPool?.clearWebData(cache, formData, webStorage, cookies)
+        }
+
+    /** Whether at least one WebView currently exists. */
+    internal var hasActiveWebViews: () -> Boolean = { state.webViewPool?.hasActiveViews() == true }
+
+    /** Deletes the cache directories under the requested WebView policy. */
+    internal var clearCacheDirs: suspend (hasActiveWebViews: Boolean, policy: CacheClearPolicy) -> Boolean =
+        { hasActiveWebViews, policy -> state.cacheHandler.clearCacheDirs(hasActiveWebViews, policy) }
+
+    /** Clears the history and search history. */
+    internal var clearHistory: suspend () -> Unit = { state.repository.clearHistory() }
+
+    /** Persists the manual clear selection. */
+    internal var persistSelection: suspend (ClearDataSelection) -> Unit = { selection ->
+        state.repository.updateSettings { it.copy(clearDataSelection = selection) }
+    }
+
+    /** Clears the saved tab list. */
+    internal var clearTabs: suspend () -> Unit = { state.repository.saveTabs(emptyList()) }
+
+    /** Refreshes the measured cache size after a cache clear. */
+    internal var refreshCacheSize: (delayMs: Long) -> Unit = { delayMs ->
+        state.cacheHandler.refreshCacheSize(delayMs)
+    }
+
+    /** Shows the user feedback of a clear operation. */
+    internal var showToast: (message: String) -> Unit = { message -> state.showToast(message) }
+}
+
+/** The user feedback of a cache-only clear, truthful about its result. */
+private fun cacheOnlyToast(
+    state: BrowserState,
+    cleared: Boolean,
+    previousMb: Double,
+): String =
+    if (!cleared) {
+        state.localizedString(R.string.msg_cache_clear_failed)
+    } else if (previousMb >= MIN_CACHE_FREED_MB) {
+        state.localizedString(
+            R.string.msg_cache_cleared_mb,
+            String.format(Locale.US, "%.2f", previousMb),
+        )
+    } else {
+        state.localizedString(R.string.msg_cache_cleared)
+    }
+
+/**
  * Clears cached and browsing data, and wipes the browser on Padam.
  */
 internal class ClearDataHandler(
     private val state: BrowserState,
     private val exitScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val operations: ClearDataOperations = ClearDataOperations(state),
 ) {
     /**
      * Counts manual and exit clear operations. A scheduled cleanup only claims
@@ -39,6 +98,10 @@ internal class ClearDataHandler(
      * cache work.
      */
     private val activeClearCount = AtomicInteger(0)
+
+    /** The number of clear operations that still hold the shared slot. */
+    internal val activeClearCountSnapshot: Int
+        get() = activeClearCount.get()
 
     /** Whether a manual, exit or scheduled clear is currently running. */
     internal val clearInFlight: Boolean
@@ -97,12 +160,7 @@ internal class ClearDataHandler(
         val plan = clearDataPlan(selection)
         val selectionToPersist = selection.takeIf { mode.persistSelection }
         val count = selection.checkedCount()
-        state.webViewPool?.clearWebData(
-            cache = plan.cache,
-            formData = plan.formData,
-            webStorage = plan.webStorage,
-            cookies = plan.cookies,
-        )
+        operations.clearWebData(plan.cache, plan.formData, plan.webStorage, plan.cookies)
         state.recentlyClosedTabsMutable.value =
             closedTabsAfterClear(state.recentlyClosedTabsMutable.value, plan)
         val handedToStoredWork = plan.history || selectionToPersist != null
@@ -110,10 +168,10 @@ internal class ClearDataHandler(
             clearStoredData(plan, selectionToPersist, scope)
         }
         if (plan.cache) {
-            state.cacheHandler.refreshCacheSize(delayMs = 150L)
+            operations.refreshCacheSize(CACHE_REFRESH_DELAY_MS)
         }
         if (mode.notify) {
-            state.showToast(state.localizedQuantityString(R.plurals.msg_clear_data_done, count, count))
+            operations.showToast(state.localizedQuantityString(R.plurals.msg_clear_data_done, count, count))
         }
         return handedToStoredWork
     }
@@ -140,22 +198,17 @@ internal class ClearDataHandler(
     private suspend fun runScheduledCacheClear(): Boolean {
         val plan = clearDataPlan(NEXT_LAUNCH_CLEANUP_SELECTION)
         val webViewStarted = state.nextLaunchCleanupWebViewGate.isStarted()
-        val activeWebViews = state.webViewPool?.hasActiveViews() == true
+        val activeWebViews = operations.hasActiveWebViews()
         val blocked = webViewStarted || activeWebViews
         val planIsSafe = plan == NEXT_LAUNCH_CLEANUP_PLAN
         val noRace = !blocked && activeClearCount.get() == 1
         if (!planIsSafe || !noRace) {
             return false
         }
-        state.webViewPool?.clearWebData(
-            cache = plan.cache,
-            formData = plan.formData,
-            webStorage = plan.webStorage,
-            cookies = plan.cookies,
-        )
+        operations.clearWebData(plan.cache, plan.formData, plan.webStorage, plan.cookies)
         val webViewFolderCleared =
             withContext(Dispatchers.IO) {
-                state.cacheHandler.clearCacheDirs(hasActiveWebViews = false)
+                operations.clearCacheDirs(false, CacheClearPolicy.SCHEDULED)
             }
         // A WebView that started before its cache folder could be cleared
         // makes the run unproven, so the caller must keep the timestamp.
@@ -171,10 +224,10 @@ internal class ClearDataHandler(
         scope.launch {
             try {
                 if (plan.history) {
-                    state.repository.clearHistory()
+                    operations.clearHistory()
                 }
                 if (selectionToPersist != null) {
-                    state.repository.updateSettings { it.copy(clearDataSelection = selectionToPersist) }
+                    operations.persistSelection(selectionToPersist)
                 }
             } finally {
                 activeClearCount.decrementAndGet()
@@ -187,25 +240,18 @@ internal class ClearDataHandler(
      */
     public fun clearCacheOnly() {
         val previousMb = state.cacheHandler.cacheSizeMb.value
-        val hasActiveWebViews = state.webViewPool?.hasActiveViews() == true
-        state.webViewPool?.clearWebData(
-            cache = true,
-            formData = false,
-            webStorage = false,
-            cookies = false,
-        )
+        val hasActiveWebViews = operations.hasActiveWebViews()
+        operations.clearWebData(true, false, false, false)
         activeClearCount.incrementAndGet()
         state.scope.launch(Dispatchers.IO) {
-            state.cacheHandler.clearCacheDirs(hasActiveWebViews)
-            activeClearCount.decrementAndGet()
+            val cleared =
+                try {
+                    operations.clearCacheDirs(hasActiveWebViews, CacheClearPolicy.MANUAL)
+                } finally {
+                    activeClearCount.decrementAndGet()
+                }
+            operations.showToast(cacheOnlyToast(state, cleared, previousMb))
         }
-        state.showToast(
-            if (previousMb >= MIN_CACHE_FREED_MB) {
-                state.localizedString(R.string.msg_cache_cleared_mb, String.format(Locale.US, "%.2f", previousMb))
-            } else {
-                state.localizedString(R.string.msg_cache_cleared)
-            },
-        )
     }
 
     // Bottom sheet stack management
@@ -217,7 +263,7 @@ internal class ClearDataHandler(
         state.sheetStackMutable.value = emptyList()
         state.morphStackMutable.value = emptyList()
         state.isPillExpanded = false
-        state.webViewPool?.clearWebData(cache = true, formData = true, webStorage = true, cookies = true)
+        operations.clearWebData(true, true, true, true)
         state.webViewPool?.destroyAll()
         state.tabsMutable.value = emptyList()
         state.activeTabIdMutable.value = null
@@ -230,11 +276,11 @@ internal class ClearDataHandler(
         state.scope.launch {
             // A failure or cancellation leaves the slot held (fail-closed):
             // the scheduled cleanup then skips instead of racing this wipe.
-            state.repository.clearHistory()
-            state.repository.saveTabs(emptyList())
+            operations.clearHistory()
+            operations.clearTabs()
             activeClearCount.decrementAndGet()
         }
         state.navigateEventMutable.value = NoxRoute.Browser
-        state.showToast(state.localizedString(R.string.msg_all_tabs_closed_data_cleared))
+        operations.showToast(state.localizedString(R.string.msg_all_tabs_closed_data_cleared))
     }
 }

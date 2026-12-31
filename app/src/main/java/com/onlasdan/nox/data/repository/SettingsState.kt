@@ -184,6 +184,7 @@ internal class SettingsState(val dataStore: DataStore<Preferences>) {
             nextLaunchCleanupEnabled = nextLaunchCleanup.enabled,
             nextLaunchCleanupIntervalDays = nextLaunchCleanup.intervalDays,
             lastNextLaunchCleanupAt = nextLaunchCleanup.lastCleanupAt,
+            nextLaunchCleanupLastRunCleared = nextLaunchCleanup.lastRunCleared,
         )
     }
 }
